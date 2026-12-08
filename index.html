@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>3D Editor</title><meta name="description" content="Sculpt, model, paint and rig in the browser. Works on iPhone, iPad and PC.">
+<meta name="theme-color" content="#20262b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="stylesheet" href="css/app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="view"></div>
+<header id="top"><button id="menuBtn" aria-haspopup="dialog">File</button><span id="stats"></span><button id="orbit" aria-pressed="false">Orbit</button><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<aside id="sliders"></aside>
+<footer id="dock"><div id="tools" role="toolbar" aria-label="Tools"></div><nav id="modes" aria-label="Workspace"></nav></footer>
+<div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
+<h3>Start over with</h3><div class="grid" id="shapes"></div>
+<h3>Bring in</h3><div class="grid"><button data-a="import">Import model</button><button data-a="open">Open project</button></div><p>OBJ, GLB, FBX or DAE. Imports the shape and plain colours, not image textures or bones.</p>
+<h3>Take out</h3><div class="grid"><button data-a="project">Save project</button><button data-a="glb">Export GLB</button><button data-a="obj">Export OBJ</button></div>
+<h3>Also here</h3><div class="grid"><a href="viewer/">DAE / FBX viewer</a></div></div></div>
+<input id="fImport" type="file" hidden><input id="fOpen" type="file" hidden><input id="fPhoto" type="file" accept="image/*" hidden>
+<div id="toast" role="status"></div>
+<script type="module">
+// Keep this bootstrap free of three.js so a blocked CDN shows a message, not a blank page.
+import('./js/main.js').catch(e=>{ console.error(e); document.getElementById('view').innerHTML='<p class="err">The 3D engine could not load. Check your connection, then reload the page.</p>'; });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

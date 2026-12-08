@@ -1,0 +1,1 @@
+{"name":"3d-editor","private":true,"scripts":{"test":"node tests/run.cjs"},"devDependencies":{"playwright":"^1.40.0","three":"0.170.0"}}

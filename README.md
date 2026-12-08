@@ -1,0 +1,40 @@
+# 3D Editor
+
+Sculpt, model, paint and rig in a browser. Built for iPhone and iPad touch, works on PC. Static files, no build step.
+
+| Gesture | Touch | Mouse |
+| --- | --- | --- |
+| Use tool | 1 finger on the model | left drag |
+| Orbit | 1 finger on empty space, or the Orbit button | right drag |
+| Pan / zoom | 2 fingers | middle drag / wheel |
+
+PC keys: `1`-`4` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `F` reset view, `Ctrl+Z` / `Ctrl+Y`.
+
+## Run
+`python3 -m http.server`, then open http://localhost:8000. Publish: repo Settings > Pages > Deploy from a branch > `main` / root.
+
+## Test
+`npm install && npm test` (set `CHROMIUM=/path` to use an installed browser).
+
+## Layout
+- `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
+- `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
+- `viewer/` the standalone DAE / FBX viewer, unchanged
+
+All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
+
+## Limits
+- One mesh at a time, triangles only
+- Paint is stored per vertex: no UVs or image textures yet
+- Skin weights come from bone distance, so close-together limbs can pull on each other
+- Import brings shape and plain colours, not textures or bones
+- Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook
+- Autosave is per browser; use Save project for a real copy
+- Move can still crease on big drag-back strokes
+
+## Next
+1. iPhone test pass
+2. UV unwrap and image textures
+3. Weight painting, animation keyframes
+4. Multiple objects
+5. Video editing
