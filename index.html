@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <div id="view"></div>
-<header id="top"><button id="menuBtn" aria-haspopup="dialog">File</button><span id="stats"></span><button id="look" aria-label="View: solid">Solid</button><button id="orbit" aria-pressed="false">Orbit</button><button id="undo">Undo</button><button id="redo">Redo</button></header>
+<header id="top"><button id="menuBtn" aria-haspopup="dialog">File</button><span id="stats"></span><button id="orbit" aria-pressed="false">Orbit</button><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <aside id="sliders"></aside>
 <footer id="dock"><div id="tools" role="toolbar" aria-label="Tools"></div><nav id="modes" aria-label="Workspace"></nav></footer>
 <div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
@@ -15,7 +15,6 @@
 <h3>Clear</h3><div class="grid"><button data-a="delete">Delete everything</button></div>
 <h3>Bring in</h3><div class="grid"><button data-a="import">Import model</button><button data-a="open">Open project</button></div><p>OBJ, GLB, FBX or DAE. Imports the shape and plain colours, not image textures or bones.</p>
 <h3>Take out</h3><div class="grid"><button data-a="project">Save project</button><button data-a="glb">Export GLB</button><button data-a="obj">Export OBJ</button></div>
-<h3>View</h3><div class="grid"><button data-a="grid">Floor grid</button></div>
 <h3>Also here</h3><div class="grid"><a href="viewer/">DAE / FBX viewer</a></div></div></div>
 <input id="fImport" type="file" hidden><input id="fOpen" type="file" hidden><input id="fPhoto" type="file" accept="image/*" hidden>
 <div id="toast" role="status"></div>

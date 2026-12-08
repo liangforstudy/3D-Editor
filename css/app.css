@@ -14,11 +14,11 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 #tools{display:flex;gap:6px;overflow-x:auto;padding:8px;scrollbar-width:none;touch-action:pan-x;align-items:center}#tools::-webkit-scrollbar{display:none}#tools>*{flex:none}#tools hr{width:1px;height:28px;border:0;background:var(--line);margin:0 4px}
 #tools>:first-child{margin-left:auto}#tools>:last-child{margin-right:auto}
 #tools input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--key);font-size:16px}
-#modes{display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:auto}#modes button{background:none;border:0;border-radius:0;min-height:48px;color:var(--dim);padding:0;border-top:3px solid transparent}#modes button[aria-current=page]{color:var(--ink);font-weight:600;border-top-color:var(--on)}
+#modes{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:auto}#modes button{background:none;border:0;border-radius:0;min-height:48px;color:var(--dim);padding:0;border-top:3px solid transparent}#modes button[aria-current=page]{color:var(--ink);font-weight:600;border-top-color:var(--on)}
 #sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:5}.card{background:var(--panel);width:100%;max-width:560px;max-height:88%;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px 16px 0 0;padding:14px 16px calc(20px + var(--sb))}
 .head{display:flex;justify-content:space-between;align-items:center}h2{margin:0;font-size:20px}h3{font-size:14px;color:var(--dim);font-weight:500;margin:18px 0 8px}.card p{color:var(--dim);font-size:13px;margin:8px 0 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}.grid a{display:grid;place-items:center;text-decoration:none}
 #toast{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:10px 14px;font-size:14px;display:none;z-index:6;pointer-events:none}
 .err{position:fixed;inset:35% 24px auto;text-align:center;font-size:17px}
 @media(max-width:430px){#top{gap:4px}#top button{padding:0 9px}}
 @media(min-width:760px){#sheet{align-items:center}.card{border-radius:16px}}
-@media(max-height:480px){.sl{height:78px}#dock{display:flex;flex-direction:row-reverse}#tools{flex:1;min-width:0}#modes{width:300px;margin:0}}
+@media(max-height:480px){.sl{height:78px}#dock{display:flex;flex-direction:row-reverse}#tools{flex:1;min-width:0}#modes{width:350px;margin:0}}

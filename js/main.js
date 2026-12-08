@@ -36,7 +36,7 @@ function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(
 function setMode(m){ endOp(true); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
-   The view button cycles Solid > Edges (lines over the surface) > Wire (lines only, see
+   Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
    through). It changes the view only: brushes, picking and export behave the same.
    Not material.wireframe: that rebuilds edges for the engine's whole 600k-face buffer on
    every topology change. This lists live edges once each and shares the position buffer. */
@@ -44,8 +44,8 @@ const LOOKS=['Solid','Edges','Wire']; let look=0, wireVer=-1, wireFrame=0;
 const wire=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x10171b,transparent:true,opacity:.55}));
 wire.frustumCulled=false; wire.geometry.setAttribute('position',E.mesh.geometry.attributes.position); scene.add(wire);
 Object.assign(E.mesh.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-function setLook(n){ look=n; E.mesh.material.visible=n!==2; wire.material.color.set(n===2?0xb9f2e9:0x10171b); wireVer=-1; $('look').textContent=LOOKS[n]; $('look').setAttribute('aria-label','View: '+LOOKS[n].toLowerCase()); $('look').setAttribute('aria-pressed',n>0); }
-$('look').onclick=()=>setLook((look+1)%3);
+function setLook(n){ look=n; E.mesh.material.visible=n!==2; wire.material.color.set(n===2?0xb9f2e9:0x10171b); wireVer=-1; }
+function toggleGrid(){ grid.visible=!grid.visible; try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }
 function wireTick(){
   wire.visible=look>0&&E.mesh.visible;
   if(R.skin){ const k=R.skin;                                   // posed model: static mesh, so the stock wireframe is fine
@@ -64,8 +64,10 @@ function wireTick(){
    1 finger on the model = tool, on empty space = orbit; 2 fingers = pan and zoom, and
    any tool drag in progress is reverted. Third and later touches are ignored so a stray
    palm cannot steal a pinch. Mouse: right = orbit, middle = pan, wheel = zoom. */
+// Settings has no tool, so every one-finger drag orbits.
+const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
-const brush=()=>mode==='sculpt'||mode==='texture', H=()=>mode==='model'?M:R;
+const brush=()=>mode==='sculpt'||mode==='texture', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
 function step(){ const q=queued; queued=null; if(!q||op!=='tool') return; if(brush()){ E.state.pressure=q[2]; E.strokeMove(q[0],q[1]); } else H().move(q[0],q[1]); }
 const press=e=>e.pointerType==='pen'&&e.pressure>0?.25+.75*e.pressure:1;
@@ -91,7 +93,7 @@ el.addEventListener('wheel',e=>{ e.preventDefault(); sph.radius*=Math.exp(e.delt
 el.addEventListener('contextmenu',e=>e.preventDefault()); for(const t of ['gesturestart','dblclick']) document.addEventListener(t,e=>e.preventDefault());
 
 /* ---- toolbars ---- */
-const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig'};
+const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',settings:'Settings'};
 for(const [k,n] of Object.entries(MODES)){ const b=document.createElement('button'); b.textContent=n; b.dataset.mode=k; b.onclick=()=>setMode(k); $('modes').append(b); }
 const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 // [label, action, isOn?]; null is a divider
@@ -103,7 +105,8 @@ const BARS={
     ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Deselect',M.clear,null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>{ M.add(n.toLowerCase()); sph.radius=Math.max(sph.radius,5); placeCam(); }])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
-  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]]};
+  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
+  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible]]};
 let items=[];
 function bar(){ const t=$('tools'); t.replaceChildren(); t.scrollLeft=0; items=[];
   for(const d of BARS[mode]()){
@@ -131,7 +134,7 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=e
   if(k==='escape') sheet(false); if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&mode==='sculpt') S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
-  if('1234'.includes(k)) setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
+  if('12345'.includes(k)) setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&mode==='sculpt') sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
 
@@ -160,8 +163,7 @@ function deleteObject(){ if(!E.tris) return toast('Nothing to delete.'); const s
 const needMesh=fn=>()=>{ if(!E.tris) throw Error('There is nothing to export yet.'); return fn(); };
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of ['Sphere','Cube','Cylinder','Cone','Torus','Plane']){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ const {shape}=await import('./model.js'); replaceAll(shape(n.toLowerCase(),E.BASE)); sheet(false); }); $('shapes').append(b); }
-const ACT={close(){}, grid(){ grid.visible=!grid.visible; gridBtn(); try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ M.clear(); deleteObject(); }, project:needMesh(()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json')), obj:needMesh(()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj')), glb:needMesh(async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb'))};
-function gridBtn(){ document.querySelector('[data-a=grid]').setAttribute('aria-pressed',grid.visible); } gridBtn();
+const ACT={close(){}, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ M.clear(); deleteObject(); }, project:needMesh(()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json')), obj:needMesh(()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj')), glb:needMesh(async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb'))};
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ toast('Importing...'); replaceAll(await IO.importFile(f,E.BASE)); toast(`Imported ${E.tris.toLocaleString()} triangles.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); replaceAll(p,p.joints); toast('Project opened.'); }); };
