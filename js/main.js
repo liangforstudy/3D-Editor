@@ -54,8 +54,10 @@ function wireTick(){
     const m=k.mesh.material; m.visible=look!==2; m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=1; }
   if(!wire.visible) return;
   const v=E.mesh.geometry.index.version; if(v===wireVer||(E.stroking&&E.tris>60000&&++wireFrame%6)) return; wireVer=v;
-  const g=wire.geometry, need=E.tris*6; let a=g.index;
-  if(!a||a.array.length<need){ a=new THREE.BufferAttribute(new Uint32Array(Math.max(need*1.5|0,6)),1).setUsage(THREE.DynamicDrawUsage); g.dispose(); g.setIndex(a); }
+  // One full-size index, made on first use. Never dispose this geometry to resize it: that
+  // deletes the shared position buffer while the solid mesh still draws from the old copy,
+  // which then freezes (holes and spikes that only a reload clears).
+  const g=wire.geometry; if(!g.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array(E.idx.length*2),1).setUsage(THREE.DynamicDrawUsage)); const a=g.index;
   let n=0; for(let f=0;f<E.nF;f++) if(E.alive[f]) for(let h=f*3,k=0;k<3;k++,h++){ const t=E.twin[h]; if(t<0||h<t){ a.array[n++]=E.idx[h]; a.array[n++]=E.idx[E.nxt(h)]; } }
   a.addUpdateRange(0,n); a.needsUpdate=true; g.setDrawRange(0,n);
 }
