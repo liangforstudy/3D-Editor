@@ -108,12 +108,19 @@ export function createModel({E,scene,camera,toast,onChange}){
   function edit(fn){ const b=E.snapshot(), e=E.setMesh(fn(E.getMesh())); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b,()=>clear()); return true; }
   function del(){ if(!sel.size) return toast('Select some faces first.'); if(sel.size>=E.tris) return toast('That would leave an empty mesh.');
     const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of sel){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); } E.restore(s); clear(); E.commit(b,()=>clear()); }
+  // Slots of the separate piece(s) touched by the selection; every face if none selected.
+  function pieces(){ const seen=new Set(sel), q=[...sel];
+    if(!q.length){ for(let f=0;f<E.nF;f++) if(E.alive[f]) seen.add(f); return seen; }
+    while(q.length){ const f=q.pop(); for(let k=0;k<3;k++){ const t=E.twin[f*3+k], g=t/3|0; if(t>=0&&!seen.has(g)){ seen.add(g); q.push(g); } } } return seen; }
+  // Remove the given face slots as one undo step. May leave the scene empty, on purpose.
+  function remove(set,extra){ const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of set){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); }
+    E.restore(s); clear(); E.commit(b,u=>{ clear(); extra?.(u); }); }
   function sub(){ if(E.tris*4>480000&&!sel.size) return toast('Already too dense to subdivide.');
     // getMesh drops dead faces, so translate slot numbers to compact ones
     const keep=new Set(); let n=0; for(let f=0;f<E.nF;f++) if(E.alive[f]){ if(sel.has(f)) keep.add(n); n++; }
     edit(m=>subdivide(m,keep.size?f=>keep.has(f):undefined)); }
-  function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE); if(replace) return s;
+  function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE); if(replace||!m.F.length) return s;
       let mx=-1e9; for(let i=0;i<m.P.length;i+=3) mx=Math.max(mx,m.P[i]); let mn=1e9; for(let i=0;i<s.P.length;i+=3) mn=Math.min(mn,s.P[i]*.5);
       const o=m.P.length/3; return {P:m.P.concat(s.P.map((v,i)=>v*.5+(i%3?0:mx-mn+.1))),C:m.C.concat(s.C),F:m.F.concat(s.F.map(i=>i+o))}; }); }
-  return {st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};
+  return {pieces,remove,st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};
 }

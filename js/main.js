@@ -75,7 +75,7 @@ const BARS={
     ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   model:()=>[...['Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
     ...['Free','X','Y','Z'].map(n=>[n,()=>M.st.axis=n.toLowerCase(),()=>M.st.axis===n.toLowerCase(),()=>['extrude','inset'].includes(M.st.tool)]),null,
-    ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Deselect',M.clear,null,()=>!M.sel.size],['Subdivide',M.sub],['Delete',M.del,null,()=>!M.sel.size],['Mirror X',M.mirror],null,
+    ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Deselect',M.clear,null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>{ M.add(n.toLowerCase()); sph.radius=Math.max(sph.radius,5); placeCam(); }])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]]};
@@ -127,9 +127,15 @@ $('fPhoto').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if
 function sheet(v){ $('sheet').hidden=!v; } $('menuBtn').onclick=()=>sheet(true); $('sheet').onclick=e=>{ if(e.target===$('sheet')) sheet(false); };
 // New mesh and rig as one undo step.
 function replaceAll(m,joints=[]){ const b=E.snapshot(), old=R.get(), err=E.setMesh(m); if(err) throw Error(err); M.clear(); R.set(joints); E.commit(b,u=>{ M.clear(); R.set(JSON.parse(JSON.stringify(u?old:joints))); }); home(); changed(); }
+// Delete the piece with selected faces, or everything if nothing is selected. Emptying the
+// scene removes the joints too. No confirmation: one Undo brings it all back.
+function deleteObject(){ if(!E.tris) return toast('Nothing to delete.'); const s=M.pieces(), all=s.size===E.tris, old=R.get();
+  if(all) R.set([]); M.remove(s,all?u=>R.set(u?JSON.parse(JSON.stringify(old)):[]):null);
+  toast(all?'Deleted. Tap Undo to bring it back, or pick a new shape in File.':'Deleted that object.'); changed(); }
+const needMesh=fn=>()=>{ if(!E.tris) throw Error('There is nothing to export yet.'); return fn(); };
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of ['Sphere','Cube','Cylinder','Cone','Torus','Plane']){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ const {shape}=await import('./model.js'); replaceAll(shape(n.toLowerCase(),E.BASE)); sheet(false); }); $('shapes').append(b); }
-const ACT={close(){}, grid(){ grid.visible=!grid.visible; gridBtn(); try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, project:()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json'), obj:()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj'), glb:async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb')};
+const ACT={close(){}, grid(){ grid.visible=!grid.visible; gridBtn(); try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ M.clear(); deleteObject(); }, project:needMesh(()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json')), obj:needMesh(()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj')), glb:needMesh(async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb'))};
 function gridBtn(){ document.querySelector('[data-a=grid]').setAttribute('aria-pressed',grid.visible); } gridBtn();
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ toast('Importing...'); replaceAll(await IO.importFile(f,E.BASE)); toast(`Imported ${E.tris.toLocaleString()} triangles.`); }); };
@@ -138,7 +144,7 @@ $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) try
 /* ---- autosave (this browser only) ---- */
 let saving=false;
 async function autosave(){ if(!dirty||saving||op) return; dirty=false; saving=true; try{ await IO.saveLocal({...E.getMesh(),joints:R.get()}); }catch(e){ console.warn('autosave',e); } saving=false; }
-try{ const s=await IO.loadLocal(); if(s?.F?.length){ E.setMesh(s); R.set(s.joints||[]); } }catch(e){ console.warn('restore',e); }
+try{ const s=await IO.loadLocal(); if(s?.F){ if(s.F.length) E.setMesh(s); else E.restore({nV:0,nF:0,pos:[],col:[],idx:[],alive:[]}); R.set(s.joints||[]); } }catch(e){ console.warn('restore',e); }
 ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
 setMode('sculpt');
 renderer.setAnimationLoop(()=>{ step(); R.tick(); renderer.render(scene,camera); });
