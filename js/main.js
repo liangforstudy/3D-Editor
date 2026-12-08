@@ -12,8 +12,13 @@ const el=renderer.domElement, scene=new THREE.Scene(); scene.background=new THRE
 const camera=new THREE.PerspectiveCamera(45,1,.01,100); scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xffffff,0x3c444c,1.7)); const key=new THREE.DirectionalLight(0xffffff,2.1); key.position.set(1,1.5,1); camera.add(key);
 
+// Floor grid from the DAE viewer (10 units wide, 20 squares). It sits at y = -1, the bottom
+// of a fitted model, so it never cuts through one. View only: never picked or exported.
+const grid=new THREE.GridHelper(10,20,0x84929c,0x586670); grid.position.y=-1; grid.material.depthWrite=false; scene.add(grid);
+try{ grid.visible=localStorage.getItem('3d-editor-grid')!=='off'; }catch{}
+
 /* ---- camera ---- */
-const target=new THREE.Vector3(), sph=new THREE.Spherical(3.4,Math.PI/2-.15,.35);
+const target=new THREE.Vector3(), sph=new THREE.Spherical(3.4,Math.PI/2-.28,.35);
 function placeCam(){ sph.phi=Math.min(Math.PI-.02,Math.max(.02,sph.phi)); sph.radius=Math.min(30,Math.max(.15,sph.radius)); camera.position.setFromSpherical(sph).add(target); camera.lookAt(target); camera.updateMatrixWorld(); }
 const orbit=(dx,dy)=>{ sph.theta-=dx*.008; sph.phi-=dy*.008; placeCam(); };
 function pan(dx,dy){ const k=2*sph.radius*Math.tan(camera.fov*Math.PI/360)/innerHeight, r=new THREE.Vector3(),u=new THREE.Vector3(),f=new THREE.Vector3(); camera.matrixWorld.extractBasis(r,u,f); target.addScaledVector(r,-dx*k).addScaledVector(u,dy*k); placeCam(); }
@@ -124,7 +129,8 @@ function sheet(v){ $('sheet').hidden=!v; } $('menuBtn').onclick=()=>sheet(true);
 function replaceAll(m,joints=[]){ const b=E.snapshot(), old=R.get(), err=E.setMesh(m); if(err) throw Error(err); M.clear(); R.set(joints); E.commit(b,u=>{ M.clear(); R.set(JSON.parse(JSON.stringify(u?old:joints))); }); home(); changed(); }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of ['Sphere','Cube','Cylinder','Cone','Torus','Plane']){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ const {shape}=await import('./model.js'); replaceAll(shape(n.toLowerCase(),E.BASE)); sheet(false); }); $('shapes').append(b); }
-const ACT={close(){}, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, project:()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json'), obj:()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj'), glb:async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb')};
+const ACT={close(){}, grid(){ grid.visible=!grid.visible; gridBtn(); try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, project:()=>IO.deliver(IO.projectBlob(E.getMesh(),R.get()),'model.3dproj.json'), obj:()=>IO.deliver(IO.toOBJ(E.getMesh()),'model.obj'), glb:async()=>IO.deliver(await IO.toGLB(E.getMesh(),R.get()),'model.glb')};
+function gridBtn(){ document.querySelector('[data-a=grid]').setAttribute('aria-pressed',grid.visible); } gridBtn();
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ toast('Importing...'); replaceAll(await IO.importFile(f,E.BASE)); toast(`Imported ${E.tris.toLocaleString()} triangles.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); replaceAll(p,p.joints); toast('Project opened.'); }); };
@@ -136,4 +142,4 @@ try{ const s=await IO.loadLocal(); if(s?.F?.length){ E.setMesh(s); R.set(s.joint
 ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
 setMode('sculpt');
 renderer.setAnimationLoop(()=>{ step(); R.tick(); renderer.render(scene,camera); });
-window.__app={E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
