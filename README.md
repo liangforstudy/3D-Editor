@@ -8,7 +8,7 @@ Sculpt, model, paint and rig in a browser. Built for iPhone and iPad touch, work
 | Orbit | 1 finger on empty space, or the Orbit button | right drag |
 | Pan / zoom | 2 fingers | middle drag / wheel |
 
-PC keys: `1`-`4` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `F` reset view, `Ctrl+Z` / `Ctrl+Y`.
+PC keys: `1`-`4` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wireframe, `F` reset view, `Ctrl+Z` / `Ctrl+Y`.
 
 ## Run
 `python3 -m http.server`, then open http://localhost:8000. Publish: repo Settings > Pages > Deploy from a branch > `main` / root.

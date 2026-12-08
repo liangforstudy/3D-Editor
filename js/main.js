@@ -35,6 +35,31 @@ M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='cl
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
 function setMode(m){ endOp(true); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
 
+/* ---- wireframe ----
+   The view button cycles Solid > Edges (lines over the surface) > Wire (lines only, see
+   through). It changes the view only: brushes, picking and export behave the same.
+   Not material.wireframe: that rebuilds edges for the engine's whole 600k-face buffer on
+   every topology change. This lists live edges once each and shares the position buffer. */
+const LOOKS=['Solid','Edges','Wire']; let look=0, wireVer=-1, wireFrame=0;
+const wire=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x10171b,transparent:true,opacity:.55}));
+wire.frustumCulled=false; wire.geometry.setAttribute('position',E.mesh.geometry.attributes.position); scene.add(wire);
+Object.assign(E.mesh.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+function setLook(n){ look=n; E.mesh.material.visible=n!==2; wire.material.color.set(n===2?0xb9f2e9:0x10171b); wireVer=-1; $('look').textContent=LOOKS[n]; $('look').setAttribute('aria-label','View: '+LOOKS[n].toLowerCase()); $('look').setAttribute('aria-pressed',n>0); }
+$('look').onclick=()=>setLook((look+1)%3);
+function wireTick(){
+  wire.visible=look>0&&E.mesh.visible;
+  if(R.skin){ const k=R.skin;                                   // posed model: static mesh, so the stock wireframe is fine
+    if(look&&!k.wire){ k.wire=new THREE.SkinnedMesh(k.mesh.geometry,new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.55})); k.wire.bind(k.mesh.skeleton,k.mesh.bindMatrix); k.wire.frustumCulled=false; k.mesh.add(k.wire); }
+    if(k.wire){ k.wire.visible=look>0; k.wire.material.color.copy(wire.material.color); }
+    const m=k.mesh.material; m.visible=look!==2; m.polygonOffset=true; m.polygonOffsetFactor=m.polygonOffsetUnits=1; }
+  if(!wire.visible) return;
+  const v=E.mesh.geometry.index.version; if(v===wireVer||(E.stroking&&E.tris>60000&&++wireFrame%6)) return; wireVer=v;
+  const g=wire.geometry, need=E.tris*6; let a=g.index;
+  if(!a||a.array.length<need){ a=new THREE.BufferAttribute(new Uint32Array(Math.max(need*1.5|0,6)),1).setUsage(THREE.DynamicDrawUsage); g.dispose(); g.setIndex(a); }
+  let n=0; for(let f=0;f<E.nF;f++) if(E.alive[f]) for(let h=f*3,k=0;k<3;k++,h++){ const t=E.twin[h]; if(t<0||h<t){ a.array[n++]=E.idx[h]; a.array[n++]=E.idx[E.nxt(h)]; } }
+  a.addUpdateRange(0,n); a.needsUpdate=true; g.setDrawRange(0,n);
+}
+
 /* ---- pointer routing: the only place that listens to the canvas ----
    1 finger on the model = tool, on empty space = orbit; 2 fingers = pan and zoom, and
    any tool drag in progress is reverted. Third and later touches are ignored so a stray
@@ -106,7 +131,7 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=e
   if(k==='escape') sheet(false); if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&mode==='sculpt') S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
-  if('1234'.includes(k)) setMode(Object.keys(MODES)[k-1]); if(k==='f') home();
+  if('1234'.includes(k)) setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&mode==='sculpt') sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
 
@@ -147,5 +172,5 @@ async function autosave(){ if(!dirty||saving||op) return; dirty=false; saving=tr
 try{ const s=await IO.loadLocal(); if(s?.F){ if(s.F.length) E.setMesh(s); else E.restore({nV:0,nF:0,pos:[],col:[],idx:[],alive:[]}); R.set(s.joints||[]); } }catch(e){ console.warn('restore',e); }
 ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
 setMode('sculpt');
-renderer.setAnimationLoop(()=>{ step(); R.tick(); renderer.render(scene,camera); });
-window.__app={grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+renderer.setAnimationLoop(()=>{ step(); R.tick(); wireTick(); renderer.render(scene,camera); });
+window.__app={wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
