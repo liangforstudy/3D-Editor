@@ -32,9 +32,5 @@ All geometry edits go through the engine's shared paths (`updateLocal`, `recordB
 - Autosave is per browser; use Save project for a real copy
 - Move can still crease on big drag-back strokes
 
-## Next
-1. iPhone test pass
-2. UV unwrap and image textures
-3. Weight painting, animation keyframes
-4. Multiple objects
-5. Video editing
+## Plans
+See [ROADMAP.md](ROADMAP.md). Completed items move to [DONE.md](DONE.md).
