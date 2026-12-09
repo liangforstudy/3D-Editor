@@ -18,17 +18,17 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
-- `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
+- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
 - `viewer/` the standalone DAE / FBX viewer, unchanged
 
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
 
 ## Limits
-- One mesh at a time, triangles only
+- Triangles only, about 480,000 for the whole scene
 - Paint is stored per vertex: no UVs or image textures yet
 - Skin weights come from bone distance, so close-together limbs can pull on each other
 - Import brings shape and plain colours, not textures or bones
-- Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook
+- Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook, and uses the centre of the scene, not of the object
 - Autosave is per browser; use Save project for a real copy
 - Move can still crease on big drag-back strokes
 

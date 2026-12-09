@@ -3,7 +3,7 @@
 // ranges, stroke functions instead of its own pointer listeners (see main.js), and
 // whole-mesh snapshots for modelling. Read docs in the section headers before editing.
 import * as THREE from 'three';
-export function createEngine({scene,camera,onChange}){
+export function createEngine({scene,camera,onChange,tag=()=>null,beforeUndo=()=>{}}){
 let stroking=false, dabCount=0;
 /* =====================================================================
    2. GEOMETRY BUFFERS (pre-allocated; GPU buffers get the full capacity)
@@ -278,6 +278,7 @@ const undoStack=[], redoStack=[], UNDO_MAX=40;
 // Every undoable step goes through here. Oldest steps drop past 40 steps or ~120 MB
 // (whole-mesh steps are big, and iOS kills tabs that use too much memory).
 function pushUndo(e){
+  if(e.obj===undefined) e.obj=tag();          // which scene object this step edits
   undoStack.push(e); redoStack.length=0; let b=0; for(const u of undoStack) b+=u.bytes||0;
   while(undoStack.length>UNDO_MAX||(b>120e6&&undoStack.length>1)) b-=undoStack.shift().bytes||0;
 }
@@ -325,6 +326,7 @@ function cancelRecording(){            // 2nd finger mid-stroke: revert everythi
   recN=0; topoLog=null;
 }
 function applyEntry(e,undoing){
+  beforeUndo(e);
   if(e.apply){ e.apply(undoing); return; }       // whole-mesh and rig steps
   const src=undoing?e.before:e.after, csrc=undoing?e.cBefore:e.cAfter;
   if(e.topo){
@@ -841,17 +843,17 @@ function getMesh(){
     for(let k=0;k<3;k++){ const v=idx[f*3+k]; if(map[v]<0){ map[v]=n++; P.push(pos[v*3],pos[v*3+1],pos[v*3+2]); C.push(col[v*3],col[v*3+1],col[v*3+2]); } F.push(map[v]); } }
   return {P,C,F};
 }
-// Replace the mesh. Faces reusing a directed edge are dropped: the half-edge
-// structure cannot hold them. Returns an error string, or null.
-function setMesh({P,C,F}){
+// Turn plain arrays into snapshot form. Faces reusing a directed edge are dropped: the half-edge
+// structure cannot hold them. Returns an error string on failure.
+function prepare({P,C,F}){
   if(P.length/3>MAX_V*0.8||F.length/3>MAX_F*0.8) return `Too big: ${Math.round(F.length/3).toLocaleString()} triangles (limit ${(MAX_F*0.8).toLocaleString()}).`;
   const W=P.length/3, used=new Set(), G=[];
   for(let i=0;i<F.length;i+=3){ const a=F[i],b=F[i+1],c=F[i+2]; if(a===b||b===c||a===c) continue;
     const k=[a*W+b,b*W+c,c*W+a]; if(k.some(x=>used.has(x))) continue; k.forEach(x=>used.add(x)); G.push(a,b,c); }
   if(!G.length) return 'That would leave an empty mesh.';
-  restore({nV:W,nF:G.length/3,pos:P,col:C,idx:G,alive:new Uint8Array(G.length/3).fill(1)});
-  return null;
+  return {nV:W,nF:G.length/3,pos:Float32Array.from(P),col:Float32Array.from(C),idx:Uint32Array.from(G),alive:new Uint8Array(G.length/3).fill(1)};
 }
+function setMesh(m){ const d=prepare(m); if(typeof d==='string') return d; restore(d); return null; }
 // Both sides of every triangle under a screen point, nearest first (joint placement).
 function rayAll(x,y){
   ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
@@ -863,7 +865,7 @@ function rayAll(x,y){
 const api={THREE,pos,col,nrm,idx,alive,twin,faceN,mesh,state,hit,ring:ring3,undoStack,redoStack,nxt,
   strokeBegin,strokeMove,strokeEnd,strokeCancel,hover,raycastMesh,rayAll,undo,redo,pushUndo,
   recordBegin,record,recordEnd,cancelRecording,updateLocal,flushGPU,markDirty,fullRebuild,
-  snapshot,restore,commit,getMesh,setMesh,activeTool,BASE,
+  snapshot,restore,commit,getMesh,setMesh,prepare,activeTool,BASE,
   setRadius(r){ state.radius=Math.min(1,Math.max(0.02,r)); onChange(); },
   get nV(){return nV}, get nF(){return nF}, get tris(){return nF-freeF.length}, get verts(){return nV-freeV.length}, get stroking(){return stroking},
   check(){ let bad=0,live=0,boundary=0;
