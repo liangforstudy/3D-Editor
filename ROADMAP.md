@@ -54,8 +54,10 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] STL export for 3D printing
 
 ## 7. Growing body parts
-For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons). Needs Melt shape and bones (1b, 1c). How it looks and which parts grow is still to be decided.
-- [ ] Decide the design: which parts, what starts the growth, and the in-between look
+For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons). Needs Melt shape and bones (1b, 1c). The look (decided): the part stretches out of the skin like a bud, staying one continuous skin throughout.
+- [ ] Decide which parts grow and what starts the growth
+- [ ] Bud look, proposed stages on the Grow slider: the skin swells into a smooth bump, the bump stretches out along the part's bones, then the details (toes, claws, ears) form from the base to the tip
+- [ ] The skin's colour stretches with the bud, then fades into the part's own colours
 - [ ] Attach a part to a spot on the body with a 0-100% Grow slider, melted at its base
 - [ ] Animate Grow on the timeline (section 4)
 - [ ] Export the growth inside the GLB as a shape key with bones, so the games play it without running Melt live
