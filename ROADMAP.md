@@ -11,6 +11,12 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Objects button: add a shape or import a GLB, rename, hide, duplicate, delete
 - [ ] Multi-part GLB files come in as separate objects
 - [ ] Tap in the list or double-tap the model to choose what to edit; the others dim and can't be changed by accident
+- [ ] Hidden objects stay easy to find: greyed out in the list with an eye button, a "2 hidden" badge on the Objects button, Show all, and a Ghosts switch that shows them as faint see-through outlines that can't be edited by accident
+- [ ] Find button: centres the view on an object
+- [ ] Families: put objects under a parent. Moving, rotating, scaling, hiding or duplicating the parent takes its children along; moving a child leaves the parent alone. Sculpt and paint still affect one object only
+- [ ] Set a family by dragging in the list, or with a Set parent button; children are indented and fold away
+- [ ] Deleting a parent offers: delete the whole family, or keep the children
+- [ ] GLB files keep their own families, and GLB export saves them
 - [ ] Undo, autosave, project files and export cover every object; old projects still open
 
 **1b. Melt shape and colours**
