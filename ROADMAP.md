@@ -13,6 +13,10 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Tap in the list or double-tap the model to choose what to edit; the others dim and can't be changed by accident
 - [ ] Hidden objects stay easy to find: greyed out in the list with an eye button, a "2 hidden" badge on the Objects button, Show all, and a Ghosts switch that shows them as faint see-through outlines that can't be edited by accident
 - [ ] Find button: centres the view on an object
+- [ ] Objects inside or behind others: the active object's outline always shows through whatever covers it
+- [ ] X-ray switch: every other object turns see-through, and brushes pass through them to the active object
+- [ ] Solo button: shows only the active object (and its children), then restores what was visible before
+- [ ] Touch and hold on the model lists every object under the finger, nearest first, including buried ones
 - [ ] Families: put objects under a parent. Moving, rotating, scaling, hiding or duplicating the parent takes its children along; moving a child leaves the parent alone. Sculpt and paint still affect one object only
 - [ ] Set a family by dragging in the list, or with a Set parent button; children are indented and fold away
 - [ ] Deleting a parent offers: delete the whole family, or keep the children
