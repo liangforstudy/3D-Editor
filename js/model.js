@@ -1,8 +1,11 @@
 // Model mode: tap faces to select, drag to extrude / inset / move / rotate / scale.
 // Intended behaviour:
 //  - a tap toggles the face under the finger; "Whole side" grows it over flat neighbours
-//  - a drag acts on the selection. With nothing selected, Extrude and Inset take the
-//    side under the finger; Move, Rotate and Scale take the whole mesh
+//  - Select / Unselect: drag to paint faces in or out of the selection (Size slider). On
+//    flat-sided models this takes whole sides; on curved ones, faces inside the brush
+//  - the other tools act on the selection. With nothing selected: Extrude and Inset take
+//    the side under the finger on flat-sided models, but ask for a selection on curved
+//    ones; Move, Rotate and Scale take the whole mesh
 //  - a second finger mid-drag reverts the drag
 import * as THREE from 'three';
 
@@ -52,7 +55,7 @@ export function mirrorX({P,C,F}){
 }
 
 export function createModel({E,scene,camera,toast,onChange}){
-  const sel=new Set(), st={tool:'extrude',axis:'free',side:true};
+  const sel=new Set(), st={tool:'select',axis:'free',side:true};
   const over=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0x35c9b4,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide}));
   over.frustumCulled=false; scene.add(over);
   function draw(){ const a=new Float32Array(sel.size*9); let o=0; for(const f of sel) for(let k=0;k<3;k++){ const v=E.idx[f*3+k]*3; a[o++]=E.pos[v];a[o++]=E.pos[v+1];a[o++]=E.pos[v+2]; }
@@ -61,23 +64,46 @@ export function createModel({E,scene,camera,toast,onChange}){
   const N=f=>new THREE.Vector3().fromArray(E.faceN,f*3).normalize();
   function sideOf(f){ if(!st.side) return [f]; const n=N(f),seen=new Set([f]),q=[f];
     while(q.length){ const g=q.pop(); for(let k=0;k<3;k++){ const t=E.twin[g*3+k]; if(t<0) continue; const h=t/3|0; if(!seen.has(h)&&N(h).dot(n)>.999){ seen.add(h); q.push(h); } } } return [...seen]; }
-  function tap(x,y){ if(!E.raycastMesh(x,y)) return; const s=sideOf(E.hit.face), off=sel.has(E.hit.face); for(const f of s) off?sel.delete(f):sel.add(f); draw(); onChange(); }
+  // Curved: a dense mesh where the side under the finger runs smoothly into its neighbours
+  // (most of its border bends less than 18 degrees) instead of stopping at hard edges.
+  function curved(f){ if(!st.side||E.tris<=200) return false; const s=new Set(sideOf(f)); let soft=0,all=0;
+    for(const g of s) for(let k=0;k<3;k++){ const t=E.twin[g*3+k], h=t/3|0; if(t>=0&&s.has(h)) continue; all++; if(t>=0&&N(g).dot(N(h))>.95) soft++; } return soft>all/2; }
+  // Connected faces whose centre is inside the brush, so it never reaches through to the back.
+  function patch(){ const f0=E.hit.face,c=E.hit.point,r2=E.state.radius**2,seen=new Set([f0]),q=[f0];
+    while(q.length){ const g=q.pop(); for(let k=0;k<3;k++){ const t=E.twin[g*3+k]; if(t<0) continue; const h=t/3|0; if(seen.has(h)) continue;
+      let d=0; for(let a=0;a<3;a++) d+=((E.pos[E.idx[h*3]*3+a]+E.pos[E.idx[h*3+1]*3+a]+E.pos[E.idx[h*3+2]*3+a])/3-c.getComponent(a))**2;
+      if(d<r2){ seen.add(h); q.push(h); } } } return [...seen]; }
+  const under=f=>curved(f)?patch():sideOf(f);
+  const selecting=()=>st.tool==='select'||st.tool==='unselect';
+  function paintSel(x,y){ if(!E.raycastMesh(x,y)) return; for(const f of under(E.hit.face)) st.tool==='select'?sel.add(f):sel.delete(f); }
+  // Grow or shrink the selection by one ring of faces.
+  function ring(grow){ const ch=[]; for(const f of sel) for(let k=0;k<3;k++){ const t=E.twin[f*3+k]; if(t>=0&&!sel.has(t/3|0)) ch.push(grow?t/3|0:f); } for(const f of ch) grow?sel.add(f):sel.delete(f); draw(); onChange(); }
+  function tap(x,y){ if(!E.raycastMesh(x,y)) return; if(selecting()){ const on=st.tool==='select'&&!sel.has(E.hit.face); for(const f of under(E.hit.face)) on?sel.add(f):sel.delete(f); draw(); onChange(); return; }
+    const s=under(E.hit.face), off=sel.has(E.hit.face); for(const f of s) off?sel.delete(f):sel.add(f); draw(); onChange(); }
   const vertsOf=()=>{ const s=new Set(); if(sel.size) for(const f of sel) for(let k=0;k<3;k++) s.add(E.idx[f*3+k]); else for(let f=0;f<E.nF;f++) if(E.alive[f]) for(let k=0;k<3;k++) s.add(E.idx[f*3+k]); return [...s]; };
   // Give the selected region its own vertices and wall the gap. Returns an error or null.
   function detach(){
-    let border=[]; for(const f of sel) for(let k=0;k<3;k++){ const h=f*3+k,t=E.twin[h]; if(t<0||!sel.has(t/3|0)) border.push([E.idx[h],E.idx[E.nxt(h)]]); }
+    const border=[]; for(const f of sel) for(let k=0;k<3;k++){ const h=f*3+k,t=E.twin[h]; if(t<0||!sel.has(t/3|0)) border.push(h); }
     if(!border.length) return 'Select part of the surface, not all of it.';
-    const s=E.snapshot(), P=[...s.pos],C=[...s.col],I=[...s.idx],A=[...s.alive],m=new Map();
-    for(const f of sel) for(let k=0;k<3;k++){ const v=I[f*3+k]; if(!m.has(v)){ m.set(v,P.length/3); for(let a=0;a<3;a++){ P.push(P[v*3+a]); C.push(C[v*3+a]); } } I[f*3+k]=m.get(v); }
-    for(const [a,b] of border){ I.push(a,b,m.get(b),a,m.get(b),m.get(a)); A.push(1,1); }
+    const s=E.snapshot(), P=[...s.pos],C=[...s.col],I=[...s.idx],A=[...s.alive], corner=new Map();
+    // One new vertex per fan of selected faces around a vertex, not per vertex. Faces that meet
+    // only at a corner must come apart there: sharing it would use one wall edge twice, which
+    // the half-edge structure cannot hold (it hangs the ring walks).
+    for(const f of sel) for(let k=0;k<3;k++){ const c0=f*3+k; if(corner.has(c0)) continue;
+      const v=s.idx[c0], m=P.length/3; for(let a=0;a<3;a++){ P.push(P[v*3+a]); C.push(C[v*3+a]); }
+      const q=[c0]; corner.set(c0,m);
+      while(q.length){ const c=q.pop(); I[c]=m; const t1=E.twin[c], prev=c-c%3+(c+2)%3, t2=E.twin[prev];   // faces across the two edges at this corner
+        for(const n of [t1>=0?E.nxt(t1):-1,t2]) if(n>=0&&sel.has(n/3|0)&&!corner.has(n)){ corner.set(n,m); q.push(n); } } }
+    for(const h of border){ const a=s.idx[h],b=s.idx[E.nxt(h)],a2=corner.get(h),b2=corner.get(E.nxt(h)); I.push(a,b,b2,a,b2,a2); A.push(1,1); }
     if(P.length/3>240000||A.length>480000) return 'The mesh is too big for that.';
     E.restore({nV:P.length/3,nF:A.length,pos:P,col:C,idx:I,alive:A}); return null;
   }
   let d=null;
   function down(x,y){ if(!E.raycastMesh(x,y)) return false; d={x,y,face:E.hit.face,at:E.hit.point.clone(),on:false}; return true; }
   function start(){
+    if(selecting()){ d.on=d.paint=true; d.old=[...sel]; d.lx=d.x; d.ly=d.y; paintSel(d.x,d.y); return; }
     const topo=st.tool==='extrude'||st.tool==='inset';
-    if(topo){ if(!sel.size) sideOf(d.face).forEach(f=>sel.add(f)); d.n=new THREE.Vector3(); for(const f of sel) d.n.add(new THREE.Vector3().fromArray(E.faceN,f*3)); d.n.normalize();
+    if(topo){ if(!sel.size&&curved(d.face)){ toast('Select some faces first: tap Select, then drag over them.'); d=null; return; } if(!sel.size) sideOf(d.face).forEach(f=>sel.add(f)); d.n=new THREE.Vector3(); for(const f of sel) d.n.add(new THREE.Vector3().fromArray(E.faceN,f*3)); d.n.normalize();
       d.before=E.snapshot(); const e=detach(); if(e){ toast(e); clear(); d=null; return; } }
     else E.recordBegin();
     d.v=vertsOf(); if(!topo) E.record(d.v,d.v.length);
@@ -91,6 +117,7 @@ export function createModel({E,scene,camera,toast,onChange}){
   function along(dir,dx,dy,px){ const sx=dir.dot(right),sy=dir.dot(up),l=Math.hypot(sx,sy); return l<.25?-dy*px:(dx*sx-dy*sy)/l*px; }
   function move(x,y){
     if(!d) return; if(!d.on){ if(Math.hypot(x-d.x,y-d.y)<8) return; start(); if(!d) return; }
+    if(d.paint){ const n=Math.min(24,Math.ceil(Math.hypot(x-d.lx,y-d.ly)/10)); for(let i=1;i<=n;i++) paintSel(d.lx+(x-d.lx)*i/n,d.ly+(y-d.ly)*i/n); d.lx=x; d.ly=y; draw(); E.hover(x,y); return; }
     const dx=x-d.x,dy=y-d.y; camera.matrixWorld.extractBasis(right,up,fwd);
     const px=2*camera.position.distanceTo(d.at)*Math.tan(camera.fov*Math.PI/360)/innerHeight, ax=axisV(); let fn;
     if(st.tool==='extrude'){ const o=d.n.clone().multiplyScalar(along(d.n,dx,dy,px)); fn=p=>p.add(o); }
@@ -102,8 +129,9 @@ export function createModel({E,scene,camera,toast,onChange}){
     E.updateLocal(d.v,d.v.length); E.flushGPU(); draw();
   }
   function up_(){ if(!d) return; const q=d; d=null; if(!q.on){ tap(q.x,q.y); return; }
+    if(q.paint){ E.ring.visible=false; onChange(); return; }
     if(q.topo){ E.fullRebuild(); E.commit(q.before,()=>clear()); } else E.recordEnd(); onChange(); }
-  function cancel(){ if(!d) return; const q=d; d=null; if(!q.on) return; if(q.topo){ E.restore(q.before); clear(); } else { E.cancelRecording(); E.flushGPU(); draw(); } }
+  function cancel(){ if(!d) return; const q=d; d=null; if(!q.on) return; if(q.paint){ sel.clear(); q.old.forEach(f=>sel.add(f)); draw(); return; } if(q.topo){ E.restore(q.before); clear(); } else { E.cancelRecording(); E.flushGPU(); draw(); } }
   // Whole-mesh edit as one undo step.
   function edit(fn){ const b=E.snapshot(), e=E.setMesh(fn(E.getMesh())); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b,()=>clear()); return true; }
   function del(){ if(!sel.size) return toast('Select some faces first.'); if(sel.size>=E.tris) return toast('That would leave an empty mesh.');
@@ -122,5 +150,5 @@ export function createModel({E,scene,camera,toast,onChange}){
   function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE); if(replace||!m.F.length) return s;
       let mx=-1e9; for(let i=0;i<m.P.length;i+=3) mx=Math.max(mx,m.P[i]); let mn=1e9; for(let i=0;i<s.P.length;i+=3) mn=Math.min(mn,s.P[i]*.5);
       const o=m.P.length/3; return {P:m.P.concat(s.P.map((v,i)=>v*.5+(i%3?0:mx-mn+.1))),C:m.C.concat(s.C),F:m.F.concat(s.F.map(i=>i+o))}; }); }
-  return {pieces,remove,st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};
+  return {selecting,ring,pieces,remove,st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};
 }

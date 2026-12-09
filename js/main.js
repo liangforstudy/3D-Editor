@@ -102,9 +102,9 @@ const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 const BARS={
   sculpt:()=>[...[['Clay','clay'],['Standard','standard'],['Smooth','smooth'],['Move','move'],['Move Topo','topo'],['SnakeHook','snake']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,
     ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
-  model:()=>[...['Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
-    ...['Free','X','Y','Z'].map(n=>[n,()=>M.st.axis=n.toLowerCase(),()=>M.st.axis===n.toLowerCase(),()=>['extrude','inset'].includes(M.st.tool)]),null,
-    ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Deselect',M.clear,null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
+  model:()=>[...['Select','Unselect','Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
+    ...['Free','X','Y','Z'].map(n=>[n,()=>M.st.axis=n.toLowerCase(),()=>M.st.axis===n.toLowerCase(),()=>['select','unselect','extrude','inset'].includes(M.st.tool)]),null,
+    ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Clear selection',M.clear,null,()=>!M.sel.size],['Grow',()=>M.ring(true),null,()=>!M.sel.size],['Shrink',()=>M.ring(false),null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>{ M.add(n.toLowerCase()); sph.radius=Math.max(sph.radius,5); placeCam(); }])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
@@ -127,7 +127,7 @@ let shown='';
 function ui(force){ if(shown!==mode||force===true){ shown=mode; bar(); }
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  $('sliders').hidden=!brush(); for(const s of SL){ const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
+  const picksFaces=mode==='model'&&M.selecting(); $('sliders').hidden=!brush()&&!picksFaces; for(const s of SL){ s.el.hidden=picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
   $('stats').textContent=E.tris.toLocaleString()+' tris'; }
