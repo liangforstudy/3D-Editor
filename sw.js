@@ -1,6 +1,6 @@
 // Offline support. Pinned CDN files never change, so cache first. Our own files are
 // network first, so a new deploy shows up on the next load.
-const C='3d-editor-v1';
+const C='3d-editor-v2';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{ const u=new URL(e.request.url); if(e.request.method!=='GET') return;

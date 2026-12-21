@@ -19,9 +19,17 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
 - `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
+- `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
+- `examples/` sample recipes
 - `viewer/` the standalone DAE / FBX viewer, unchanged
 
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
+
+## Build from maths
+File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
+
+## Reference images
+Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too.
 
 ## Limits
 - Triangles only, about 480,000 for the whole scene
@@ -29,6 +37,7 @@ All geometry edits go through the engine's shared paths (`updateLocal`, `recordB
 - Skin weights come from bone distance, so close-together limbs can pull on each other
 - Import brings shape and plain colours, not textures or bones
 - Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook, and uses the centre of the scene, not of the object
+- Reference images stay in this browser and are not saved in project files
 - Autosave is per browser; use Save project for a real copy
 - Move can still crease on big drag-back strokes
 

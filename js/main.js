@@ -5,6 +5,9 @@ import {createModel,shape} from './model.js';
 import {createRig} from './rig.js';
 import {createObjects} from './objects.js';
 import * as IO from './io.js';
+import * as Maths from './maths.js';
+import {popIn} from './popin.js';
+import {createRefs} from './refs.js';
 const $=id=>document.getElementById(id);
 let toastT; function toast(m){ if(!m) return; $('toast').textContent=m; $('toast').style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.display='none',4000); }
 
@@ -33,6 +36,7 @@ function changed(){ if(ready){ dirty=true; ui(); } }
 const E=createEngine({scene,camera,onChange:changed,tag:()=>O.active,beforeUndo:e=>O.beforeUndo(e)});
 const ctx={E,scene,camera,toast,onChange:changed}, M=createModel(ctx), R=createRig(ctx);
 const O=createObjects({...ctx,R,onSwitch:()=>{ M.clear(); E.ring.visible=false; }});
+const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds()});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
 function setMode(m){ endOp(true); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
@@ -116,7 +120,8 @@ const BARS={
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
-  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible]]};
+  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],null,
+    ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
 let items=[];
 function bar(){ const t=$('tools'); t.replaceChildren(); t.scrollLeft=0; items=[];
   for(const d of BARS[mode]()){
@@ -191,10 +196,25 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
 }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ O.replace([{...shape(n.toLowerCase(),E.BASE),name:n}]); home(); sheet(false); }); $('shapes').append(b); }
-const ACT={close(){}, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
+const ACT={close(){}, maths(){ $('fMaths').click(); }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
   project:needMesh((v,s)=>IO.deliver(IO.projectBlob(s),'model.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async v=>IO.deliver(await IO.toGLB(v),'model.glb'))};
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
-$('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ toast('Importing...'); const n=O.insert(await IO.importFile(f,E.BASE)); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
+// Maths recipe: build the mesh, play the pop-in, then add the parts as objects.
+let popping=false;
+async function buildMaths(f){ if(popping) return; let r; try{ r=JSON.parse(await f.text()); }catch{ throw Error("That file isn't JSON, so it can't be a maths recipe."); }
+  if(!Maths.isRecipe(r)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
+  toast('Building from maths...'); await new Promise(ok=>setTimeout(ok,60));                    // let the toast show before the build blocks
+  const raw=Maths.build(r), fit=IO.fitOf(raw), parts=IO.normalise(raw), name=String(r.name||f.name.replace(/\.[^.]+$/,'')).slice(0,40);
+  if(O.total()+parts.reduce((n,p)=>n+p.F.length/3,0)>480000) throw Error('Too big for the scene: lower the recipe detail, or delete some objects first.');
+  openPanel(false); endOp(true); popping=true;
+  // Frame where the model will land, so the pop-in plays in view.
+  const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
+  try{ toast(name+': tap to skip'); await popIn(scene,Maths.pieces(r),fit); } finally{ popping=false; }
+  const n=O.insert(parts); fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}.`); }
+el.addEventListener('pointerdown',e=>{ if(popping){ e.stopImmediatePropagation(); popIn.skip(); } },true);
+$('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const n=await Refs.add(f); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
+$('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
+$('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const n=O.insert(await IO.importFile(f,E.BASE)); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); O.replace(p.objects,p.active); home(); toast('Project opened.'); }); };
 
 /* ---- autosave (this browser only) ---- */
@@ -204,4 +224,4 @@ try{ const s=await IO.loadLocal(); if(s) O.boot(IO.upgrade(s)); }catch(e){ conso
 ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
 setMode('sculpt');
 renderer.setAnimationLoop(()=>{ step(); R.tick(); wireTick(); renderer.render(scene,camera); });
-window.__app={O,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={O,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

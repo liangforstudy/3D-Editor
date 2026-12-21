@@ -1,0 +1,133 @@
+// Build from maths: turns a recipe (JSON, see MATHS.md) into parts [{name,P,C,F}].
+// Solid parts are signed distance fields blended together and meshed with surface nets;
+// feathers are thin cards built directly. No three.js here, so tests can run it in Node.
+// A recipe is data only: nothing in it is ever run as code.
+
+const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2])};
+V.norm=a=>{ const l=V.len(a)||1; return V.mul(a,1/l); };
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const mirrorX=p=>[-p[0],p[1],p[2]];
+
+// "#2b6cbf" or [r,g,b] 0-255 -> linear 0-1, as the editor stores colours.
+export function colour(c){ let r;
+  if(Array.isArray(c)) r=c.map(x=>x/255);
+  else { const s=String(c||'#a3abb1').replace('#',''), h=s.length===3?s.replace(/./g,'$&$&'):s; if(!/^[0-9a-f]{6}$/i.test(h)) throw Error('Bad colour: '+c); r=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255); }
+  return r.map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4); }
+
+const num=(x,name,d)=>{ if(x===undefined&&d!==undefined) return d; if(!Number.isFinite(x)) throw Error(`${name} must be a number`); return x; };
+const vec=(x,name)=>{ if(!Array.isArray(x)||x.length!==3||!x.every(Number.isFinite)) throw Error(`${name} must be [x, y, z]`); return x; };
+
+/* ---------- shapes ----------
+   Each becomes {d(p), lo, hi, blend, cut}. lo/hi bound the shape, so far-away grid points
+   skip it and use the distance to its box instead (only the surface needs to be exact). */
+function makeShape(s,where){
+  const t=s.type, pad=[0,0,0]; let d,lo,hi;
+  if(t==='sphere'){ const c=vec(s.at,where+' at'), r=num(s.r,where+' r'); d=p=>V.len(V.sub(p,c))-r; lo=V.sub(c,[r,r,r]); hi=V.add(c,[r,r,r]); }
+  else if(t==='ellipsoid'){ const c=vec(s.at,where+' at'), r=vec(s.size,where+' size');
+    d=p=>{ const q=[(p[0]-c[0])/r[0],(p[1]-c[1])/r[1],(p[2]-c[2])/r[2]], k0=V.len(q), k1=Math.hypot(q[0]/r[0],q[1]/r[1],q[2]/r[2]); return k1<1e-9?-Math.min(...r):k0*(k0-1)/k1; };
+    lo=V.sub(c,r); hi=V.add(c,r); }
+  else if(t==='capsule'){ const a=vec(s.from,where+' from'), b=vec(s.to,where+' to'), ra=num(s.r,where+' r'), rb=num(s.r2,where+' r2',ra); d=capsule(a,b,ra,rb);
+    const m=Math.max(ra,rb); lo=a.map((x,i)=>Math.min(x,b[i])-m); hi=a.map((x,i)=>Math.max(x,b[i])+m); }
+  else if(t==='box'){ const c=vec(s.at,where+' at'), h=vec(s.size,where+' size'), rr=num(s.round,where+' round',0);
+    d=p=>{ const q=[0,1,2].map(i=>Math.abs(p[i]-c[i])-h[i]+rr); return Math.hypot(Math.max(q[0],0),Math.max(q[1],0),Math.max(q[2],0))+Math.min(Math.max(q[0],q[1],q[2]),0)-rr; };
+    lo=V.sub(c,h); hi=V.add(c,h); }
+  else if(t==='tube'){ const P=s.points; if(!Array.isArray(P)||P.length<2) throw Error(where+' points needs 2 or more points'); P.forEach((p,i)=>vec(p,`${where} point ${i+1}`));
+    const R=Array.isArray(s.r)?s.r:P.map(()=>s.r); if(R.length!==P.length||!R.every(Number.isFinite)) throw Error(where+' r must be a number or one number per point');
+    const segs=P.slice(1).map((p,i)=>capsule(P[i],p,R[i],R[i+1])); d=p=>{ let m=1e9; for(const f of segs) m=Math.min(m,f(p)); return m; };
+    const m=Math.max(...R); lo=[0,1,2].map(i=>Math.min(...P.map(p=>p[i]))-m); hi=[0,1,2].map(i=>Math.max(...P.map(p=>p[i]))+m); }
+  else throw Error(`${where}: unknown type "${t}". Use sphere, ellipsoid, capsule, box or tube.`);
+  return {d,lo,hi,blend:s.blend,cut:!!s.cut};
+}
+function capsule(a,b,ra,rb){ const ba=V.sub(b,a), bb=V.dot(ba,ba)||1e-12;
+  return p=>{ const pa=V.sub(p,a), h=clamp(V.dot(pa,ba)/bb,0,1); return V.len(V.sub(pa,V.mul(ba,h)))-lerp(ra,rb,h); }; }
+// mirror: true adds a copy flipped across x = 0 (left and right sides).
+function shapeList(list,where){ if(!Array.isArray(list)||!list.length) throw Error(where+' needs a list of shapes');
+  const out=[]; list.forEach((s,i)=>{ const w=`${where}, shape ${i+1}`; out.push(makeShape(s,w)); if(s.mirror) out.push(makeShape(flipShape(s),w)); }); return out; }
+function flipShape(s){ const o={...s}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); return o; }
+
+function boxDist(p,lo,hi){ const q=[0,1,2].map(i=>Math.max(lo[i]-p[i],0,p[i]-hi[i])); return Math.hypot(q[0],q[1],q[2]); }
+function smin(a,b,k){ if(k<=0) return Math.min(a,b); const h=clamp(.5+.5*(b-a)/k,0,1); return lerp(b,a,h)-k*h*(1-h); }
+function smax(a,b,k){ return -smin(-a,-b,k); }
+// Field for a list of shapes: smooth union, with "cut" shapes carved out.
+function field(shapes,blend){ return p=>{ let d=1e9;
+  for(const s of shapes){ const k=s.blend??blend, m=k+.002; let v=boxDist(p,s.lo,s.hi); if(v<m+.02) v=s.d(p); else v=Math.max(v,0)+m*0;  // far: box distance is close enough
+    d=s.cut?smax(d,-v,k):smin(d,v,k); } return d; }; }
+
+/* ---------- surface nets ---------- */
+function mesh(f,lo,hi,h){
+  const n=[0,1,2].map(i=>Math.max(2,Math.ceil((hi[i]-lo[i])/h)+1)), [nx,ny,nz]=n, N=nx*ny*nz, val=new Float32Array(N), p=[0,0,0];
+  for(let k=0,i=0;k<nz;k++) for(let j=0;j<ny;j++) for(let x=0;x<nx;x++,i++){ p[0]=lo[0]+x*h; p[1]=lo[1]+j*h; p[2]=lo[2]+k*h; val[i]=f(p); }
+  const at=(x,y,z)=>x+nx*(y+ny*z), cell=new Int32Array(N).fill(-1), P=[];
+  const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], C=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  for(let z=0;z<nz-1;z++) for(let y=0;y<ny-1;y++) for(let x=0;x<nx-1;x++){
+    const g=C.map(c=>val[at(x+c[0],y+c[1],z+c[2])]); let ins=0; for(const v of g) if(v<0) ins++; if(!ins||ins===8) continue;
+    let s=[0,0,0],m=0; for(const [a,b] of E){ if((g[a]<0)===(g[b]<0)) continue; const t=g[a]/(g[a]-g[b]); for(let i=0;i<3;i++) s[i]+=C[a][i]+(C[b][i]-C[a][i])*t; m++; }
+    cell[at(x,y,z)]=P.length/3; P.push(lo[0]+(x+s[0]/m)*h,lo[1]+(y+s[1]/m)*h,lo[2]+(z+s[2]/m)*h); }
+  const F=[], quad=(a,b,c,d,flip)=>{ if(flip) [b,d]=[d,b]; const A=[a,b,c,d].map(v=>[P[v*3],P[v*3+1],P[v*3+2]]);
+    if(V.len(V.sub(A[0],A[2]))<=V.len(V.sub(A[1],A[3]))) F.push(a,b,c,a,c,d); else F.push(a,b,d,b,c,d); };
+  for(let z=1;z<nz-1;z++) for(let y=1;y<ny-1;y++) for(let x=1;x<nx-1;x++){ const v=val[at(x,y,z)], o=v<0;
+    if(x<nx-1&&(val[at(x+1,y,z)]<0)!==o) quad(cell[at(x,y-1,z-1)],cell[at(x,y,z-1)],cell[at(x,y,z)],cell[at(x,y-1,z)],!o);
+    if(y<ny-1&&(val[at(x,y+1,z)]<0)!==o) quad(cell[at(x-1,y,z-1)],cell[at(x-1,y,z)],cell[at(x,y,z)],cell[at(x,y,z-1)],!o);
+    if(z<nz-1&&(val[at(x,y,z+1)]<0)!==o) quad(cell[at(x-1,y-1,z)],cell[at(x,y-1,z)],cell[at(x,y,z)],cell[at(x-1,y,z)],!o); }
+  return {P,F};
+}
+// Taubin smoothing: rounds off the grid steps without shrinking the shape.
+function smooth(P,F,passes){ if(!passes) return; const n=P.length/3, nb=Array.from({length:n},()=>new Set());
+  for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++){ const a=F[i+k],b=F[i+(k+1)%3]; nb[a].add(b); nb[b].add(a); }
+  const L=nb.map(s=>[...s]), step=w=>{ const Q=P.slice(); for(let v=0;v<n;v++){ const l=L[v]; if(!l.length) continue; for(let a=0;a<3;a++){ let s=0; for(const u of l) s+=Q[u*3+a]; P[v*3+a]=Q[v*3+a]+w*(s/l.length-Q[v*3+a]); } } };
+  for(let i=0;i<passes;i++){ step(.5); step(-.53); } }
+
+/* ---------- feathers ---------- */
+// A feather card: a thin, pointed leaf from `from` along `dir`. twist (degrees) turns it
+// about its own length; curl bends the tip towards its flat face.
+function feather(o,P,F){ const L=o.length, W=o.width, T=o.thick??Math.max(.004,W*.2), Y=V.norm(o.dir);
+  const ref=Math.abs(Y[1])<.9?[0,1,0]:[0,0,1]; let X=V.norm(V.cross(ref,Y)), Z=V.cross(X,Y); const a=(o.twist||0)*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+  [X,Z]=[V.add(V.mul(X,c),V.mul(Z,s)),V.sub(V.mul(Z,c),V.mul(X,s))];
+  const rows=10, ring=10, base=P.length/3, curl=o.curl||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
+  pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0);
+  const tip=base+1+(rows-1)*ring, v=(r,j)=>base+1+(r-1)*ring+(j%ring);
+  for(let j=0;j<ring;j++){ F.push(base,v(1,j+1),v(1,j)); F.push(tip,v(rows-1,j),v(rows-1,j+1)); for(let r=1;r<rows-1;r++) F.push(v(r,j),v(r,j+1),v(r+1,j+1),v(r,j),v(r+1,j+1),v(r+1,j)); } }
+// A row spreads `count` feathers along a path, easing each setting from its first to its
+// last value: "length": [0.2, 0.5] grows them along the row.
+function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Array.isArray(x[0])&&x.length===2?lerp(x[0],x[1],t):x;
+  (list||[]).forEach((f,i)=>{ const w=`${where}, feather ${i+1}`; let items;
+    if(f.row){ const r=f.row, path=r.path; if(!Array.isArray(path)||path.length<1) throw Error(w+' row needs a path'); path.forEach((p,k)=>vec(p,`${w} path point ${k+1}`)); const n=clamp(Math.round(num(r.count,w+' count')),1,200);
+      const seg=path.slice(1).map((p,k)=>V.len(V.sub(p,path[k]))), tot=seg.reduce((a,b)=>a+b,0);
+      items=Array.from({length:n},(_,k)=>{ const t=n===1?0:k/(n-1); let dd=t*tot, s=0; while(s<seg.length-1&&dd>seg[s]){ dd-=seg[s]; s++; } const p=path.length<2?path[0]:V.add(path[s],V.mul(V.sub(path[s+1],path[s]),seg[s]?dd/seg[s]:0));
+        const dir=r.dirEnd?V.add(V.mul(vec(r.dir,w+' dir'),1-t),V.mul(vec(r.dirEnd,w+' dirEnd'),t)):r.dir;
+        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror}; }); }
+    else items=[f];
+    for(const it of items){ vec(it.from,w+' from'); vec(it.dir,w+' dir'); num(it.length,w+' length'); num(it.width,w+' width'); out.push(it);
+      if(it.mirror) out.push({...it,from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0)}); } });
+  return out; }
+
+/* ---------- recipe ---------- */
+export const isRecipe=o=>o&&o.format==='3d-editor-maths';
+export function build(recipe,{maxCells=6e6}={}){
+  if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
+  if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
+  const detail=num(recipe.detail,'detail',.01), out=[];
+  recipe.parts.forEach((part,pi)=>{ const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[];
+    if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03), f=field(sh,blend);
+      const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
+      let h=num(part.detail,where+' detail',detail); const cells=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1); while(cells()>maxCells) h*=1.15;
+      const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F; }
+    if(part.feathers) for(const fe of featherList(part.feathers,where)) feather(fe,P,F);
+    if(!F.length) throw Error(where+' made no surface. Check its sizes, or give it shapes or feathers.');
+    // Colour: the part's colour, then each paint layer on top where its shapes are.
+    const C=[]; for(let i=0;i<P.length;i+=3) C.push(...base);
+    (part.paint||[]).forEach((layer,li)=>{ const w=`${where}, paint ${li+1}`, c=colour(layer.color), f=field(shapeList(layer.shapes,w),0), soft=num(layer.soft,w+' soft',0);
+      for(let i=0;i<P.length;i+=3){ const d=f([P[i],P[i+1],P[i+2]]), t=soft>0?clamp(.5-d/soft,0,1):d<=0?1:0; if(t>0) for(let a=0;a<3;a++) C[i+a]=lerp(C[i+a],c[a],t); } });
+    out.push({name:String(part.name||'Part '+(pi+1)).slice(0,40),P,C,F}); });
+  return out;
+}
+
+// The recipe's building blocks in order, for the pop-in animation: solid shapes as
+// {kind:'sphere'|'ellipsoid'|'capsule'|'box'|'tube', ...the shape} and feathers as
+// {kind:'mesh', P, F}. Cut shapes are left out. Each carries its part's colour.
+export function pieces(recipe){ const out=[];
+  for(const part of recipe.parts){ const c=colour(part.color);
+    for(const s of part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c}); }
+    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,color:c}); } }
+  return out; }

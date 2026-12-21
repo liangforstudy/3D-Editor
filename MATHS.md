@@ -1,0 +1,64 @@
+# Maths recipes
+
+**File > Build from maths** (or Import) opens a `.json` recipe and builds it into objects. Its shapes pop in one by one; tap the model to skip. Each part becomes its own object you can sculpt, paint and rig. A recipe is data only: nothing in it runs as code.
+
+This page is written so an AI (or you) can write recipes. See [examples/macaw.json](examples/macaw.json).
+
+## Layout
+```json
+{
+  "format": "3d-editor-maths", "version": 1,
+  "name": "Macaw",
+  "detail": 0.009,
+  "parts": [ { "name": "Body", "color": "#2b6cbf", "shapes": [ ... ], "paint": [ ... ] },
+             { "name": "Tail", "color": "#2b6cbf", "feathers": [ ... ] } ]
+}
+```
+- Units are free; the result is centred and scaled to fit, keeping parts in place. Y is up, the front faces +Z, x = 0 is the middle.
+- `detail`: grid step for solid shapes. Smaller is finer and slower; about 1/200 of the model's height is a good start. A part can set its own `detail` (small parts like a beak or eyes need a finer one).
+- Keep the whole scene under 480,000 triangles. The builder coarsens a part on its own if it would be too slow.
+
+## Parts
+| Key | Meaning |
+| --- | --- |
+| `name` | object name |
+| `color` | `"#rrggbb"` or `[r, g, b]` 0-255 |
+| `shapes` | solid shapes, blended into one smooth skin |
+| `blend` | how soft the joins are (default 0.03); 0 = sharp |
+| `smooth` | smoothing passes after meshing (default 3) |
+| `feathers` | thin cards: feathers, leaves, hair strands, fins |
+| `paint` | colour layers, applied in order |
+
+A part can have shapes, feathers or both.
+
+## Shapes
+Each one may add `"mirror": true` (also adds a copy on the other side of x = 0), `"blend": k` (overrides the part's blend for this join) and `"cut": true` (carves it out instead of adding).
+
+| `type` | Keys |
+| --- | --- |
+| `sphere` | `at` [x,y,z], `r` |
+| `ellipsoid` | `at`, `size` [rx,ry,rz] (half sizes) |
+| `capsule` | `from`, `to`, `r`, optional `r2` (end radius, tapers) |
+| `box` | `at`, `size` (half sizes), optional `round` |
+| `tube` | `points` [[x,y,z], ...], `r` (one number, or one per point) |
+
+Shapes are blended in list order, so put the big ones first.
+
+## Feathers
+One feather: `{"from": [x,y,z], "dir": [x,y,z], "length": 0.4, "width": 0.05}`, plus optional `thick`, `twist` (degrees around its length), `curl` (bends the tip), `mirror`.
+
+A row spreads feathers along a path:
+```json
+{"row": {"path": [[0.23,1.4,-0.03],[0.31,0.95,0]], "count": 14,
+         "dir": [0.35,-1,-0.25], "dirEnd": [0.12,-1,-0.32],
+         "length": [0.22, 0.48], "width": 0.045, "twist": 75, "mirror": true}}
+```
+Any number setting can be `[first, last]`, easing along the row. `dirEnd` does the same for the direction.
+
+## Paint
+`{"color": "#f2be3c", "shapes": [ ... ], "soft": 0.02}` colours the part wherever it is inside those shapes. `soft` fades the edge. Later layers go on top. Paint shapes use the same types as above.
+
+## Tips
+- Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.
+- Hair, plumage and tails work best as feather rows on their own part.
+- To match a drawing, add it as a reference first (Settings > Add reference) and compare.

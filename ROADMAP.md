@@ -68,7 +68,19 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 - [ ] Export the growth inside the GLB as a shape key with bones, so the games play it without running Melt live
 - [ ] Try it in Mixmo, then plan the horse separately: his body is built by code, not a GLB
 
-## 8. Video editing
+## 8. Stroke recording
+Like Mixmo and the realistic horse: every brush stroke is recorded, so the model can be rewound and played back like a video.
+- [ ] Record each stroke (tool, settings, path, pressure) as it is made
+- [ ] Timeline scrubber to rewind and replay, including a maths build's pop-in as the first steps
+- [ ] Branch from any point: sculpting after rewinding starts a new take
+- [ ] Save recordings in project files; export a playback video
+
+## 9. References and maths
+- [ ] Crop one area from a reference sheet (front, side and back on one image)
+- [ ] Save reference images in project files
+- [ ] Edit a maths recipe in the app and rebuild in place
+
+## 10. Video editing
 - [ ] Decide scope
 - [ ] Reuse the animation timeline
 

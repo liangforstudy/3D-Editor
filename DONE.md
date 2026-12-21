@@ -10,3 +10,8 @@
 
 **1c**
 - [x] Bones for each object (2026-12-09)
+
+## Maths and references (2026-12-22)
+- [x] Build from maths: JSON recipes of blended shapes and feather cards become objects ([MATHS.md](MATHS.md))
+- [x] Shapes pop in one by one before the build becomes editable; tap to skip
+- [x] Reference images behind the model, square to the view they were added from, with fade, hide and remove

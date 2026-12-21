@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {weld} from './model.js';
 import {buildSkinned} from './rig.js';
+import {build as buildMaths,isRecipe} from './maths.js';
 
 // Every importer returns parts: [{name,P,C,F}], one per object in the file.
 export function parseOBJ(text,base){
@@ -14,11 +15,15 @@ export function parseOBJ(text,base){
 }
 // Centre and scale all parts together to radius 1, so they keep their places. Then weld each
 // part's seams and turn closed inside-out parts the right way.
-export function normalise(parts){
-  parts=parts.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
+// The centre and scale that normalise uses, so other views can line up with the result.
+export function fitOf(parts){
   const b=new THREE.Box3(),v=new THREE.Vector3(); let r=0;
   for(const p of parts) for(let i=0;i<p.P.length;i+=3) b.expandByPoint(v.fromArray(p.P,i)); const c=b.getCenter(new THREE.Vector3());
-  for(const p of parts) for(let i=0;i<p.P.length;i+=3){ r=Math.max(r,v.fromArray(p.P,i).distanceTo(c)); if(!Number.isFinite(p.P[i]+p.P[i+1]+p.P[i+2])) throw Error('The file has invalid coordinates.'); } const k=r?1/r:1;
+  for(const p of parts) for(let i=0;i<p.P.length;i+=3){ r=Math.max(r,v.fromArray(p.P,i).distanceTo(c)); if(!Number.isFinite(p.P[i]+p.P[i+1]+p.P[i+2])) throw Error('The file has invalid coordinates.'); }
+  return {c,k:r?1/r:1}; }
+export function normalise(parts){
+  parts=parts.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
+  const {c,k}=fitOf(parts);
   return parts.map(p=>{ const m=weld(p.P.map((x,i)=>(x-c.getComponent(i%3))*k),p.C,p.F), {P,F}=m;
     let vol=0; const E=new Map(); for(let i=0;i<F.length;i+=3){ const [A,B,D]=[F[i]*3,F[i+1]*3,F[i+2]*3]; vol+=P[A]*(P[B+1]*P[D+2]-P[B+2]*P[D+1])-P[A+1]*(P[B]*P[D+2]-P[B+2]*P[D])+P[A+2]*(P[B]*P[D+1]-P[B+1]*P[D]);
       for(let j=0;j<3;j++){ const a=F[i+j],q=F[i+(j+1)%3],key=Math.min(a,q)*1e6+Math.max(a,q); E.set(key,(E.get(key)||0)+1); } }
@@ -42,7 +47,8 @@ export async function importFile(file,base){
   else if(ext==='glb'||ext==='gltf'){ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'); m=fromScene((await new GLTFLoader().parseAsync(await file.arrayBuffer(),'')).scene,base); }
   else if(ext==='fbx'){ const {FBXLoader}=await import('three/addons/loaders/FBXLoader.js'); m=fromScene(new FBXLoader().parse(await file.arrayBuffer(),''),base); }
   else if(ext==='dae'){ const {ColladaLoader}=await import('three/addons/loaders/ColladaLoader.js'); m=fromScene(new ColladaLoader().parse(await file.text(),'').scene,base); }
-  else throw Error('Use an OBJ, GLB, FBX or DAE file.');
+  else if(ext==='json'){ let r; try{ r=JSON.parse(await file.text()); }catch{ throw Error("That JSON file can't be read."); } if(!isRecipe(r)) throw Error('That JSON is not a maths recipe.'); m=buildMaths(r); }
+  else throw Error('Use an OBJ, GLB, FBX or DAE file, or a maths recipe (JSON).');
   const file_=file.name.replace(/\.[^.]+$/,''); const parts=normalise(m); for(const p of parts) if(!p.name||parts.length===1&&p.name==='mesh') p.name=file_; return parts;
 }
 export function toOBJ(objects){ const c=new THREE.Color(),L=['# 3D Editor']; let off=1;
