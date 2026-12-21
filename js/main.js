@@ -122,8 +122,9 @@ const BARS={
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
   settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
-let items=[];
-function bar(){ const t=$('tools'); t.replaceChildren(); t.scrollLeft=0; items=[];
+// Rebuilding the bar must not move it: each mode keeps its own scroll position.
+let items=[], barMode=''; const barAt={};
+function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
     if(d==='color'){ const i=document.createElement('input'); i.type='color'; i.setAttribute('aria-label','Paint colour'); i.value='#'+S.paint.getHexString(); i.oninput=()=>S.paint.set(i.value); t.append(i); continue; }
@@ -137,8 +138,9 @@ for(const s of SL){ const d=s.el=document.createElement('div'); d.className='sl'
   d.onpointermove=e=>{ if(h?.id===e.pointerId) put(h.v+(h.y-e.clientY)/d.clientHeight); }; d.onpointerup=d.onpointercancel=e=>{ if(h?.id===e.pointerId) h=null; };
   d.onkeydown=e=>{ const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key]; if(k){ e.preventDefault(); const st=s.n==='Detail'?Math.sign(k)/9:k; put(s.get()+st); } }; $('sliders').append(d); }
 let shown='';
-function ui(force){ if(shown!==mode||force===true){ shown=mode; bar(); }
+function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mode; bar(); }
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
+  if(built) $('tools').scrollLeft=barAt[mode]||0;   // after the pressed styles: bold labels change the bar's width
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   const picksFaces=mode==='model'&&M.selecting(); $('sliders').hidden=!brush()&&!picksFaces; for(const s of SL){ s.el.hidden=picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
@@ -185,14 +187,15 @@ $('objBtn').onclick=()=>openPanel(!panelOpen); $('objClose').onclick=()=>openPan
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent='+ '+n; b.onclick=()=>addShape(n); $('objAdd').append(b); }
 function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').offsetHeight+'px';
   const sig=JSON.stringify([renaming,O.active,O.list.map(o=>[o.id,o.name,O.trisOf(o)])]); if(sig===panelSig) return; panelSig=sig;
-  const box=$('objList'); box.replaceChildren(); if(!O.list.length) box.textContent='No objects yet. Add one above.';
+  const box=$('objList'), at=box.scrollTop; let field=null; box.replaceChildren(); if(!O.list.length) box.textContent='No objects yet. Add one above.';
   const btn=(t,fn,label)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); return b; };
   for(const o of O.list){ const on=o.id===O.active, r=document.createElement('div'); r.className='obj'+(on?' on':'');
     if(on&&renaming){ const f=document.createElement('form'), i=document.createElement('input'); i.value=o.name; i.maxLength=40; i.enterKeyHint='done'; i.setAttribute('aria-label','Object name'); let done=false;
-      const end=save=>{ if(done) return; done=true; renaming=false; if(save) O.rename(i.value); ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; i.onblur=()=>end(true); i.onkeydown=e=>{ if(e.key==='Escape') end(false); }; f.append(i); r.append(f); box.append(r); i.focus(); i.select(); continue; }
+      const end=save=>{ if(done) return; done=true; renaming=false; if(save) O.rename(i.value); ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; i.onblur=()=>end(true); i.onkeydown=e=>{ if(e.key==='Escape') end(false); }; f.append(i); r.append(f); box.append(r); field=i; continue; }
     const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
     if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a); }
     box.append(r); }
+  box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ O.replace([{...shape(n.toLowerCase(),E.BASE),name:n}]); home(); sheet(false); }); $('shapes').append(b); }
