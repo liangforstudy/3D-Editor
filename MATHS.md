@@ -2,7 +2,7 @@
 
 **File > Build from maths** (or Import) opens a `.json` recipe and builds it into objects. Its shapes pop in one by one; tap the model to skip. Each part becomes its own object you can sculpt, paint and rig. A recipe is data only: nothing in it runs as code.
 
-This page is written so an AI (or you) can write recipes. See [examples/macaw.json](examples/macaw.json).
+This page is written so an AI (or you) can write recipes. See [examples/macaw.json](examples/macaw.json) and [examples/frog.json](examples/frog.json).
 
 ## Layout
 ```json

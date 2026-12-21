@@ -46,18 +46,29 @@ function shapeList(list,where){ if(!Array.isArray(list)||!list.length) throw Err
   const out=[]; list.forEach((s,i)=>{ const w=`${where}, shape ${i+1}`; out.push(makeShape(s,w)); if(s.mirror) out.push(makeShape(flipShape(s),w)); }); return out; }
 function flipShape(s){ const o={...s}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); return o; }
 
-function boxDist(p,lo,hi){ const q=[0,1,2].map(i=>Math.max(lo[i]-p[i],0,p[i]-hi[i])); return Math.hypot(q[0],q[1],q[2]); }
+function boxDist2(p,lo,hi){ const x=Math.max(lo[0]-p[0],0,p[0]-hi[0]), y=Math.max(lo[1]-p[1],0,p[1]-hi[1]), z=Math.max(lo[2]-p[2],0,p[2]-hi[2]); return x*x+y*y+z*z; }
 function smin(a,b,k){ if(k<=0) return Math.min(a,b); const h=clamp(.5+.5*(b-a)/k,0,1); return lerp(b,a,h)-k*h*(1-h); }
 function smax(a,b,k){ return -smin(-a,-b,k); }
 // Field for a list of shapes: smooth union, with "cut" shapes carved out.
 function field(shapes,blend){ return p=>{ let d=1e9;
-  for(const s of shapes){ const k=s.blend??blend, m=k+.002; let v=boxDist(p,s.lo,s.hi); if(v<m+.02) v=s.d(p); else v=Math.max(v,0)+m*0;  // far: box distance is close enough
+  for(const s of shapes){ const k=s.blend??blend, near=k+.022, b2=boxDist2(p,s.lo,s.hi);
+    if(!s.cut&&b2>(d+k)*(d+k)&&d<1e8) continue;                  // can't reach the surface so far: skip it
+    const v=b2<near*near?s.d(p):Math.sqrt(b2);                    // far: distance to its box is close enough
     d=s.cut?smax(d,-v,k):smin(d,v,k); } return d; }; }
 
 /* ---------- surface nets ---------- */
 function mesh(f,lo,hi,h){
   const n=[0,1,2].map(i=>Math.max(2,Math.ceil((hi[i]-lo[i])/h)+1)), [nx,ny,nz]=n, N=nx*ny*nz, val=new Float32Array(N), p=[0,0,0];
-  for(let k=0,i=0;k<nz;k++) for(let j=0;j<ny;j++) for(let x=0;x<nx;x++,i++){ p[0]=lo[0]+x*h; p[1]=lo[1]+j*h; p[2]=lo[2]+k*h; val[i]=f(p); }
+  // Coarse pass first (every 4th point); only fine points near the surface are worked out
+  // exactly, the rest are filled in from the coarse grid. Many times faster on big parts.
+  const S=4, cn=n.map(v=>Math.ceil((v-1)/S)+1), cv=new Float32Array(cn[0]*cn[1]*cn[2]), ca=(x,y,z)=>x+cn[0]*(y+cn[1]*z), band=S*h*2+.002;
+  for(let k=0,i=0;k<cn[2];k++) for(let j=0;j<cn[1];j++) for(let x=0;x<cn[0];x++,i++){ p[0]=lo[0]+x*S*h; p[1]=lo[1]+j*S*h; p[2]=lo[2]+k*S*h; cv[i]=f(p); }
+  for(let k=0,i=0;k<nz;k++) for(let j=0;j<ny;j++) for(let x=0;x<nx;x++,i++){
+    const X=Math.min((x/S)|0,cn[0]-2), Y=Math.min((j/S)|0,cn[1]-2), Z=Math.min((k/S)|0,cn[2]-2); let mn=1e9, mx=-1e9;
+    for(let c=0;c<8;c++){ const v=cv[ca(X+(c&1),Y+(c>>1&1),Z+(c>>2))]; if(v<mn) mn=v; if(v>mx) mx=v; }
+    if(mn>band||mx<-band){ const u=x/S-X, w=j/S-Y, t=k/S-Z, g=(a,b,c)=>cv[ca(X+a,Y+b,Z+c)];
+      val[i]=lerp(lerp(lerp(g(0,0,0),g(1,0,0),u),lerp(g(0,1,0),g(1,1,0),u),w),lerp(lerp(g(0,0,1),g(1,0,1),u),lerp(g(0,1,1),g(1,1,1),u),w),t); continue; }
+    p[0]=lo[0]+x*h; p[1]=lo[1]+j*h; p[2]=lo[2]+k*h; val[i]=f(p); }
   const at=(x,y,z)=>x+nx*(y+ny*z), cell=new Int32Array(N).fill(-1), P=[];
   const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], C=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
   for(let z=0;z<nz-1;z++) for(let y=0;y<ny-1;y++) for(let x=0;x<nx-1;x++){
