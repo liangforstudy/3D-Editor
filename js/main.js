@@ -124,13 +124,15 @@ const BARS={
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
+// For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
+const TOGGLES=['Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
     if(d==='color'){ const i=document.createElement('input'); i.type='color'; i.setAttribute('aria-label','Paint colour'); i.value='#'+S.paint.getHexString(); i.oninput=()=>S.paint.set(i.value); t.append(i); continue; }
     const b=document.createElement('button');
     if(d[0]==='swatch'){ b.style.background=d[1]; b.setAttribute('aria-label','Paint '+d[1]); b.onclick=()=>{ S.paint.set(d[1]); ui(true); }; t.append(b); continue; }
-    b.textContent=d[0]; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
+    b.textContent=d[0]; if(d[2]&&!TOGGLES.includes(d[0])) b.dataset.choice=''; if(PICKERS.includes(d[0])) b.dataset.nohaptic=''; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
 const SL=[{n:'Size',get:()=>Math.sqrt((S.radius-.02)/.98),set:v=>S.radius=.02+.98*v*v,txt:()=>S.radius.toFixed(2)},{n:'Strength',get:()=>S.intensity,set:v=>S.intensity=Math.max(.05,v),txt:()=>Math.round(S.intensity*100)+'%'},{n:'Detail',get:()=>(S.detail-1)/9,set:v=>S.detail=1+Math.round(v*9),txt:()=>S.detail}];
 for(const s of SL){ const d=s.el=document.createElement('div'); d.className='sl'; d.tabIndex=0; d.setAttribute('role','slider'); d.setAttribute('aria-label',s.n); d.setAttribute('aria-valuemin',0); d.setAttribute('aria-valuemax',100); d.innerHTML=`<i></i><span>${s.n}</span><span></span>`;
   const put=v=>{ s.set(Math.min(1,Math.max(0,v))); ui(); }; let h=null;
@@ -192,7 +194,7 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
   for(const o of O.list){ const on=o.id===O.active, r=document.createElement('div'); r.className='obj'+(on?' on':'');
     if(on&&renaming){ const f=document.createElement('form'), i=document.createElement('input'); i.value=o.name; i.maxLength=40; i.enterKeyHint='done'; i.setAttribute('aria-label','Object name'); let done=false;
       const end=save=>{ if(done) return; done=true; renaming=false; if(save) O.rename(i.value); ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; i.onblur=()=>end(true); i.onkeydown=e=>{ if(e.key==='Escape') end(false); }; f.append(i); r.append(f); box.append(r); field=i; continue; }
-    const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
+    const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
     if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a); }
     box.append(r); }
   box.scrollTop=at; if(field){ field.focus(); field.select(); }

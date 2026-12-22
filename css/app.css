@@ -23,6 +23,10 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 .obj input{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:#14191d;border:1px solid var(--on);border-radius:10px;padding:0 12px;-webkit-user-select:text;user-select:text}
 @media(min-width:760px){#objects{left:auto;width:360px;right:10px;border-radius:14px;margin-bottom:10px;border:1px solid var(--line);max-height:60%}}
 @media(max-height:480px){#objects{max-height:62%}}
+/* haptics.js: hidden switches. The fixed pair stays in the viewport so focusing it never scrolls. */
+#hapSw,#hapLb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0;overflow:hidden}
+.hap button{position:relative}button>input.hapOv{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}
+button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=page]>.hapOv{pointer-events:none}
 #toast{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:10px 14px;font-size:14px;display:none;z-index:6;pointer-events:none}
 .err{position:fixed;inset:35% 24px auto;text-align:center;font-size:17px}
 @media(max-width:430px){#top{gap:4px}#top button{padding:0 9px}}
