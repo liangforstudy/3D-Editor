@@ -48,3 +48,8 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 #layList{padding-top:8px}.lrow{display:flex;gap:6px}.lrow .name{flex:1;min-width:0}.lrow .eye{flex:none;min-width:72px}.lay.off .name span{opacity:.5;text-decoration:line-through}
 .op{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14px;color:var(--dim)}.op span{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .op input{flex:1;height:44px;margin:0;accent-color:var(--on);touch-action:none}.lay .acts{grid-template-columns:repeat(3,1fr)}
+
+.chr{display:flex;align-items:center;gap:8px;margin-top:4px}.chr h3{flex:1;margin:0;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickr{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14px;color:var(--dim)}.pickr select{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+#ask{position:fixed;inset:0;z-index:8;background:#0009;display:flex;align-items:flex-start;justify-content:center;padding:calc(70px + var(--st)) 14px 0}#ask .card{border-radius:16px;padding:16px;display:grid;gap:12px}#ask .card div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#askText{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:#14191d;border:1px solid var(--on);border-radius:10px;padding:0 12px;-webkit-user-select:text;user-select:text}

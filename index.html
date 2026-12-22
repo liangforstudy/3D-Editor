@@ -25,6 +25,7 @@
 <div id="projMenu" role="dialog" aria-labelledby="pmTitle" aria-modal="true" hidden><div class="card"><div class="head"><h2 id="pmTitle"></h2><button id="pmClose">Close</button></div>
 <div id="pmActs"><button id="pmRename">Rename</button><button id="pmDup">Duplicate</button><button id="pmExport" data-nohaptic>Export project</button><button id="pmDelete">Delete</button></div>
 <form id="pmForm" hidden><input id="pmName" maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="Project name"><button>Save name</button></form></div></div>
+<div id="ask" role="dialog" aria-labelledby="askTitle" aria-modal="true" hidden><form id="askForm" class="card"><h2 id="askTitle"></h2><input id="askText" maxlength="40" enterkeyhint="done" autocomplete="off" aria-labelledby="askTitle"><div><button type="button" id="askCancel">Cancel</button><button>Save name</button></div></form></div>
 <div id="toast" role="status"></div>
 <script src="js/haptics.js"></script>
 <script type="module">

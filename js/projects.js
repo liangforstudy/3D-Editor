@@ -39,7 +39,7 @@ export function createProjects({app,toast,deliver,projectBlob}){
   function setCur(c){ cur=c; ls.set(LAST,c.id); }
   const queue=fn=>{ const p=chain.then(fn); chain=p.catch(()=>{}); return p; };
 
-  const typed=s=>({active:s.active,objects:s.objects.map(o=>({...o,P:Float32Array.from(o.P),C:Float32Array.from(o.C),F:Uint32Array.from(o.F),...(o.D?{D:Float32Array.from(o.D)}:{})}))});
+  const typed=s=>({...s,objects:s.objects.map(o=>({...o,P:Float32Array.from(o.P),C:Float32Array.from(o.C),F:Uint32Array.from(o.F),...(o.D?{D:Float32Array.from(o.D)}:{})}))});
   const count=s=>s.objects.reduce((n,o)=>n+o.F.length/3,0);
   async function write(withThumb){
     const c=app.capture(), view=JSON.stringify(c.view), edited=dirty||refsDirty; if(!edited&&(!cur.id||view===savedView)&&!(withThumb&&cur.id&&!cur.pic)) return;
@@ -61,7 +61,7 @@ export function createProjects({app,toast,deliver,projectBlob}){
   async function open(id){ if(id===cur.id) return close(); if(!await settle()) return;
     try{ await load(id); close(); }catch(e){ console.error(e); toast(e.message||"Couldn't open that project."); render(); } }
   async function load(id){ const [m,d,r]=await tx('readonly',s=>Promise.all(STORES.map(k=>req(s(k).get(id))))); if(!m||!d) throw Error("That project isn't in this browser any more.");
-    ls.set(OPENING,id); try{ show({scene:{active:d.active,objects:d.objects},refs:r?.list||[],chibi:d.chibi,view:d.view},{id,name:m.name,rev:m.rev,pic:!!m.thumb}); }catch(e){ ls.set(OPENING,null); throw e; }
+    ls.set(OPENING,id); try{ show({scene:{active:d.active,objects:d.objects,characters:d.characters},refs:r?.list||[],chibi:d.chibi,view:d.view},{id,name:m.name,rev:m.rev,pic:!!m.thumb}); }catch(e){ ls.set(OPENING,null); throw e; }
     setTimeout(()=>ls.set(OPENING,null),1500); }                          // drawn a few frames by then
   // A new card from parts: {scene, refs?, chibi?, view?}. Throws, leaving the open one alone, if the parts are unusable.
   async function create(p,name){ if(!await settle()) return false; show({refs:[],...p},{id:null,name:name||'',rev:0}); dirty=refsDirty=true;

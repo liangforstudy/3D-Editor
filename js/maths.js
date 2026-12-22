@@ -37,14 +37,14 @@ function makeShape(s,where){
     const segs=P.slice(1).map((p,i)=>capsule(P[i],p,R[i],R[i+1])); d=p=>{ let m=1e9; for(const f of segs) m=Math.min(m,f(p)); return m; };
     const m=Math.max(...R); lo=[0,1,2].map(i=>Math.min(...P.map(p=>p[i]))-m); hi=[0,1,2].map(i=>Math.max(...P.map(p=>p[i]))+m); }
   else throw Error(`${where}: unknown type "${t}". Use sphere, ellipsoid, capsule, box or tube.`);
-  return {d,lo,hi,blend:s.blend,cut:!!s.cut};
+  return {d,lo,hi,blend:s.blend,cut:!!s.cut,joint:s.joint,side:s.side||''};
 }
 function capsule(a,b,ra,rb){ const ba=V.sub(b,a), bb=V.dot(ba,ba)||1e-12;
   return p=>{ const pa=V.sub(p,a), h=clamp(V.dot(pa,ba)/bb,0,1); return V.len(V.sub(pa,V.mul(ba,h)))-lerp(ra,rb,h); }; }
 // mirror: true adds a copy flipped across x = 0 (left and right sides).
 function shapeList(list,where){ if(!Array.isArray(list)||!list.length) throw Error(where+' needs a list of shapes');
   const out=[]; list.forEach((s,i)=>{ const w=`${where}, shape ${i+1}`; out.push(makeShape(s,w)); if(s.mirror) out.push(makeShape(flipShape(s),w)); }); return out; }
-function flipShape(s){ const o={...s}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); return o; }
+function flipShape(s){ const o={...s,side:'R'}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); return o; }
 
 function boxDist2(p,lo,hi){ const x=Math.max(lo[0]-p[0],0,p[0]-hi[0]), y=Math.max(lo[1]-p[1],0,p[1]-hi[1]), z=Math.max(lo[2]-p[2],0,p[2]-hi[2]); return x*x+y*y+z*z; }
 function smin(a,b,k){ if(k<=0) return Math.min(a,b); const h=clamp(.5+.5*(b-a)/k,0,1); return lerp(b,a,h)-k*h*(1-h); }
@@ -113,19 +113,42 @@ function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Arr
       const seg=path.slice(1).map((p,k)=>V.len(V.sub(p,path[k]))), tot=seg.reduce((a,b)=>a+b,0);
       items=Array.from({length:n},(_,k)=>{ const t=n===1?0:k/(n-1); let dd=t*tot, s=0; while(s<seg.length-1&&dd>seg[s]){ dd-=seg[s]; s++; } const p=path.length<2?path[0]:V.add(path[s],V.mul(V.sub(path[s+1],path[s]),seg[s]?dd/seg[s]:0));
         const dir=r.dirEnd?V.add(V.mul(vec(r.dir,w+' dir'),1-t),V.mul(vec(r.dirEnd,w+' dirEnd'),t)):r.dir;
-        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror}; }); }
+        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror,joint:r.joint}; }); }
     else items=[f];
     for(const it of items){ vec(it.from,w+' from'); vec(it.dir,w+' dir'); num(it.length,w+' length'); num(it.width,w+' width'); out.push(it);
-      if(it.mirror) out.push({...it,from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0)}); } });
+      if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0)}); } });
   return out; }
+
+/* ---------- skeleton and hand-set weights ----------
+   recipe.joints: [{name, at, parent, mirror, bend}]. A mirrored joint makes "Name L" (+x, the
+   character's left) and "Name R". Shapes name the joints they follow: one name, or a chain in
+   which each next joint takes over at its own position, easing over its `bend`. */
+const MAX_JOINTS=64;
+function skeleton(list){ if(!Array.isArray(list)) throw Error('joints must be a list'); const out=[], by=new Map();
+  list.forEach((j,i)=>{ const w=`Joint ${i+1} (${j.name||'unnamed'})`, name=String(j.name||'').trim().slice(0,36); if(!name) throw Error(w+' needs a name'); const at=vec(j.at,w+' at'), bend=num(j.bend,w+' bend',.12);
+    for(const side of j.mirror?['L','R']:['']){ const full=side?name+' '+side:name; if(by.has(full)) throw Error(w+': that name is used twice'); let parent=-1;
+      if(j.parent!==undefined){ parent=by.get(side&&by.has(j.parent+' '+side)?j.parent+' '+side:j.parent); if(parent===undefined) throw Error(`${w}: parent "${j.parent}" must come before it`); } else if(out.length) throw Error(w+' needs a parent: only the first joint has none');
+      by.set(full,out.length); out.push({id:out.length+1,name:full,p:side==='R'?mirrorX(at):[...at],parent,q:[0,0,0,1],bend}); }
+    if(j.mirror){ const n=out.length; out[n-1].m=n-1; out[n-2].m=n; } });
+  if(out.length>MAX_JOINTS) throw Error('Up to '+MAX_JOINTS+' joints.');
+  // Joint numbers of a shape's chain, on its own side.
+  const chain=(names,side,where)=>(Array.isArray(names)?names:[names]).map(n=>{ const i=by.get(n+' '+(side||'L'))??by.get(n); if(i===undefined) throw Error(`${where}: there is no joint called "${n}"`); return i; });
+  const ease=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
+  // Add a chain's share at point p to the weights W.
+  function add(W,ids,p,k){ const w=[1]; for(let i=1;i<ids.length;i++){ const b=out[ids[i]], d=V.norm(V.sub(b.p,out[ids[i-1]].p)), s=ease(.5+V.dot(V.sub(p,b.p),d)/b.bend); for(let q=0;q<i;q++) w[q]*=1-s; w.push(s); } ids.forEach((id,i)=>{ W[id]+=w[i]*k; }); }
+  return {joints:out,chain,add}; }
+// Weights at a point of a part made of shapes: the shapes right here share it, others don't.
+function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.joints.length), D=shapes.map(s=>boxDist2(p,s.lo,s.hi)<.01?s.d(p):Math.sqrt(boxDist2(p,s.lo,s.hi))), m=Math.min(...D);
+  shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/reach,0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
+function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.reduce((q,i)=>q+W[i],0)||1; while(o.length<4) o.push(0); return [o.map(i=>i+1),o.map((i,k)=>o.indexOf(i)===k?W[i]/s:0)]; }
 
 /* ---------- recipe ---------- */
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 export function build(recipe,{maxCells=6e6}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
-  const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map();
-  recipe.parts.forEach((part,pi)=>{ const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[];
+  const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
+  recipe.parts.forEach((part,pi)=>{ const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
     if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
       // A layer is a thin skin over an earlier part, kept only where its shapes are
@@ -135,8 +158,13 @@ export function build(recipe,{maxCells=6e6}={}){
         f=p=>smax(Math.abs(under(p)-lift)-thick,area(p),k); }
       else if(part.name) solids.set(part.name,f);
       let h=num(part.detail,where+' detail',detail); const cells=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1); while(cells()>maxCells) h*=1.15;
-      const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F; }
-    if(part.feathers) for(const fe of featherList(part.feathers,where)) feather(fe,P,F);
+      const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F;
+      if(sk&&add.some(s=>s.joint??part.joint)){ for(const s of add){ if((s.joint??part.joint)===undefined) throw Error(where+': name a joint for every shape, or one for the whole part'); s.ids=sk.chain(s.joint??part.joint,s.side,where); }
+        own=shapeWeights(sk,add,num(part.reach,where+' reach',.05)); if(part.name) skins.set(part.name,own); for(let v=0;v<P.length;v+=3) put(own([P[v],P[v+1],P[v+2]])); } }
+    if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); if(!sk) continue;
+      // Stiff: the whole feather moves with its joint, or with the skin of `attach` at its root.
+      let W=null; const jn=fe.joint??part.joint; if(jn!==undefined){ W=new Float64Array(sk.joints.length); sk.add(W,sk.chain(jn,fe.side,where),fe.from,1); } else if(part.attach!==undefined){ const f=skins.get(part.attach); if(!f) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); W=f(fe.from); }
+      if(W) for(let v=from;v<P.length/3;v++) put(W); }
     if(!F.length) throw Error(where+' made no surface. Check its sizes, or give it shapes or feathers.');
     // Colour: the part's colour, then each paint entry on top where its shapes are. An entry
     // with "layer": "Name" goes on that paint layer instead (made on first use, in order),
@@ -149,11 +177,12 @@ export function build(recipe,{maxCells=6e6}={}){
         if(!L){ for(let a=0;a<3;a++) C[i+a]=lerp(C[i+a],c[a],t); continue; }
         const q=v*4, a0=L[q+3]; for(let a=0;a<3;a++) L[q+a]=a0<1e-3?c[a]:lerp(L[q+a],c[a],t); L[q+3]=a0+(1-a0)*t; } });
     const name=String(part.name||'Part '+(pi+1)).slice(0,40);
-    if(!named.size){ out.push({name,P,C,F}); return; }
+    const skin=J.length===n*4?{skin:{P:P.slice(),j:J,w:WT}}:{};
+    if(!named.size){ out.push({name,P,C,F,...skin}); return; }
     const ls=[{name:'Base',visible:true,opacity:1},...[...named.keys()].map(nm=>({name:nm,visible:true,opacity:1}))], lays=[...named.values()], pk=3+4*lays.length, D=new Array(n*pk), K=[];
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
-    out.push({name,P,C:K,F,D,layers:ls}); });
+    out.push({name,P,C:K,F,D,layers:ls,...skin}); });
   return out;
 }
 

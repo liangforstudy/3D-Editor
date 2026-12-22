@@ -1,7 +1,7 @@
 // Import, export and project files. Loaders download on first use.
 import * as THREE from 'three';
 import {weld} from './model.js';
-import {buildSkinned} from './rig.js';
+import {buildSkinned,toCharacters} from './rig.js';
 import {build as buildMaths,isRecipe} from './maths.js';
 
 // Every importer returns parts: [{name,P,C,F}], one per object in the file.
@@ -21,10 +21,10 @@ export function fitOf(parts){
   for(const p of parts) for(let i=0;i<p.P.length;i+=3) b.expandByPoint(v.fromArray(p.P,i)); const c=b.getCenter(new THREE.Vector3());
   for(const p of parts) for(let i=0;i<p.P.length;i+=3){ r=Math.max(r,v.fromArray(p.P,i).distanceTo(c)); if(!Number.isFinite(p.P[i]+p.P[i+1]+p.P[i+2])) throw Error('The file has invalid coordinates.'); }
   return {c,k:r?1/r:1}; }
-export function normalise(parts){
-  parts=parts.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
-  const {c,k}=fitOf(parts);
-  return parts.map(p=>{ const n=p.P.length/3, pk=p.D&&p.layers?p.D.length/n:0, X=pk?[]:p.C;     // paint layers ride along with the colours through the weld
+export function normalise(from){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
+  let parts=from.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
+  const {c,k}=fitOf(parts), fit=x=>x.map((v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
+  const out=parts.map(p=>{ const n=p.P.length/3, pk=p.D&&p.layers?p.D.length/n:0, X=pk?[]:p.C;     // paint layers ride along with the colours through the weld
     if(pk) for(let v=0;v<n;v++){ X.push(p.C[v*3],p.C[v*3+1],p.C[v*3+2]); for(let a=0;a<pk;a++) X.push(p.D[v*pk+a]); }
     const w=weld(p.P.map((x,i)=>(x-c.getComponent(i%3))*k),X,p.F), {P,F}=w, m={P,F,C:w.C};
     if(pk){ const C=[],D=[]; for(let v=0;v<P.length/3;v++){ const o=v*(3+pk); C.push(w.C[o],w.C[o+1],w.C[o+2]); for(let a=0;a<pk;a++) D.push(w.C[o+3+a]); } Object.assign(m,{C,D,layers:p.layers}); }
@@ -57,11 +57,13 @@ export async function importFile(file,base){
 export function toOBJ(objects){ const c=new THREE.Color(),L=['# 3D Editor']; let off=1;
   for(const {name,P,C,F} of objects){ L.push('o '+name); for(let i=0;i<P.length;i+=3){ const q=c.setRGB(C[i],C[i+1],C[i+2]).clone().convertLinearToSRGB(); L.push('v '+[P[i],P[i+1],P[i+2],q.r,q.g,q.b].map(x=>x.toFixed(6)).join(' ')); } for(let i=0;i<F.length;i+=3) L.push(`f ${F[i]+off} ${F[i+1]+off} ${F[i+2]+off}`); off+=P.length/3; }
   return new Blob([L.join('\n')+'\n'],{type:'text/plain'}); }
-export async function toGLB(objects){
+// Each character exports as one skeleton with its parts skinned to it.
+export async function toGLB(objects,characters=[]){
   const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js'); const s=new THREE.Scene(); s.name='3D Editor';
-  for(const m of objects){ let mesh;
-    if(m.joints?.length) mesh=buildSkinned(m,m.joints,true).mesh;
-    else { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals(); mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05})); }
+  characters.forEach((c,k)=>{ const mine=objects.filter(o=>o.character===k&&o.follow!=='none'); if(!c.joints.length||!mine.length) return;
+    const r=buildSkinned(mine.map(o=>({name:o.name,m:o,follow:o.follow,skin:o.skin})),c.joints,true).root; if(!objects.some(o=>o.name===c.name)) r.name=c.name; s.add(r); });
+  for(const m of objects){ if(characters[m.character]?.joints.length&&m.follow!=='none') continue; let mesh;
+    { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals(); mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05})); }
     mesh.name=m.name; s.add(mesh); }
   s.updateMatrixWorld(true); return new Blob([await new GLTFExporter().parseAsync(s,{binary:true})],{type:'model/gltf-binary'});
 }
@@ -71,10 +73,10 @@ export async function deliver(blob,name){
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){ try{ await navigator.share({files:[f]}); return 'shared'; }catch(e){ if(e.name==='AbortError') return 'cancelled'; } }
   const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); return 'downloaded';
 }
-export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:2,name:s.name,active:s.active,objects:s.objects.map(m=>({...m,P:Array.from(m.P,x=>+x.toFixed(6)),C:Array.from(m.C,x=>+x.toFixed(4)),F:Array.from(m.F),...(m.D?{D:Array.from(m.D,x=>+x.toFixed(4))}:{})})),refs:s.refs,chibi:s.chibi,view:s.view})],{type:'application/json'});
+export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:3,name:s.name,active:s.active,characters:s.characters,objects:s.objects.map(m=>({...m,P:Array.from(m.P,x=>+x.toFixed(6)),C:Array.from(m.C,x=>+x.toFixed(4)),F:Array.from(m.F),...(m.D?{D:Array.from(m.D,x=>+x.toFixed(4))}:{}),...(m.skin?{skin:{P:Array.from(m.skin.P,x=>+x.toFixed(4)),j:Array.from(m.skin.j),w:Array.from(m.skin.w,x=>+x.toFixed(3))}}:{})})),refs:s.refs,chibi:s.chibi,view:s.view})],{type:'application/json'});
 // Version 1 files and autosaves held a single mesh at the top level.
 export const upgrade=p=>p.objects?p:{active:0,objects:p.F?.length?[{name:'Model',visible:true,P:p.P,C:p.C,F:p.F,joints:p.joints||[]}]:[]};
 export function readProject(t){ let p; try{ p=JSON.parse(t); }catch{ p={}; } if(p.format!=='3d-editor') throw Error("That isn't a 3D Editor project."); p=upgrade(p); if(!p.objects.length) throw Error('That project is empty.');
-  for(const o of p.objects){ const n=o.P.length/3; if(o.C.length!==o.P.length||!o.F.length||o.F.some(i=>!(i>=0&&i<n))) throw Error('That project file is damaged.'); o.joints=o.joints||[]; o.name=String(o.name||'Object'); if(o.D&&(!Array.isArray(o.layers)||o.D.length!==n*(3+4*(o.layers.length-1)))){ delete o.D; delete o.layers; } }   // damaged layers: fall back to the colours as seen
+  for(const o of p.objects){ const n=o.P.length/3; if(o.C.length!==o.P.length||!o.F.length||o.F.some(i=>!(i>=0&&i<n))) throw Error('That project file is damaged.'); o.name=String(o.name||'Object'); if(o.D&&(!Array.isArray(o.layers)||o.D.length!==n*(3+4*(o.layers.length-1)))){ delete o.D; delete o.layers; } }   // damaged layers: fall back to the colours as seen
   // Only embedded pictures: a project file must never make the app fetch an address.
-  const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite); p.refs=(Array.isArray(p.refs)?p.refs:[]).filter(r=>/^data:image\/(jpeg|png|webp);/.test(r?.url)&&r.h>0&&nums(r.p,3)&&nums(r.q,4)); return p; }
+  const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite); p.refs=(Array.isArray(p.refs)?p.refs:[]).filter(r=>/^data:image\/(jpeg|png|webp);/.test(r?.url)&&r.h>0&&nums(r.p,3)&&nums(r.q,4)); return toCharacters(p); }

@@ -53,8 +53,8 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
   const white=new THREE.Color(1,1,1);
   // Second pass over the frame just drawn, sharing its depth.
   function render(){ if(!st.on) return; follow(); if(!F) return;
-    const act=!!heads.get(O.active), keep=new Set([E.mesh,wire,O.group,R.skin?.mesh]), hid=[], dim=[];
-    for(const m of [E.mesh,wire]){ patch(m.material,act); m.frustumCulled=false; } R.skin?.mesh.traverse(o=>{ if(o.material) patch(o.material,act); });
+    const act=!!heads.get(O.active), keep=new Set([E.mesh,wire,O.group,R.skin?.root]), hid=[], dim=[];
+    for(const m of [E.mesh,wire]){ patch(m.material,act); m.frustumCulled=false; } for(const p of R.skin?.parts||[]) p.mesh.traverse(o=>{ if(o.material) patch(o.material,heads.get(p.id)); });
     for(const m of O.group.children){ patch(m.material,heads.get(m.userData.id)); m.frustumCulled=false; dim.push([m.material,m.material.color.getHex()]); m.material.color.copy(white); }
     for(const o of scene.children) if(!o.isLight&&o!==camera&&!keep.has(o)&&o.visible){ hid.push(o); o.visible=false; }
     const bg=scene.background, ac=renderer.autoClear; scene.background=null; renderer.autoClear=false; U.uOn.value=1;
@@ -63,8 +63,9 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
 
   function box(){ const b=new THREE.Box3(); if(st.on&&F) for(const [p,h] of pts){ const q=warp(p,h); q[0]+=U.uC.value.x; b.expandByPoint(new THREE.Vector3(...q)); } return b; }
   // The twin as ordinary parts, for export. Joints move with it.
-  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); return {...o,P,joints:o.joints.map(j=>({...j,p:warp(j.p,h)}))}; }); }
-  return {st,render,box,parts,warp:(p,h)=>warp(p,h),headObject:id=>!!heads.get(id),
+  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); const S=o.skin&&[]; if(S) for(let i=0;i<o.skin.P.length;i+=3) S.push(...warp(Array.from(o.skin.P.slice(i,i+3)),h)); return {...o,P,...(S?{skin:{...o.skin,P:S}}:{})}; }); }
+  const characters=()=>O.saveList().characters.map(c=>({...c,joints:c.joints.map(j=>({...j,p:warp(j.p,false)}))}));
+  return {st,render,box,parts,characters,warp:(p,h)=>warp(p,h),headObject:id=>!!heads.get(id),
     toggle(){ st.on=!st.on; if(st.on){ ids=O.list.map(o=>o.id).join(); heads.clear(); fit(true); } save(); },
     // A project opened: take its settings, or the starting ones.
     load(v){ Object.assign(st,START); if(v){ st.on=v.on===true; for(const k in LIMIT) if(Number.isFinite(v[k])) st[k]=clamp(v[k],...LIMIT[k]); } F=null; pts=[]; heads.clear(); ids=O.list.map(o=>o.id).join(); if(st.on) fit(false); },
