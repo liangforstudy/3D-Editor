@@ -31,6 +31,14 @@ This page is written so an AI (or you) can write recipes. See [examples/macaw.js
 
 A part can have shapes, feathers or both.
 
+## Layers
+A part with `"layerOf": "Body"` is a thin skin over an earlier part, kept only where its shapes are: stripes, spots, markings, clothes. It becomes its own object, so it can be hidden or sculpted apart from the body. Its shapes only mark the area, so they should cross the surface of the part underneath.
+```json
+{"name": "Stripes", "color": "#6e4a24", "layerOf": "Body", "thick": 0.004, "detail": 0.003,
+ "shapes": [{"type": "tube", "points": [[0.105,1.67,0.05],[0.12,1.06,-0.05]], "r": 0.02, "mirror": true}]}
+```
+`thick` is half its thickness (default 0.004); `lift` raises it off the surface (default half of `thick`). Give it a fine `detail` (about the same as `thick`). Use paint instead when the colour should stay part of the body.
+
 ## Shapes
 Each one may add `"mirror": true` (also adds a copy on the other side of x = 0), `"blend": k` (overrides the part's blend for this join) and `"cut": true` (carves it out instead of adding).
 

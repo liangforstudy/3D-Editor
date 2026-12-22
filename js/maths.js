@@ -118,10 +118,16 @@ export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 export function build(recipe,{maxCells=6e6}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
-  const detail=num(recipe.detail,'detail',.01), out=[];
+  const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map();
   recipe.parts.forEach((part,pi)=>{ const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[];
-    if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03), f=field(sh,blend);
+    if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
+      // A layer is a thin skin over an earlier part, kept only where its shapes are
+      // (stripes, spots, markings, clothes). Its shapes mark the area; they are not solid.
+      if(part.layerOf!==undefined){ const under=solids.get(part.layerOf); if(!under) throw Error(`${where}: layerOf "${part.layerOf}" must name an earlier part with shapes.`);
+        const thick=num(part.thick,where+' thick',.004), lift=num(part.lift,where+' lift',thick*.5), area=f, k=Math.min(blend,thick);
+        f=p=>smax(Math.abs(under(p)-lift)-thick,area(p),k); }
+      else if(part.name) solids.set(part.name,f);
       let h=num(part.detail,where+' detail',detail); const cells=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1); while(cells()>maxCells) h*=1.15;
       const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F; }
     if(part.feathers) for(const fe of featherList(part.feathers,where)) feather(fe,P,F);
@@ -139,6 +145,6 @@ export function build(recipe,{maxCells=6e6}={}){
 // {kind:'mesh', P, F}. Cut shapes are left out. Each carries its part's colour.
 export function pieces(recipe){ const out=[];
   for(const part of recipe.parts){ const c=colour(part.color);
-    for(const s of part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c}); }
+    for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c}); }
     for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,color:c}); } }
   return out; }
