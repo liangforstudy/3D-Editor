@@ -42,6 +42,10 @@ const E=createEngine({scene,camera,onChange:changed,tag:()=>O.active,beforeUndo:
 const ctx={E,scene,camera,toast,onChange:changed}, M=createModel(ctx), R=createRig(ctx);
 const O=createObjects({...ctx,R,onSwitch:()=>{ M.clear(); E.ring.visible=false; }});
 const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ Proj.refsChanged(); autosave(); }});
+// Adding or removing references is an undo step: it keeps the list from before and after.
+function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.set(undoing?before:after); }}); changed(); }
+function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
+async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
 function setMode(m){ endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
@@ -128,7 +132,7 @@ const BARS={
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
   settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,
-    ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
+    ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ refStep(()=>Refs.clear()); ui(true); toast('References removed. Undo brings them back.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
@@ -254,7 +258,7 @@ async function buildMaths(f){ if(popping) return; let r; try{ r=JSON.parse(await
   try{ toast(name+': tap to skip'); await popIn(scene,Maths.pieces(r),fit); } finally{ popping=false; }
   const n=O.insert(parts); fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}.`); }
 el.addEventListener('pointerdown',e=>{ if(popping){ e.stopImmediatePropagation(); popIn.skip(); } },true);
-$('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const n=await Refs.add(f); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
+$('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ let n; await refStepAsync(async()=>{ n=await Refs.add(f); }); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
 $('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const here=Proj.current.id, parts=await IO.importFile(f,E.BASE); if(here!==Proj.current.id&&here) throw Error('Import stopped, because you opened another project.'); const n=O.insert(parts); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); if(await Proj.create({scene:p,refs:p.refs,chibi:p.chibi,view:p.view},p.name||f.name.replace(/(\.3dproj)?\.json$/i,''))) toast('Project opened. It has its own card in the gallery.'); }); };

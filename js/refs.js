@@ -24,5 +24,7 @@ export function createRefs({scene,camera,target,bounds,onChange}){
   function clear(){ empty(); onChange(); }
   function cycleFade(){ fade=(fade+1)%FADES.length; for(const r of list) if(r.mesh) r.mesh.material.opacity=FADES[fade]; }
   function load(a){ empty(); grp.visible=true; for(const s of a||[]) show(s).catch(e=>console.warn('refs',e)); }
-  return {add,clear,cycleFade,load,get:()=>list.map(r=>r.saved),toggle(){ grp.visible=!grp.visible; },get visible(){return grp.visible},get count(){return list.length},get fade(){return Math.round(FADES[fade]*100)+'%'},group:grp};
+    // Put back an earlier list (undo/redo of adding or removing references).
+  function set(a){ load(a); onChange(); }
+  return {add,clear,set,cycleFade,load,get:()=>list.map(r=>r.saved),toggle(){ grp.visible=!grp.visible; },get visible(){return grp.visible},get count(){return list.length},get fade(){return Math.round(FADES[fade]*100)+'%'},group:grp};
 }
