@@ -36,6 +36,24 @@ If no browser is found, run `npx playwright install chromium`, or set `CHROMIUM=
 6. **Look.** Open `work/compare.png` (sheet, model, difference: red is too much, blue is missing), `work/face.png` and `work/app.png`. The score only sees outlines, so check the face and every feature on your list by eye, and fix what is wrong.
 7. **Report honestly**: the three scores, what you guessed, and what still differs.
 
+## Close-up sheets (hands, feet, faces)
+When there is a separate close-up drawing, crop each view to its own picture and compare that region:
+```
+node tools/closeup.mjs my-character.json views.json closeup.png
+```
+`views.json` is a list, one entry per view:
+```json
+[{"name": "palm", "dir": [0,-1,0], "up": [-1,0,0], "box": [[-0.85,1.1,-0.12],[-0.51,1.32,0.13]],
+  "img": "palm.png", "mask": "palm.mask.png", "pxPerUnit": 1923}]
+```
+`dir` points from the model to the viewer, `box` is the part of the model to show, `pxPerUnit` is how many picture pixels make one recipe unit. `mask` is optional (white = figure); with it, the outline overlap is printed. It slides the model to the best fit but never resizes it. The picture shows the drawings on top and the model below, in the same order.
+
+`tools/examples/dalmatian-paws.mjs` is the worked example. It takes the output of `dalmatian.mjs` and swaps in hands and feet measured from close-ups:
+```
+node tools/examples/dalmatian.mjs body.json
+node tools/examples/dalmatian-paws.mjs body.json dalmatian.json
+```
+
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
 - Ribs on a lofted torso: use a bigger `thick` and `blend`, not more smoothing.

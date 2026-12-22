@@ -1,5 +1,6 @@
 // Worked example: the dalmatian adventurer, from a front / side / back sheet.
-//   node tools/examples/dalmatian.mjs examples/dalmatian.json
+//   node tools/examples/dalmatian.mjs body.json
+// Then dalmatian-paws.mjs swaps in the detailed hands and feet; examples/dalmatian.json is that result.
 // The order to copy: 1 type in the measured outlines, 2 loft body and limbs to them, 3 build the
 // head on its own finer part, 4 put mouth, brows and spots ON the finished surface, 5 list the
 // parts. It scored 95 / 94 / 96% in tools/compare.mjs.
