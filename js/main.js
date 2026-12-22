@@ -183,7 +183,7 @@ $('fPhoto').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if
     toast(n?'Photo painted on. For a sharper copy, undo, subdivide in Model, then project again.':'The photo missed the model.'); }catch(err){ console.error(err); toast("Couldn't read that image."); } finally{ URL.revokeObjectURL(u); } };
 
 /* ---- files ---- */
-function sheet(v){ $('sheet').hidden=!v; } $('menuBtn').onclick=()=>sheet(true); $('sheet').onclick=e=>{ if(e.target===$('sheet')) sheet(false); };
+function sheet(v){ $('sheet').hidden=!v; } $('menuBtn').onclick=()=>{ sheet(true); showExamples(); }; $('sheet').onclick=e=>{ if(e.target===$('sheet')) sheet(false); };
 // Model > Delete object: the separate piece with selected faces, or the whole active object.
 // No confirmation: one Undo brings it back.
 function deleteObject(){ if(!O.current) return toast('Nothing to delete.'); const s=M.pieces(); if(s.size<E.tris){ M.remove(s); toast('Deleted that piece.'); } else { const n=O.current.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); } changed(); }
@@ -259,6 +259,14 @@ async function buildMaths(f){ if(popping) return; let r; try{ r=JSON.parse(await
   const n=O.insert(parts); fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}.`); }
 el.addEventListener('pointerdown',e=>{ if(popping){ e.stopImmediatePropagation(); popIn.skip(); } },true);
 $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ let n; await refStepAsync(async()=>{ n=await Refs.add(f); }); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
+// Examples: the list is examples/index.json, so adding one needs no code. Each opens in its own project.
+let exList=null;
+async function getText(u){ let r; try{ r=await fetch(u); }catch{} if(!r?.ok) throw Error("That example can't be downloaded. Check your connection, then try again."); return r.text(); }
+async function showExamples(){ if(exList) return; try{ exList=JSON.parse(await getText('examples/index.json')); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
+  $('examples').textContent=''; for(const x of exList){ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src='examples/'+x.picture; i.alt=''; i.onerror=()=>i.remove(); s.textContent=x.name; b.append(i,s); b.onclick=()=>{ sheet(false); tryDo(()=>openExample(x)); }; $('examples').append(b); } }
+let fetching=false;
+async function openExample(x){ if(popping||fetching) return; fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText('examples/'+x.file)],x.file);
+    if(await Proj.create({scene:{active:0,objects:[]}},x.name)) await buildMaths(f); } finally{ fetching=false; } }
 $('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const here=Proj.current.id, parts=await IO.importFile(f,E.BASE); if(here!==Proj.current.id&&here) throw Error('Import stopped, because you opened another project.'); const n=O.insert(parts); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); if(await Proj.create({scene:p,refs:p.refs,chibi:p.chibi,view:p.view},p.name||f.name.replace(/(\.3dproj)?\.json$/i,''))) toast('Project opened. It has its own card in the gallery.'); }); };

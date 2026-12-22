@@ -100,13 +100,13 @@ function smooth(P,F,passes){ if(!passes) return; const n=P.length/3, nb=Array.fr
 /* ---------- feathers ---------- */
 // A feather card: a thin, pointed leaf from `from` along `dir`. twist (degrees) turns it
 // about its own length; curl bends the tip towards its flat face.
-function feather(o,P,F){ const L=o.length, W=o.width, T=o.thick??Math.max(.004,W*.2), Y=V.norm(o.dir);
+function feather(o,P,F){ const L=o.length, W=o.width, T=Math.abs(o.thick??Math.max(.004,W*.2)), Y=V.norm(o.dir);
   const ref=Math.abs(Y[1])<.9?[0,1,0]:[0,0,1]; let X=V.norm(V.cross(ref,Y)), Z=V.cross(X,Y); const a=(o.twist||0)*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
   [X,Z]=[V.add(V.mul(X,c),V.mul(Z,s)),V.sub(V.mul(Z,c),V.mul(X,s))];
   const rows=10, ring=10, base=P.length/3, curl=o.curl||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
   pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0);
   const tip=base+1+(rows-1)*ring, v=(r,j)=>base+1+(r-1)*ring+(j%ring);
-  for(let j=0;j<ring;j++){ F.push(base,v(1,j+1),v(1,j)); F.push(tip,v(rows-1,j),v(rows-1,j+1)); for(let r=1;r<rows-1;r++) F.push(v(r,j),v(r,j+1),v(r+1,j+1),v(r,j),v(r+1,j+1),v(r+1,j)); } }
+  for(let j=0;j<ring;j++){ F.push(base,v(1,j),v(1,j+1)); F.push(tip,v(rows-1,j+1),v(rows-1,j)); for(let r=1;r<rows-1;r++) F.push(v(r,j),v(r+1,j+1),v(r,j+1),v(r,j),v(r+1,j),v(r+1,j+1)); } }
 // A row spreads `count` feathers along a path, easing each setting from its first to its
 // last value: "length": [0.2, 0.5] grows them along the row.
 function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Array.isArray(x[0])&&x.length===2?lerp(x[0],x[1],t):x;
