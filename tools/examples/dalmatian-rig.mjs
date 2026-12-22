@@ -1,0 +1,24 @@
+// Dalmatian, step 4: gives him a skeleton, and says which joints each shape follows.
+//   node tools/examples/dalmatian-rig.mjs in.json out.json
+// Works with or without the open mouth. A joint turns the bone that starts at it. Shapes that meet
+// at a seam (neck, wrist, shin) use the same chain in both parts, so the seam bends as one.
+import fs from 'fs'; import {save} from '../kit.mjs';
+const [,,IN,OUT]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n), open=!!part('Tongue');
+const J=(name,at,parent,o={})=>({name,at,...(parent?{parent}:{}),...o}), S={mirror:true};
+R.joints=[J('Hips',[0,.78,.0]),J('Spine',[0,.93,.015],'Hips',{bend:.2}),J('Chest',[0,1.12,.015],'Spine',{bend:.2}),J('Neck',[0,1.33,0],'Chest',{bend:.13}),J('Head',[0,1.5,.005],'Neck',{bend:.1}),J('Head top',[0,1.77,.05],'Head'),
+  ...(open?[J('Jaw',[0,1.525,.085],'Head'),J('Jaw tip',[0,1.4,.262],'Jaw')]:[]),
+  J('Ear',[.112,1.752,.055],'Head',S),J('Ear tip',[.2,1.53,.03],'Ear',S),
+  J('Shoulder',[.165,1.25,-.008],'Chest',{...S,bend:.1}),J('Elbow',[.375,1.239,-.02],'Shoulder',{...S,bend:.09}),J('Wrist',[.585,1.234,-.0145],'Elbow',{...S,bend:.07}),J('Fingers',[.76,1.225,-.012],'Wrist',S),
+  J('Hip',[.095,.72,.004],'Hips',{...S,bend:.12}),J('Knee',[.128,.46,.018],'Hip',{...S,bend:.12}),J('Hock',[.121,.215,-.072],'Knee',{...S,bend:.08}),J('Toes',[.16,.035,.11],'Hock',S),
+  J('Tail 1',[0,.744,-.1],'Hips'),J('Tail 2',[0,.62,-.24],'Tail 1',{bend:.12}),J('Tail 3',[0,.586,-.385],'Tail 2',{bend:.1}),J('Tail tip',[0,.636,-.51],'Tail 3')];
+const TORSO=['Hips','Spine','Chest','Neck','Head'], ARM=['Shoulder','Elbow','Wrist'], LEG=['Hip','Knee','Hock'];
+const mid=s=>s.at||(s.points?s.points[s.points.length>>1]:s.from.map((v,i)=>(v+s.to[i])/2)), each=(n,f)=>{ for(const s of part(n)?.shapes||[]) if(!s.cut) s.joint=f(mid(s),s); };
+each('Body',([x,y])=>x<.03?TORSO:y>1.1?ARM:LEG); part('Body').reach=.06;
+each('Hands',()=>ARM); each('Feet',([,y],s)=>s.size?.[1]===.042?LEG:'Hock');
+each('Hand pads',()=>'Wrist'); each('Foot pads',()=>'Hock'); each('Claws',([,y])=>y>.5?'Wrist':'Hock');
+const neck=s=>s.type==='ellipsoid'&&s.at[0]===0&&s.at[1]<1.53&&s.at[2]<.03;
+each('Head',([x,y,z],s)=>neck(s)?['Neck','Head']:open&&jaw(s)?'Jaw':'Head'); part('Head').reach=.045;
+function jaw(s){ return s.type==='tube'&&s.points[0][1]<1.4||s.type==='capsule'&&s.from[1]===1.392; }
+each('Ears',()=>'Ear'); each('Tail',()=>['Tail 1','Tail 2','Tail 3']);
+for(const n of ['Nose','Eyes','Eyebrows','Glasses','Upper teeth']) if(part(n)) part(n).joint='Head'; for(const n of ['Tongue','Lower teeth']) if(part(n)) part(n).joint='Jaw';
+const {format,version,...rest}=R; save(OUT,rest);

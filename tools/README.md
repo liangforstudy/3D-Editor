@@ -53,6 +53,7 @@ node tools/closeup.mjs my-character.json views.json closeup.png
 node tools/examples/dalmatian.mjs body.json
 node tools/examples/dalmatian-paws.mjs body.json dalmatian.json
 ```
+`dalmatian-mouth.mjs` then opens his mouth, and `dalmatian-rig.mjs` adds bones: together they make `examples/dalmatian-open.json`.
 
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
