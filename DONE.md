@@ -25,3 +25,8 @@
 - [x] Layers follow sculpting, Add detail and Model tools, even while hidden; undo covers strokes and layer changes
 - [x] Hidden layers left out of exports; projects and autosave keep all layers; old projects' paint becomes the Base layer
 - [x] Maths recipes: `"layer"` on paint entries; the frog's stripes are a Stripes paint layer again
+
+## Projects and gallery (2026-12-22)
+- [x] Gallery of saved projects with pictures: open, rename, duplicate, export, delete
+- [x] Autosave into the open project; the last one reopens. The old single autosave became the first card
+- [x] Each project keeps its own reference images, chibi settings and view, in the browser and in project files

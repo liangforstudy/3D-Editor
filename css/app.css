@@ -27,10 +27,22 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 #hapSw,#hapLb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0;overflow:hidden}
 .hap button{position:relative}button>input.hapOv{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}
 button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=page]>.hapOv{pointer-events:none}
-#toast{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:10px 14px;font-size:14px;display:none;z-index:6;pointer-events:none}
+#toast{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:10px 14px;font-size:14px;display:none;z-index:9;pointer-events:none}
 .err{position:fixed;inset:35% 24px auto;text-align:center;font-size:17px}
+#gallery{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 0 calc(12px + var(--sl))}
+#galNote{margin:6px 0 10px;font-size:13px;color:#c3ccd2}#galNote.warn{color:#ffd28a}
+#galGrid{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start;padding-bottom:calc(16px + var(--sb))}
+.pcard{position:relative;min-width:0}.pcard .open,#galGrid .new{width:100%;height:100%;padding:0 0 9px;border-radius:14px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column;text-align:left;touch-action:pan-y}
+.pcard.on .open{border-color:var(--on);box-shadow:0 0 0 1px var(--on)}.pcard img,.pcard i{width:100%;aspect-ratio:1;display:grid;place-items:center;font-style:normal;color:var(--dim);background:var(--bg);pointer-events:none;margin-bottom:8px}
+.pcard span,.pcard small{padding:0 10px;overflow:hidden;text-overflow:ellipsis;max-width:100%}.pcard small{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.pcard .dots{position:absolute;top:6px;right:6px;padding:0;font-size:20px;line-height:1;background:#20262bd9}
+#galGrid .new{align-items:center;justify-content:center;gap:4px;min-height:190px;border-style:dashed;padding:0}.new b{font-size:34px;font-weight:400;color:var(--on)}
+#projMenu{position:fixed;inset:0;z-index:8;background:#0009;display:flex;align-items:flex-end;justify-content:center}#projMenu h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pmActs,#pmForm{display:grid;gap:8px;margin-top:12px}#pmDelete{color:#ffaca0}
+#pmName{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:#14191d;border:1px solid var(--on);border-radius:10px;padding:0 12px;-webkit-user-select:text;user-select:text}
+@media(max-width:480px){#stats{position:absolute;right:calc(12px + var(--sr));top:calc(54px + var(--st))}#objBtn{margin-left:auto}}
+@media(max-width:380px){#top#top button{padding:0 6px}#top{font-size:14px}#top#top{gap:3px}}
 @media(max-width:430px){#top{gap:4px}#top button{padding:0 9px}}
-@media(min-width:760px){#sheet{align-items:center}.card{border-radius:16px}}
+@media(min-width:760px){#projMenu,#sheet{align-items:center}.card{border-radius:16px}}
 @media(max-height:480px){.sl{height:78px}#dock{display:flex;flex-direction:row-reverse}#tools{flex:1;min-width:0}#modes{width:350px;margin:0}}
 
 #layList{padding-top:8px}.lrow{display:flex;gap:6px}.lrow .name{flex:1;min-width:0}.lrow .eye{flex:none;min-width:72px}.lay.off .name span{opacity:.5;text-decoration:line-through}

@@ -1,4 +1,4 @@
-// Import, export, project files and autosave. Loaders download on first use.
+// Import, export and project files. Loaders download on first use.
 import * as THREE from 'three';
 import {weld} from './model.js';
 import {buildSkinned} from './rig.js';
@@ -71,11 +71,10 @@ export async function deliver(blob,name){
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){ try{ await navigator.share({files:[f]}); return 'shared'; }catch(e){ if(e.name==='AbortError') return 'cancelled'; } }
   const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); return 'downloaded';
 }
-export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:2,active:s.active,objects:s.objects.map(m=>({...m,P:m.P.map(x=>+x.toFixed(6)),C:m.C.map(x=>+x.toFixed(4)),...(m.D?{D:m.D.map(x=>+x.toFixed(4))}:{})}))})],{type:'application/json'});
+export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:2,name:s.name,active:s.active,objects:s.objects.map(m=>({...m,P:Array.from(m.P,x=>+x.toFixed(6)),C:Array.from(m.C,x=>+x.toFixed(4)),F:Array.from(m.F),...(m.D?{D:Array.from(m.D,x=>+x.toFixed(4))}:{})})),refs:s.refs,chibi:s.chibi,view:s.view})],{type:'application/json'});
 // Version 1 files and autosaves held a single mesh at the top level.
 export const upgrade=p=>p.objects?p:{active:0,objects:p.F?.length?[{name:'Model',visible:true,P:p.P,C:p.C,F:p.F,joints:p.joints||[]}]:[]};
 export function readProject(t){ let p; try{ p=JSON.parse(t); }catch{ p={}; } if(p.format!=='3d-editor') throw Error("That isn't a 3D Editor project."); p=upgrade(p); if(!p.objects.length) throw Error('That project is empty.');
-  for(const o of p.objects){ const n=o.P.length/3; if(o.C.length!==o.P.length||!o.F.length||o.F.some(i=>!(i>=0&&i<n))) throw Error('That project file is damaged.'); o.joints=o.joints||[]; o.name=String(o.name||'Object'); if(o.D&&(!Array.isArray(o.layers)||o.D.length!==n*(3+4*(o.layers.length-1)))){ delete o.D; delete o.layers; } } return p; }   // damaged layers: fall back to the colours as seen
-const db=()=>new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
-export async function saveLocal(v){ const d=await db(); await new Promise((ok,no)=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,'autosave'); t.oncomplete=ok; t.onerror=()=>no(t.error); }); d.close(); }
-export async function loadLocal(){ const d=await db(); const v=await new Promise((ok,no)=>{ const r=d.transaction('kv').objectStore('kv').get('autosave'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); d.close(); return v; }
+  for(const o of p.objects){ const n=o.P.length/3; if(o.C.length!==o.P.length||!o.F.length||o.F.some(i=>!(i>=0&&i<n))) throw Error('That project file is damaged.'); o.joints=o.joints||[]; o.name=String(o.name||'Object'); if(o.D&&(!Array.isArray(o.layers)||o.D.length!==n*(3+4*(o.layers.length-1)))){ delete o.D; delete o.layers; } }   // damaged layers: fall back to the colours as seen
+  // Only embedded pictures: a project file must never make the app fetch an address.
+  const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite); p.refs=(Array.isArray(p.refs)?p.refs:[]).filter(r=>/^data:image\/(jpeg|png|webp);/.test(r?.url)&&r.h>0&&nums(r.p,3)&&nums(r.q,4)); return p; }

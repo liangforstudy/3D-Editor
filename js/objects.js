@@ -63,8 +63,8 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
   const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),joints:clone(o.joints)}))}; };
-  // First load only: no undo step.
-  function boot(s){ list=[]; list=s.objects.length?make(s.objects,true):[]; active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
+  // Opening a project: a clean slate with no undo. Throws before touching anything if it can't be used.
+  function boot(s){ const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
   return {bounds,activate,pick,covering,insert,replace,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
     get list(){return list}, get active(){return active}, get current(){return cur()}, group:grp};

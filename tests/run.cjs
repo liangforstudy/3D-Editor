@@ -13,7 +13,7 @@ const cdp=await x.newCDPSession(p), touch=(type,...q)=>cdp.send('Input.dispatchT
 const drag=async(...q)=>{ await touch('touchStart',q[0]); for(let i=1;i<q.length;i++) for(let k=1;k<=5;k++){ await touch('touchMove',[q[i-1][0]+(q[i][0]-q[i-1][0])*k/5,q[i-1][1]+(q[i][1]-q[i-1][1])*k/5]); await p.waitForTimeout(25); } await touch('touchEnd'); await p.waitForTimeout(60); };
 const tap=n=>p.locator('#tools button',{hasText:new RegExp('^'+n.replace('+','\\+')+'$')}).tap(), mode=n=>p.locator('#modes button',{hasText:n}).tap();
 const S=()=>p.evaluate(()=>({tris:__app.E.tris,...__app.E.check(),undo:__app.E.undoStack.length,joints:__app.R.joints.length}));
-const start=async n=>{ await p.tap('#menuBtn'); await p.locator('#shapes button',{hasText:n}).tap(); await p.waitForTimeout(150); };
+const start=async n=>{ await p.tap('#menuBtn'); const id=await p.evaluate(()=>__app.Proj.current.id); await p.locator('#shapes button',{hasText:n}).tap(); await p.waitForFunction(i=>__app.Proj.current.id&&__app.Proj.current.id!==i,id); await p.waitForTimeout(150); };
 let n=0; const ok=async(name,fn)=>{ await fn(); const s=await S(); assert.equal(s.bad,0,name+': broken half-edges'); assert.deepEqual(errs,[],name); n++; console.log('ok',name,JSON.stringify(s)); };
 const hash=()=>p.evaluate(()=>{ const m=__app.E.getMesh(); return [m.P.length,m.F.length,m.P.reduce((a,v,i)=>a+v*(1+i%97),0).toFixed(3),m.C.reduce((a,v,i)=>a+v*(1+i%97),0).toFixed(3)].join(); });
 try{

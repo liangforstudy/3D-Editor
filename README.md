@@ -18,7 +18,8 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
-- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
+- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
+- `js/projects.js` saving, opening and the gallery
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
 - `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)
@@ -30,11 +31,16 @@ All geometry edits go through the engine's shared paths (`updateLocal`, `recordB
 ## Paint layers
 Texture > Layers opens the layer list, top layer first. Tap a layer to paint on it, Hide or Show it, set its opacity, rename, move, merge down, clear or delete it. Eraser takes paint off the active layer (on Base it goes back to clay). Layers are paint on the mesh, so they follow sculpting and modelling even while hidden. Hidden layers are left out of exports; projects and autosave keep every layer.
 
+## Projects and the gallery
+Gallery (top left) shows every project as a card, newest edit first. Tap a card to open it; long-press it, or tap ⋯, to rename, duplicate, export or delete. Work saves by itself into the open project, along with its reference images, chibi settings and view. The app reopens your last project.
+
+New project gives the sculpting sphere; File > New project from has the other shapes. File > Open project adds a file as its own card. Import and Build from maths add to the open project.
+
 ## Build from maths
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
 
 ## Reference images
-Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too.
+Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too. They belong to the project and are saved in its file.
 
 ## Chibi twin
 Settings > Chibi twin stands a big-headed copy beside the model. It is the same mesh drawn through a warp, so every edit, colour and pose shows on it straight away. Edit the original; the twin can't be edited itself. The Head, Body and Neck sliders set its shape (Neck is where the head starts). File > Export chibi GLB saves it as its own model.
@@ -45,9 +51,9 @@ Settings > Chibi twin stands a big-headed copy beside the model. It is the same 
 - Skin weights come from bone distance, so close-together limbs can pull on each other
 - Import brings shape and plain colours, not textures or bones
 - Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook, and uses the centre of the scene, not of the object
-- Reference images stay in this browser and are not saved in project files
 - Anything raised above the neck, such as a waving arm, grows with the chibi's head
-- Autosave is per browser; use Save project for a real copy
+- Projects are kept in one browser, and Safari can clear them after 7 days without a visit; export a project for a real copy
+- Undo is cleared when you open another project
 - Move can still crease on big drag-back strokes
 
 ## Plans

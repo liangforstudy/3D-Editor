@@ -56,6 +56,7 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] More brushes: Inflate, Pinch, Flatten, Crease
 
 ## 6. Files
+- [ ] Save chosen projects to a private GitHub repo, like the Pixel Art App, sharing its connection if possible
 - [ ] STL export for 3D printing
 
 ## 7. Growing body parts
@@ -81,7 +82,6 @@ Like Mixmo and the realistic horse: every brush stroke is recorded, so the model
 
 ## 10. References and maths
 - [ ] Crop one area from a reference sheet (front, side and back on one image)
-- [ ] Save reference images in project files
 - [ ] Edit a maths recipe in the app and rebuild in place
 
 ## 11. Video editing

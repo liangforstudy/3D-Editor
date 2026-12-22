@@ -9,6 +9,7 @@ import * as Maths from './maths.js';
 import {popIn} from './popin.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
+import {createProjects,fileName} from './projects.js';
 const $=id=>document.getElementById(id);
 let toastT; function toast(m){ if(!m) return; $('toast').textContent=m; $('toast').style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.display='none',4000); }
 
@@ -32,12 +33,15 @@ function size(){ renderer.setSize(innerWidth,innerHeight); camera.aspect=innerWi
 addEventListener('resize',size); size(); home();
 
 /* ---- app state ---- */
-let mode='sculpt', ready=false, dirty=false;
-function changed(){ if(ready){ dirty=true; ui(); } }
+let mode='sculpt', ready=false;
+// Selections and tool changes land here too. A real edit moves the undo or redo stack, or is a
+// layer's name, Hide or opacity, which have no undo step.
+let lastU, lastR, lastL='', lastO;
+function changed(){ if(!ready) return; const u=E.undoStack.at(-1), r=E.redoStack.at(-1), l=JSON.stringify(E.layers.list); if(u!==lastU||r!==lastR||l!==lastL&&O.active===lastO) Proj.changed(); lastU=u; lastR=r; lastL=l; lastO=O.active; ui(); }
 const E=createEngine({scene,camera,onChange:changed,tag:()=>O.active,beforeUndo:e=>O.beforeUndo(e)});
 const ctx={E,scene,camera,toast,onChange:changed}, M=createModel(ctx), R=createRig(ctx);
 const O=createObjects({...ctx,R,onSwitch:()=>{ M.clear(); E.ring.visible=false; }});
-const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds()});
+const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ Proj.refsChanged(); autosave(); }});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
 function setMode(m){ endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
@@ -52,7 +56,7 @@ const wire=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasic
 wire.frustumCulled=false; wire.geometry.setAttribute('position',E.mesh.geometry.attributes.position); scene.add(wire);
 Object.assign(E.mesh.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 function setLook(n){ look=n; E.mesh.material.visible=n!==2; O.setLook(n); wire.material.color.set(n===2?0xb9f2e9:0x10171b); wireVer=-1; }
-const Chibi=createChibi({E,R,O,scene,camera,renderer,wire});
+const Chibi=createChibi({E,R,O,scene,camera,renderer,wire,onChange:()=>Proj.changed()});
 function toggleChibi(){ if(!Chibi.st.on&&!E.tris&&!O.total()) return toast('Add or open a model first.'); Chibi.toggle(); fitAll(); if(Chibi.st.on) toast('The chibi copies everything you do to the model. Set its shape with the sliders on the left.'); }
 function toggleGrid(){ grid.visible=!grid.visible; try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }
 function wireTick(){
@@ -153,7 +157,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
   $('stats').textContent=O.total().toLocaleString()+' tris'; panel(); layersPanel(); }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
-addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
+addEventListener('keydown',e=>{ if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(e.target.tagName==='INPUT') return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&mode==='sculpt') S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
@@ -233,9 +237,9 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
-for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ O.replace([{...shape(n.toLowerCase(),E.BASE),name:n}]); home(); sheet(false); }); $('shapes').append(b); }
+for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ sheet(false); tryDo(()=>Proj.create(starter(n))); }; $('shapes').append(b); }
 const ACT={close(){}, maths(){ $('fMaths').click(); }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
-  project:needMesh((v,s)=>IO.deliver(IO.projectBlob(s),'model.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async v=>IO.deliver(await IO.toGLB(v),'model.glb')), chibi:needMesh(async()=>IO.deliver(await IO.toGLB(Chibi.parts().filter(o=>o.visible)),'chibi.glb'))};
+  project:needMesh((v,s)=>IO.deliver(IO.projectBlob({...s,name:Proj.current.name,refs:Refs.get(),chibi:{...Chibi.st},view:view()}),fileName(Proj.current.name)+'.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async v=>IO.deliver(await IO.toGLB(v),'model.glb')), chibi:needMesh(async()=>IO.deliver(await IO.toGLB(Chibi.parts().filter(o=>o.visible)),'chibi.glb'))};
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
 // Maths recipe: build the mesh, play the pop-in, then add the parts as objects.
 let popping=false;
@@ -252,14 +256,32 @@ async function buildMaths(f){ if(popping) return; let r; try{ r=JSON.parse(await
 el.addEventListener('pointerdown',e=>{ if(popping){ e.stopImmediatePropagation(); popIn.skip(); } },true);
 $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const n=await Refs.add(f); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
 $('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
-$('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const n=O.insert(await IO.importFile(f,E.BASE)); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
-$('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); O.replace(p.objects,p.active); home(); toast('Project opened.'); }); };
+$('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const here=Proj.current.id, parts=await IO.importFile(f,E.BASE); if(here!==Proj.current.id&&here) throw Error('Import stopped, because you opened another project.'); const n=O.insert(parts); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
+$('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); if(await Proj.create({scene:p,refs:p.refs,chibi:p.chibi,view:p.view},p.name||f.name.replace(/(\.3dproj)?\.json$/i,''))) toast('Project opened. It has its own card in the gallery.'); }); };
 
-/* ---- autosave (this browser only) ---- */
-let saving=false;
-async function autosave(){ if(!dirty||saving||op) return; dirty=false; saving=true; try{ await IO.saveLocal(O.saveList()); }catch(e){ console.warn('autosave',e); } saving=false; }
-try{ const s=await IO.loadLocal(); if(s) O.boot(IO.upgrade(s)); }catch(e){ console.warn('restore',e); }
-ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
-setMode('sculpt'); Chibi.start(); if(Chibi.st.on) fitAll();
-renderer.setAnimationLoop(()=>{ step(); R.tick(); wireTick(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
-window.__app={O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+/* ---- projects ---- saving, opening and the gallery are in projects.js */
+const starter=n=>({scene:{active:0,objects:[{...shape(n.toLowerCase(),E.BASE),name:n,visible:true,joints:[]}]}});
+const view=()=>({t:target.toArray(),s:[sph.radius,sph.phi,sph.theta],a:O.list.findIndex(o=>o.id===O.active)});
+function setView(v){ const ok=v&&[v.t,v.s].every(a=>a?.length===3&&a.every(Number.isFinite)); if(!ok){ sph.phi=Math.PI/2-.28; sph.theta=.35; return home(); } target.fromArray(v.t); [sph.radius,sph.phi,sph.theta]=v.s; placeCam(); }
+// Card picture: just the visible model, in its own colours, from the current angle. Drawn on
+// the real canvas and copied before the browser can show it; the next frame draws over it.
+const THUMB=320;
+function thumb(){ try{ const s=O.saveList().objects.filter(o=>o.visible), b=new THREE.Box3(), v=new THREE.Vector3(); for(const o of s) for(let i=0;i<o.P.length;i+=3) b.expandByPoint(v.fromArray(o.P,i)); if(b.isEmpty()) return null;
+    const keep=new Set([O.group,E.mesh,R.skin?.mesh]), hid=scene.children.filter(o=>o.visible&&!o.isLight&&o!==camera&&!keep.has(o)), dim=O.group.children.map(m=>[m.material.color,m.material.color.getHex()]), solid=[E.mesh.material,R.skin?.mesh.material].filter(Boolean).map(m=>[m,m.visible]);
+    const q=b.getBoundingSphere(new THREE.Sphere()), at=target.clone(), r=sph.radius, el2=renderer.domElement, c=document.createElement('canvas'); c.width=c.height=THUMB;
+    try{ for(const o of hid) o.visible=false; for(const [k] of dim) k.set(0xffffff); for(const [m] of solid) m.visible=true;
+      target.copy(q.center); sph.radius=q.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.05; placeCam(); renderer.render(scene,camera);
+      const n=Math.min(el2.width,el2.height); c.getContext('2d').drawImage(el2,(el2.width-n)/2,(el2.height-n)/2,n,n,0,0,THUMB,THUMB); }
+    finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); }
+    return c.toDataURL('image/jpeg',.82); }catch(e){ console.warn('thumb',e); return undefined; } }
+const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
+  busy(){ if(popping) return 'Wait for the build to finish first.'; endOp(true); pts.clear(); return ''; },
+  capture:()=>({scene:O.saveList(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
+  apply(p){ picking=false; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
+$('galBtn').onclick=()=>tryDo(Proj.openGallery);
+const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Promise.resolve();
+await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(autosave,4000);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); Proj.save(true).catch(()=>{}); } });
+setMode('sculpt');
+renderer.setAnimationLoop(()=>{ if(Proj.open) return; step(); R.tick(); wireTick(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
+window.__app={Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

@@ -8,7 +8,7 @@
 //   hats) use t = 1 throughout, so long hair doesn't shrink with the body.
 // The neck is found once (fit) and then stays put, so editing never makes the twin jump.
 import * as THREE from 'three';
-const WIDE=.95, KEY='3d-editor-chibi', clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const WIDE=.95, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const GLSL=`uniform float uOn,uHead; uniform vec4 uA,uB; uniform vec2 uC; // uA: cx, ground, cz, neck; uB: head, body, wide, band; uC: offset x, unused
 float chT(float y){ return uHead>.5?1.:smoothstep(uA.w-uB.w,uA.w+uB.w,y); }
 vec3 chBody(vec3 p){ return vec3(uA.x+(p.x-uA.x)*uB.z,uA.y+(p.y-uA.y)*uB.y,uA.z+(p.z-uA.z)*uB.z); }
@@ -17,10 +17,8 @@ vec3 chibi(vec3 p){ return mix(chBody(p),chHead(p),chT(p.y))+vec3(uC.x,0.,0.); }
 vec3 chibiN(vec3 p,vec3 n){ float t=chT(p.y), e=uB.w*.1, d=(chT(p.y+e)-chT(p.y-e))/(2.*e); vec3 v=(chHead(p)-chBody(p))*d, s=mix(uB.zyz,vec3(uB.x),t);
   vec3 X=vec3(s.x,0.,0.), Y=v+vec3(0.,s.y,0.), Z=vec3(0.,0.,s.z); return normalize(n.x*cross(Y,Z)+n.y*cross(Z,X)+n.z*cross(X,Y)); }
 `;
-export function createChibi({E,R,O,scene,camera,renderer,wire}){
-  const st={on:false,head:1.9,body:.55,neck:null}; let saved=null;
-  try{ saved=JSON.parse(localStorage.getItem(KEY)); if(saved) for(const k in st) if(typeof saved[k]===typeof st[k]||k==='neck'&&Number.isFinite(saved[k])) st[k]=saved[k]; }catch{}
-  const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch{} };
+export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
+  const START={on:false,head:1.9,body:.55,neck:null}, LIMIT={head:[1,3],body:[.3,1],neck:[.2,.95]}, st={...START}, save=onChange;   // saved with the project
   const U={uOn:{value:0},uA:{value:new THREE.Vector4()},uB:{value:new THREE.Vector4()},uC:{value:new THREE.Vector2()}};
   let F=null, ids='', pts=[]; const heads=new Map();       // F: {cx,cz,ground,top}; pts: sampled points for framing
 
@@ -68,6 +66,7 @@ export function createChibi({E,R,O,scene,camera,renderer,wire}){
   function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); return {...o,P,joints:o.joints.map(j=>({...j,p:warp(j.p,h)}))}; }); }
   return {st,render,box,parts,warp:(p,h)=>warp(p,h),headObject:id=>!!heads.get(id),
     toggle(){ st.on=!st.on; if(st.on){ ids=O.list.map(o=>o.id).join(); heads.clear(); fit(true); } save(); },
-    start(){ if(st.on){ ids=O.list.map(o=>o.id).join(); fit(false); } },
+    // A project opened: take its settings, or the starting ones.
+    load(v){ Object.assign(st,START); if(v){ st.on=v.on===true; for(const k in LIMIT) if(Number.isFinite(v[k])) st[k]=clamp(v[k],...LIMIT[k]); } F=null; pts=[]; heads.clear(); ids=O.list.map(o=>o.id).join(); if(st.on) fit(false); },
     set(k,v){ st[k]=v; if(F){ if(k==='neck'){ const s=O.saveList().objects; classify(s,O.list); sample(s,O.list); } push(); } save(); }};
 }
