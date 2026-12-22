@@ -1,8 +1,10 @@
 # Maths recipes
 
+> **Claude Opus 4.8, building from a drawing? Stop and read [tools/README.md](tools/README.md) first.** It has the tools that measure the drawing and score your model against it in the real app. This page is only the file format. Claude 5, 5.5, 5.6 and newer don't need to follow those steps.
+
 **File > Build from maths** (or Import) opens a `.json` recipe and builds it into objects. Its shapes pop in one by one; tap the model to skip. Each part becomes its own object you can sculpt, paint and rig. A recipe is data only: nothing in it runs as code.
 
-This page is written so an AI (or you) can write recipes. See [examples/macaw.json](examples/macaw.json) and [examples/frog.json](examples/frog.json).
+This page is written so an AI (or you) can write recipes. See [examples/dalmatian.json](examples/dalmatian.json), [examples/macaw-v2.json](examples/macaw-v2.json), [examples/macaw.json](examples/macaw.json) and [examples/frog.json](examples/frog.json).
 
 ## Layout
 ```json
@@ -67,6 +69,28 @@ Any number setting can be `[first, last]`, easing along the row. `dirEnd` does t
 `{"color": "#f2be3c", "shapes": [ ... ], "soft": 0.02}` colours the part wherever it is inside those shapes. `soft` fades the edge. Later layers go on top. Paint shapes use the same types as above.
 
 Add `"layer": "Stripes"` to put an entry on a named paint layer instead of the part's own colour. It shows up in Texture > Layers, where it can be hidden, faded or repainted, and it follows sculpting because it is paint, not a separate mesh. Entries with the same layer name share it; layers stack in the order they first appear (up to 7 per part). Use paint layers for markings that are colour (stripes, spots, freckles); use a `layerOf` part for things with thickness (clothes).
+
+## Bones
+`joints` gives the character a skeleton, so it opens ready to pose in Rig mode. It is written per character: only the recipe knows which shape is a jaw or a wing.
+```json
+"joints": [{"name": "Head", "at": [0,1.5,0]},
+           {"name": "Jaw", "at": [0,1.52,0.08], "parent": "Head"},
+           {"name": "Jaw tip", "at": [0,1.4,0.26], "parent": "Jaw"},
+           {"name": "Shoulder", "at": [0.16,1.25,0], "parent": "Head", "mirror": true, "bend": 0.1}]
+```
+- The first joint has no parent. The rest name an earlier one. Up to 64.
+- A joint turns the bone that starts at it, so end each limb with a tip joint to drag.
+- `mirror` makes "Shoulder L" (+x, the character's left) and "Shoulder R". Name it without the L or R.
+- `bend` is how long the soft part of the bend is (default 0.12).
+
+Then say what follows what, with `joint` on a part or on single shapes and feathers:
+- `"joint": "Jaw"` on a part: the whole part follows that joint and never bends (teeth, tongue, glasses).
+- `"joint": ["Shoulder", "Elbow", "Wrist"]` on a shape: a chain. Each next joint takes over where it sits.
+- If one shape in a part names a joint, every shape in it must (cut shapes don't). `reach` on the part is how far neighbouring shapes share (default 0.05).
+- `"attach": "Body"` on a feather part: each feather moves with the skin at its root.
+- Parts without a `joint` use the nearest bones.
+
+`tools/examples/dalmatian-rig.mjs` is a full example.
 
 ## Tips
 - Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.

@@ -30,7 +30,7 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
   // The neck: the narrowest slice of the tallest object, if it clearly widens again above.
   function findNeck(objs){ let big=null,h0=0; for(const o of objs){ let a=1e9,b=-1e9; for(let i=1;i<o.P.length;i+=3){ a=Math.min(a,o.P[i]); b=Math.max(b,o.P[i]); } if(b-a>h0){ h0=b-a; big=o; } }
     const n=48, H=F.top-F.ground, w=new Array(n).fill(0); for(let i=0;i<big.P.length;i+=3){ const k=clamp((big.P[i+1]-F.ground)/H*n|0,0,n-1); w[k]=Math.max(w[k],Math.abs(big.P[i]-F.cx)); }
-    let best=-1; for(let k=Math.round(n*.45);k<n*.92;k++) if(w[k]&&(best<0||w[k]<w[best])&&Math.max(...w.slice(k+1))>w[k]*1.2) best=k; return best<0?.6:(best+.5)/n; }
+    let best=-1; for(let k=Math.round(n*.45);k<n*.92;k++) if(w[k]&&(best<0||w[k]<w[best])&&Math.max(...w.slice(k+1))>w[k]*1.08) best=k; return best<0?.6:(best+.5)/n; }
   function fit(reset){ const s=O.saveList().objects, list=O.list; if(!s.some(o=>o.P.length)){ F=null; pts=[]; return; }
     const b=O.bounds(); F={cx:(b.min.x+b.max.x)/2,cz:0,ground:b.min.y,top:b.max.y,right:b.max.x}; if(reset||st.neck===null) st.neck=findNeck(s);
     const N=neckY(), H=F.top-F.ground; let z=0,c=0; s.forEach(o=>{ for(let i=0;i<o.P.length;i+=3) if(Math.abs(o.P[i+1]-N)<H*.03&&Math.abs(o.P[i]-F.cx)<H*.12){ z+=o.P[i+2]; c++; } }); F.cz=c?z/c:(b.min.z+b.max.z)/2;

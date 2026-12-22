@@ -1,0 +1,6 @@
+[
+ {"name": "Macaw v2", "file": "macaw-v2.json", "picture": "macaw-v2.jpg"},
+ {"name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
+ {"name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},
+ {"name": "Dalmatian", "file": "dalmatian.json", "picture": "dalmatian.jpg"}
+]

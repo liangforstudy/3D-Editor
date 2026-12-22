@@ -23,7 +23,8 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
 - `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)
-- `examples/` sample recipes
+- `examples/` sample recipes; `index.json` lists the ones shown in File > Examples (name, recipe, picture), so adding one needs no code
+- `tools/` measuring a drawing, building a character from it and scoring the result ([how](tools/README.md))
 - `viewer/` the standalone DAE / FBX viewer, unchanged
 
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
@@ -39,8 +40,13 @@ New project gives the sculpting sphere; File > New project from has the other sh
 ## Build from maths
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
 
+File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalmatian). Each opens as its own project.
+
 ## Reference images
 Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too. They belong to the project and are saved in its file.
+
+## Bones
+Each character has one skeleton and all its parts follow it. Objects shows which objects make up a character, and what the picked one follows: the nearest bones, one joint only, or nothing. In Rig mode, Mirror does the other side as you go. Drag a joint in Pose and the bone above it swings. There is no automatic rigging: a recipe can bring its bones (see MATHS.md), otherwise tap them in.
 
 ## Chibi twin
 Settings > Chibi twin stands a big-headed copy beside the model. It is the same mesh drawn through a warp, so every edit, colour and pose shows on it straight away. Edit the original; the twin can't be edited itself. The Head, Body and Neck sliders set its shape (Neck is where the head starts). File > Export chibi GLB saves it as its own model.

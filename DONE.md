@@ -10,12 +10,21 @@
 
 **1c**
 - [x] Bones for each object (2026-12-09)
+- [x] One skeleton per character, shared by all its parts; mirror, twist, name and copy joints; each part's Follows setting (2026-12-22)
+- [x] Recipes can bring their own bones and weights (2026-12-22)
+
+## Character tools (2026-12-22)
+- [x] Measure a reference sheet, place details on the surface, and score a recipe against the sheet in the real app ([tools/README.md](tools/README.md))
+- [x] `CLAUDE.md`, so Claude sessions find those steps by themselves
+- [x] Dalmatian adventurer example, with the script that makes it
 
 ## Maths and references (2026-12-22)
 - [x] Build from maths: JSON recipes of blended shapes and feather cards become objects ([MATHS.md](MATHS.md))
 - [x] Shapes pop in one by one before the build becomes editable; tap to skip
 - [x] Builder speed-ups: coarse pass first, far shapes skipped (frog 22 s to 2.7 s)
 - [x] Example recipes: macaw, tree frog
+- [x] Tree frog example rebuilt from its front and side drawings, with a Shading paint layer
+- [x] Fixed: a wide blend could leave a faint crease where it met an earlier shape with a narrower one
 - [x] Layers: thin skins over another part (the frog's stripes), as their own object
 - [x] Reference images behind the model, square to the view they were added from, with fade, hide and remove
 
@@ -30,3 +39,9 @@
 - [x] Gallery of saved projects with pictures: open, rename, duplicate, export, delete
 - [x] Autosave into the open project; the last one reopens. The old single autosave became the first card
 - [x] Each project keeps its own reference images, chibi settings and view, in the browser and in project files
+- [x] Fixed: on iPhone, lists and toolbars could not be scrolled by dragging from a button (the haptic switches caught the finger)
+
+## Examples and mascot v2 (2026-12-22)
+- [x] File > Examples: macaw v2, macaw v1, tree frog and dalmatian, with pictures; each opens as its own project
+- [x] Macaw mascot v2, built from the front / side / back sheet
+- [x] Fixed: feathers were built inside out

@@ -51,18 +51,20 @@ function nearest(P,joints){
    added detail and undo never have to touch them. A deleted joint leaves its id on the joint
    that took over (`was`), so its weights move there. */
 export function cleanSkin(s){ const n=s?.P?.length/3, all=(a,l)=>a?.length===l&&Array.prototype.every.call(a,Number.isFinite); return n>0&&Number.isInteger(n)&&all(s.P,n*3)&&all(s.j,n*4)&&all(s.w,n*4)?{P:Float32Array.from(s.P),j:Uint16Array.from(s.j),w:Float32Array.from(s.w)}:null; }
-function fromSkin(P,joints,skin){ const n=P.length/3, S=skin.P, at=new Map(), J=joints.length, si=new Uint16Array(n*4), sw=new Float32Array(n*4), sum=new Float64Array(J), lost=[];
-  joints.forEach((q,i)=>{ for(const id of [q.id,...q.was||[]]) at.set(id,i); });
+function fromSkin(P,joints,skin){ const n=P.length/3, S=skin.P, N=S.length/3, at=new Map(), J=joints.length, si=new Uint16Array(n*4), sw=new Float32Array(n*4), sum=new Float64Array(J), lost=[];
+  joints.forEach((q,i)=>{ for(const id of [q.id,...q.was||[]]) at.set(id,i); }); const to=Int32Array.from(skin.j,id=>at.get(id)??-1);
+  // The cloud sorted into boxes: first[box] is a point in it, next[point] the one after (-1 ends).
   const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9]; for(let i=0;i<S.length;i++){ const c=i%3; if(S[i]<lo[c]) lo[c]=S[i]; if(S[i]>hi[c]) hi[c]=S[i]; }
-  const cell=Math.max(1e-6,Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/70), key=(x,y,z)=>x+','+y+','+z, grid=new Map(), c=[0,0,0];
-  for(let i=0;i<S.length/3;i++){ const k=key(...[0,1,2].map(a=>Math.floor((S[i*3+a]-lo[a])/cell))); if(!grid.has(k)) grid.set(k,[]); grid.get(k).push(i); }
-  for(let v=0;v<n;v++){ for(let a=0;a<3;a++) c[a]=Math.floor((P[v*3+a]-lo[a])/cell); const near=[]; let e=Infinity;
-    const test=i=>{ const d=(S[i*3]-P[v*3])**2+(S[i*3+1]-P[v*3+1])**2+(S[i*3+2]-P[v*3+2])**2; near.push([d,i]); if(d<e) e=d; };
-    for(let x=-1;x<2&&e>1e-12;x++) for(let y=-1;y<2;y++) for(let z=-1;z<2;z++) for(const i of grid.get(key(c[0]+x,c[1]+y,c[2]+z))||[]) test(i);
-    if(!near.length) for(let i=0;i<S.length/3;i++) test(i);                                   // pulled far away: the nearest point anywhere
-    sum.fill(0); let s=0; for(const [d,i] of near) if(d<=e*4+1e-10){ const q=1/(d+1e-9); for(let k=0;k<4;k++){ const w=skin.w[i*4+k]*q, t=at.get(skin.j[i*4+k]); if(w>0&&t!==undefined){ sum[t]+=w; s+=w; } } }
+  const cell=Math.max(1e-6,Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])/70), D=[0,1,2].map(a=>Math.floor((hi[a]-lo[a])/cell)+1), first=new Int32Array(D[0]*D[1]*D[2]).fill(-1), next=new Int32Array(N), box=(Q,i,a)=>Math.floor((Q[i*3+a]-lo[a])/cell);
+  for(let i=0;i<N;i++){ const k=box(S,i,0)+D[0]*(box(S,i,1)+D[1]*box(S,i,2)); next[i]=first[k]; first[k]=i; }
+  const near=[], dist=[]; let e; const test=(v,i)=>{ const x=S[i*3]-P[v*3],y=S[i*3+1]-P[v*3+1],z=S[i*3+2]-P[v*3+2],d=x*x+y*y+z*z; if(d>e*4+1e-10) return; near.push(i); dist.push(d); if(d<e) e=d; };
+  const scan=(v,x,y,z)=>{ if(x<0||y<0||z<0||x>=D[0]||y>=D[1]||z>=D[2]) return; for(let i=first[x+D[0]*(y+D[1]*z)];i>=0;i=next[i]) test(v,i); };
+  for(let v=0;v<n;v++){ const x=box(P,v,0),y=box(P,v,1),z=box(P,v,2); near.length=dist.length=0; e=Infinity; scan(v,x,y,z);
+    if(e>1e-12) for(let a=-1;a<2;a++) for(let b=-1;b<2;b++) for(let c=-1;c<2;c++) if(a||b||c) scan(v,x+a,y+b,z+c);   // not sitting right on a point: look next door too
+    if(!near.length) for(let i=0;i<N;i++) test(v,i);                                   // pulled far away: the nearest point anywhere
+    sum.fill(0); let s=0; for(let m=0;m<near.length;m++) if(dist[m]<=e*4+1e-10){ const i=near[m], q=1/(dist[m]+1e-9); for(let k=i*4;k<i*4+4;k++) if(skin.w[k]>0&&to[k]>=0){ const w=skin.w[k]*q; sum[to[k]]+=w; s+=w; } }
     if(!s){ lost.push(v); continue; }
-    const o=[...sum.keys()].filter(i=>sum[i]>0).sort((a,b)=>sum[b]-sum[a]).slice(0,4), all=o.reduce((q,i)=>q+sum[i],0); o.forEach((i,k)=>{ si[v*4+k]=i; sw[v*4+k]=sum[i]/all; }); }
+    let all=0; for(let k=0;k<4;k++){ let b=0; for(let i=1;i<J;i++) if(sum[i]>sum[b]) b=i; if(!(sum[b]>0)) break; si[v*4+k]=b; sw[v*4+k]=sum[b]; all+=sum[b]; sum[b]=0; } for(let k=v*4;k<v*4+4;k++) sw[k]/=all; }
   if(lost.length){ const r=nearest(P,joints); for(const v of lost) for(let k=v*4;k<v*4+4;k++){ si[k]=r.si[k]; sw[k]=r.sw[k]; } }
   return {si,sw}; }
 // follow: 'auto' = set by hand if there is a skin, else nearest bones; 'near' = always nearest.

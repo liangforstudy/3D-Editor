@@ -23,7 +23,7 @@ export function fitOf(parts){
   return {c,k:r?1/r:1}; }
 export function normalise(from){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
   let parts=from.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
-  const {c,k}=fitOf(parts), fit=x=>x.map((v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
+  const {c,k}=fitOf(parts), fit=x=>Array.from(x,(v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
   const out=parts.map(p=>{ const n=p.P.length/3, pk=p.D&&p.layers?p.D.length/n:0, X=pk?[]:p.C;     // paint layers ride along with the colours through the weld
     if(pk) for(let v=0;v<n;v++){ X.push(p.C[v*3],p.C[v*3+1],p.C[v*3+2]); for(let a=0;a<pk;a++) X.push(p.D[v*pk+a]); }
     const w=weld(p.P.map((x,i)=>(x-c.getComponent(i%3))*k),X,p.F), {P,F}=w, m={P,F,C:w.C};
@@ -31,7 +31,8 @@ export function normalise(from){   // `joints` on the list (a recipe's skeleton)
     let vol=0; const E=new Map(); for(let i=0;i<F.length;i+=3){ const [A,B,D]=[F[i]*3,F[i+1]*3,F[i+2]*3]; vol+=P[A]*(P[B+1]*P[D+2]-P[B+2]*P[D+1])-P[A+1]*(P[B]*P[D+2]-P[B+2]*P[D])+P[A+2]*(P[B]*P[D+1]-P[B+1]*P[D]);
       for(let j=0;j<3;j++){ const a=F[i+j],q=F[i+(j+1)%3],key=Math.min(a,q)*1e6+Math.max(a,q); E.set(key,(E.get(key)||0)+1); } }
     if(vol<0&&![...E.values()].includes(1)) for(let i=0;i<F.length;i+=3) [F[i+1],F[i+2]]=[F[i+2],F[i+1]];
-    return {name:p.name,...m}; });
+    return {name:p.name,...m,...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{})}; });
+  if(joints) out.joints=joints.map(j=>({...j,p:fit(j.p)})); return out;
 }
 function fromScene(root,base){
   const parts=[],v=new THREE.Vector3(); root.updateMatrixWorld(true);
