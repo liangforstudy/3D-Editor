@@ -24,6 +24,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)
 - `examples/` sample recipes
+- `tools/` measuring a drawing, building a character from it and scoring the result ([how](tools/README.md))
 - `viewer/` the standalone DAE / FBX viewer, unchanged
 
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.

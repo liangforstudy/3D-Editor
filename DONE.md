@@ -11,6 +11,11 @@
 **1c**
 - [x] Bones for each object (2026-12-09)
 
+## Character tools (2026-12-22)
+- [x] Measure a reference sheet, place details on the surface, and score a recipe against the sheet in the real app ([tools/README.md](tools/README.md))
+- [x] `CLAUDE.md`, so Claude sessions find those steps by themselves
+- [x] Dalmatian adventurer example, with the script that makes it
+
 ## Maths and references (2026-12-22)
 - [x] Build from maths: JSON recipes of blended shapes and feather cards become objects ([MATHS.md](MATHS.md))
 - [x] Shapes pop in one by one before the build becomes editable; tap to skip

@@ -8,7 +8,7 @@ model: claude-opus-4-8
 
 App: https://liangforstudy.github.io/3D-Editor/ (repo `liangforstudy/3D-Editor`, no build step).
 It sculpts, models, paints and rigs in the browser, mostly on an iPhone.
-Before you write a recipe, read `MATHS.md` and one file in `examples/`. If this file and the code disagree, trust the code and tell the user.
+**To build a character, follow `tools/README.md` step by step.** It measures the drawing, helps you place details on the surface, and scores the result in the real app. Read `MATHS.md` for the format and `tools/examples/dalmatian.mjs` for a worked example. If this file and the code disagree, trust the code and tell the user.
 
 ## Where things are
 - Top bar: Gallery, File, Objects, Orbit, Undo, Redo.
@@ -25,7 +25,7 @@ The controls are in Settings:
 - **Add reference**: adds one picture, facing the current view.
 - **References**: shows or hides all of them.
 - **Fade**: steps through 25%, 50% and 80%.
-- **Remove references**: removes all of them. There is no Undo and no way to remove just one.
+- **Remove references**: removes all of them. Undo brings them back. There is no way to remove just one.
 
 When a picture is added, the app fixes these for good:
 - **Angle**: square to the camera at that moment. Face the front before adding the front picture.
@@ -35,19 +35,11 @@ When a picture is added, the app fixes these for good:
 A reference cannot be moved, resized or turned afterwards, and it does not follow later changes to the model. To fix one, remove them all and add them again.
 
 ## Using a reference sheet
-A sheet has several views (front, side, back) in one image. The app cannot crop, so adding a whole sheet makes every view small and off-centre. Split it first.
+A sheet has several views in one image. The app cannot crop, so `tools/measure.mjs` cuts it into `front.png`, `side.png` and `back.png` at one scale, with the 4% margin the app needs, and measures every width.
 
-1. **Look at the whole sheet.** List its views, colours, markings and notes. If two views disagree, follow the front view for widths and the side view for depths, and tell the user.
-2. **Cut one image per view.**
-   - Use the same top and bottom rows for every view, so they share one scale.
-   - Leave about 4% of the figure's height blank above the head and below the feet.
-   - Crop left and right so the figure is in the middle.
-   - Put transparent images on a white background. The app saves JPEG, which turns transparency black.
-3. **Measure before modelling.** Write down the height of the chin, shoulders, waist, hips, knees and hands as a fraction of total height, then the widths (front) and depths (side).
-4. **Write the maths recipe from those numbers.** Y is up, the front faces +Z, and x = 0 is the middle. Use `mirror` for paired parts, separate parts for eyes, hair and clothes, and named paint layers for flat markings.
-5. **Build it first, then add the references.** Added earlier, they are sized to whatever was in the scene before. A new project starts with a sphere, so clear it with File > Delete everything before building.
-6. **Add each view from its own angle**, using the table below.
-7. **Compare, fix the recipe, rebuild.** Building adds new objects each time, so use File > Delete everything before each rebuild. The references stay. If the character's overall proportions changed, add them again so they are sized correctly.
+If two views disagree, follow the front view for widths and the side view for depths, and tell the user.
+
+To show the pictures behind the model in the app: build the recipe first (File > Delete everything, then Build from maths), then add each cropped picture from its own angle, using the table below. Added earlier, they are sized to whatever was in the scene before. Building again adds new objects, so delete everything before each rebuild; the references stay.
 
 ### Facing a view
 There is no Front or Side button. The opening view is turned to one side, and `F` recentres without changing the angle.
@@ -79,7 +71,8 @@ const a = __app; a.camera.fov = 6; a.camera.updateProjectionMatrix(); a.sph.radi
 Now the outlines should nearly line up. Reload the page to restore the normal lens. If you can't run code, compare fractions of height instead of outlines.
 
 ## Before you say it is done
-- Take front and side screenshots, look at them next to the drawings, and check each marking on your list.
+- `node tools/compare.mjs` must print `NUMBERS PASS`. Then open `compare.png`, `face.png` and `app.png` and check each feature on your list.
+- Give the user the front, side and back scores.
 - Keep the scene under 480,000 triangles.
 - Say what you guessed because the sheet did not show it, such as the back.
 - Never say a model matches unless you compared it. If you could not open the app, say so.

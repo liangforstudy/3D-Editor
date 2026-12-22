@@ -1,8 +1,10 @@
 # Maths recipes
 
+> **Building from a drawing? Stop and read [tools/README.md](tools/README.md) first.** It has the tools that measure the drawing and score your model against it in the real app. This page is only the file format.
+
 **File > Build from maths** (or Import) opens a `.json` recipe and builds it into objects. Its shapes pop in one by one; tap the model to skip. Each part becomes its own object you can sculpt, paint and rig. A recipe is data only: nothing in it runs as code.
 
-This page is written so an AI (or you) can write recipes. See [examples/macaw.json](examples/macaw.json) and [examples/frog.json](examples/frog.json).
+This page is written so an AI (or you) can write recipes. See [examples/dalmatian.json](examples/dalmatian.json), [examples/macaw.json](examples/macaw.json) and [examples/frog.json](examples/frog.json).
 
 ## Layout
 ```json

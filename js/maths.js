@@ -122,6 +122,8 @@ function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Arr
   return out; }
 
 /* ---------- recipe ---------- */
+// For tools/kit.mjs: the same solid the mesher uses, so tools can find its surface.
+export {field,shapeList};
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 export function build(recipe,{maxCells=6e6}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
