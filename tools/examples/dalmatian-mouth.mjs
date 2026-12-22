@@ -10,10 +10,11 @@ const T=(P,o={},k=3)=>{ const q=curve(P,k); return tube(q.map(a=>a.slice(0,3)),q
 const isLine=s=>s.type==='tube'&&s.cut&&s.mirror, chin=s=>s.type==='ellipsoid'&&s.at[1]===1.491&&s.at[2]===.216, phil=head.shapes.filter(s=>s.type==='tube'&&s.cut&&!s.mirror);
 const upper=head.shapes.filter(s=>!isLine(s)&&!chin(s)&&!phil.includes(s));
 // x, y, z, radius
-const RAIL=[[0,1.387,.262,.0165],[.024,1.388,.255,.017],[.039,1.396,.226,.0195],[.047,1.412,.185,.0235],[.055,1.439,.145,.0275],[.063,1.478,.108,.032],[.068,1.525,.082,.038]];
+const RAIL=[[0,1.387,.254,.0165],[.021,1.388,.248,.017],[.0355,1.396,.222,.019],[.0425,1.412,.184,.0225],[.0505,1.439,.145,.0265],[.063,1.478,.108,.032],[.068,1.525,.082,.038]];
 const ROOF=[[.012,1.503,.278,.026],[.019,1.504,.245,.032],[.022,1.503,.2,.038],[.022,1.494,.15,.044],[.018,1.482,.105,.044],[.008,1.468,.07,.03]];
 const FLOOR=[[.012,1.418,.243,.015],[.0155,1.429,.21,.019],[.018,1.446,.17,.026],[.02,1.468,.13,.035]];
-const GAPE=[[.086,1.521,.13,.013],[.082,1.499,.156,.024],[.07,1.471,.205,.0335],[.055,1.453,.26,.037],[.03,1.446,.32,.04]];
+// The opening is shaped so both lips meet when the jaw turns 31 degrees shut: thin at the corners, taller to the front.
+const GAPE=[[.087,1.512,.128,.007],[.083,1.491,.156,.0145],[.071,1.465,.205,.0245],[.055,1.45,.26,.034],[.03,1.446,.32,.04]];
 const trim=ell([0,1.432,.265],[.13,.056,.11],{cut:true,blend:.014});
 const jaw=[T(RAIL,{...M,blend:.012}),cap([0,1.392,.24],[0,1.424,.12],.02,.036,{blend:.018}),cap([0,1.432,.125],[0,1.395,.055],.036,.05,{blend:.045})];
 const hollow=(d,b)=>[T(fat(ROOF,d),{...M,cut:true,blend:b}),T(fat(FLOOR,d),{...M,cut:true,blend:b})];
@@ -23,21 +24,23 @@ const before=[...upper,trim,...jaw,...hollow(0,.007),gape,...phil], f=field(shap
 const roofAt=(x,z)=>{ let y=1.5; while(f([x,y,z])>3e-4&&y<1.6) y+=3e-4; return y; };
 const ridges=[]; for(let z=.158;z<.29;z+=.0145){ const w=.036; ridges.push(tube([-1,-.6,-.2,0,.2,.6,1].map(t=>{ const Z=z-.012*t*t; return [t*w,roofAt(t*w,Z)-.0002,Z]; }),.0032,{blend:.004})); }
 const flap=cap([0,1.519,.082],[0,1.49,.086],.009,.0065,{blend:.008});
-head.shapes=[...before,...ridges,flap]; head.detail=.0043; body.detail=.0068; part('Ears').detail=.0048; part('Eyes').detail=.003;
+// the upper lip hangs over the lower one along the sides, and hides the teeth when shut
+const flews=T([[.077,1.511,.142,.006],[.0725,1.501,.165,.0095],[.0665,1.494,.195,.0115],[.0605,1.491,.23,.0115],[.053,1.4915,.262,.009]],{...M,blend:.014});
+head.shapes=[...before,...ridges,flap,flews]; head.detail=.0043; body.detail=.0068; part('Ears').detail=.0048; part('Eyes').detail=.003;
 body.shapes.push(...hollow(.005,.004)); // the neck underneath must not show through the throat
 
 /* colour */
 const FLESH='#8a3a40', DEEP='#2c0f13', LIP='#3f2529';
 const inside=[...hollow(.0045,0).map(({cut,...s})=>s),...ridges.map(s=>({...s,r:.005}))];
 inside.push(T(GAPE.slice(0,3).map(([x,y,z,q])=>[x-.012,y,z-.004,q+.007]),M)); // inner cheeks, up to the corners
-const LIPLINE=[[0,1.399,.2815],[.028,1.4,.2725],[.05,1.411,.238],[.063,1.431,.191],[.076,1.458,.15],[.089,1.493,.119],[.095,1.524,.111],[.093,1.54,.13],[.088,1.532,.152],[.08,1.522,.178]];
+const LIPLINE=[[0,1.399,.2735],[.025,1.4,.2655],[.0465,1.411,.234],[.0585,1.431,.19],[.0715,1.458,.15],[.089,1.493,.119],[.095,1.524,.111],[.093,1.54,.13],[.088,1.532,.152],[.08,1.522,.178]];
 head.paint=head.paint.filter(p=>p.color!=='#2a1f1e'); const spots=head.paint.findIndex(p=>p.layer==='Spots');
 const philPaint={color:'#2a1f1e',soft:.0033,shapes:phil.map(({cut,blend,...s})=>({...s,r:.0045}))};
 head.paint.splice(spots,0,philPaint,{color:FLESH,layer:'Mouth',soft:.004,shapes:inside},{color:'#a85a5c',layer:'Mouth',soft:.004,shapes:ridges.map(s=>({...s,r:.0034}))},{color:DEEP,layer:'Mouth',soft:.045,shapes:[ell([0,1.475,.072],[.06,.05,.028])]},
   {color:LIP,layer:'Mouth',soft:.004,shapes:[tube(curve(LIPLINE,4),curve(LIPLINE,4).map((_,i,a)=>i>a.length-11?.0075:.0135),M)]});
 
 /* tongue */
-const TONGUE=[[.012,1.466,.1,.016],[.017,1.472,.13,.0165],[.0195,1.454,.17,.016],[.02,1.433,.21,.0145],[.019,1.4195,.243,.0125],[.0145,1.412,.264,.0095]];
+const TONGUE=[[.012,1.466,.1,.016],[.017,1.472,.13,.0165],[.0195,1.454,.17,.016],[.0185,1.433,.21,.014],[.0165,1.4195,.238,.012],[.0125,1.412,.256,.0095]];
 const tongue={name:'Tongue',color:'#d9767f',blend:.009,smooth:4,detail:.0038,shapes:[T(TONGUE,M),T(TONGUE.map(([x,y,z,r])=>[0,y-.002,z,r*.92]),{blend:.012})],
   paint:[{color:'#b9525e',soft:.008,shapes:[tube(TONGUE.map(([x,y,z,r])=>[0,y+r+.001,z]),.003)]},{color:'#a5434e',soft:.05,shapes:[ell([0,1.47,.1],[.05,.03,.02])]}]};
 
@@ -49,7 +52,7 @@ const lowerT=[tooth([.0355,1.408,.234],[.0405,1.4455,.2455],.0088),tooth([.0055,
   tooth([.0425,1.42,.21],[.0425,1.434,.211],.0052),...cheek([.0465,1.428,.193],.021,.0082,1,[-.4,.9]),...cheek([.0505,1.441,.169],.0265,.0102,1,[-.5,.85]),...cheek([.0535,1.459,.146],.026,.0102,1,[-.6,.8])];
 const upperT=[tooth([.038,1.512,.283],[.0415,1.4765,.287],.0082),tooth([.0055,1.512,.3035],[.0055,1.4955,.304],.0046),tooth([.0155,1.512,.3015],[.016,1.4945,.302],.005),tooth([.0255,1.512,.296],[.0265,1.4935,.2965],.0056),
   tooth([.046,1.51,.26],[.047,1.493,.26],.0052),...cheek([.05,1.51,.238],.019,.0068,-1,[0,1]),...cheek([.0545,1.512,.211],.0245,.009,-1,[0,1]),...cheek([.058,1.514,.183],.018,.0078,-1,[0,1])];
-for(const t of lowerT) t.points=t.points.map(([x,y,z])=>[+(x*.97).toFixed(4),+(y-.006).toFixed(4),z]);
+for(const t of lowerT) t.points=t.points.map(([x,y,z])=>[+(x*.9).toFixed(4),+(y-.006).toFixed(4),+(z-.008).toFixed(4)]);
 for(const t of upperT) t.points=t.points.map(([x,y,z])=>[+(x*.95).toFixed(4),+(y+.011).toFixed(4),z]);
 const mk=(name,s)=>({name,color:IV,blend:.0015,smooth:1,detail:.0022,shapes:s,paint:[gum(s.map(q=>ball(q.points[0],Math.max(...q.r)*1.05,M)))]});
 R.parts.splice(R.parts.indexOf(head)+1,0,tongue,mk('Upper teeth',upperT),mk('Lower teeth',lowerT));
