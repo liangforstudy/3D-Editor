@@ -36,11 +36,16 @@ const claw=(a,b,c,r)=>{ const p=curve([a,b,c],4), n=p.length-1; return [tube(p,p
 const clawsH=[...FING.map(P=>{ const [u,v,w,r]=P.at(-1); return claw(H(u,v-r*.6,w+r*.3),H(u,v-r*1.25,w+r*.05),H(u,v-r*1.85,w-r*.6),11.5*S); }),claw(H(352,336,814),H(364,320,808),H(375,298,795),11.5*S)].flat();
 const handF=F(hand.map(q=>({...q,mirror:false})),.012);
 const below=(f,x,z,from=-1,to=3)=>{ let y=from; while(y<to){ const d=f([x,y,z]); if(d<3e-4) return y; y+=Math.max(d*.6,3e-4); } throw Error('no skin over '+[x,z]); };
-// pad outline in palm-view pixels -> an ellipsoid through the skin of the palm; the pad is a skin over it
-const P=(u,v,ru,rv,depth=.013)=>{ const [x,,z]=H(u,v,0); return ell([x,below(handF,x,z,1,1.4),z],[rv*S,depth,ru*S],{...M,blend:.007}); };
-const padsH=[P(155,384,34,31),P(202,350,42,43),P(252,370,29,30),P(203,376,44,22), P(164,466,27,31),P(248,461,34,34),P(262,448,30,30),
-  P(100,251,21,31,.016),P(160,190,25.5,36,.018),P(234,186,26,36,.018),P(296,238,23,31,.016)].map((q,i)=>i>3&&i!==5&&i!==6?{...q,blend:.001}:q);
-{ const a=H(327,366,790),b=H(341,342,786); padsH.push(cap(a,b,.0125,.0118,{...M,blend:.001})); }
+// Pads are solid rounded cushions sunk part way into the skin, so they bulge instead of lying flat.
+// Palm pads: ellipsoids. ru, rv: half sizes in palm-view pixels; out: how far it stands proud.
+const palm=(u,v,ru,rv,out=.006)=>{ const [x,,z]=H(u,v,0), h=.013; return ell([x,below(handF,x,z,1,1.4)+h-out,z],[rv*S,h,ru*S],{...M,blend:.006}); };
+// Fingertip pads follow the curl: a fat tube whose middle line runs just under the skin.
+const skinAt=(f,x,z,from,to)=>{ const y=below(f,x,z,from,to), e=.002, q=[x,y,z], g=[0,1,2].map(k=>{ const a=[...q],b=[...q]; a[k]+=e; b[k]-=e; return f(a)-f(b); }), l=Math.hypot(...g); return {q,n:g.map(k=>k/l)}; };
+const cushion=(f,a,b,r,sink,from,to)=>{ const P=[0,.25,.5,.75,1].map(t=>{ const {q,n}=skinAt(f,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,from,to), R=r*(1-.35*(2*t-1)**2); return [q.map((v,k)=>v-n[k]*R*sink),R]; }); return tube(P.map(p=>p[0]),P.map(p=>p[1]),{...M,blend:.001}); };
+const tip=(a,b,r)=>{ const g=([u,v])=>{ const [x,,z]=H(u,v,0); return [x,z]; }; return cushion(handF,g(a),g(b),r*S,.6,1,1.4); };
+
+const padsH=[palm(155,384,34,31),palm(202,352,42,42,.007),palm(252,370,30,30),palm(203,376,44,24),palm(164,466,28,32),palm(248,461,34,34),palm(262,448,30,30),
+  tip([102,264],[99,238],23),tip([161,206],[160,173],27),tip([234,202],[234,169],27),tip([294,253],[297,223],25),tip([326,372],[340,346],24)];
 
 /* ---------- feet ---------- */
 // y: inner x, outer x, back z, front z. Widths from the body sheet, slant from the close-up.
@@ -48,15 +53,18 @@ const LEG=[[.0,.09,.19,-.036,.06],[.03,.09,.197,-.045,.066],[.06,.087,.198,-.056
 const legRow=y=>{ const [a,b,c,d]=lookup(LEG,y); return {at:y,t:[[a,b],[c,d]]}; };
 const upper=body.shapes.filter(q=>q.mirror&&q.type==='ellipsoid'&&Math.abs(q.at[0])<.14&&q.at[1]>.4&&q.at[1]<.7&&q.size[1]===.06);
 const shin=fit(steps(.045,.39,.023).map(legRow),'y',.042,.026,upper);
-// toes, inner to outer: x, tip z, half width, top y
-const TOES=[[.1075,.108,.0212,.083],[.1445,.135,.0238,.093],[.1835,.132,.0232,.091],[.2135,.098,.0196,.08]];
-const toes=TOES.flatMap(([x,z,w,t])=>[ell([x,(t-.012)/2,z-.05],[w*1.05,(t+.012)/2,.05],{...M,blend:.0055}), tube([[.5*x+.077,.066,z-.088],[.92*x+.0125,t-w*.93-.002,z-.066],[x,t-w*.93-.002,z-.043]],[w*.8,w*.93,w*.93],{...M,blend:.008})]);
+// toes, inner to outer: x, tip z, radius, knuckle height. Built like the fingers: a fat curled tube,
+// round all the way under, so the foot has no flat-cut edge.
+const TOES=[[.106,.106,.0212,.05],[.1435,.133,.0232,.056],[.1825,.131,.0228,.055],[.2165,.097,.0198,.048]];
+const toes=TOES.map(([x,z,w,k])=>{ const q=curve([[.6*x+.061,k+.004,z-.105,w*.95],[.9*x+.016,k,z-.062,w*1.02],[x,w+.011,z-.036,w*1.03],[x,w+.0065,z-w,w]],4); return tube(q.map(a=>a.slice(0,3)),q.map(a=>a[3]),{...M,blend:.006}); });
 const thin=(q,on,k=.93)=>on?{...q,size:q.size.map((v,i)=>v===.042?v:+(v*k).toFixed(4))}:q; // tucked under its neighbour at the seam
-const foot=[...shin.filter(q=>q.at[1]<.26).map(q=>thin(q,q.at[1]>.2)),ell([.153,.046,.014],[.06,.046,.06],{...M,blend:.014}),...toes,ell([.16,.018,.026],[.064,.024,.062],{...M,blend:.008}),ell([.148,.064,.026],[.046,.036,.046],{...M,blend:.014}),{type:'box',at:[.155,-.05,.03],size:[.14,.0535,.22],cut:true,blend:.007,...M}];
-const clawsF=TOES.flatMap(([x,z,w])=>claw([x,.045,z-.011],[x,.028,z+.004],[x,.0075,z+.0105],.0078));
+const foot=[...shin.filter(q=>q.at[1]>.06&&q.at[1]<.26).map(q=>thin(q,q.at[1]>.2)),ell([.155,.046,.01],[.062,.036,.06],{...M,blend:.018}),ell([.15,.066,.018],[.044,.03,.046],{...M,blend:.016}),...toes];
+const clawsF=TOES.flatMap(([x,z,w])=>claw([x,w+.0185,z-.0125],[x,w+.0085,z+.0055],[x,w-.0085,z+.0125],.0074));
 const footF=F(foot.map(q=>({...q,mirror:false})),.012);
-const Q=(x,z,rx,rz,o={})=>ell([x,below(footF,x,z),z],[rx,.009,rz],{...M,blend:.008,...o});
-const padsF=[Q(.161,.026,.03,.03),Q(.1305,.001,.022,.021),Q(.1915,.001,.021,.02),Q(.161,.008,.036,.02),...TOES.map(([x,z,w])=>Q(x,z-.038,w*.78,w*1.2,{blend:.001}))];
+// Pads follow the curved underside: three lobes and a middle for the big one, a cushion per toe.
+const ballPad=(x,z,a,b,out=.0065)=>{ const h=.016; return ell([x,Math.max(h,below(footF,x,z)+h-out),z],[a,h,b],{...M,blend:.006}); };
+const padsF=[ballPad(.157,.024,.029,.027,.009),ballPad(.133,.001,.021,.02,.008),ballPad(.18,.001,.021,.02,.008),ballPad(.157,.007,.03,.018,.009),
+  ...TOES.map(([x,z,w])=>cushion(footF,[x,z-w*2.15],[x,z-w*.95],w*.79,.6,-1,1))];
 
 /* ---------- body: keep everything but the old hands, feet and shins ---------- */
 const armOld=q=>q.mirror&&q.type==='ellipsoid'&&q.size[0]===.06&&q.at[1]>1.1;
@@ -78,12 +86,12 @@ const ink=(shapes,soft=.0035)=>({color:'#1d1b1c',layer:'Spots',soft,shapes}), FU
 const pink=[ell(H(205,392,800),[.05,.022,.056],M),...FING.map(P=>cap(H(P[0][0],P[0][1],846),H(P[2][0],P[2][1],842),.012,.011,M)),cap(H(305,415,800),H(330,375,786),.012,.01,M)];
 const legSpots=carry(footF,p=>p[1]<.24&&Math.abs(p[0])<.25), armSpots=carry(handF,p=>Math.abs(p[0])>.45&&p[1]>1.1);
 
-const leather=(c,s)=>[{color:c,soft:.012,shapes:s}];
+const leather=(c,s)=>[{color:c,soft:.018,shapes:s}];
 const add=[
   {name:'Hands',color:FUR,blend:.012,smooth:5,detail:.0033,shapes:hand,paint:[{color:'#dcc3bd',layer:'Pink skin',soft:.016,shapes:pink},ink([...back,...armSpots])]},
   {name:'Feet',color:FUR,blend:.012,smooth:3,detail:.0042,shapes:foot,paint:[ink([...heel,...legSpots])]},
-  {name:'Hand pads',color:'#3b2e2d',layerOf:'Hands',blend:.004,thick:.0028,lift:.0008,smooth:2,detail:.0029,shapes:padsH,paint:leather('#583c39',padsH.map(q=>q.at?{...ball(q.at,Math.min(q.size[0],q.size[2])*.45,M)}:ball(q.from,.005,M)))},
-  {name:'Foot pads',color:'#352b2a',layerOf:'Feet',blend:.004,thick:.0032,lift:-.0006,smooth:4,detail:.0031,shapes:padsF,paint:leather('#4a3632',padsF.map(q=>ball(q.at,Math.min(q.size[0],q.size[2])*.45,M)))},
+  {name:'Hand pads',color:'#443533',blend:.006,smooth:4,detail:.0031,shapes:padsH,paint:leather('#6b4a46',padsH.map(q=>q.at?ball([q.at[0],q.at[1]-.013,q.at[2]],q.size[2]*.45,M):ball([q.points[2][0],q.points[2][1]-q.r[2],q.points[2][2]],.0055,M)))},
+  {name:'Foot pads',color:'#443836',blend:.006,smooth:4,detail:.0033,shapes:padsF,paint:leather('#6a5049',padsF.map(q=>q.at?ball([q.at[0],q.at[1]-.016,q.at[2]],q.size[0]*.45,M):ball([q.points[2][0],q.points[2][1]-q.r[2],q.points[2][2]],.007,M)))},
   {name:'Claws',color:'#66524e',blend:.002,smooth:1,detail:.001,shapes:[...clawsH,...clawsF],paint:[{color:'#3a2d2b',soft:.012,shapes:[...clawsH,...clawsF].map(q=>ball(q.points.at(-1),.008,M))}]}];
 body.detail=.0064; part('Head').detail=.0043; part('Ears').detail=.0043; R.parts.splice(1,0,...add); R.about='Anthro dalmatian with round glasses, 1.8 tall, T-pose, facing +z. Matched to the front, side and back drawings, with hands and feet from their own close-up sheets. Spots are a paint layer; hands, feet, pads, claws, glasses, eyes, nose, eyebrows, ears and tail are their own objects.';
 spots.shapes=(f=>spots.shapes.filter(s=>near(f,s)))(F(body.shapes,body.blend)); // drop spots that belonged to the old hands
