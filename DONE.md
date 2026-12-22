@@ -32,3 +32,4 @@
 - [x] Gallery of saved projects with pictures: open, rename, duplicate, export, delete
 - [x] Autosave into the open project; the last one reopens. The old single autosave became the first card
 - [x] Each project keeps its own reference images, chibi settings and view, in the browser and in project files
+- [x] Fixed: on iPhone, lists and toolbars could not be scrolled by dragging from a button (the haptic switches caught the finger)
