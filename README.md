@@ -20,6 +20,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
 - `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures, toolbars, autosave
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
+- `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)
 - `examples/` sample recipes
 - `viewer/` the standalone DAE / FBX viewer, unchanged
@@ -32,6 +33,9 @@ File > Build from maths opens a `.json` recipe of shapes and feathers, for examp
 ## Reference images
 Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too.
 
+## Chibi twin
+Settings > Chibi twin stands a big-headed copy beside the model. It is the same mesh drawn through a warp, so every edit, colour and pose shows on it straight away. Edit the original; the twin can't be edited itself. The Head, Body and Neck sliders set its shape (Neck is where the head starts). File > Export chibi GLB saves it as its own model.
+
 ## Limits
 - Triangles only, about 480,000 for the whole scene
 - Paint is stored per vertex: no UVs or image textures yet
@@ -39,6 +43,7 @@ Settings > Add reference puts a picture behind the model, square to the current 
 - Import brings shape and plain colours, not textures or bones
 - Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook, and uses the centre of the scene, not of the object
 - Reference images stay in this browser and are not saved in project files
+- Anything raised above the neck, such as a waving arm, grows with the chibi's head
 - Autosave is per browser; use Save project for a real copy
 - Move can still crease on big drag-back strokes
 

@@ -8,6 +8,7 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {popIn} from './popin.js';
 import {createRefs} from './refs.js';
+import {createChibi} from './chibi.js';
 const $=id=>document.getElementById(id);
 let toastT; function toast(m){ if(!m) return; $('toast').textContent=m; $('toast').style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.display='none',4000); }
 
@@ -51,6 +52,8 @@ const wire=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasic
 wire.frustumCulled=false; wire.geometry.setAttribute('position',E.mesh.geometry.attributes.position); scene.add(wire);
 Object.assign(E.mesh.material,{polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 function setLook(n){ look=n; E.mesh.material.visible=n!==2; O.setLook(n); wire.material.color.set(n===2?0xb9f2e9:0x10171b); wireVer=-1; }
+const Chibi=createChibi({E,R,O,scene,camera,renderer,wire});
+function toggleChibi(){ if(!Chibi.st.on&&!E.tris&&!O.total()) return toast('Add or open a model first.'); Chibi.toggle(); fitAll(); if(Chibi.st.on) toast('The chibi copies everything you do to the model. Set its shape with the sliders on the left.'); }
 function toggleGrid(){ grid.visible=!grid.visible; try{ localStorage.setItem('3d-editor-grid',grid.visible?'on':'off'); }catch{} }
 function wireTick(){
   wire.visible=look>0&&E.mesh.visible;
@@ -120,12 +123,12 @@ const BARS={
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
-  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],null,
+  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -133,7 +136,8 @@ function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; bar
     const b=document.createElement('button');
     if(d[0]==='swatch'){ b.style.background=d[1]; b.setAttribute('aria-label','Paint '+d[1]); b.onclick=()=>{ S.paint.set(d[1]); ui(true); }; t.append(b); continue; }
     b.textContent=d[0]; if(d[2]&&!TOGGLES.includes(d[0])) b.dataset.choice=''; if(PICKERS.includes(d[0])) b.dataset.nohaptic=''; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
-const SL=[{n:'Size',get:()=>Math.sqrt((S.radius-.02)/.98),set:v=>S.radius=.02+.98*v*v,txt:()=>S.radius.toFixed(2)},{n:'Strength',get:()=>S.intensity,set:v=>S.intensity=Math.max(.05,v),txt:()=>Math.round(S.intensity*100)+'%'},{n:'Detail',get:()=>(S.detail-1)/9,set:v=>S.detail=1+Math.round(v*9),txt:()=>S.detail}];
+const SL=[{n:'Size',get:()=>Math.sqrt((S.radius-.02)/.98),set:v=>S.radius=.02+.98*v*v,txt:()=>S.radius.toFixed(2)},{n:'Strength',get:()=>S.intensity,set:v=>S.intensity=Math.max(.05,v),txt:()=>Math.round(S.intensity*100)+'%'},{n:'Detail',get:()=>(S.detail-1)/9,set:v=>S.detail=1+Math.round(v*9),txt:()=>S.detail},
+  ...[['Head','head',1,3],['Body','body',.3,1],['Neck','neck',.2,.95]].map(([n,k,a,b])=>({n,chibi:true,get:()=>((Chibi.st[k]??a)-a)/(b-a),set:v=>Chibi.set(k,a+(b-a)*v),txt:()=>Math.round((Chibi.st[k]??a)*100)+'%'}))];
 for(const s of SL){ const d=s.el=document.createElement('div'); d.className='sl'; d.tabIndex=0; d.setAttribute('role','slider'); d.setAttribute('aria-label',s.n); d.setAttribute('aria-valuemin',0); d.setAttribute('aria-valuemax',100); d.innerHTML=`<i></i><span>${s.n}</span><span></span>`;
   const put=v=>{ s.set(Math.min(1,Math.max(0,v))); ui(); }; let h=null;
   d.onpointerdown=e=>{ if(h) return; d.setPointerCapture(e.pointerId); h={id:e.pointerId,y:e.clientY,v:s.get()}; };   // relative drag: touching never jumps the value
@@ -144,7 +148,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
   if(built) $('tools').scrollLeft=barAt[mode]||0;   // after the pressed styles: bold labels change the bar's width
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const picksFaces=mode==='model'&&M.selecting(); $('sliders').hidden=!brush()&&!picksFaces; for(const s of SL){ s.el.hidden=picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
+  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
   $('stats').textContent=O.total().toLocaleString()+' tris'; panel(); }
@@ -178,7 +182,7 @@ function deleteObject(){ if(!O.current) return toast('Nothing to delete.'); cons
 const needMesh=fn=>()=>{ const s=O.saveList(), v=s.objects.filter(o=>o.visible); if(!v.length) throw Error('There is nothing to export yet.'); return fn(v,s); };
 function addShape(n){ tryDo(async()=>{ O.addShape(shape(n.toLowerCase(),E.BASE),n); fitAll(); }); }
 // After adding something: pan and zoom so every object is on screen. Keeps the angle.
-function fitAll(){ const b=O.bounds(); if(b.isEmpty()) return; const s=b.getBoundingSphere(new THREE.Sphere()); target.copy(s.center); sph.radius=s.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; target.y-=panelOpen?s.radius*.5:0; placeCam(); }
+function fitAll(){ const b=O.bounds().union(Chibi.box()); if(b.isEmpty()) return; const s=b.getBoundingSphere(new THREE.Sphere()); target.copy(s.center); sph.radius=s.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; target.y-=panelOpen?s.radius*.5:0; placeCam(); }
 const SHAPE_NAMES=['Sphere','Cube','Cylinder','Cone','Torus','Plane'];
 
 /* ---- objects panel ---- sits above the dock so the model stays in view. Tap a row to edit
@@ -202,7 +206,7 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>tryDo(async()=>{ O.replace([{...shape(n.toLowerCase(),E.BASE),name:n}]); home(); sheet(false); }); $('shapes').append(b); }
 const ACT={close(){}, maths(){ $('fMaths').click(); }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
-  project:needMesh((v,s)=>IO.deliver(IO.projectBlob(s),'model.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async v=>IO.deliver(await IO.toGLB(v),'model.glb'))};
+  project:needMesh((v,s)=>IO.deliver(IO.projectBlob(s),'model.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async v=>IO.deliver(await IO.toGLB(v),'model.glb')), chibi:needMesh(async()=>IO.deliver(await IO.toGLB(Chibi.parts().filter(o=>o.visible)),'chibi.glb'))};
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
 // Maths recipe: build the mesh, play the pop-in, then add the parts as objects.
 let popping=false;
@@ -227,6 +231,6 @@ let saving=false;
 async function autosave(){ if(!dirty||saving||op) return; dirty=false; saving=true; try{ await IO.saveLocal(O.saveList()); }catch(e){ console.warn('autosave',e); } saving=false; }
 try{ const s=await IO.loadLocal(); if(s) O.boot(IO.upgrade(s)); }catch(e){ console.warn('restore',e); }
 ready=true; setInterval(autosave,4000); document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); autosave(); } });
-setMode('sculpt');
-renderer.setAnimationLoop(()=>{ step(); R.tick(); wireTick(); renderer.render(scene,camera); });
-window.__app={O,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+setMode('sculpt'); Chibi.start(); if(Chibi.st.on) fitAll();
+renderer.setAnimationLoop(()=>{ step(); R.tick(); wireTick(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
+window.__app={O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
