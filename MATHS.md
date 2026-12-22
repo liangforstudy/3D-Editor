@@ -32,7 +32,7 @@ This page is written so an AI (or you) can write recipes. See [examples/macaw.js
 A part can have shapes, feathers or both.
 
 ## Layers
-A part with `"layerOf": "Body"` is a thin skin over an earlier part, kept only where its shapes are: stripes, spots, markings, clothes. It becomes its own object, so it can be hidden or sculpted apart from the body. Its shapes only mark the area, so they should cross the surface of the part underneath.
+For colour markings, prefer paint layers (see Paint). A part with `"layerOf": "Body"` is a thin skin over an earlier part, kept only where its shapes are: stripes, spots, markings, clothes. It becomes its own object, so it can be hidden or sculpted apart from the body. Its shapes only mark the area, so they should cross the surface of the part underneath.
 ```json
 {"name": "Stripes", "color": "#6e4a24", "layerOf": "Body", "thick": 0.004, "detail": 0.003,
  "shapes": [{"type": "tube", "points": [[0.105,1.67,0.05],[0.12,1.06,-0.05]], "r": 0.02, "mirror": true}]}
@@ -65,6 +65,8 @@ Any number setting can be `[first, last]`, easing along the row. `dirEnd` does t
 
 ## Paint
 `{"color": "#f2be3c", "shapes": [ ... ], "soft": 0.02}` colours the part wherever it is inside those shapes. `soft` fades the edge. Later layers go on top. Paint shapes use the same types as above.
+
+Add `"layer": "Stripes"` to put an entry on a named paint layer instead of the part's own colour. It shows up in Texture > Layers, where it can be hidden, faded or repainted, and it follows sculpting because it is paint, not a separate mesh. Entries with the same layer name share it; layers stack in the order they first appear (up to 7 per part). Use paint layers for markings that are colour (stripes, spots, freckles); use a `layerOf` part for things with thickness (clothes).
 
 ## Tips
 - Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.

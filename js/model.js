@@ -9,10 +9,12 @@
 //  - a second finger mid-drag reverts the drag
 import * as THREE from 'three';
 
+// C may hold any number of values per vertex (3 for colour, more for paint layer bundles).
+const strideC=(P,C)=>P.length?Math.round(C.length/(P.length/3)):3;
 export function weld(P,C,F,q=1e5){
-  const cell=new Map(),p=[],c=[],m=[];
+  const cell=new Map(),p=[],c=[],m=[], cs=strideC(P,C);
   for(let i=0;i<P.length/3;i++){ const k=[0,1,2].map(a=>Math.round(P[i*3+a]*q)||0).join();
-    let j=cell.get(k); if(j===undefined){ j=p.length/3; cell.set(k,j); for(let a=0;a<3;a++){ p.push(P[i*3+a]); c.push(C[i*3+a]); } } m.push(j); }
+    let j=cell.get(k); if(j===undefined){ j=p.length/3; cell.set(k,j); for(let a=0;a<3;a++) p.push(P[i*3+a]); for(let a=0;a<cs;a++) c.push(C[i*cs+a]); } m.push(j); }
   const f=[]; for(let i=0;i<F.length;i+=3){ const t=[m[F[i]],m[F[i+1]],m[F[i+2]]]; if(new Set(t).size===3) f.push(...t); }
   return {P:p,C:c,F:f};
 }
@@ -28,8 +30,8 @@ export function shape(kind,base){
 // 1-to-4 split of faces passing `pick`; neighbours get matching 2/3-way splits so no
 // T-junctions open up.
 export function subdivide({P,C,F},pick=()=>true){
-  P=[...P];C=[...C]; const W=P.length/3, mid=new Map(), key=(a,b)=>Math.min(a,b)*W+Math.max(a,b), G=[];
-  const make=(a,b)=>{ const k=key(a,b); if(mid.has(k)) return; mid.set(k,P.length/3); for(let i=0;i<3;i++){ P.push((P[a*3+i]+P[b*3+i])/2); C.push((C[a*3+i]+C[b*3+i])/2); } };
+  const cs=strideC(P,C); P=[...P];C=[...C]; const W=P.length/3, mid=new Map(), key=(a,b)=>Math.min(a,b)*W+Math.max(a,b), G=[];
+  const make=(a,b)=>{ const k=key(a,b); if(mid.has(k)) return; mid.set(k,P.length/3); for(let i=0;i<3;i++) P.push((P[a*3+i]+P[b*3+i])/2); for(let i=0;i<cs;i++) C.push((C[a*cs+i]+C[b*cs+i])/2); };
   for(let i=0;i<F.length;i+=3) if(pick(i/3)){ make(F[i],F[i+1]);make(F[i+1],F[i+2]);make(F[i+2],F[i]); }
   for(let i=0;i<F.length;i+=3){ let a=F[i],b=F[i+1],c=F[i+2], ab=mid.get(key(a,b)),bc=mid.get(key(b,c)),ca=mid.get(key(c,a));
     const n=[ab,bc,ca].filter(x=>x!==undefined).length;
@@ -42,14 +44,14 @@ export function subdivide({P,C,F},pick=()=>true){
 }
 // Keep the +x half, cut cleanly at x=0, and add its reflection.
 export function mirrorX({P,C,F}){
-  P=[...P];C=[...C]; for(let i=0;i<P.length;i+=3) if(Math.abs(P[i])<1e-5) P[i]=0;
+  const cs=strideC(P,C); P=[...P];C=[...C]; for(let i=0;i<P.length;i+=3) if(Math.abs(P[i])<1e-5) P[i]=0;
   const W=P.length/3,cut=new Map(),H=[];
   const cross=(a,b)=>{ const k=Math.min(a,b)*W+Math.max(a,b); let m=cut.get(k);
-    if(m===undefined){ m=P.length/3; cut.set(k,m); const t=P[a*3]/(P[a*3]-P[b*3]); for(let i=0;i<3;i++){ P.push(i?P[a*3+i]+(P[b*3+i]-P[a*3+i])*t:0); C.push(C[a*3+i]+(C[b*3+i]-C[a*3+i])*t); } } return m; };
+    if(m===undefined){ m=P.length/3; cut.set(k,m); const t=P[a*3]/(P[a*3]-P[b*3]); for(let i=0;i<3;i++) P.push(i?P[a*3+i]+(P[b*3+i]-P[a*3+i])*t:0); for(let i=0;i<cs;i++) C.push(C[a*cs+i]+(C[b*cs+i]-C[a*cs+i])*t); } return m; };
   for(let i=0;i<F.length;i+=3){ const t=[F[i],F[i+1],F[i+2]]; if(!t.some(v=>P[v*3]>0)) continue;
     const poly=[]; for(let k=0;k<3;k++){ const a=t[k],b=t[(k+1)%3],x=P[a*3],y=P[b*3]; if(x>=0) poly.push(a); if(x*y<0) poly.push(cross(a,b)); }
     for(let k=1;k+1<poly.length;k++) H.push(poly[0],poly[k],poly[k+1]); }
-  const n=P.length/3,m=[]; for(let v=0;v<n;v++){ if(P[v*3]===0) m.push(v); else { m.push(P.length/3); P.push(-P[v*3],P[v*3+1],P[v*3+2]); C.push(C[v*3],C[v*3+1],C[v*3+2]); } }
+  const n=P.length/3,m=[]; for(let v=0;v<n;v++){ if(P[v*3]===0) m.push(v); else { m.push(P.length/3); P.push(-P[v*3],P[v*3+1],P[v*3+2]); for(let i=0;i<cs;i++) C.push(C[v*cs+i]); } }
   const G=[...H]; for(let i=0;i<H.length;i+=3) G.push(m[H[i]],m[H[i+2]],m[H[i+1]]);
   return weld(P,C,G);
 }
@@ -85,18 +87,18 @@ export function createModel({E,scene,camera,toast,onChange}){
   function detach(){
     const border=[]; for(const f of sel) for(let k=0;k<3;k++){ const h=f*3+k,t=E.twin[h]; if(t<0||!sel.has(t/3|0)) border.push(h); }
     if(!border.length) return 'Select part of the surface, not all of it.';
-    const s=E.snapshot(), P=[...s.pos],C=[...s.col],I=[...s.idx],A=[...s.alive], corner=new Map();
+    const s=E.snapshot(), P=[...s.pos],C=[...s.col],D=[...s.pd],pk=s.pk,I=[...s.idx],A=[...s.alive], corner=new Map();
     // One new vertex per fan of selected faces around a vertex, not per vertex. Faces that meet
     // only at a corner must come apart there: sharing it would use one wall edge twice, which
     // the half-edge structure cannot hold (it hangs the ring walks).
     for(const f of sel) for(let k=0;k<3;k++){ const c0=f*3+k; if(corner.has(c0)) continue;
-      const v=s.idx[c0], m=P.length/3; for(let a=0;a<3;a++){ P.push(P[v*3+a]); C.push(C[v*3+a]); }
+      const v=s.idx[c0], m=P.length/3; for(let a=0;a<3;a++){ P.push(P[v*3+a]); C.push(C[v*3+a]); } for(let a=0;a<pk;a++) D.push(D[v*pk+a]);
       const q=[c0]; corner.set(c0,m);
       while(q.length){ const c=q.pop(); I[c]=m; const t1=E.twin[c], prev=c-c%3+(c+2)%3, t2=E.twin[prev];   // faces across the two edges at this corner
         for(const n of [t1>=0?E.nxt(t1):-1,t2]) if(n>=0&&sel.has(n/3|0)&&!corner.has(n)){ corner.set(n,m); q.push(n); } } }
     for(const h of border){ const a=s.idx[h],b=s.idx[E.nxt(h)],a2=corner.get(h),b2=corner.get(E.nxt(h)); I.push(a,b,b2,a,b2,a2); A.push(1,1); }
     if(P.length/3>240000||A.length>480000) return 'The mesh is too big for that.';
-    E.restore({nV:P.length/3,nF:A.length,pos:P,col:C,idx:I,alive:A}); return null;
+    E.restore({nV:P.length/3,nF:A.length,pos:P,col:C,idx:I,alive:A,pd:D,pk,layers:s.layers,activeL:s.activeL}); return null;
   }
   let d=null;
   function down(x,y){ if(!E.raycastMesh(x,y)) return false; d={x,y,face:E.hit.face,at:E.hit.point.clone(),on:false}; return true; }
@@ -133,7 +135,8 @@ export function createModel({E,scene,camera,toast,onChange}){
     if(q.topo){ E.fullRebuild(); E.commit(q.before,()=>clear()); } else E.recordEnd(); onChange(); }
   function cancel(){ if(!d) return; const q=d; d=null; if(!q.on) return; if(q.paint){ sel.clear(); q.old.forEach(f=>sel.add(f)); draw(); return; } if(q.topo){ E.restore(q.before); clear(); } else { E.cancelRecording(); E.flushGPU(); draw(); } }
   // Whole-mesh edit as one undo step.
-  function edit(fn){ const b=E.snapshot(), e=E.setMesh(fn(E.getMesh())); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b,()=>clear()); return true; }
+  // The model functions see paint bundles as C, so every paint layer is carried through.
+  function edit(fn){ const b=E.snapshot(), m=E.getMesh(), r=fn({P:m.P,C:m.D,F:m.F,pk:m.D.length/(m.P.length/3||1)}), e=E.setMesh({P:r.P,F:r.F,C:r.C,D:r.C,layers:m.layers,activeLayer:m.activeLayer}); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b,()=>clear()); return true; }
   function del(){ if(!sel.size) return toast('Select some faces first.'); if(sel.size>=E.tris) return toast('That would leave an empty mesh.');
     const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of sel){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); } E.restore(s); clear(); E.commit(b,()=>clear()); }
   // Slots of the separate piece(s) touched by the selection; every face if none selected.
@@ -147,7 +150,7 @@ export function createModel({E,scene,camera,toast,onChange}){
     // getMesh drops dead faces, so translate slot numbers to compact ones
     const keep=new Set(); let n=0; for(let f=0;f<E.nF;f++) if(E.alive[f]){ if(sel.has(f)) keep.add(n); n++; }
     edit(m=>subdivide(m,keep.size?f=>keep.has(f):undefined)); }
-  function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE); if(replace||!m.F.length) return s;
+  function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE), pk=Math.round(m.pk)||3; if(pk>3){ const C=[]; for(let i=0;i<s.C.length;i+=3){ C.push(s.C[i],s.C[i+1],s.C[i+2]); for(let k=3;k<pk;k++) C.push(0); } s.C=C; } if(replace||!m.F.length) return s;
       let mx=-1e9; for(let i=0;i<m.P.length;i+=3) mx=Math.max(mx,m.P[i]); let mn=1e9; for(let i=0;i<s.P.length;i+=3) mn=Math.min(mn,s.P[i]*.5);
       const o=m.P.length/3; return {P:m.P.concat(s.P.map((v,i)=>v*.5+(i%3?0:mx-mn+.1))),C:m.C.concat(s.C),F:m.F.concat(s.F.map(i=>i+o))}; }); }
   return {selecting,ring,pieces,remove,st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};

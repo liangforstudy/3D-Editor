@@ -2,7 +2,7 @@
  "format": "3d-editor-maths",
  "version": 1,
  "name": "Tree frog",
- "about": "Slender anthro tree frog, about 1.75 tall, facing +z. Green skin, cream belly, brown side stripes (their own object), gold eyes, round glasses (their own object, so they can be hidden).",
+ "about": "Slender anthro tree frog, about 1.75 tall, facing +z. Green skin, cream belly, brown side stripes (on their own paint layer), gold eyes, round glasses (their own object, so they can be hidden).",
  "detail": 0.006,
  "parts": [
   {
@@ -717,6 +717,89 @@
      ]
     },
     {
+     "color": "#6e4a24",
+     "soft": 0.008,
+     "layer": "Stripes",
+     "shapes": [
+      {
+       "type": "tube",
+       "points": [
+        [
+         0.105,
+         1.67,
+         0.05
+        ],
+        [
+         0.12,
+         1.62,
+         -0.01
+        ],
+        [
+         0.105,
+         1.5,
+         -0.05
+        ],
+        [
+         0.13,
+         1.36,
+         -0.045
+        ],
+        [
+         0.128,
+         1.2,
+         -0.05
+        ],
+        [
+         0.12,
+         1.06,
+         -0.05
+        ],
+        [
+         0.125,
+         0.95,
+         -0.05
+        ],
+        [
+         0.11,
+         0.86,
+         -0.05
+        ]
+       ],
+       "r": [
+        0.014,
+        0.02,
+        0.022,
+        0.024,
+        0.024,
+        0.022,
+        0.018,
+        0.008
+       ],
+       "mirror": true
+      },
+      {
+       "type": "sphere",
+       "at": [
+        0.1,
+        0.83,
+        -0.07
+       ],
+       "r": 0.008,
+       "mirror": true
+      },
+      {
+       "type": "sphere",
+       "at": [
+        0.11,
+        0.8,
+        -0.06
+       ],
+       "r": 0.006,
+       "mirror": true
+      }
+     ]
+    },
+    {
      "color": "#4f8a45",
      "shapes": [
       {
@@ -757,92 +840,6 @@
        "mirror": true
       }
      ]
-    }
-   ]
-  },
-  {
-   "name": "Stripes",
-   "color": "#6e4a24",
-   "layerOf": "Body",
-   "thick": 0.004,
-   "blend": 0.004,
-   "detail": 0.003,
-   "shapes": [
-    {
-     "type": "tube",
-     "points": [
-      [
-       0.105,
-       1.67,
-       0.05
-      ],
-      [
-       0.12,
-       1.62,
-       -0.01
-      ],
-      [
-       0.105,
-       1.5,
-       -0.05
-      ],
-      [
-       0.13,
-       1.36,
-       -0.045
-      ],
-      [
-       0.128,
-       1.2,
-       -0.05
-      ],
-      [
-       0.12,
-       1.06,
-       -0.05
-      ],
-      [
-       0.125,
-       0.95,
-       -0.05
-      ],
-      [
-       0.11,
-       0.86,
-       -0.05
-      ]
-     ],
-     "r": [
-      0.014,
-      0.02,
-      0.022,
-      0.024,
-      0.024,
-      0.022,
-      0.018,
-      0.008
-     ],
-     "mirror": true
-    },
-    {
-     "type": "sphere",
-     "at": [
-      0.1,
-      0.83,
-      -0.07
-     ],
-     "r": 0.008,
-     "mirror": true
-    },
-    {
-     "type": "sphere",
-     "at": [
-      0.11,
-      0.8,
-      -0.06
-     ],
-     "r": 0.006,
-     "mirror": true
     }
    ]
   },

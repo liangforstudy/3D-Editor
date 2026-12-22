@@ -27,6 +27,9 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
 
+## Paint layers
+Texture > Layers opens the layer list, top layer first. Tap a layer to paint on it, Hide or Show it, set its opacity, rename, move, merge down, clear or delete it. Eraser takes paint off the active layer (on Base it goes back to clay). Layers are paint on the mesh, so they follow sculpting and modelling even while hidden. Hidden layers are left out of exports; projects and autosave keep every layer.
+
 ## Build from maths
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
 
@@ -38,7 +41,7 @@ Settings > Chibi twin stands a big-headed copy beside the model. It is the same 
 
 ## Limits
 - Triangles only, about 480,000 for the whole scene
-- Paint is stored per vertex: no UVs or image textures yet
+- Paint (and every paint layer) is stored per vertex: no UVs or image textures yet, so sharp detail needs a dense mesh (Add detail)
 - Skin weights come from bone distance, so close-together limbs can pull on each other
 - Import brings shape and plain colours, not textures or bones
 - Mirror works for Clay, Standard, Smooth and paint, not Move or SnakeHook, and uses the centre of the scene, not of the object

@@ -40,7 +40,7 @@ const O=createObjects({...ctx,R,onSwitch:()=>{ M.clear(); E.ring.visible=false; 
 const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds()});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ endOp(true); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
+function setMode(m){ endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -121,14 +121,14 @@ const BARS={
     ...['Free','X','Y','Z'].map(n=>[n,()=>M.st.axis=n.toLowerCase(),()=>M.st.axis===n.toLowerCase(),()=>['select','unselect','extrude','inset'].includes(M.st.tool)]),null,
     ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Clear selection',M.clear,null,()=>!M.sel.size],['Grow',()=>M.ring(true),null,()=>!M.sel.size],['Shrink',()=>M.ring(false),null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
-  texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Pick colour',()=>picking=!picking,()=>picking],['Fill all',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
+  texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
   settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Remove references',()=>{ Refs.clear(); toast('References removed.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -151,7 +151,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=O.total().toLocaleString()+' tris'; panel(); }
+  $('stats').textContent=O.total().toLocaleString()+' tris'; panel(); layersPanel(); }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
@@ -164,14 +164,14 @@ addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt
 /* ---- texture actions ---- */
 function liveVerts(){ const s=new Set(); for(let f=0;f<E.nF;f++) if(E.alive[f]) for(let k=0;k<3;k++) s.add(E.idx[f*3+k]); return Int32Array.from(s); }
 function recolour(fn){ const v=liveVerts(); E.recordBegin(); E.record(v,v.length); for(const i of v) fn(i); E.markDirty(v,v.length); E.flushGPU(); E.recordEnd(); }
-function fill(){ recolour(i=>S.paint.toArray(E.col,i*3)); }
+function fill(){ recolour(i=>E.paintVert(i,S.paint,1,S.erase)); }   // the whole active layer
 // Paint a photo onto what the camera sees, centred on screen and fitted to its width.
 $('fPhoto').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
   const u=URL.createObjectURL(f); try{ const im=new Image(); im.src=u; await im.decode(); const k=Math.min(1,1024/Math.max(im.width,im.height)), w=Math.max(1,im.width*k|0),h=Math.max(1,im.height*k|0),c=document.createElement('canvas'); c.width=w;c.height=h; const g=c.getContext('2d'); g.drawImage(im,0,0,w,h); const px=g.getImageData(0,0,w,h).data;
     const fit=Math.min(innerWidth/w,innerHeight/h), p=new THREE.Vector3(), q=new THREE.Vector3(), cl=new THREE.Color(); let n=0;
     recolour(i=>{ p.fromArray(E.pos,i*3); const dist=p.distanceTo(camera.position); q.copy(p).project(camera); const sx=(q.x+1)/2*innerWidth, sy=(1-q.y)/2*innerHeight, ix=((sx-innerWidth/2)/fit+w/2)|0, iy=((sy-innerHeight/2)/fit+h/2)|0;
       if(q.z>1||ix<0||iy<0||ix>=w||iy>=h) return; if(E.raycastMesh(sx,sy)&&E.hit.t<dist-.01) return; q.copy(camera.position).sub(p); if(q.x*E.nrm[i*3]+q.y*E.nrm[i*3+1]+q.z*E.nrm[i*3+2]<=0) return;
-      const o=(iy*w+ix)*4; if(px[o+3]<128) return; cl.setRGB(px[o]/255,px[o+1]/255,px[o+2]/255,THREE.SRGBColorSpace).toArray(E.col,i*3); n++; });
+      const o=(iy*w+ix)*4; if(px[o+3]<128) return; E.paintVert(i,cl.setRGB(px[o]/255,px[o+1]/255,px[o+2]/255,THREE.SRGBColorSpace),1,false); n++; });
     toast(n?'Photo painted on. For a sharper copy, undo, subdivide in Model, then project again.':'The photo missed the model.'); }catch(err){ console.error(err); toast("Couldn't read that image."); } finally{ URL.revokeObjectURL(u); } };
 
 /* ---- files ---- */
@@ -188,7 +188,7 @@ const SHAPE_NAMES=['Sphere','Cube','Cylinder','Cone','Torus','Plane'];
 /* ---- objects panel ---- sits above the dock so the model stays in view. Tap a row to edit
    that object; the active row shows Rename, Duplicate and Delete. */
 let panelOpen=false, renaming=false, panelSig='';
-function openPanel(v){ panelOpen=v; renaming=false; panelSig=''; $('objects').hidden=!v; $('objBtn').setAttribute('aria-pressed',v); ui(); }
+function openPanel(v){ if(v&&layersOpen) openLayers(false); panelOpen=v; renaming=false; panelSig=''; $('objects').hidden=!v; $('objBtn').setAttribute('aria-pressed',v); ui(); }
 $('objBtn').onclick=()=>openPanel(!panelOpen); $('objClose').onclick=()=>openPanel(false); $('objImport').onclick=()=>$('fImport').click();
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent='+ '+n; b.onclick=()=>addShape(n); $('objAdd').append(b); }
 function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').offsetHeight+'px';
@@ -200,6 +200,35 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
       const end=save=>{ if(done) return; done=true; renaming=false; if(save) O.rename(i.value); ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; i.onblur=()=>end(true); i.onkeydown=e=>{ if(e.key==='Escape') end(false); }; f.append(i); r.append(f); box.append(r); field=i; continue; }
     const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
     if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a); }
+    box.append(r); }
+  box.scrollTop=at; if(field){ field.focus(); field.select(); }
+}
+/* ---- paint layers panel (Texture mode) ---- top layer first, like Procreate. Tap a row to
+   paint on it; Show/Hide on every row; the active row has opacity and its actions. Hidden
+   layers are left out of exports. */
+let layersOpen=false, lRenaming=false, layerSig='';
+function openLayers(v){ if(v&&panelOpen) openPanel(false); layersOpen=v; lRenaming=false; layerSig=''; $('layers').hidden=!v; ui(); }
+$('layClose').onclick=()=>openLayers(false);
+const layerDo=fn=>{ const e=fn(); if(e) toast(e); layerSig=''; ui(); };
+$('layAdd').onclick=()=>{ if(!E.tris) return toast('Add or pick an object to paint first.'); layerDo(()=>E.layers.add()); };
+function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock').offsetHeight+'px';
+  const Ls=E.layers, list=Ls.list, act=Ls.active, sig=JSON.stringify([lRenaming,act,O.active,E.tris>0,list.map(l=>[l.name,l.visible])]); if(sig===layerSig) return; layerSig=sig;   // not opacity: the slider must survive its own updates
+  const box=$('layList'), at=box.scrollTop; let field=null; box.replaceChildren(); $('layAdd').disabled=!E.tris||list.length>=Ls.MAX;
+  if(!E.tris){ box.textContent='Add or pick an object to paint.'; return; }
+  const btn=(t,fn,label,off)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); b.disabled=!!off; return b; };
+  for(let i=list.length-1;i>=0;i--){ const L=list[i], on=i===act, r=document.createElement('div'); r.className='obj lay'+(on?' on':'')+(L.visible?'':' off');
+    if(on&&lRenaming){ const f=document.createElement('form'), inp=document.createElement('input'); inp.value=L.name; inp.maxLength=40; inp.enterKeyHint='done'; inp.setAttribute('aria-label','Layer name'); let done=false;
+      const end=save=>{ if(done) return; done=true; lRenaming=false; if(save) E.layers.rename(i,inp.value); layerSig=''; ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; inp.onblur=()=>end(true); inp.onkeydown=e=>{ if(e.key==='Escape') end(false); };
+      f.append(inp); r.append(f); box.append(r); field=inp; continue; }
+    const row=document.createElement('div'); row.className='lrow';
+    const nb=btn('',()=>{ E.layers.setActive(i); ui(); }); nb.className='name'; nb.dataset.choice=''; nb.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=L.name; t.textContent=i===0?'bottom':''; nb.append(s,t);
+    const eye=btn(L.visible?'Hide':'Show',()=>{ E.layers.setVisible(i,!L.visible); ui(); },(L.visible?'Hide ':'Show ')+L.name); eye.className='eye'; row.append(nb,eye); r.append(row);
+    if(on){ const op=document.createElement('label'); op.className='op'; const rg=document.createElement('input'), v=document.createElement('span'); rg.type='range'; rg.min=0; rg.max=100; rg.value=Math.round(L.opacity*100); v.textContent=rg.value+'%';
+      rg.oninput=()=>{ v.textContent=rg.value+'%'; E.layers.setOpacity(i,rg.value/100); }; op.append('Opacity',rg,v); r.append(op);
+      const a=document.createElement('div'); a.className='acts'; const n=list.length;
+      a.append(btn('Rename',()=>{ lRenaming=true; layerSig=''; ui(); }),btn('Move up',()=>layerDo(()=>E.layers.move(i,1)),null,i<1||i>=n-1),btn('Move down',()=>layerDo(()=>E.layers.move(i,-1)),null,i<=1),
+        btn('Merge down',()=>layerDo(()=>E.layers.mergeDown(i)),null,i<1),btn('Clear',()=>layerDo(()=>E.layers.clear(i))),btn('Delete',()=>layerDo(()=>E.layers.remove(i)),null,i<1));
+      r.append(a); }
     box.append(r); }
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }

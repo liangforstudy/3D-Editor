@@ -138,11 +138,22 @@ export function build(recipe,{maxCells=6e6}={}){
       const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F; }
     if(part.feathers) for(const fe of featherList(part.feathers,where)) feather(fe,P,F);
     if(!F.length) throw Error(where+' made no surface. Check its sizes, or give it shapes or feathers.');
-    // Colour: the part's colour, then each paint layer on top where its shapes are.
-    const C=[]; for(let i=0;i<P.length;i+=3) C.push(...base);
+    // Colour: the part's colour, then each paint entry on top where its shapes are. An entry
+    // with "layer": "Name" goes on that paint layer instead (made on first use, in order),
+    // so it can be hidden or repainted in Texture mode without touching the colour below.
+    const n=P.length/3, C=[]; for(let i=0;i<n;i++) C.push(...base); const named=new Map();
     (part.paint||[]).forEach((layer,li)=>{ const w=`${where}, paint ${li+1}`, c=colour(layer.color), f=field(shapeList(layer.shapes,w),0), soft=num(layer.soft,w+' soft',0);
-      for(let i=0;i<P.length;i+=3){ const d=f([P[i],P[i+1],P[i+2]]), t=soft>0?clamp(.5-d/soft,0,1):d<=0?1:0; if(t>0) for(let a=0;a<3;a++) C[i+a]=lerp(C[i+a],c[a],t); } });
-    out.push({name:String(part.name||'Part '+(pi+1)).slice(0,40),P,C,F}); });
+      let L=null; if(layer.layer!==undefined){ const nm=String(layer.layer).trim().slice(0,40)||'Layer'; if(nm==='Base') throw Error(w+': "Base" is the part colour; leave out "layer" to paint on it.');
+        L=named.get(nm); if(!L){ if(named.size>=7) throw Error(where+': up to 7 paint layers.'); L=new Float32Array(n*4); named.set(nm,L); } }
+      for(let v=0;v<n;v++){ const i=v*3, d=f([P[i],P[i+1],P[i+2]]), t=soft>0?clamp(.5-d/soft,0,1):d<=0?1:0; if(t<=0) continue;
+        if(!L){ for(let a=0;a<3;a++) C[i+a]=lerp(C[i+a],c[a],t); continue; }
+        const q=v*4, a0=L[q+3]; for(let a=0;a<3;a++) L[q+a]=a0<1e-3?c[a]:lerp(L[q+a],c[a],t); L[q+3]=a0+(1-a0)*t; } });
+    const name=String(part.name||'Part '+(pi+1)).slice(0,40);
+    if(!named.size){ out.push({name,P,C,F}); return; }
+    const ls=[{name:'Base',visible:true,opacity:1},...[...named.keys()].map(nm=>({name:nm,visible:true,opacity:1}))], lays=[...named.values()], pk=3+4*lays.length, D=new Array(n*pk), K=[];
+    for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
+      lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
+    out.push({name,P,C:K,F,D,layers:ls}); });
   return out;
 }
 

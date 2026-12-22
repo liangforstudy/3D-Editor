@@ -75,12 +75,16 @@ Like Mixmo and the realistic horse: every brush stroke is recorded, so the model
 - [ ] Branch from any point: sculpting after rewinding starts a new take
 - [ ] Save recordings in project files; export a playback video
 
-## 9. References and maths
+## 9. Textures
+- [ ] Bake the visible paint layers into an image texture (automatic UV unwrap) for GLB export to Unreal and other engines
+- [ ] Layer blend modes (multiply, overlay) and clipping a layer to the one below
+
+## 10. References and maths
 - [ ] Crop one area from a reference sheet (front, side and back on one image)
 - [ ] Save reference images in project files
 - [ ] Edit a maths recipe in the app and rebuild in place
 
-## 10. Video editing
+## 11. Video editing
 - [ ] Decide scope
 - [ ] Reuse the animation timeline
 

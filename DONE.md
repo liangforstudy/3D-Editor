@@ -18,3 +18,10 @@
 - [x] Example recipes: macaw, tree frog
 - [x] Layers: thin skins over another part (the frog's stripes), as their own object
 - [x] Reference images behind the model, square to the view they were added from, with fade, hide and remove
+
+## Paint layers (2026-12-22)
+- [x] Texture > Layers: add, select, hide/show, opacity, rename, move, merge down, clear, delete (Base stays at the bottom)
+- [x] Eraser; Fill layer and Project photo paint onto the active layer
+- [x] Layers follow sculpting, Add detail and Model tools, even while hidden; undo covers strokes and layer changes
+- [x] Hidden layers left out of exports; projects and autosave keep all layers; old projects' paint becomes the Base layer
+- [x] Maths recipes: `"layer"` on paint entries; the frog's stripes are a Stripes paint layer again

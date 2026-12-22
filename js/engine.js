@@ -16,7 +16,33 @@ const faceN = new Float32Array(MAX_F*3);
 const alive = new Uint8Array(MAX_F);        // dead faces are degenerate (0,0,0) and skipped
 const col   = new Float32Array(MAX_V*3);      // vertex paint, linear RGB
 const BASE  = new THREE.Color(0xc9b8a6);
-function baseColor(from,to){ for(let v=from;v<to;v++){ col[v*3]=BASE.r; col[v*3+1]=BASE.g; col[v*3+2]=BASE.b; } }
+/* Paint layers. Every vertex holds a bundle of PK numbers: the Base layer's RGB, then RGBA
+   for each layer above it (A = how much of that layer shows there). `col` is what is drawn:
+   the visible layers stacked, each faded by its opacity. Anything that moves or blends paint
+   (strokes, splits, collapses, undo, modelling) works on the bundle, then calls compose.
+   A hidden Base shows the plain clay colour. Layer settings travel with snapshots. */
+const MAX_LAYERS=8;
+let layers=[{name:'Base',visible:true,opacity:1}], activeL=0, PK=3, pd=new Float32Array(MAX_V*3);
+const strideOf=n=>3+4*(n-1);
+function needPd(n){ if(n*PK<=pd.length) return; const b=new Float32Array(Math.min(MAX_V,Math.max(n,pd.length/PK*1.5|0))*PK); b.set(pd); pd=b; }
+function compose(v){ const o=v*PK; let r,g,b; if(layers[0].visible){ r=pd[o]; g=pd[o+1]; b=pd[o+2]; } else { r=BASE.r; g=BASE.g; b=BASE.b; }
+  for(let i=1;i<layers.length;i++){ const L=layers[i]; if(!L.visible) continue; const q=o+4*i-1, a=pd[q+3]*L.opacity; if(a>0){ r+=(pd[q]-r)*a; g+=(pd[q+1]-g)*a; b+=(pd[q+2]-b)*a; } }
+  col[v*3]=r; col[v*3+1]=g; col[v*3+2]=b; }
+// Paint of new vertex m, between a and b (t = share of b). Layer colours are weighted by
+// how much each side shows, so a stroke edge never fades through black.
+function mixPaint(m,a,b,t){ needPd(Math.max(m,a,b)+1); const A=a*PK,B=b*PK,M=m*PK;
+  for(let k=0;k<3;k++) pd[M+k]=pd[A+k]+(pd[B+k]-pd[A+k])*t;
+  for(let i=1;i<layers.length;i++){ const o=4*i-1, aa=pd[A+o+3]*(1-t), ab=pd[B+o+3]*t, s=aa+ab;
+    for(let k=0;k<3;k++) pd[M+o+k]=s>1e-6?(pd[A+o+k]*aa+pd[B+o+k]*ab)/s:pd[A+o+k]; pd[M+o+3]=s; }
+  compose(m); }
+function baseColor(from,to){ needPd(to); for(let v=from;v<to;v++){ const o=v*PK; pd[o]=BASE.r; pd[o+1]=BASE.g; pd[o+2]=BASE.b; for(let k=3;k<PK;k++) pd[o+k]=0; compose(v); } }
+// Paint one vertex on the active layer: blend toward colour c by w, or erase by w.
+function paintVert(v,c,w,erase){ const o=v*PK;
+  if(activeL===0){ const t=erase?BASE:c; pd[o]+=(t.r-pd[o])*w; pd[o+1]+=(t.g-pd[o+1])*w; pd[o+2]+=(t.b-pd[o+2])*w; }
+  else { const q=o+4*activeL-1, a=pd[q+3];
+    if(erase) pd[q+3]=a*(1-w);
+    else { const k=a<1e-3?1:w; pd[q]+=(c.r-pd[q])*k; pd[q+1]+=(c.g-pd[q+1])*k; pd[q+2]+=(c.b-pd[q+2])*k; pd[q+3]=a+(1-a)*w; } }
+  compose(v); }
 let nV = 0, nF = 0;
 
 function buildIcosphere(level, radius){
@@ -272,7 +298,7 @@ const seedBuf=new Int32Array(3);
    meaning "dead". Topology undo replays the log, then rebuilds adjacency,
    normals and the BVH.
    ===================================================================== */
-const recIdx=new Int32Array(MAX_V), recBefore=new Float32Array(MAX_V*3), uStamp=new Uint32Array(MAX_V), recCol=new Float32Array(MAX_V*3);
+const recIdx=new Int32Array(MAX_V), recBefore=new Float32Array(MAX_V*3), uStamp=new Uint32Array(MAX_V); let recCol=new Float32Array(MAX_V*3);   // recCol: paint bundles, grows with the layer count
 let recN=0, uId=1, recording=false, topoLog=null, strokeNV0=0, strokeNF0=0;
 const undoStack=[], redoStack=[], UNDO_MAX=40;
 // Every undoable step goes through here. Oldest steps drop past 40 steps or ~120 MB
@@ -286,7 +312,8 @@ function recordBegin(){ uId++; recN=0; recording=true; topoLog=[]; strokeNV0=nV;
 function record1(v){
   if(!recording||v>=strokeNV0||uStamp[v]===uId) return; uStamp[v]=uId;
   recIdx[recN]=v; recBefore[recN*3]=pos[v*3]; recBefore[recN*3+1]=pos[v*3+1]; recBefore[recN*3+2]=pos[v*3+2];
-  for(let a=0;a<3;a++) recCol[recN*3+a]=col[v*3+a]; recN++;
+  if((recN+1)*PK>recCol.length){ const b=new Float32Array(Math.max(recCol.length*2,(recN+1)*PK)); b.set(recCol); recCol=b; }
+  for(let k=0;k<PK;k++) recCol[recN*PK+k]=pd[v*PK+k]; recN++;
 }
 function record(list,count){ for(let i=0;i<count;i++) record1(list[i]); }
 function recordEnd(){
@@ -298,10 +325,10 @@ function recordEnd(){
   ids.set(recIdx.subarray(0,recN)); before.set(recBefore.subarray(0,recN*3));
   for(let i=0;i<nNew;i++){ const v=strokeNV0+i; ids[recN+i]=v; for(let a=0;a<3;a++) before[(recN+i)*3+a]=pos[v*3+a]; }
   for(let i=0;i<n;i++){ const v=ids[i]*3; after[i*3]=pos[v]; after[i*3+1]=pos[v+1]; after[i*3+2]=pos[v+2]; }
-  const cBefore=new Float32Array(n*3), cAfter=new Float32Array(n*3);
-  cBefore.set(recCol.subarray(0,recN*3));
-  for(let i=0;i<n;i++) for(let a=0;a<3;a++){ cAfter[i*3+a]=col[ids[i]*3+a]; if(i>=recN) cBefore[i*3+a]=cAfter[i*3+a]; }
-  const e={ids,before,after,cBefore,cAfter,bytes:n*52+topoLog.length*4};
+  const cBefore=new Float32Array(n*PK), cAfter=new Float32Array(n*PK);
+  cBefore.set(recCol.subarray(0,recN*PK));
+  for(let i=0;i<n;i++) for(let k=0;k<PK;k++){ cAfter[i*PK+k]=pd[ids[i]*PK+k]; if(i>=recN) cBefore[i*PK+k]=cAfter[i*PK+k]; }
+  const e={ids,before,after,cBefore,cAfter,pk:PK,bytes:n*(28+8*PK)+topoLog.length*4};
   if(topo) e.topo={log:Int32Array.from(topoLog), nF0:strokeNF0, nF1:nF, nV0:strokeNV0, nV1:nV};
   pushUndo(e); recN=0; topoLog=null;
   if(topo) bvhBuild();
@@ -317,10 +344,10 @@ function cancelRecording(){            // 2nd finger mid-stroke: revert everythi
   recording=false;
   if(topoLog&&topoLog.length){
     replayLog(topoLog,false); nF=strokeNF0; nV=strokeNV0;
-    for(let i=0;i<recN;i++){ const v=recIdx[i]*3; pos[v]=recBefore[i*3]; pos[v+1]=recBefore[i*3+1]; pos[v+2]=recBefore[i*3+2]; for(let a=0;a<3;a++) col[v+a]=recCol[i*3+a]; }
+    for(let i=0;i<recN;i++){ const u=recIdx[i], v=u*3; pos[v]=recBefore[i*3]; pos[v+1]=recBefore[i*3+1]; pos[v+2]=recBefore[i*3+2]; for(let k=0;k<PK;k++) pd[u*PK+k]=recCol[i*PK+k]; compose(u); }
     fullRebuild();
   } else {
-    for(let i=0;i<recN;i++){ const v=recIdx[i]*3; pos[v]=recBefore[i*3]; pos[v+1]=recBefore[i*3+1]; pos[v+2]=recBefore[i*3+2]; for(let a=0;a<3;a++) col[v+a]=recCol[i*3+a]; }
+    for(let i=0;i<recN;i++){ const u=recIdx[i], v=u*3; pos[v]=recBefore[i*3]; pos[v+1]=recBefore[i*3+1]; pos[v+2]=recBefore[i*3+2]; for(let k=0;k<PK;k++) pd[u*PK+k]=recCol[i*PK+k]; compose(u); }
     if(recN){ updateLocal(recIdx,recN); flushGPU(); }
   }
   recN=0; topoLog=null;
@@ -332,10 +359,10 @@ function applyEntry(e,undoing){
   if(e.topo){
     replayLog(e.topo.log,!undoing);
     nF=undoing?e.topo.nF0:e.topo.nF1; nV=undoing?e.topo.nV0:e.topo.nV1;
-    for(let i=0;i<e.ids.length;i++){ const v=e.ids[i]*3; pos[v]=src[i*3]; pos[v+1]=src[i*3+1]; pos[v+2]=src[i*3+2]; for(let a=0;a<3;a++) col[v+a]=csrc[i*3+a]; }
+    for(let i=0;i<e.ids.length;i++){ const u=e.ids[i], v=u*3; pos[v]=src[i*3]; pos[v+1]=src[i*3+1]; pos[v+2]=src[i*3+2]; if(e.pk===PK){ needPd(u+1); for(let k=0;k<PK;k++) pd[u*PK+k]=csrc[i*PK+k]; } compose(u); }
     fullRebuild();
   } else {
-    for(let i=0;i<e.ids.length;i++){ const v=e.ids[i]*3; pos[v]=src[i*3]; pos[v+1]=src[i*3+1]; pos[v+2]=src[i*3+2]; for(let a=0;a<3;a++) col[v+a]=csrc[i*3+a]; }
+    for(let i=0;i<e.ids.length;i++){ const u=e.ids[i], v=u*3; pos[v]=src[i*3]; pos[v+1]=src[i*3+1]; pos[v+2]=src[i*3+2]; if(e.pk===PK){ needPd(u+1); for(let k=0;k<PK;k++) pd[u*PK+k]=csrc[i*PK+k]; } compose(u); }
     updateLocal(e.ids,e.ids.length); flushGPU();
   }
 }
@@ -383,7 +410,7 @@ function splitEdge(h){
   const f0=h/3|0, f1=t/3|0;
   const a=idx[h], b=idx[nxt(h)], c=idx[prv(h)], d=idx[prv(t)];
   const m=newVertex();
-  for(let k=0;k<3;k++){ pos[m*3+k]=(pos[a*3+k]+pos[b*3+k])*0.5; nrm[m*3+k]=nrm[a*3+k]+nrm[b*3+k]; col[m*3+k]=(col[a*3+k]+col[b*3+k])*0.5; }
+  for(let k=0;k<3;k++){ pos[m*3+k]=(pos[a*3+k]+pos[b*3+k])*0.5; nrm[m*3+k]=nrm[a*3+k]+nrm[b*3+k]; } mixPaint(m,a,b,.5);
   const fA=newFace(), fB=newFace();
   setFace(f0,a,m,c); setFace(fA,m,b,c); setFace(f1,b,m,d); setFace(fB,m,a,d);
   newVertBuf[nNew++]=m;
@@ -394,7 +421,7 @@ function splitEdge(h){
 function splitBoundaryEdge(h){
   const f0=h/3|0, a=idx[h], b=idx[nxt(h)], c=idx[prv(h)];
   const m=newVertex();
-  for(let k=0;k<3;k++){ pos[m*3+k]=(pos[a*3+k]+pos[b*3+k])*0.5; nrm[m*3+k]=nrm[a*3+k]+nrm[b*3+k]; col[m*3+k]=(col[a*3+k]+col[b*3+k])*0.5; }
+  for(let k=0;k<3;k++){ pos[m*3+k]=(pos[a*3+k]+pos[b*3+k])*0.5; nrm[m*3+k]=nrm[a*3+k]+nrm[b*3+k]; } mixPaint(m,a,b,.5);
   const fA=newFace();
   setFace(f0,a,m,c); setFace(fA,m,b,c);
   newVertBuf[nNew++]=m;
@@ -431,7 +458,7 @@ function collapseEdge(h){
   const px=(pos[a*3]+pos[b*3])/2, py=(pos[a*3+1]+pos[b*3+1])/2, pz=(pos[a*3+2]+pos[b*3+2])/2;
   for(const g of ringTmpA){ const f=g/3|0; if(f!==f0&&f!==f1&&flips(f,a,px,py,pz)) return false; }
   for(const g of ringTmpB){ const f=g/3|0; if(f!==f0&&f!==f1&&flips(f,b,px,py,pz)) return false; }
-  record1(a); for(let k=0;k<3;k++) col[a*3+k]=(col[a*3+k]+col[b*3+k])/2;
+  record1(a); mixPaint(a,a,b,.5);
   bFaces.length=0; for(const g of ringTmpB){ const f=g/3|0; if(f!==f0&&f!==f1) bFaces.push(f); }
   killFace(f0); killFace(f1);
   for(const f of bFaces){ const i=f*3;
@@ -625,7 +652,7 @@ fullRebuild();
 /* =====================================================================
    10. BRUSHES
    ===================================================================== */
-const state={tool:'clay', radius:0.25, intensity:0.6, detail:4, dyntopo:true, invert:false, mirror:false, shift:false, alt:false, pressure:1, paint:new THREE.Color(0xd8452e)};
+const state={tool:'clay', radius:0.25, intensity:0.6, detail:4, dyntopo:true, erase:false, invert:false, mirror:false, shift:false, alt:false, pressure:1, paint:new THREE.Color(0xd8452e)};
 const inten=()=>state.intensity*state.pressure;   // pressure < 1 only for a stylus
 const activeTool=()=>state.shift?'smooth':state.tool;
 const inverted=()=>state.invert!==state.alt;
@@ -754,8 +781,7 @@ function clayDab(){
 function paintDab(){
   if(state.dyntopo){ querySphere(hit.point,state.radius); dyntopoAfter(sel,selCount,'split'); }
   querySphere(hit.point,state.radius); record(sel,selCount);
-  for(let i=0;i<selCount;i++){ const v=sel[i]*3, w=Math.min(1,selW[i]*2)*inten(), c=state.paint;
-    col[v]+=(c.r-col[v])*w; col[v+1]+=(c.g-col[v+1])*w; col[v+2]+=(c.b-col[v+2])*w; }
+  for(let i=0;i<selCount;i++) paintVert(sel[i],state.paint,Math.min(1,selW[i]*2)*inten(),state.erase);
   markDirty(sel,selCount);
 }
 const DAB_TOOLS={smooth:smoothDab, standard:standardDab, clay:clayDab, paint:paintDab};
@@ -778,7 +804,7 @@ function placeRing(){
   ring3.visible=true; ring3.position.copy(hit.point).addScaledVector(hit.normal,0.002);
   ring3.quaternion.setFromUnitVectors(Z,hit.normal); ring3.scale.setScalar(state.radius);
   const t=stroking?strokeTool:activeTool();
-  if(t==='paint'){ ring3.material.color.copy(state.paint); return; }
+  if(t==='paint'){ if(state.erase) ring3.material.color.set(0xffffff); else ring3.material.color.copy(state.paint); return; }
   ring3.material.color.set(RING_COL[t] ?? (inverted()?0xff7070:0xffc070));
 }
 /* =====================================================================
@@ -825,33 +851,47 @@ function hover(x,y){ if(raycastMesh(x,y)) placeRing(); else ring3.visible=false;
    Snapshots keep raw slots, dead ones included, because older undo steps refer to
    vertices and faces by slot number.
    ===================================================================== */
-function snapshot(){ return {nV,nF,pos:pos.slice(0,nV*3),col:col.slice(0,nV*3),idx:idx.slice(0,nF*3),alive:alive.slice(0,nF)}; }
+function snapshot(){ return {nV,nF,pos:pos.slice(0,nV*3),col:col.slice(0,nV*3),idx:idx.slice(0,nF*3),alive:alive.slice(0,nF),
+  pd:pd.slice(0,nV*PK),pk:PK,layers:layers.map(l=>({...l})),activeL}; }
+const layersOk=(ls,pk,n,D)=>Array.isArray(ls)&&ls.length>=1&&ls.length<=MAX_LAYERS&&strideOf(ls.length)===pk&&D&&D.length>=n*pk;
 function restore(s){
   const oldF=nF; nV=s.nV; nF=s.nF; pos.set(s.pos); col.set(s.col); idx.set(s.idx); alive.set(s.alive);
-  if(oldF>nF){ alive.fill(0,nF,oldF); } fullRebuild();
+  if(layersOk(s.layers,s.pk,s.nV,s.pd)){ layers=s.layers.map(l=>({...l})); PK=s.pk; activeL=Math.min(s.activeL||0,layers.length-1); needPd(nV); pd.set(s.pd.length>nV*PK?s.pd.subarray(0,nV*PK):s.pd); }
+  else { layers=[{name:'Base',visible:true,opacity:1}]; PK=3; activeL=0; needPd(nV); pd.set(s.col); }   // older snapshots: their colours become the Base layer
+  if(oldF>nF){ alive.fill(0,nF,oldF); } for(let v=0;v<nV;v++) compose(v); fullRebuild();
 }
 // Make the change from `before` to the current mesh one undo step.
 function commit(before,extra){
   const after=snapshot();
-  pushUndo({bytes:(before.nV+after.nV)*24+(before.nF+after.nF)*13, apply(undoing){ restore(undoing?before:after); extra?.(undoing); }});
+  pushUndo({bytes:(before.nV+after.nV)*24+(before.pd?.length||0)*4+after.pd.length*4+(before.nF+after.nF)*13, apply(undoing){ restore(undoing?before:after); extra?.(undoing); }});
   onChange();
 }
-// Compact copy: live vertices only. P positions, C colours, F triangle indices.
+// Compact copy: live vertices only. P positions, C colours as seen, F triangle indices,
+// D paint bundles (PK numbers per vertex) with the layer list that reads them.
 function getMesh(){
-  const map=new Int32Array(nV).fill(-1), P=[],C=[],F=[]; let n=0;
+  const map=new Int32Array(nV).fill(-1), P=[],C=[],F=[],D=[]; let n=0;
   for(let f=0;f<nF;f++){ if(!alive[f]) continue;
-    for(let k=0;k<3;k++){ const v=idx[f*3+k]; if(map[v]<0){ map[v]=n++; P.push(pos[v*3],pos[v*3+1],pos[v*3+2]); C.push(col[v*3],col[v*3+1],col[v*3+2]); } F.push(map[v]); } }
-  return {P,C,F};
+    for(let k=0;k<3;k++){ const v=idx[f*3+k]; if(map[v]<0){ map[v]=n++; P.push(pos[v*3],pos[v*3+1],pos[v*3+2]); C.push(col[v*3],col[v*3+1],col[v*3+2]); for(let j=0;j<PK;j++) D.push(pd[v*PK+j]); } F.push(map[v]); } }
+  return {P,C,F,D,layers:layers.map(l=>({...l})),activeLayer:activeL};
 }
+// Colours as seen, from paint bundles and a layer list (for meshes outside the engine).
+function composeArray(D,ls,n){ const pk=strideOf(ls.length), C=new Float32Array(n*3);
+  for(let v=0;v<n;v++){ const o=v*pk; let r,g,b; if(ls[0].visible){ r=D[o]; g=D[o+1]; b=D[o+2]; } else { r=BASE.r; g=BASE.g; b=BASE.b; }
+    for(let i=1;i<ls.length;i++){ if(!ls[i].visible) continue; const q=o+4*i-1, a=D[q+3]*ls[i].opacity; if(a>0){ r+=(D[q]-r)*a; g+=(D[q+1]-g)*a; b+=(D[q+2]-b)*a; } }
+    C[v*3]=r; C[v*3+1]=g; C[v*3+2]=b; } return C; }
 // Turn plain arrays into snapshot form. Faces reusing a directed edge are dropped: the half-edge
 // structure cannot hold them. Returns an error string on failure.
-function prepare({P,C,F}){
+function prepare({P,C,F,D,layers:ls,activeLayer}){
   if(P.length/3>MAX_V*0.8||F.length/3>MAX_F*0.8) return `Too big: ${Math.round(F.length/3).toLocaleString()} triangles (limit ${(MAX_F*0.8).toLocaleString()}).`;
   const W=P.length/3, used=new Set(), G=[];
   for(let i=0;i<F.length;i+=3){ const a=F[i],b=F[i+1],c=F[i+2]; if(a===b||b===c||a===c) continue;
     const k=[a*W+b,b*W+c,c*W+a]; if(k.some(x=>used.has(x))) continue; k.forEach(x=>used.add(x)); G.push(a,b,c); }
   if(!G.length) return 'That would leave an empty mesh.';
-  return {nV:W,nF:G.length/3,pos:Float32Array.from(P),col:Float32Array.from(C),idx:Uint32Array.from(G),alive:new Uint8Array(G.length/3).fill(1)};
+  const lay=Array.isArray(ls)&&ls.length>=1&&ls.length<=MAX_LAYERS&&D&&D.length===W*strideOf(ls.length)?ls.map((l,i)=>({name:String(l.name||(i?'Layer '+i:'Base')).slice(0,40),visible:l.visible!==false,opacity:Number.isFinite(+l.opacity)&&l.opacity!==null&&l.opacity!==''?Math.min(1,Math.max(0,+l.opacity)):1})):null;
+  const pdA=lay?Float32Array.from(D):Float32Array.from(C||[]), L=lay||[{name:'Base',visible:true,opacity:1}];
+  if(!lay&&pdA.length!==W*3) return 'The colours in there don\'t match the shape.';
+  return {nV:W,nF:G.length/3,pos:Float32Array.from(P),col:lay?composeArray(pdA,L,W):pdA.slice(),idx:Uint32Array.from(G),alive:new Uint8Array(G.length/3).fill(1),
+    pd:pdA,pk:strideOf(L.length),layers:L,activeL:Math.min(activeLayer||0,L.length-1)};
 }
 function setMesh(m){ const d=prepare(m); if(typeof d==='string') return d; restore(d); return null; }
 // Both sides of every triangle under a screen point, nearest first (joint placement).
@@ -862,10 +902,38 @@ function rayAll(x,y){
     if(ray.ray.intersectTriangle(A,B,Cc,false,h)) out.push(h.distanceTo(o)); }
   out.sort((a,b)=>a-b); return {dist:out, at:t=>d.clone().multiplyScalar(t).add(o)};
 }
+/* Layer edits. Adding, deleting, moving, merging and clearing are undo steps; showing,
+   hiding, fading, renaming and picking the layer to paint on are settings, not steps. */
+function recomposeAll(){ for(let v=0;v<nV;v++) compose(v); dMin=0; dMax=nV-1; flushGPU(); onChange(); }
+// New layer list; from[j] is the old index of new layer j (-1: a new, empty layer). Base stays at 0.
+function repack(ls,from){ const npk=strideOf(ls.length), out=new Float32Array(Math.max(nV+4096,1024)*npk);
+  for(let v=0;v<nV;v++){ const o=v*PK, n=v*npk; out[n]=pd[o]; out[n+1]=pd[o+1]; out[n+2]=pd[o+2];
+    for(let j=1;j<ls.length;j++){ const f=from[j]; if(f>0){ const q=o+4*f-1, p=n+4*j-1; out[p]=pd[q]; out[p+1]=pd[q+1]; out[p+2]=pd[q+2]; out[p+3]=pd[q+3]; } } }
+  layers=ls; PK=npk; pd=out; }
+function layerStep(fn){ if(stroking) return 'Finish the stroke first.'; const b=snapshot(), err=fn(); if(err) return err; for(let v=0;v<nV;v++) compose(v); dMin=0; dMax=nV-1; flushGPU(); commit(b); return null; }
+const keepIdx=n=>[...Array(n).keys()];
+const L={
+  get list(){ return layers.map(l=>({...l})); }, get active(){ return activeL; }, MAX:MAX_LAYERS,
+  setActive(i){ if(i>=0&&i<layers.length){ activeL=i; onChange(); } },
+  setVisible(i,v){ if(!layers[i]) return; layers[i].visible=!!v; recomposeAll(); },
+  setOpacity(i,o){ if(!layers[i]) return; layers[i].opacity=Math.min(1,Math.max(0,o)); recomposeAll(); },
+  rename(i,n){ n=String(n||'').trim().slice(0,40); if(!layers[i]||!n) return; layers[i].name=n; onChange(); },
+  add(){ return layerStep(()=>{ if(layers.length>=MAX_LAYERS) return `Up to ${MAX_LAYERS} layers.`; let k=layers.length, name; do name='Layer '+k++; while(layers.some(l=>l.name===name));
+    const at=activeL+1, from=keepIdx(layers.length); from.splice(at,0,-1); const ls=layers.map(l=>l); ls.splice(at,0,{name,visible:true,opacity:1}); repack(ls,from); activeL=at; }); },
+  remove(i){ return layerStep(()=>{ if(i<1||i>=layers.length) return "The Base layer can't be deleted. Clear it instead."; const from=keepIdx(layers.length); from.splice(i,1); repack(layers.filter((l,j)=>j!==i),from); activeL=Math.min(i-1,layers.length-1); }); },
+  move(i,d){ const j=i+d; return layerStep(()=>{ if(i<1||j<1||j>=layers.length) return 'The Base layer stays at the bottom.'; const from=keepIdx(layers.length); [from[i],from[j]]=[from[j],from[i]]; const ls=layers.slice(); [ls[i],ls[j]]=[ls[j],ls[i]]; repack(ls,from); if(activeL===i) activeL=j; else if(activeL===j) activeL=i; }); },
+  // Stack layer i onto the one below, at its current opacity, as one layer.
+  mergeDown(i){ return layerStep(()=>{ if(i<1||i>=layers.length) return 'Nothing below to merge into.'; const op=layers[i].opacity, t=4*i-1, b=4*(i-1)-1;
+    for(let v=0;v<nV;v++){ const o=v*PK, at=pd[o+t+3]*op; if(at<=0) continue;
+      if(i===1){ for(let k=0;k<3;k++) pd[o+k]+=(pd[o+t+k]-pd[o+k])*at; }
+      else { const ab=pd[o+b+3], oa=at+ab*(1-at); for(let k=0;k<3;k++) pd[o+b+k]=(pd[o+t+k]*at+pd[o+b+k]*ab*(1-at))/oa; pd[o+b+3]=oa; } }
+    const from=keepIdx(layers.length); from.splice(i,1); repack(layers.filter((l,j)=>j!==i),from); activeL=i-1; }); },
+  clear(i){ return layerStep(()=>{ if(!layers[i]) return 'No such layer.'; for(let v=0;v<nV;v++){ const o=v*PK; if(i===0){ pd[o]=BASE.r; pd[o+1]=BASE.g; pd[o+2]=BASE.b; } else pd[o+4*i+2]=0; } }); },
+};
 const api={THREE,pos,col,nrm,idx,alive,twin,faceN,mesh,state,hit,ring:ring3,undoStack,redoStack,nxt,
   strokeBegin,strokeMove,strokeEnd,strokeCancel,hover,raycastMesh,rayAll,undo,redo,pushUndo,
   recordBegin,record,recordEnd,cancelRecording,updateLocal,flushGPU,markDirty,fullRebuild,
-  snapshot,restore,commit,getMesh,setMesh,prepare,activeTool,BASE,
+  snapshot,restore,commit,getMesh,setMesh,prepare,activeTool,BASE,layers:L,paintVert,composeArray,
   setRadius(r){ state.radius=Math.min(1,Math.max(0.02,r)); onChange(); },
   get nV(){return nV}, get nF(){return nF}, get tris(){return nF-freeF.length}, get verts(){return nV-freeV.length}, get stroking(){return stroking},
   check(){ let bad=0,live=0,boundary=0;

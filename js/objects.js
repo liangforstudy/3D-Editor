@@ -12,10 +12,12 @@ export const SCENE_LIMIT=480000;
 
 // Live vertices only, as plain arrays. Cached, because snapshots never change.
 const packed=new WeakMap();
+// C is the colour as seen. Paint layers come too (D bundles + layer list) when there is more
+// than a plain Base layer, so saving and duplicating keep them.
 export function compact(d){ let m=packed.get(d); if(m) return m;
-  const map=new Int32Array(d.nV).fill(-1),P=[],C=[],F=[]; let n=0;
-  for(let f=0;f<d.nF;f++){ if(!d.alive[f]) continue; for(let k=0;k<3;k++){ const v=d.idx[f*3+k]; if(map[v]<0){ map[v]=n++; for(let a=0;a<3;a++){ P.push(d.pos[v*3+a]); C.push(d.col[v*3+a]); } } F.push(map[v]); } }
-  m={P,C,F}; packed.set(d,m); return m; }
+  const lay=d.layers&&d.pd&&(d.layers.length>1||!d.layers[0].visible), pk=d.pk||3, map=new Int32Array(d.nV).fill(-1),P=[],C=[],F=[],D=[]; let n=0;
+  for(let f=0;f<d.nF;f++){ if(!d.alive[f]) continue; for(let k=0;k<3;k++){ const v=d.idx[f*3+k]; if(map[v]<0){ map[v]=n++; for(let a=0;a<3;a++){ P.push(d.pos[v*3+a]); C.push(d.col[v*3+a]); } if(lay) for(let a=0;a<pk;a++) D.push(d.pd[v*pk+a]); } F.push(map[v]); } }
+  m=lay?{P,C,F,D,layers:d.layers.map(l=>({...l})),activeLayer:d.activeL}:{P,C,F}; packed.set(d,m); return m; }
 
 export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   let list=[{id:1,name:'Sphere',visible:true,data:null,joints:[]}], active=1, nextId=2, look=0;
@@ -23,7 +25,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   const find=id=>list.find(o=>o.id===id), cur=()=>find(active);
   const clone=j=>JSON.parse(JSON.stringify(j));
   function stash(){ const o=cur(); if(o){ o.data=E.snapshot(); o.joints=R.get(); } }
-  const EMPTY={nV:0,nF:0,pos:[],col:[],idx:[],alive:[]};
+  const EMPTY={nV:0,nF:0,pos:[],col:[],idx:[],alive:[],pd:[],pk:3,layers:[{name:'Base',visible:true,opacity:1}],activeL:0};
   function loadActive(){ const o=cur(); E.restore(o?o.data:EMPTY); onSwitch(); R.set(o?clone(o.joints):[]); sync(); onChange(); }
   function activate(id,quiet){ if(id===active||!find(id)) return; stash(); active=id; loadActive(); if(!quiet) toast('Editing '+cur().name); }
   // Keep display meshes in step with the list.
@@ -56,7 +58,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   // New shapes land half size to the right of everything, so they are never hidden inside.
   function addShape(m,name){ if(list.length){ const x=bounds().max.x; let mn=1e9; for(let i=0;i<m.P.length;i+=3) mn=Math.min(mn,m.P[i]*.5); m={...m,P:m.P.map((v,i)=>v*.5+(i%3?0:x-mn+.1))}; } insert([{...m,name}]); }
   function duplicate(){ const o=cur(); if(!o) return; if(total()+trisOf(o)>SCENE_LIMIT) throw Error('Not enough room: the scene limit is '+SCENE_LIMIT.toLocaleString()+' triangles.');
-    stash(); const d=o.data, b=new THREE.Box3().setFromArray(compact(d).P), w=b.max.x-b.min.x+.1, pos=d.pos.slice(); for(let i=0;i<pos.length;i+=3) pos[i]+=w;
+    stash(); const d=o.data, b=new THREE.Box3().setFromArray(compact(d).P), w=b.max.x-b.min.x+.1, pos=d.pos.slice(); for(let i=0;i<pos.length;i+=3) pos[i]+=w;   // paint layers are shared: snapshots never change
     const j=clone(o.joints); j.forEach(q=>q.p[0]+=w); edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},joints:j}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
