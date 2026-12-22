@@ -69,6 +69,12 @@ function mesh(f,lo,hi,h){
     if(mn>band||mx<-band){ const u=x/S-X, w=j/S-Y, t=k/S-Z, g=(a,b,c)=>cv[ca(X+a,Y+b,Z+c)];
       val[i]=lerp(lerp(lerp(g(0,0,0),g(1,0,0),u),lerp(g(0,1,0),g(1,1,0),u),w),lerp(lerp(g(0,0,1),g(1,0,1),u),lerp(g(0,1,1),g(1,1,1),u),w),t); continue; }
     p[0]=lo[0]+x*h; p[1]=lo[1]+j*h; p[2]=lo[2]+k*h; val[i]=f(p); }
+  // A rounded ridge running diagonally across the grid can leave a square with inside and
+  // outside corners alternating, which pinches four faces onto one edge. Fill one corner in.
+  const D=[[1,nx],[1,nx*ny],[nx,nx*ny]];
+  for(let pass=0,hit=true;hit&&pass<8;pass++){ hit=false; for(let z=0,i=0;z<nz;z++) for(let y=0;y<ny;y++) for(let x=0;x<nx;x++,i++) for(let k=0;k<3;k++){
+    if((k<2&&x===nx-1)||(k!==1&&y===ny-1)||(k>0&&z===nz-1)) continue; const [u,w]=D[k], a=val[i]<0, b=val[i+u]<0, c=val[i+w]<0, d=val[i+u+w]<0;
+    if(a!==d||b!==c||a===b) continue; const [g,j]=a?[i+u,i+w]:[i,i+u+w]; val[val[g]<val[j]?g:j]=-1e-5; hit=true; } }
   const at=(x,y,z)=>x+nx*(y+ny*z), cell=new Int32Array(N).fill(-1), P=[];
   const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], C=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
   for(let z=0;z<nz-1;z++) for(let y=0;y<ny-1;y++) for(let x=0;x<nx-1;x++){
