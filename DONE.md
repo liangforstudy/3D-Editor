@@ -16,6 +16,7 @@
 - [x] Shapes pop in one by one before the build becomes editable; tap to skip
 - [x] Builder speed-ups: coarse pass first, far shapes skipped (frog 22 s to 2.7 s)
 - [x] Example recipes: macaw, tree frog
+- [x] Fixed: a wide blend could leave a faint crease where it met an earlier shape with a narrower one
 - [x] Layers: thin skins over another part (the frog's stripes), as their own object
 - [x] Reference images behind the model, square to the view they were added from, with fade, hide and remove
 

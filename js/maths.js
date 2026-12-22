@@ -50,10 +50,12 @@ function boxDist2(p,lo,hi){ const x=Math.max(lo[0]-p[0],0,p[0]-hi[0]), y=Math.ma
 function smin(a,b,k){ if(k<=0) return Math.min(a,b); const h=clamp(.5+.5*(b-a)/k,0,1); return lerp(b,a,h)-k*h*(1-h); }
 function smax(a,b,k){ return -smin(-a,-b,k); }
 // Field for a list of shapes: smooth union, with "cut" shapes carved out.
-function field(shapes,blend){ return p=>{ let d=1e9;
-  for(const s of shapes){ const k=s.blend??blend, near=k+.022, b2=boxDist2(p,s.lo,s.hi);
+// A shape's distance carries on into the later joins, so `near` covers the widest blend from
+// that shape onwards, not just its own: otherwise the switch to box distance leaves a crease.
+function field(shapes,blend){ const near=[]; let widest=0; for(let i=shapes.length-1;i>=0;i--){ widest=Math.max(widest,shapes[i].blend??blend); near[i]=(widest+.022)**2; }
+  return p=>{ let d=1e9; for(let i=0;i<shapes.length;i++){ const s=shapes[i], k=s.blend??blend, b2=boxDist2(p,s.lo,s.hi);
     if(!s.cut&&b2>(d+k)*(d+k)&&d<1e8) continue;                  // can't reach the surface so far: skip it
-    const v=b2<near*near?s.d(p):Math.sqrt(b2);                    // far: distance to its box is close enough
+    const v=b2<near[i]?s.d(p):Math.sqrt(b2);                    // far: distance to its box is close enough
     d=s.cut?smax(d,-v,k):smin(d,v,k); } return d; }; }
 
 /* ---------- surface nets ---------- */
