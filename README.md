@@ -40,7 +40,7 @@ New project gives the sculpting sphere; File > New project from has the other sh
 ## Build from maths
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
 
-File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalmatian). Each opens as its own project.
+File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalmatian with his mouth closed or open). Each opens as its own project.
 
 ## Reference images
 Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too. They belong to the project and are saved in its file.
