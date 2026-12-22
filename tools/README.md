@@ -1,5 +1,7 @@
 # Building a character from a drawing
 
+> **These steps are required for Claude Opus 4.8 only.** Claude 5, 5.5, 5.6 and newer can work their own way and use the tools only if they help.
+
 Three tools. They make the work measurable: measure the drawing, place things on the real surface, then score the result in the real app. Eyeballing the drawing and writing numbers from it does not work; it gives a big head, buried glasses and missing spots.
 
 **Never tell the user a model matches unless `compare` passed and you looked at its three pictures.** A renderer you wrote yourself doesn't count: it can hide mistakes the app shows.

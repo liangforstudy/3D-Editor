@@ -1,6 +1,6 @@
 # Maths recipes
 
-> **Building from a drawing? Stop and read [tools/README.md](tools/README.md) first.** It has the tools that measure the drawing and score your model against it in the real app. This page is only the file format.
+> **Claude Opus 4.8, building from a drawing? Stop and read [tools/README.md](tools/README.md) first.** It has the tools that measure the drawing and score your model against it in the real app. This page is only the file format. Claude 5, 5.5, 5.6 and newer don't need to follow those steps.
 
 **File > Build from maths** (or Import) opens a `.json` recipe and builds it into objects. Its shapes pop in one by one; tap the model to skip. Each part becomes its own object you can sculpt, paint and rig. A recipe is data only: nothing in it runs as code.
 
