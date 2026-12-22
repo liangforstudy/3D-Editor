@@ -84,7 +84,7 @@ await ok('paint layers: paint on a layer, hide it, sculpt, show it again; undo, 
   await p.tap('#undo'); s=await L(); assert.equal(s.list.length,2,'merge is one undo step'); await act('Delete').tap(); s=await L(); assert.equal(s.list.length,1);
   await mode('Model'); await tap('Subdivide'); s=await L(); assert.equal(s.list.length,1);
   await p.tap('#undo'); await p.tap('#undo'); s=await L(); assert.equal(s.list.length,2,'undo brings the deleted layer back'); await mode('Model'); await tap('Mirror X'); s=await L(); assert.equal(s.list.length,2,'modelling keeps layers');
-  const fr=await p.evaluate(async()=>{ const b=(await __app.IO.importFile(new File([await (await fetch('examples/frog.json')).text()],'frog.json'),__app.E.BASE))[0]; return [b.name,b.layers.map(l=>l.name),b.D.length/(b.P.length/3)]; }); assert.deepEqual(fr,['Body',['Base','Stripes'],7]);
+  const fr=await p.evaluate(async()=>{ const b=(await __app.IO.importFile(new File([await (await fetch('examples/frog.json')).text()],'frog.json'),__app.E.BASE))[0]; return [b.name,b.layers.map(l=>l.name),b.D.length/(b.P.length/3)]; }); assert.deepEqual(fr,['Body',['Base','Shading','Stripes'],11]);
   await mode('Sculpt'); });
 await ok('reference images: add from a view, fade, hide, remembered, remove',async()=>{ await start('Sphere'); await mode('Settings'); await p.setInputFiles('#fRef',root+'/icons/icon-192.png'); await p.waitForFunction(()=>__app.Refs.count===1);
   await p.evaluate(()=>{ __app.sph.theta+=Math.PI/2; __app.placeCam(); }); await p.setInputFiles('#fRef',root+'/icons/icon-192.png'); await p.waitForFunction(()=>__app.Refs.count===2); await p.waitForTimeout(200); await p.screenshot({path:out+'/refs.png'});
