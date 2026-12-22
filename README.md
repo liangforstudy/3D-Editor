@@ -18,7 +18,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
-- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
+- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
 - `js/projects.js` saving, opening and the gallery
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
 - `js/chibi.js` the live chibi twin
@@ -46,7 +46,11 @@ File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalm
 Settings > Add reference puts a picture behind the model, square to the current view. Orbit to the front and add the front picture, then orbit to the side and add the side one. Fade, hide or remove them there too. They belong to the project and are saved in its file.
 
 ## Bones
-Each character has one skeleton and all its parts follow it. Objects shows which objects make up a character, and what the picked one follows: the nearest bones, one joint only, or nothing. In Rig mode, Mirror does the other side as you go. Drag a joint in Pose and the bone above it swings. There is no automatic rigging: a recipe can bring its bones (see MATHS.md), otherwise tap them in.
+Each character has one skeleton and all its parts follow it. Objects shows which objects make up a character, and what the picked one follows: the nearest bones, one joint only, or nothing. In Rig mode, Mirror does the other side as you go. Drag a joint in Pose and the bone above it swings. There is no automatic rigging: a recipe can bring its bones (see MATHS.md), otherwise tap them in. The macaws, the frog and the open-mouth dalmatian come with theirs. Hide joints clears the skeleton away so a pose can be judged.
+
+**Shapes** (in Rig) change the surface on top of a pose. `+ Slider` makes an expression with a 0 to 100% slider, like a smile or a blink. `+ Fix pose` makes a correction for the way the selected joint is turned now, and it comes in by itself whenever that joint turns that way. Sculpt it with the brushes on the posed model, then tap Done. The model itself never changes, and GLB files carry shapes as morph targets. (The automatic part doesn't travel: in a GLB, a pose fix is a slider to set or drive yourself.)
+
+**Overlay** (in Rig, Settings, and while sculpting a shape) lays another character, gallery project or example over this one, see-through, with an opacity slider and Front and Side views. It is lined up by height and floor. It is only for looking: it is never saved or exported.
 
 ## Chibi twin
 Settings > Chibi twin stands a big-headed copy beside the model. It is the same mesh drawn through a warp, so every edit, colour and pose shows on it straight away. Edit the original; the twin can't be edited itself. The Head, Body and Neck sliders set its shape (Neck is where the head starts). File > Export chibi GLB saves it as its own model.

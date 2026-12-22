@@ -90,7 +90,19 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `"attach": "Body"` on a feather part: each feather moves with the skin at its root.
 - Parts without a `joint` use the nearest bones.
 
-`tools/examples/dalmatian-rig.mjs` is a full example.
+`tools/examples/dalmatian-rig.mjs`, `macaw-rig.mjs` and `frog-rig.mjs` are full examples.
+
+## Shapes on a pose
+`shapes` blends in changes to the surface on top of the bones. With a `joint` and a `turn` (degrees around x, y, z) a shape is automatic: it reaches full when the joint has turned that far. Without, it is a slider that starts at `value`.
+```json
+"shapes": [{"name": "Smile", "value": 0, "parts": {"Head": [{"at": [0.05,1.5,0.2], "r": 0.04, "by": [0.01,0.015,0], "mirror": true}]}},
+           {"name": "Mouth shut", "joint": "Jaw", "turn": [-31,0,0],
+            "parts": {"Head": {"match": [ ...solid shapes... ], "blend": 0.024, "within": [{"type": "ellipsoid", "at": [0,1.41,0.16], "size": [0.17,0.14,0.2]}]}}}]
+```
+- A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge.
+- `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep.
+- `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
+
 
 ## Tips
 - Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.

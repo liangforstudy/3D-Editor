@@ -63,8 +63,8 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
 
   function box(){ const b=new THREE.Box3(); if(st.on&&F) for(const [p,h] of pts){ const q=warp(p,h); q[0]+=U.uC.value.x; b.expandByPoint(new THREE.Vector3(...q)); } return b; }
   // The twin as ordinary parts, for export. Joints move with it.
-  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); const S=o.skin&&[]; if(S) for(let i=0;i<o.skin.P.length;i+=3) S.push(...warp(Array.from(o.skin.P.slice(i,i+3)),h)); return {...o,P,...(S?{skin:{...o.skin,P:S}}:{})}; }); }
-  const characters=()=>O.saveList().characters.map(c=>({...c,joints:c.joints.map(j=>({...j,p:warp(j.p,false)}))}));
+  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); const S=o.skin&&[]; if(S) for(let i=0;i<o.skin.P.length;i+=3) S.push(...warp(Array.from(o.skin.P.slice(i,i+3)),h)); const {morph,...rest}=o; return {...rest,P,...(S?{skin:{...o.skin,P:S}}:{})}; }); }
+  const characters=()=>O.saveList().characters.map(c=>({...c,shapes:[],joints:c.joints.map(j=>({...j,p:warp(j.p,false)}))}));
   return {st,render,box,parts,characters,warp:(p,h)=>warp(p,h),headObject:id=>!!heads.get(id),
     toggle(){ st.on=!st.on; if(st.on){ ids=O.list.map(o=>o.id).join(); heads.clear(); fit(true); } save(); },
     // A project opened: take its settings, or the starting ones.

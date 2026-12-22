@@ -31,8 +31,8 @@ export function normalise(from){   // `joints` on the list (a recipe's skeleton)
     let vol=0; const E=new Map(); for(let i=0;i<F.length;i+=3){ const [A,B,D]=[F[i]*3,F[i+1]*3,F[i+2]*3]; vol+=P[A]*(P[B+1]*P[D+2]-P[B+2]*P[D+1])-P[A+1]*(P[B]*P[D+2]-P[B+2]*P[D])+P[A+2]*(P[B]*P[D+1]-P[B+1]*P[D]);
       for(let j=0;j<3;j++){ const a=F[i+j],q=F[i+(j+1)%3],key=Math.min(a,q)*1e6+Math.max(a,q); E.set(key,(E.get(key)||0)+1); } }
     if(vol<0&&![...E.values()].includes(1)) for(let i=0;i<F.length;i+=3) [F[i+1],F[i+2]]=[F[i+2],F[i+1]];
-    return {name:p.name,...m,...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{})}; });
-  if(joints) out.joints=joints.map(j=>({...j,p:fit(j.p)})); return out;
+    return {name:p.name,...m,...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{}),...(p.morph?{morph:{P:fit(p.morph.P),keys:p.morph.keys.map(q=>({...q,d:Array.from(q.d,x=>x*k)}))}}:{})}; });
+  if(joints){ out.joints=joints.map(j=>({...j,p:fit(j.p)})); out.shapes=from.shapes; } return out;
 }
 function fromScene(root,base){
   const parts=[],v=new THREE.Vector3(); root.updateMatrixWorld(true);
@@ -62,7 +62,7 @@ export function toOBJ(objects){ const c=new THREE.Color(),L=['# 3D Editor']; let
 export async function toGLB(objects,characters=[]){
   const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js'); const s=new THREE.Scene(); s.name='3D Editor';
   characters.forEach((c,k)=>{ const mine=objects.filter(o=>o.character===k&&o.follow!=='none'); if(!c.joints.length||!mine.length) return;
-    const r=buildSkinned(mine.map(o=>({name:o.name,m:o,follow:o.follow,skin:o.skin})),c.joints,true).root; if(!objects.some(o=>o.name===c.name)) r.name=c.name; s.add(r); });
+    const r=buildSkinned(mine.map(o=>({name:o.name,m:o,follow:o.follow,skin:o.skin,morph:o.morph})),c.joints,true,c.shapes).root; if(!objects.some(o=>o.name===c.name)) r.name=c.name; s.add(r); });
   for(const m of objects){ if(characters[m.character]?.joints.length&&m.follow!=='none') continue; let mesh;
     { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals(); mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05})); }
     mesh.name=m.name; s.add(mesh); }
@@ -74,7 +74,7 @@ export async function deliver(blob,name){
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){ try{ await navigator.share({files:[f]}); return 'shared'; }catch(e){ if(e.name==='AbortError') return 'cancelled'; } }
   const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); return 'downloaded';
 }
-export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:3,name:s.name,active:s.active,characters:s.characters,objects:s.objects.map(m=>({...m,P:Array.from(m.P,x=>+x.toFixed(6)),C:Array.from(m.C,x=>+x.toFixed(4)),F:Array.from(m.F),...(m.D?{D:Array.from(m.D,x=>+x.toFixed(4))}:{}),...(m.skin?{skin:{P:Array.from(m.skin.P,x=>+x.toFixed(4)),j:Array.from(m.skin.j),w:Array.from(m.skin.w,x=>+x.toFixed(3))}}:{})})),refs:s.refs,chibi:s.chibi,view:s.view})],{type:'application/json'});
+export const projectBlob=s=>new Blob([JSON.stringify({format:'3d-editor',version:3,name:s.name,active:s.active,characters:s.characters,objects:s.objects.map(m=>({...m,P:Array.from(m.P,x=>+x.toFixed(6)),C:Array.from(m.C,x=>+x.toFixed(4)),F:Array.from(m.F),...(m.D?{D:Array.from(m.D,x=>+x.toFixed(4))}:{}),...(m.skin?{skin:{P:Array.from(m.skin.P,x=>+x.toFixed(4)),j:Array.from(m.skin.j),w:Array.from(m.skin.w,x=>+x.toFixed(3))}}:{}),...(m.morph?{morph:{P:Array.from(m.morph.P,x=>+x.toFixed(4)),keys:m.morph.keys.map(k=>({id:k.id,i:Array.from(k.i),d:Array.from(k.d,x=>+x.toFixed(5))}))}}:{})})),refs:s.refs,chibi:s.chibi,view:s.view})],{type:'application/json'});
 // Version 1 files and autosaves held a single mesh at the top level.
 export const upgrade=p=>p.objects?p:{active:0,objects:p.F?.length?[{name:'Model',visible:true,P:p.P,C:p.C,F:p.F,joints:p.joints||[]}]:[]};
 export function readProject(t){ let p; try{ p=JSON.parse(t); }catch{ p={}; } if(p.format!=='3d-editor') throw Error("That isn't a 3D Editor project."); p=upgrade(p); if(!p.objects.length) throw Error('That project is empty.');

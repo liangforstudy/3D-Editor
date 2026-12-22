@@ -120,7 +120,9 @@ export function createProjects({app,toast,deliver,projectBlob}){
     if(last&&last!==crashed) try{ await load(last); return; }catch(e){ console.warn('reopen',e); }
     ls.set(LAST,null); if((await all().catch(()=>[])).length){ G.hidden=false; await render(); } }
 
-  return {boot,create,save,openGallery,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
+  // What another project holds, for looking at only.
+  const peek=async id=>{ const d=await tx('readonly',s=>req(s('data').get(id))); if(!d) throw Error("That project isn't in this browser any more."); return d.objects.filter(o=>o.visible!==false); };
+  return {boot,create,save,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
     escape(){ if(!$('projMenu').hidden) closeMenu(); else close(); },
     changed(){ dirty=true; }, refsChanged(){ dirty=refsDirty=true; }};
 }

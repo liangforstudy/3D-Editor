@@ -43,6 +43,8 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Weight painting: heat map for the selected joint, with add, remove and smooth brushes
 - [ ] Keep painted weights when the model is sculpted afterwards
 - [ ] Import existing bones and weights
+- [ ] Joint limits, so a jaw stops when it is shut
+- [ ] Fingers that move one at a time on the examples
 
 ## 4. Animation
 - [ ] Touch timeline with keyframes

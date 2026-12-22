@@ -53,7 +53,7 @@ node tools/closeup.mjs my-character.json views.json closeup.png
 node tools/examples/dalmatian.mjs body.json
 node tools/examples/dalmatian-paws.mjs body.json dalmatian.json
 ```
-`dalmatian-mouth.mjs` then opens his mouth, and `dalmatian-rig.mjs` adds bones: together they make `examples/dalmatian-open.json`.
+`dalmatian-mouth.mjs` then opens his mouth, and `dalmatian-rig.mjs` adds bones: together they make `examples/dalmatian-open.json`. Give the rig step the closed-mouth recipe as a third file, and it adds the shape that makes the shut mouth match it. `macaw-rig.mjs` and `frog-rig.mjs` add bones to the other examples; run them again after rebuilding one.
 
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.

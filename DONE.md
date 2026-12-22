@@ -12,6 +12,10 @@
 - [x] Bones for each object (2026-12-09)
 - [x] One skeleton per character, shared by all its parts; mirror, twist, name and copy joints; each part's Follows setting (2026-12-22)
 - [x] Recipes can bring their own bones and weights (2026-12-22)
+- [x] Hide joints (2026-12-23)
+- [x] Shapes: expression sliders, and pose fixes that come in as a joint turns (2026-12-23)
+- [x] Overlay another model, see-through, with Front and Side views (2026-12-23)
+- [x] Bones for the macaws and the tree frog (2026-12-23)
 
 ## Character tools (2026-12-22)
 - [x] Measure a reference sheet, place details on the surface, and score a recipe against the sheet in the real app ([tools/README.md](tools/README.md))

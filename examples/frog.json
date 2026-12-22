@@ -15,32 +15,67 @@
      "type": "ellipsoid",
      "at": [0, 1.285, -0.006],
      "size": [0.128, 0.13, 0.094],
-     "blend": 0.09
+     "blend": 0.09,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0, 1.16, 0],
      "size": [0.112, 0.15, 0.088],
-     "blend": 0.05
+     "blend": 0.05,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0, 1.045, 0.008],
      "size": [0.143, 0.135, 0.095],
-     "blend": 0.06
+     "blend": 0.06,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0, 0.955, -0.012],
      "size": [0.142, 0.09, 0.092],
-     "blend": 0.05
+     "blend": 0.05,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0.064, 0.92, -0.053],
      "size": [0.072, 0.075, 0.07],
      "blend": 0.045,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "capsule",
@@ -48,7 +83,14 @@
      "to": [0, 1.55, -0.012],
      "r": 0.1,
      "r2": 0.098,
-     "blend": 0.06
+     "blend": 0.06,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "capsule",
@@ -57,25 +99,35 @@
      "r": 0.052,
      "r2": 0.05,
      "blend": 0.05,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0, 1.632, 0.006],
      "size": [0.138, 0.08, 0.112],
-     "blend": 0.04
+     "blend": 0.04,
+     "joint": "Head"
     },
     {
      "type": "ellipsoid",
      "at": [0, 1.592, 0.046],
      "size": [0.17, 0.06, 0.178],
-     "blend": 0.035
+     "blend": 0.035,
+     "joint": "Head"
     },
     {
      "type": "ellipsoid",
      "at": [0, 1.545, 0.03],
      "size": [0.148, 0.045, 0.15],
-     "blend": 0.05
+     "blend": 0.05,
+     "joint": "Head"
     },
     {
      "type": "capsule",
@@ -83,21 +135,36 @@
      "to": [0, 1.41, -0.008],
      "r": 0.112,
      "r2": 0.093,
-     "blend": 0.05
+     "blend": 0.05,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "sphere",
      "at": [0.1118, 1.6755, 0.0666],
      "r": 0.0615,
      "blend": 0.024,
-     "mirror": true
+     "mirror": true,
+     "joint": "Head"
     },
     {
      "type": "ellipsoid",
      "at": [0.056, 1.315, 0.058],
      "size": [0.06, 0.046, 0.036],
      "blend": 0.022,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "tube",
@@ -206,14 +273,24 @@
       0.0195
      ],
      "blend": 0.03,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0.242, 0.81, 0.012],
      "size": [0.019, 0.05, 0.036],
      "blend": 0.022,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "tube",
@@ -224,7 +301,12 @@
      ],
      "r": [0.0125, 0.0095, 0.0095],
      "blend": 0.009,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "capsule",
@@ -233,7 +315,12 @@
      "r": 0.0138,
      "r2": 0.013,
      "blend": 0.005,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "tube",
@@ -244,7 +331,12 @@
      ],
      "r": [0.0125, 0.0095, 0.0095],
      "blend": 0.009,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "capsule",
@@ -253,7 +345,12 @@
      "r": 0.0138,
      "r2": 0.013,
      "blend": 0.005,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "tube",
@@ -264,7 +361,12 @@
      ],
      "r": [0.0125, 0.0095, 0.0095],
      "blend": 0.009,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "capsule",
@@ -273,7 +375,12 @@
      "r": 0.0138,
      "r2": 0.013,
      "blend": 0.005,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "tube",
@@ -284,7 +391,12 @@
      ],
      "r": [0.0125, 0.0095, 0.0095],
      "blend": 0.009,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "capsule",
@@ -293,7 +405,12 @@
      "r": 0.0138,
      "r2": 0.013,
      "blend": 0.005,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Shoulder",
+      "Elbow",
+      "Wrist"
+     ]
     },
     {
      "type": "tube",
@@ -416,7 +533,12 @@
       0.03
      ],
      "blend": 0.045,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "capsule",
@@ -425,7 +547,12 @@
      "r": 0.031,
      "r2": 0.024,
      "blend": 0.02,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "capsule",
@@ -434,14 +561,24 @@
      "r": 0.024,
      "r2": 0.02,
      "blend": 0.025,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "ellipsoid",
      "at": [0.15, 0.018, 0.095],
      "size": [0.05, 0.0085, 0.042],
      "blend": 0.014,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "tube",
@@ -452,7 +589,12 @@
      ],
      "r": [0.0165, 0.0125, 0.0115],
      "blend": 0.012,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "capsule",
@@ -461,7 +603,12 @@
      "r": 0.0172,
      "r2": 0.0162,
      "blend": 0.006,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "tube",
@@ -472,7 +619,12 @@
      ],
      "r": [0.0165, 0.0125, 0.0115],
      "blend": 0.012,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "capsule",
@@ -481,7 +633,12 @@
      "r": 0.0172,
      "r2": 0.0162,
      "blend": 0.006,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "tube",
@@ -492,7 +649,12 @@
      ],
      "r": [0.0165, 0.0125, 0.0115],
      "blend": 0.012,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "capsule",
@@ -501,7 +663,12 @@
      "r": 0.0172,
      "r2": 0.0162,
      "blend": 0.006,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Knee",
+      "Ankle"
+     ]
     },
     {
      "type": "tube",
@@ -512,7 +679,14 @@
      ],
      "r": [0.004, 0.006, 0.003],
      "blend": 0.02,
-     "mirror": true
+     "mirror": true,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ]
     },
     {
      "type": "tube",
@@ -1242,7 +1416,8 @@
       }
      ]
     }
-   ]
+   ],
+   "reach": 0.03
   },
   {
    "name": "Eyes",
@@ -1624,7 +1799,8 @@
       }
      ]
     }
-   ]
+   ],
+   "joint": "Head"
   },
   {
    "name": "Glasses",
@@ -1695,7 +1871,97 @@
      ],
      "r": 0.0042
     }
-   ]
+   ],
+   "joint": "Head"
+  }
+ ],
+ "joints": [
+  {
+   "name": "Hips",
+   "at": [0, 0.95, -0.01]
+  },
+  {
+   "name": "Spine",
+   "at": [0, 1.08, 0],
+   "parent": "Hips",
+   "bend": 0.16
+  },
+  {
+   "name": "Chest",
+   "at": [0, 1.23, 0],
+   "parent": "Spine",
+   "bend": 0.16
+  },
+  {
+   "name": "Neck",
+   "at": [0, 1.42, -0.012],
+   "parent": "Chest",
+   "bend": 0.1
+  },
+  {
+   "name": "Head",
+   "at": [0, 1.52, 0],
+   "parent": "Neck",
+   "bend": 0.08
+  },
+  {
+   "name": "Head top",
+   "at": [0, 1.7, 0.02],
+   "parent": "Head"
+  },
+  {
+   "name": "Shoulder",
+   "at": [0.145, 1.345, -0.018],
+   "parent": "Chest",
+   "mirror": true,
+   "bend": 0.08
+  },
+  {
+   "name": "Elbow",
+   "at": [0.213, 1.085, -0.024],
+   "parent": "Shoulder",
+   "mirror": true,
+   "bend": 0.08
+  },
+  {
+   "name": "Wrist",
+   "at": [0.243, 0.835, 0.011],
+   "parent": "Elbow",
+   "mirror": true,
+   "bend": 0.05
+  },
+  {
+   "name": "Fingers",
+   "at": [0.225, 0.65, 0.02],
+   "parent": "Wrist",
+   "mirror": true
+  },
+  {
+   "name": "Hip",
+   "at": [0.084, 0.89, -0.014],
+   "parent": "Hips",
+   "mirror": true,
+   "bend": 0.12
+  },
+  {
+   "name": "Knee",
+   "at": [0.081, 0.5, 0.008],
+   "parent": "Hip",
+   "mirror": true,
+   "bend": 0.09
+  },
+  {
+   "name": "Ankle",
+   "at": [0.055, 0.075, -0.036],
+   "parent": "Knee",
+   "mirror": true,
+   "bend": 0.06
+  },
+  {
+   "name": "Toes",
+   "at": [0.19, 0.017, 0.15],
+   "parent": "Ankle",
+   "mirror": true
   }
  ]
 }

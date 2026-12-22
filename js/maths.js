@@ -144,6 +144,41 @@ function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.
   shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/reach,0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
 function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.reduce((q,i)=>q+W[i],0)||1; while(o.length<4) o.push(0); return [o.map(i=>i+1),o.map((i,k)=>o.indexOf(i)===k?W[i]/s:0)]; }
 
+/* ---------- shapes (blend in on top of the pose, see morph.js) ----------
+   recipe.shapes: [{name, joint, turn:[x,y,z] degrees, value, parts:{"Part": how}}]. With a joint
+   it is automatic. `how` is a list of soft pushes, {at,r,by,mirror}, or {match, blend, within,
+   soft, limit, outside, tuck, smooth, relax, along}: in the turned pose, skin near `within` moves onto the solid made by `match`.
+   With `along` (a direction) it only fills hollows: sunken skin slides that way to the surface. */
+function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Array(n*3);
+  if(Array.isArray(how)){ const L=how.flatMap(h=>{ vec(h.at,where+' at'); vec(h.by,where+' by'); num(h.r,where+' r'); return h.mirror?[h,{...h,at:mirrorX(h.at),by:mirrorX(h.by)}]:[h]; }); for(let v=0;v<n;v++) for(const h of L){ const d=V.len(V.sub([P[v*3],P[v*3+1],P[v*3+2]],h.at))/h.r; if(d<1){ const k=(1-d*d)**2; for(let a=0;a<3;a++) M[v*3+a]+=h.by[a]*k; } } return M; }
+  const f=field(shapeList(how.match,where),num(how.blend,where+' blend',.03)), zone=field(shapeList(how.within,where),0), soft=num(how.soft,where+' soft',.02), limit=num(how.limit,where+' limit',.03), far=num(how.outside,where+' outside',limit), tuck=num(how.tuck,where+' tuck',.004), along=how.along&&V.norm(vec(how.along,where+' along'));
+  const at=new Float64Array(P.length); for(let v=0;v<n;v++) at.set(rot.go(v,[P[v*3],P[v*3+1],P[v*3+2]]),v*3);
+  const facing=Q=>{ const N=new Float64Array(Q.length); for(let i=0;i<F.length;i+=3){ const [a,b,c]=[0,1,2].map(k=>Q.slice(F[i+k]*3,F[i+k]*3+3)), q=V.cross(V.sub(b,a),V.sub(c,a)); for(let k=0;k<3;k++) for(let x=0;x<3;x++) N[F[i+k]*3+x]+=q[x]; } return N; }, N=facing(P), G=facing(at);
+  const grad=p=>{ const e=.0015; return V.norm([0,1,2].map(a=>{ const u=[...p],w=[...p]; u[a]+=e; w[a]-=e; return f(u)-f(w); })); };
+  const settle=()=>{ for(let v=0;v<n;v++) if(W[v]){ let x=[0,1,2].map(a=>at[v*3+a]+M[v*3+a]); for(let k=0;k<3;k++) x=V.sub(x,V.mul(grad(x),f(x)*W[v])); for(let a=0;a<3;a++) M[v*3+a]=x[a]-at[v*3+a]; } };
+  const nb=Array.from({length:n},()=>[]); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[F[i+k]].push(F[i+(k+1)%3]); const W=new Float32Array(n);
+  for(let v=0;v<n;v++){ const p=[at[v*3],at[v*3+1],at[v*3+2]], g=clamp(.5-zone(p)/soft,0,1); if(!g) continue; const d=f(p); if(along){ if(d>-.0005) continue; let x=p; for(let k=0;k<60&&f(x)<-.0004;k++) x=V.add(x,V.mul(along,Math.max(.0004,-f(x)*.8))); for(let a=0;a<3;a++) M[v*3+a]=(x[a]-p[a])*g; continue; } const L=d>0?far:limit; if(Math.abs(d)>L*1.5) continue; const r0=[P[v*3],P[v*3+1],P[v*3+2]], nr=V.mul(V.norm([N[v*3],N[v*3+1],N[v*3+2]]),.01), ng=V.norm([G[v*3],G[v*3+1],G[v*3+2]]), k0=clamp((d-.022)/.014,0,1);
+    const g0=grad(p), face=lerp(V.dot(ng,g0),V.dot(V.norm(V.sub(rot.go(v,V.add(r0,nr)),p)),g0),k0);   // far off, the turned skin may be folded, so go by how it faced at rest
+    // Skin that faces out lands on the surface; anything else that would poke through is tucked in.
+    const out=clamp((face-.05)/.35,0,1), fade=clamp((L*1.5-Math.abs(d))/(L*.5),0,1); let x=p; for(let k=0;k<4;k++) x=V.sub(x,V.mul(grad(x),f(x))); const T=tuck*(1+5*clamp((d-.006)/.01,0,1)), inn=d>-T?V.sub(x,V.mul(grad(x),T)):p;
+    const to=[0,1,2].map(a=>lerp(inn[a],x[a],out)); for(let a=0;a<3;a++) M[v*3+a]=(to[a]-p[a])*g*fade; W[v]=out*g*fade*k0; }
+  for(let t=0;!along&&t<(how.smooth??3);t++){ const Q=M.slice(); for(let v=0;v<n;v++) if(nb[v].length) for(let a=0;a<3;a++){ let s=0; for(const u of nb[v]) s+=Q[u*3+a]; M[v*3+a]=(Q[v*3+a]+s/nb[v].length)/2; } }
+  // Skin that travelled far was bunched up: slide it along the surface until it lies evenly.
+  for(let t=0;t<4;t++){ const Q=W.slice(); for(let v=0;v<n;v++) if(nb[v].length&&Q[v]<1){ let k=0; for(const u of nb[v]) k+=Q[u]; W[v]=Math.max(Q[v],.8*k/nb[v].length); } }
+  for(let t=0;!along&&t<(how.relax??40);t++){ const Q=M.slice(); for(let v=0;v<n;v++) if(W[v]>.02){ const p=[0,1,2].map(a=>at[v*3+a]+Q[v*3+a]), c=[0,0,0]; for(const u of nb[v]) for(let a=0;a<3;a++) c[a]+=(at[u*3+a]+Q[u*3+a])/nb[v].length; for(let a=0;a<3;a++) M[v*3+a]+=(c[a]-p[a])*.6*W[v]; } if(t%5===4) settle(); }
+  settle();
+  for(let v=0;v<n;v++) M.set(rot.back(v,[M[v*3],M[v*3+1],M[v*3+2]]),v*3); return M; }
+// The pose a shape is made in: one joint turned, seen through a part's weights.
+function turnPose(sk,ji,q,skin,follow){ const J=sk.joints, below=new Set([ji]); J.forEach((j,i)=>{ if(below.has(j.parent)) below.add(i); }); const c=J[ji]?.p||[0,0,0], [x,y,z,w]=q, spin=d=>{ const t=V.mul(V.cross([x,y,z],d),2); return V.add(V.add(d,V.mul(t,w)),V.cross([x,y,z],t)); };
+  const X=[spin([1,0,0]),spin([0,1,0]),spin([0,0,1])], share=v=>{ if(ji<0) return 0; if(!skin) return below.has(J.findIndex(j=>j.id===follow))?1:0; let k=0; for(let i=v*4;i<v*4+4;i++) if(below.has(skin.j[i]-1)) k+=skin.w[i]; return k; };
+  return {go(v,p){ const k=share(v); return k?V.add(p,V.mul(V.sub(V.add(c,spin(V.sub(p,c))),p),k)):p; },
+    back(v,d){ const k=share(v); if(!k||!d.some(Boolean)) return d; const A=[0,1,2].map(r=>[0,1,2].map(q=>(r===q?1-k:0)+k*X[q][r])), D=V.dot(A[0],V.cross(A[1],A[2])); if(Math.abs(D)<1e-6) return [0,0,0]; const a=V.cross(A[1],A[2]),b=V.cross(A[2],A[0]),e=V.cross(A[0],A[1]); return [0,1,2].map(i=>(a[i]*d[0]+b[i]*d[1]+e[i]*d[2])/D); }}; }
+const quat=t=>{ const [a,b,c]=t.map(x=>x*Math.PI/360), [s1,s2,s3]=[a,b,c].map(Math.sin), [c1,c2,c3]=[a,b,c].map(Math.cos); return [s1*c2*c3+c1*s2*s3,c1*s2*c3-s1*c2*s3,c1*c2*s3+s1*s2*c3,c1*c2*c3-s1*s2*s3]; };
+function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); out.shapes=[];
+  recipe.shapes.forEach((s,k)=>{ const id=k+1, w=`Shape ${id} (${s.name||'unnamed'})`, ji=s.joint===undefined?-1:sk.joints.findIndex(j=>j.name===s.joint), q=s.turn?quat(vec(s.turn,w+' turn')):[0,0,0,1]; if(s.joint!==undefined&&(ji<0||!s.turn)) throw Error(w+(ji<0?`: there is no joint called "${s.joint}"`:' needs a turn')); out.shapes.push({id,name:String(s.name||'Shape '+id).slice(0,40),value:num(s.value,w+' value',0),...(ji>=0?{joint:sk.joints[ji].id,q}:{})});
+    for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), i=[], d=[]; for(let v=0;v<o.P.length/3;v++) if(V.len([M[v*3],M[v*3+1],M[v*3+2]])>1e-5){ i.push(v); d.push(M[v*3],M[v*3+1],M[v*3+2]); }
+      if(!i.length) throw Error(`${w}: nothing in "${name}" moves.`); (o.morph||={P:o.P.slice(),keys:[]}).keys.push({id,i,d}); } }); }
+
 /* ---------- recipe ---------- */
 // For tools/kit.mjs: the same solid the mesher uses, so tools can find its surface.
 export {field,shapeList};
@@ -187,7 +222,7 @@ export function build(recipe,{maxCells=6e6}={}){
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
     out.push({name,P,C:K,F,D,layers:ls,...skin}); });
-  return out;
+  if(recipe.shapes) addShapes(recipe,out,sk); return out;
 }
 
 // The recipe's building blocks in order, for the pop-in animation: solid shapes as

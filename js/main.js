@@ -10,6 +10,8 @@ import {popIn} from './popin.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
 import {createProjects,fileName} from './projects.js';
+import {createOverlay} from './overlay.js';
+import {turned,amount} from './morph.js';
 const $=id=>document.getElementById(id);
 let toastT; function toast(m){ if(!m) return; $('toast').textContent=m; $('toast').style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.display='none',4000); }
 
@@ -46,9 +48,10 @@ const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ 
 function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.unpick(); Refs.set(undoing?before:after); }}); changed(); }
 function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
+const Over=createOverlay({scene});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -88,9 +91,9 @@ const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 // Double-tap an object that isn't active to edit it. Its taps land as orbits, so the first
 // tap never leaves a mark.
 let tap0={t:0,x:0,y:0}, downAt=null;
-function tapped(x,y,t){ if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
+function tapped(x,y,t){ if(mode==='shape') return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
-const brush=()=>mode==='sculpt'||mode==='texture', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
+const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
 function step(){ const q=queued; queued=null; if(!q||op!=='tool') return; if(brush()){ E.state.pressure=q[2]; E.strokeMove(q[0],q[1]); } else H().move(q[0],q[1]); }
 const press=e=>e.pointerType==='pen'&&e.pressure>0?.25+.75*e.pressure:1;
@@ -102,7 +105,7 @@ el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button){ op=e.button===1?'pan':'orbit'; return; }
   if(orbitLock){ op='orbit'; return; }
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
-  if(!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
+  if(mode!=='shape'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
   E.state.pressure=press(e);
   op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y))?'tool':'orbit';
 });
@@ -130,13 +133,14 @@ const BARS={
     ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Clear selection',M.clear,null,()=>!M.sel.size],['Grow',()=>M.ring(true),null,()=>!M.sel.size],['Shrink',()=>M.ring(false),null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
-  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length]],
-  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,
+  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length],null,['Hide joints',()=>R.st.hide=!R.st.hide,()=>R.st.hide,()=>!R.joints.length],['Shapes',()=>openShapes(!shapesOpen),()=>shapesOpen],['Overlay',()=>openOver(!overOpen),()=>overOpen]],
+  shape:()=>[['Done',()=>endShape(true)],['Cancel',()=>endShape(false)],null,...[['Move','move'],['Smooth','smooth'],['Clay','clay'],['Standard','standard'],['Move Topo','topo']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo'].includes(S.tool)],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)]],
+  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Pick reference',()=>{ Refs.pick(); ui(true); toast(Refs.picked<0?'No reference picked.':'Reference '+(Refs.picked+1)+' of '+Refs.count+' picked (shown solid). Tap again for the next one.'); },()=>Refs.picked>=0,()=>!Refs.count],['Delete reference',()=>{ refStep(()=>Refs.removeOne()); ui(true); toast('Reference deleted. Undo brings it back.'); },null,()=>Refs.picked<0],['Remove all references',()=>{ refStep(()=>Refs.clear()); ui(true); toast('References removed. Undo brings them back.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Hide joints','Shapes','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -156,17 +160,17 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
   if(built) $('tools').scrollLeft=barAt[mode]||0;   // after the pressed styles: bold labels change the bar's width
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
+  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
-  if(k==='shift'&&mode==='sculpt') S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
-  if('12345'.includes(k)) setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
-  const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&mode==='sculpt') sc(t)(); ui(); });
+  if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
+  if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
+  const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&(mode==='sculpt'||mode==='shape'&&t!=='snake')) sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
 
 /* ---- texture actions ---- */
@@ -203,7 +207,7 @@ function nameJoint(){ ask(R.selected.m&&R.joints.some(j=>j.id===R.selected.m)?'N
 /* ---- objects panel ---- sits above the dock so the model stays in view. Tap a row to edit
    that object; the active row shows Rename, Duplicate and Delete. */
 let panelOpen=false, renaming=false, panelSig='';
-function openPanel(v){ if(v&&layersOpen) openLayers(false); panelOpen=v; renaming=false; panelSig=''; $('objects').hidden=!v; $('objBtn').setAttribute('aria-pressed',v); ui(); }
+function openPanel(v){ if(v) shut('objects'); panelOpen=v; renaming=false; panelSig=''; $('objects').hidden=!v; $('objBtn').setAttribute('aria-pressed',v); ui(); }
 $('objBtn').onclick=()=>openPanel(!panelOpen); $('objClose').onclick=()=>openPanel(false); $('objImport').onclick=()=>$('fImport').click();
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent='+ '+n; b.onclick=()=>addShape(n); $('objAdd').append(b); }
 function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').offsetHeight+'px';
@@ -219,7 +223,7 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
     const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
     if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a);
       const alone=O.list.filter(q=>q.ch===o.ch).length===1; r.append(picker('Character',[...O.characters.map(q=>[q.id,q.name]),...(alone?[]:[[0,'New character']])],o.ch,v=>O.setCharacter(+v)));
-      if(R.joints.length) r.append(picker('Follows',[...(o.skin?[['auto','Weights set by hand'],['near','Nearest bones']]:[['auto','Nearest bones']]),...R.joints.map(j=>[j.id,'Only '+j.name]),['none','Nothing']],R.joints.some(j=>j.id===o.follow)||o.follow==='none'||o.skin&&o.follow==='near'?o.follow:'auto',v=>O.setFollow(v==='auto'||v==='none'?v:+v))); }
+      if(R.joints.length) r.append(picker('Follows',[...(o.skin?[['auto','Weights set by hand'],['near','Nearest bones']]:[['auto','Nearest bones']]),...R.joints.map(j=>[j.id,'Only '+j.name]),['none','Nothing']],R.joints.some(j=>j.id===o.follow)||o.follow==='none'||o.skin&&o.follow==='near'?o.follow:'auto',v=>O.setFollow(['auto','near','none'].includes(v)?v:+v))); }
     box.append(r); } }
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
@@ -227,7 +231,7 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
    paint on it; Show/Hide on every row; the active row has opacity and its actions. Hidden
    layers are left out of exports. */
 let layersOpen=false, lRenaming=false, layerSig='';
-function openLayers(v){ if(v&&panelOpen) openPanel(false); layersOpen=v; lRenaming=false; layerSig=''; $('layers').hidden=!v; ui(); }
+function openLayers(v){ if(v) shut('layers'); layersOpen=v; lRenaming=false; layerSig=''; $('layers').hidden=!v; ui(); }
 $('layClose').onclick=()=>openLayers(false);
 const layerDo=fn=>{ const e=fn(); if(e) toast(e); layerSig=''; ui(); };
 $('layAdd').onclick=()=>{ if(!E.tris) return toast('Add or pick an object to paint first.'); layerDo(()=>E.layers.add()); };
@@ -252,6 +256,50 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
     box.append(r); }
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
+// Only one panel is open at a time.
+function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); }
+const mk=(t,fn,label,off)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); b.disabled=!!off; return b; };
+const say=(t,cls)=>{ const p=document.createElement('p'); p.textContent=t; if(cls) p.className=cls; return p; };
+function slide(label,v,fn,done){ const l=document.createElement('label'), r=document.createElement('input'), o=document.createElement('span'); l.className='op'; r.type='range'; r.min=0; r.max=100; r.value=Math.round(v*100); r.setAttribute('aria-label',label); o.textContent=r.value+'%'; r.oninput=()=>{ o.textContent=r.value+'%'; fn(r.value/100); }; if(done) r.onchange=done; l.append(r,o); return l; }
+
+/* ---- shapes panel (Rig mode) ---- sliders for expressions, and automatic fixes that come in
+   as a joint turns. Sculpt opens the picked object in its pose; Done keeps the difference. */
+let shapesOpen=false, shapeSel=0, shapeSig='';
+function openShapes(v){ if(v){ if(R.joints.length<2) return toast('Shapes go with a skeleton. Add at least two joints first.'); shut('shapes'); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); } shapesOpen=v; shapeSig=''; $('morphs').hidden=!v; ui(); }
+$('moClose').onclick=()=>openShapes(false);
+$('moAdd').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); ask('Name this shape','Smile',v=>tryDo(()=>beginShape(O.addShapeKey(v)))); };
+const autoOf=()=>{ const j=R.turnedJoint(turned); return j&&{joint:j.id,q:[...j.q]}; }, NOPOSE='Pose a joint first, and leave it selected. The fix will come in whenever that joint turns that way.';
+$('moFix').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); const a=autoOf(); if(!a) return toast(NOPOSE); ask('Name this fix',R.joints.find(j=>j.id===a.joint).name+' fix',v=>tryDo(()=>beginShape(O.addShapeKey(v,a)))); };
+function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const list=O.shapes(), J=R.joints, sig=JSON.stringify([shapeSel,O.active,list,list.map(s=>amount(s,J))]); if(sig===shapeSig) return; shapeSig=sig;
+  const box=$('moList'), at=box.scrollTop; box.replaceChildren(); if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
+  for(const s of list){ const on=s.id===shapeSel, r=document.createElement('div'), b=mk('',()=>{ shapeSel=on?0:s.id; ui(); }); r.className='obj shp'+(on?' on':''); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on);
+    const n=document.createElement('span'), t=document.createElement('small'), a=amount(s,J), auto=s.joint!==undefined; n.textContent=s.name; t.textContent=auto?'auto '+Math.round(a*100)+'%':''; b.append(n,t); r.append(b);
+    if(auto){ if(on) r.append(say('Comes in as '+(J.find(j=>j.id===s.joint||j.was?.includes(s.joint))?.name||'a deleted joint')+' turns.','note')); } else { let from=s.value; r.append(slide(s.name,s.value,v=>O.setShape(s.id,v),()=>{ const f=from; from=O.shapes().find(q=>q.id===s.id)?.value; O.pushShape(s.id,f); })); }
+    if(on){ const c=document.createElement('div'); c.className='acts'; c.append(mk('Sculpt',()=>tryDo(()=>beginShape(s.id)),'Sculpt '+s.name+' on '+(O.current?.name||''),!O.current),mk('Rename',()=>ask('Name this shape',s.name,v=>{ if(v.trim()) O.changeShape(s.id,q=>{ q.name=v.trim().slice(0,40); }); })),mk('Delete',()=>{ O.removeShape(s.id); toast('Deleted '+s.name+'. Tap Undo to bring it back.'); ui(); }),
+        auto?mk('Make a slider',()=>{ O.changeShape(s.id,q=>{ delete q.joint; delete q.q; q.value=1; }); ui(); }):mk('Make automatic',()=>{ const a=autoOf(); if(!a) return toast(NOPOSE); O.changeShape(s.id,q=>{ Object.assign(q,a,{value:0}); }); ui(); })); r.append(c); if(O.current) r.append(say('Sculpt works on the picked object: '+O.current.name+'.','note')); }
+    box.append(r); }
+  box.scrollTop=at; }
+// Brushes only push points here: adding or removing detail would break the link to the model.
+let detailWas=true, toolWas='clay';
+function beginShape(id){ const s=O.shapes().find(s=>s.id===id); if(!s) return; endOp(true); openShapes(false); detailWas=S.dyntopo; S.dyntopo=false; shapeSel=id; try{ O.startShape(id); }catch(e){ S.dyntopo=detailWas; throw e; } toolWas=sculptTool; sculptTool='move'; setMode('shape'); toast('Sculpt how '+s.name+' should look on '+O.current.name+', then tap Done.'); }
+function endShape(keep){ endOp(true); if(overOpen) openOver(false); const n=O.shaping?.name; O.endShape(keep); S.dyntopo=detailWas; sculptTool=toolWas; setMode('rig'); R.setTool('pose'); openShapes(true); toast(keep?'Kept '+n+'.':'Nothing changed.'); }
+
+/* ---- overlay panel ---- another character, a gallery project or an example, see-through on top */
+let overOpen=false, overSig='', overPick=false;   // overPick: choosing another one
+const face=k=>{ sph.theta=k?Math.PI/2:0; sph.phi=Math.PI/2; placeCam(); };
+function openOver(v){ if(v) shut('over'); overOpen=v; overSig=''; $('over').hidden=!v; if(v){ overPick=!Over.st.has; if(overPick) overChoices(); } ui(); }
+$('ovClose').onclick=()=>openOver(false);
+function overPanel(){ if(!overOpen) return; $('over').style.bottom=$('dock').offsetHeight+'px'; const o=Over.st, sig=JSON.stringify([o.name,o.on,overPick]); if(sig===overSig) return; overSig=sig; const box=$('ovNow'); box.replaceChildren(); $('ovList').hidden=!overPick; if(!o.has) return;
+  const a=document.createElement('div'); a.className='acts'; a.append(mk('Front view',()=>face(0)),mk('Side view',()=>face(1)),mk(o.on?'Hide':'Show',()=>{ Over.toggle(); ui(); },(o.on?'Hide ':'Show ')+o.name),mk('Remove',()=>{ Over.clear(); openOver(true); },'Remove the overlay'),mk('Change',()=>{ overPick=true; overChoices(); ui(); },'Choose another overlay')); const c=slide('Overlay opacity',o.opacity,v=>Over.setOpacity(Math.max(.05,v))); c.prepend(o.name); box.append(c,a); }
+// Lined up with the character being worked on.
+const onto=()=>{ const b=new THREE.Box3(), v=new THREE.Vector3(), s=O.saveList(), ch=s.objects[s.active]?.character; for(const o of s.objects) if(o.visible&&(ch===undefined||o.character===ch)) for(let i=0;i<o.P.length;i+=3) b.expandByPoint(v.fromArray(o.P,i)); return b; };
+let overBusy=false;
+async function setOver(name,get){ if(overBusy) return; overBusy=true; try{ toast('Getting '+name+'...'); await new Promise(ok=>setTimeout(ok,60)); Over.show(await get(),name,onto()); overPick=false; overSig=''; toast(name+' is laid over your model.'); ui(); } finally{ overBusy=false; } }
+async function overChoices(){ const box=$('ovList'); const pick=(name,pic,get)=>{ const b=document.createElement('button'), s=document.createElement('span'); b.className='ex'; if(pic){ const i=document.createElement('img'); i.src=pic; i.alt=''; i.onerror=()=>i.remove(); b.append(i); } s.textContent=name; b.append(s); b.onclick=()=>tryDo(()=>setOver(name,get)); return b; }, head=t=>{ const h=document.createElement('h3'); h.textContent=t; return h; }, out=[];
+  const s=O.saveList(), here=s.characters.map((c,k)=>[c.name,k]).filter(([,k])=>k!==s.objects[s.active]?.character&&s.objects.some(o=>o.character===k)); if(here.length) out.push(head('In this project'),...here.map(([n,k])=>pick(n,null,()=>O.saveList().objects.filter(o=>o.character===k))));
+  const cards=(await Proj.cards().catch(()=>[])).filter(m=>m.id!==Proj.current.id); if(cards.length) out.push(head('Your gallery'),...cards.map(m=>pick(m.name,m.thumb,()=>Proj.peek(m.id))));
+  try{ exList||=JSON.parse(await getText('examples/index.json')); }catch{} if(exList) out.push(head('Examples (take a few seconds)'),...exList.map(x=>pick(x.name,'examples/'+x.picture,async()=>IO.normalise(Maths.build(JSON.parse(await getText('examples/'+x.file)))))));
+  if(!out.length) out.push(say('Nothing to lay over yet. Make another project first.')); if(overOpen) box.replaceChildren(...out); }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ sheet(false); tryDo(()=>Proj.create(starter(n))); }; $('shapes').append(b); }
 const ACT={close(){}, maths(){ $('fMaths').click(); }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
@@ -274,7 +322,7 @@ $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryD
 // Examples: the list is examples/index.json, so adding one needs no code. Each opens in its own project.
 let exList=null;
 async function getText(u){ let r; try{ r=await fetch(u); }catch{} if(!r?.ok) throw Error("That example can't be downloaded. Check your connection, then try again."); return r.text(); }
-async function showExamples(){ if(exList) return; try{ exList=JSON.parse(await getText('examples/index.json')); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
+async function showExamples(){ if($('examples').children.length) return; try{ exList=JSON.parse(await getText('examples/index.json')); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
   $('examples').textContent=''; for(const x of exList){ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src='examples/'+x.picture; i.alt=''; i.onerror=()=>i.remove(); s.textContent=x.name; b.append(i,s); b.onclick=()=>{ sheet(false); tryDo(()=>openExample(x)); }; $('examples').append(b); } }
 let fetching=false;
 async function openExample(x){ if(popping||fetching) return; fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText('examples/'+x.file)],x.file);
@@ -299,13 +347,13 @@ function thumb(){ try{ const s=O.saveList().objects.filter(o=>o.visible), b=new 
     finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); }
     return c.toDataURL('image/jpeg',.82); }catch(e){ console.warn('thumb',e); return undefined; } }
 const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
-  busy(){ if(popping) return 'Wait for the build to finish first.'; endOp(true); pts.clear(); return ''; },
-  capture:()=>({scene:O.saveList(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
-  apply(p){ picking=false; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
+  busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the build to finish first.'; endOp(true); pts.clear(); return ''; },
+  capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
+  apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
 const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Promise.resolve();
 await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(autosave,4000);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
 renderer.setAnimationLoop(()=>{ if(Proj.open) return; step(); R.tick(); wireTick(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
-window.__app={Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={scene,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

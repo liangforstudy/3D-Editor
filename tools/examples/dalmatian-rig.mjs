@@ -1,9 +1,10 @@
 // Dalmatian, step 4: gives him a skeleton, and says which joints each shape follows.
-//   node tools/examples/dalmatian-rig.mjs in.json out.json
+//   node tools/examples/dalmatian-rig.mjs in.json out.json [closed.json]
+// With the closed-mouth recipe as well, adds a shape that makes the shut mouth match it.
 // Works with or without the open mouth. A joint turns the bone that starts at it. Shapes that meet
 // at a seam (neck, wrist, shin) use the same chain in both parts, so the seam bends as one.
 import fs from 'fs'; import {save} from '../kit.mjs';
-const [,,IN,OUT]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n), open=!!part('Tongue');
+const [,,IN,OUT,CLOSED]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n), open=!!part('Tongue');
 const J=(name,at,parent,o={})=>({name,at,...(parent?{parent}:{}),...o}), S={mirror:true};
 R.joints=[J('Hips',[0,.78,.0]),J('Spine',[0,.93,.015],'Hips',{bend:.2}),J('Chest',[0,1.12,.015],'Spine',{bend:.2}),J('Neck',[0,1.33,0],'Chest',{bend:.13}),J('Head',[0,1.5,.005],'Neck',{bend:.1}),J('Head top',[0,1.77,.05],'Head'),
   ...(open?[J('Jaw',[0,1.525,.085],'Head',{bend:.06}),J('Jaw tip',[0,1.4,.262],'Jaw')]:[]),
@@ -21,4 +22,10 @@ each('Head',([x,y,z],s)=>neck(s)?['Neck','Head']:open&&jaw(s)?['Head','Jaw']:'He
 function jaw(s){ return s.type==='tube'&&s.points[0][1]<1.4||s.type==='capsule'&&s.from[1]===1.392; }
 each('Ears',()=>'Ear'); each('Tail',()=>['Tail 1','Tail 2','Tail 3']);
 for(const n of ['Nose','Eyes','Eyebrows','Glasses','Upper teeth']) if(part(n)) part(n).joint='Head'; for(const n of ['Tongue','Lower teeth']) if(part(n)) part(n).joint='Jaw';
+if(open&&CLOSED){ const closed=JSON.parse(fs.readFileSync(CLOSED)).parts, head=closed.find(p=>p.name==='Head'), neckOf=closed.find(p=>p.name==='Body').shapes.filter(s=>s.type==='ellipsoid'&&s.at[0]===0&&s.at[1]>1.2);
+    // The neck part of the target sits further back, so spare skin tucks in under the Body's neck. The Body's
+  // neck has a hollow for the open throat, which fills up again.
+  const to=head.shapes.map(s=>s.type==='ellipsoid'&&neck(s)?{...s,at:[0,s.at[1],+(s.at[2]-.024).toFixed(4)],size:[+(s.size[0]-.006).toFixed(4),s.size[1],+(s.size[2]-.008).toFixed(4)]}:s);
+  R.shapes=[{name:'Mouth shut',joint:'Jaw',turn:[-31,0,0],parts:{Head:{match:to,blend:head.blend,limit:.03,outside:.1,soft:.06,tuck:.004,within:[{type:'ellipsoid',at:[0,1.41,.16],size:[.17,.14,.2]}]},
+    Body:{match:neckOf,blend:closed.find(p=>p.name==='Body').blend,along:[0,-.15,1],soft:.02,within:[{type:'ellipsoid',at:[0,1.46,.05],size:[.11,.13,.12]}]}}}]; }
 const {format,version,...rest}=R; save(OUT,rest);
