@@ -14,9 +14,9 @@ const RAIL=[[0,1.387,.254,.0165],[.021,1.388,.248,.017],[.0355,1.396,.222,.019],
 const ROOF=[[.012,1.503,.278,.026],[.019,1.504,.245,.032],[.022,1.503,.2,.038],[.022,1.494,.15,.044],[.018,1.482,.105,.044],[.008,1.468,.07,.03]];
 const FLOOR=[[.012,1.418,.243,.015],[.0155,1.429,.21,.019],[.018,1.446,.17,.026],[.02,1.468,.13,.035]];
 // The opening is shaped so both lips meet when the jaw turns 31 degrees shut: thin at the corners, taller to the front.
-const GAPE=[[.087,1.512,.128,.007],[.083,1.491,.156,.0145],[.071,1.465,.205,.0245],[.055,1.45,.26,.034],[.03,1.446,.32,.04]];
+const GAPE=[[.086,1.51,.134,.0045],[.083,1.489,.158,.0125],[.071,1.465,.205,.0245],[.055,1.45,.26,.034],[.03,1.446,.32,.04]];
 const trim=ell([0,1.432,.265],[.13,.056,.11],{cut:true,blend:.014});
-const jaw=[T(RAIL,{...M,blend:.012}),cap([0,1.392,.24],[0,1.424,.12],.02,.036,{blend:.018}),cap([0,1.432,.125],[0,1.395,.055],.036,.05,{blend:.045})];
+const jaw=[T(RAIL,{...M,blend:.012}),cap([0,1.392,.24],[0,1.424,.12],.02,.036,{blend:.018}),cap([0,1.446,.1],[0,1.425,.035],.034,.044,{blend:.034})];
 const hollow=(d,b)=>[T(fat(ROOF,d),{...M,cut:true,blend:b}),T(fat(FLOOR,d),{...M,cut:true,blend:b})];
 const gape=T(GAPE,{...M,cut:true,blend:.008});
 const before=[...upper,trim,...jaw,...hollow(0,.007),gape,...phil], f=field(shapeList(before,'h'),head.blend);
@@ -25,7 +25,7 @@ const roofAt=(x,z)=>{ let y=1.5; while(f([x,y,z])>3e-4&&y<1.6) y+=3e-4; return y
 const ridges=[]; for(let z=.158;z<.29;z+=.0145){ const w=.036; ridges.push(tube([-1,-.6,-.2,0,.2,.6,1].map(t=>{ const Z=z-.012*t*t; return [t*w,roofAt(t*w,Z)-.0002,Z]; }),.0032,{blend:.004})); }
 const flap=cap([0,1.519,.082],[0,1.49,.086],.009,.0065,{blend:.008});
 // the upper lip hangs over the lower one along the sides, and hides the teeth when shut
-const flews=T([[.077,1.511,.142,.006],[.0725,1.501,.165,.0095],[.0665,1.494,.195,.0115],[.0605,1.491,.23,.0115],[.053,1.4915,.262,.009]],{...M,blend:.014});
+const flews=T([[.0845,1.519,.118,.008],[.0815,1.511,.14,.0105],[.0755,1.502,.165,.0125],[.068,1.4945,.195,.0125],[.0605,1.491,.23,.0115],[.053,1.4915,.262,.009]],{...M,blend:.016});
 head.shapes=[...before,...ridges,flap,flews]; head.detail=.0043; body.detail=.0068; part('Ears').detail=.0048; part('Eyes').detail=.003;
 body.shapes.push(...hollow(.005,.004)); // the neck underneath must not show through the throat
 
@@ -33,11 +33,12 @@ body.shapes.push(...hollow(.005,.004)); // the neck underneath must not show thr
 const FLESH='#8a3a40', DEEP='#2c0f13', LIP='#3f2529';
 const inside=[...hollow(.0045,0).map(({cut,...s})=>s),...ridges.map(s=>({...s,r:.005}))];
 inside.push(T(GAPE.slice(0,3).map(([x,y,z,q])=>[x-.012,y,z-.004,q+.007]),M)); // inner cheeks, up to the corners
-const LIPLINE=[[0,1.399,.2735],[.025,1.4,.2655],[.0465,1.411,.234],[.0585,1.431,.19],[.0715,1.458,.15],[.089,1.493,.119],[.095,1.524,.111],[.093,1.54,.13],[.088,1.532,.152],[.08,1.522,.178]];
+const LIPLINE=[[0,1.399,.2735],[.025,1.4,.2655],[.0465,1.411,.234],[.0585,1.431,.19],[.0715,1.458,.15],[.089,1.493,.119],[.095,1.524,.111]];
 head.paint=head.paint.filter(p=>p.color!=='#2a1f1e'); const spots=head.paint.findIndex(p=>p.layer==='Spots');
 const philPaint={color:'#2a1f1e',soft:.0033,shapes:phil.map(({cut,blend,...s})=>({...s,r:.0045}))};
 head.paint.splice(spots,0,philPaint,{color:FLESH,layer:'Mouth',soft:.004,shapes:inside},{color:'#a85a5c',layer:'Mouth',soft:.004,shapes:ridges.map(s=>({...s,r:.0034}))},{color:DEEP,layer:'Mouth',soft:.045,shapes:[ell([0,1.475,.072],[.06,.05,.028])]},
-  {color:LIP,layer:'Mouth',soft:.004,shapes:[tube(curve(LIPLINE,4),curve(LIPLINE,4).map((_,i,a)=>i>a.length-11?.0075:.0135),M)]});
+  {color:head.color,layer:'Mouth',soft:.003,shapes:[{...flews,points:flews.points.map(([x,y,z])=>[+(x+.0085).toFixed(4),+(y+.002).toFixed(4),z])}].map(({blend,...q})=>q)}, // fur on the outside of the upper lip
+  {color:LIP,layer:'Mouth',soft:.004,shapes:[tube(curve(LIPLINE,4),curve(LIPLINE,4).map((_,i,a)=>i>a.length-5?.009:.0135),M)]});
 
 /* tongue */
 const TONGUE=[[.012,1.466,.1,.016],[.017,1.472,.13,.0165],[.0195,1.454,.17,.016],[.0185,1.433,.21,.014],[.0165,1.4195,.238,.012],[.0125,1.412,.256,.0095]];
