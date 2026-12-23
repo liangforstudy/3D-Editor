@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import {amount} from './morph.js';
 import {chain} from './finish.js';
-export const MAX_SPOTS=32;
+export const MAX_SPOTS=64;
 const nums=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), ease=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
 
 export function cleanSpots(l){ if(!Array.isArray(l)) return null; const out=l.slice(0,MAX_SPOTS).filter(s=>nums(s?.a,3)&&nums(s.b,3)&&s.r>0&&Number.isFinite(s.r)&&nums(s.c,3)&&nums(s.q,4)&&Array.isArray(s.j)&&s.j.length&&s.j.every(Number.isInteger))
@@ -20,19 +20,21 @@ export const moveSpots=(l,point,k=1)=>l.map(s=>({...s,a:point(s.a),b:point(s.b),
 export const sizes=(l,joints)=>l.map(s=>ease((s.j.reduce((n,joint)=>n+amount({joint,q:s.q},joints),0)/s.j.length-s.from)/(s.to-s.from)));
 
 // The field of one spot: below 0 inside it.
-const inside=(s,k,x,y,z)=>{ const h=[0,1,2].map(i=>(s.b[i]-s.a[i])/2*k), p=[x-(s.a[0]+s.b[0])/2,y-(s.a[1]+s.b[1])/2,z-(s.a[2]+s.b[2])/2], hh=h[0]*h[0]+h[1]*h[1]+h[2]*h[2], t=hh>1e-12?clamp((p[0]*h[0]+p[1]*h[1]+p[2]*h[2])/hh,-1,1):0; return Math.hypot(p[0]-h[0]*t,p[1]-h[1]*t,p[2]-h[2]*t)-s.r*k; };
+export const inside=(s,k,x,y,z)=>{ const h=[0,1,2].map(i=>(s.b[i]-s.a[i])/2*k), p=[x-(s.a[0]+s.b[0])/2,y-(s.a[1]+s.b[1])/2,z-(s.a[2]+s.b[2])/2], hh=h[0]*h[0]+h[1]*h[1]+h[2]*h[2], t=hh>1e-12?clamp((p[0]*h[0]+p[1]*h[1]+p[2]*h[2])/hh,-1,1):0; return Math.hypot(p[0]-h[0]*t,p[1]-h[1]*t,p[2]-h[2]*t)-s.r*k; };
 // Colours with the spots painted in, for export.
 export function bake(l,joints,P,C){ const k=sizes(l,joints), out=Array.from(C); l.forEach((s,n)=>{ if(k[n]<.02) return; for(let v=0;v<P.length;v+=3){ const t=clamp(.5-inside(s,k[n],P[v],P[v+1],P[v+2])/Math.max(s.soft,1e-6),0,1); if(t) for(let a=0;a<3;a++) out[v+a]+=(s.c[a]-out[v+a])*t; } }); return out; }
 
-const HEAD=`varying vec3 vSpotP; uniform int uSpotN; uniform vec4 uSpotA[${MAX_SPOTS}], uSpotH[${MAX_SPOTS}]; uniform vec3 uSpotC[${MAX_SPOTS}];\n`;
+const HEAD=`varying vec3 vSpotP; uniform int uSpotN, uSpotSel; uniform vec4 uSpotA[${MAX_SPOTS}], uSpotH[${MAX_SPOTS}]; uniform vec3 uSpotC[${MAX_SPOTS}];\n`;
 // Dresses a posed mesh's material in spots. Returns set(joints), to call when the pose changes.
-export function wearSpots(m,l){ const pad=()=>Array.from({length:MAX_SPOTS},()=>new THREE.Vector4()), U={uSpotN:{value:0},uSpotA:{value:pad()},uSpotH:{value:pad()},uSpotC:{value:Array.from({length:MAX_SPOTS},()=>new THREE.Vector3())}};
+// set.list(l,sel) swaps the spots; the one numbered sel gets a ring around it (-1: none).
+export function wearSpots(m,l){ let sel=-1; const pad=()=>Array.from({length:MAX_SPOTS},()=>new THREE.Vector4()), U={uSpotN:{value:0},uSpotSel:{value:-1},uSpotA:{value:pad()},uSpotH:{value:pad()},uSpotC:{value:Array.from({length:MAX_SPOTS},()=>new THREE.Vector3())}};
   chain(m,'spots',s=>{ Object.assign(s.uniforms,U);
     s.vertexShader='varying vec3 vSpotP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSpotP=position;');
     s.fragmentShader=HEAD+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-{ float d=1e3, soft=0.; vec3 c=vec3(0.); for(int i=0;i<${MAX_SPOTS};i++){ if(i>=uSpotN) break; vec3 h=uSpotH[i].xyz, p=vSpotP-uSpotA[i].xyz; float t=clamp(dot(p,h)/max(dot(h,h),1e-12),-1.,1.), e=length(p-h*t)-uSpotA[i].w; if(e<d){ d=e; soft=uSpotH[i].w; c=uSpotC[i]; } }
-  float w=max(soft,fwidth(d)); if(uSpotN>0) diffuseColor.rgb=mix(diffuseColor.rgb,c,clamp(.5-d/max(w,1e-6),0.,1.)); }`); });
-  return joints=>{ let n=0; sizes(l,joints).forEach((k,i)=>{ if(k<.02) return; const s=l[i]; U.uSpotA.value[n].set(...[0,1,2].map(a=>(s.a[a]+s.b[a])/2),s.r*k); U.uSpotH.value[n].set(...[0,1,2].map(a=>(s.b[a]-s.a[a])/2*k),s.soft); U.uSpotC.value[n].set(...s.c); n++; }); U.uSpotN.value=n; }; }
+{ float d=1e3, soft=0., ring=1e3; vec3 c=vec3(0.); for(int i=0;i<${MAX_SPOTS};i++){ if(i>=uSpotN) break; vec3 h=uSpotH[i].xyz, p=vSpotP-uSpotA[i].xyz; float t=clamp(dot(p,h)/max(dot(h,h),1e-12),-1.,1.), e=length(p-h*t)-uSpotA[i].w; if(i==uSpotSel) ring=e/uSpotA[i].w; if(e<d){ d=e; soft=uSpotH[i].w; c=uSpotC[i]; } }
+  float w=max(soft,fwidth(d)); if(uSpotN>0) diffuseColor.rgb=mix(diffuseColor.rgb,c,clamp(.5-d/max(w,1e-6),0.,1.));
+  if(uSpotSel>=0) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.3,.02),1.-smoothstep(.12,.2,abs(ring-.55))); }`); });
+  const set=joints=>{ let n=0; U.uSpotSel.value=-1; sizes(l,joints).forEach((k,i)=>{ if(k<.02) return; const s=l[i]; if(i===sel) U.uSpotSel.value=n; U.uSpotA.value[n].set(...[0,1,2].map(a=>(s.a[a]+s.b[a])/2),s.r*k); U.uSpotH.value[n].set(...[0,1,2].map(a=>(s.b[a]-s.a[a])/2*k),s.soft); U.uSpotC.value[n].set(...s.c); n++; }); U.uSpotN.value=n; }; set.list=(list,k=-1)=>{ l=list; sel=k; }; return set; }
 
 /* ---- painted spots in the pop-in ---- */
 // A painted shape as numbers, for speed: rows of [middle, direction, half length + r, r, away, how near counts].
