@@ -12,6 +12,10 @@
 //    over. A new picture or camera angle alone is not an edit
 //  - if a project crashed the page while opening, the next start shows the gallery instead of
 //    opening it again
+//  - leaving the page (reload, close, switching app) can kill a save halfway. So unsaved work is
+//    first put down in one go in a database of its own, `3d-editor-left`, where no running save
+//    can hold it up. The next start folds it into its project. `took` in `meta` names the last
+//    one a project already has, so it is never folded in twice
 //  - the single autosave from before the gallery becomes the first card
 const LAST='3d-editor-last', OPENING='3d-editor-opening', STORES=['meta','data','refs'];
 const ls={get(k){ try{ return localStorage.getItem(k); }catch{ return null; } }, set(k,v){ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch{} }};
@@ -28,11 +32,18 @@ async function tx(mode,fn){ const d=await db(); let t; try{ t=d.transaction(STOR
   const done=new Promise((ok,no)=>{ t.oncomplete=ok; t.onabort=t.onerror=()=>no(t.error||Error('storage failed')); }); done.catch(()=>{});
   let v; try{ v=await fn(s=>t.objectStore(s)); }catch(e){ try{ t.abort(); }catch{} throw e; } await done; return v; }
 
+// Work put down while leaving, see above. Kept open, as there is no time to open it then.
+let leftDb=null;
+const openLeft=()=>new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor-left',1); r.onupgradeneeded=()=>r.result.createObjectStore('left',{keyPath:'key'}); r.onsuccess=()=>{ leftDb=r.result; leftDb.onclose=()=>{ leftDb=null; }; leftDb.onversionchange=()=>{ leftDb?.close(); leftDb=null; }; ok(); }; r.onerror=()=>no(r.error); });
+const leftDo=(mode,fn)=>req(fn(leftDb.transaction('left',mode).objectStore('left')));
+
 // app: what main.js lends. capture() gives {scene,refs,chibi,view}, apply(p) loads one,
 // thumb() gives a picture, busy() a reason not to switch now, blank() the starting sphere.
 export function createProjects({app,toast,deliver,projectBlob}){
   const $=id=>document.getElementById(id);
-  let cur={id:null,name:'',rev:0}, dirty=false, refsDirty=false, savedView='', chain=Promise.resolve(), warned=false, broken=false, leaveAt=0, crashed=null, menuFor=null;
+  let cur={id:null,name:'',rev:0}, dirty=false, refsDirty=false, savedView='', chain=Promise.resolve(), warned=false, broken=false, leaveAt=0, crashed=null, menuFor=null, writing=null, moved=false, first=0, last=0;   // moved: changed since `leave`. first, last: when the unsaved changes began and ended
+  let left=null, took=null;     // the record put down and not yet in a save, and the last one that is
+  const drop=key=>{ if(leftDb) leftDo('readwrite',s=>s.delete(key)).catch(()=>{}); };
   const all=()=>tx('readonly',s=>req(s('meta').getAll())).then(a=>a.sort((x,y)=>y.updated-x.updated));
   const taken=async()=>new Set((await all()).map(m=>m.name));
   function unique(n,has){ n=String(n||'').trim().slice(0,40); if(n&&!has.has(n)) return n; const b=n?n.replace(/ \d+$/,''):'Untitled'; let i=n?2:1; while(has.has(b+' '+i)) i++; return b+' '+i; }
@@ -42,26 +53,39 @@ export function createProjects({app,toast,deliver,projectBlob}){
   const typed=s=>({...s,objects:s.objects.map(o=>({...o,P:Float32Array.from(o.P),C:Float32Array.from(o.C),F:Uint32Array.from(o.F),...(o.D?{D:Float32Array.from(o.D)}:{})}))});
   const count=s=>s.objects.reduce((n,o)=>n+o.F.length/3,0);
   async function write(withThumb){
-    const c=app.capture(), view=JSON.stringify(c.view), edited=dirty||refsDirty; if(!edited&&(!cur.id||view===savedView)&&!(withThumb&&cur.id&&!cur.pic)) return;
-    const refsToo=refsDirty||!cur.id; dirty=refsDirty=false; let copied=false;
-    try{ const id0=cur.id, name=id0?cur.name:unique(cur.name,await taken()), pic=withThumb?app.thumb():undefined, now=Date.now(), rev=newId(), data={...typed(c.scene),chibi:c.chibi,view:c.view};
+    const c=app.capture(), view=JSON.stringify(c.view), edited=dirty||refsDirty||!!left; if(!edited&&(!cur.id||view===savedView)&&!(withThumb&&cur.id&&!cur.pic)) return;
+    const refsToo=refsDirty||!cur.id, had=left, fresh=newId(); dirty=refsDirty=false; let copied=false;
+    writing={id:cur.id||fresh,rev:newId(),refs:refsToo,had};
+    try{ const id0=cur.id, name=id0?cur.name:unique(cur.name,await taken()), pic=withThumb?app.thumb():undefined, now=Date.now(), rev=writing.rev, data={...typed(c.scene),chibi:c.chibi,view:c.view};
       const m=await tx('readwrite',async s=>{ const old=id0&&await req(s('meta').get(id0)); const stale=!!old&&old.rev!==cur.rev; if(stale&&!edited) return null; copied=stale;
-        const id=!id0||copied?newId():id0, m={id,name:copied?(old.name+' (copy)').slice(0,48):old?old.name:name,tris:count(c.scene),thumb:pic??old?.thumb??null,updated:edited||!old?now:old.updated,rev:edited||!old?rev:old.rev};
+        const id=copied?newId():id0||fresh, m={id,name:copied?(old.name+' (copy)').slice(0,48):old?old.name:name,tris:count(c.scene),thumb:pic??old?.thumb??null,updated:edited||!old?now:old.updated,rev:edited||!old?rev:old.rev,took:had||took};
         s('data').put({id,...data}); if(refsToo||copied||!old) s('refs').put({id,list:c.refs}); s('meta').put(m); return m; });
-      if(!m) return; setCur({id:m.id,name:m.name,rev:m.rev,pic:!!m.thumb}); savedView=view; warned=broken=false;
+      if(!m) return; if(had){ took=had; drop(had); if(left===had) left=null; } setCur({id:m.id,name:m.name,rev:m.rev,pic:!!m.thumb}); savedView=view; warned=broken=false;
       if(copied) toast('This project was also changed in another tab, so your version was saved as "'+m.name+'".');
     }catch(e){ dirty=edited||dirty; refsDirty=refsToo||refsDirty; broken=true; console.warn('save',e);
-      if(!warned){ warned=true; toast("Couldn't save in this browser. Use File > Save project to keep your work."); } throw e; } }
+      if(!warned){ warned=true; toast("Couldn't save in this browser. Use File > Save project to keep your work."); } throw e; } finally{ writing=null; } }
+  // Unsaved work, put down at once: nothing here may wait, as the page may be about to go.
+  function leave(){ if(!leftDb||left&&!moved||!(dirty||refsDirty||writing)) return;
+    try{ const c=app.capture(), refs=refsDirty||writing?.refs||!cur.id, key=newId(), old=left, t=leftDb.transaction('left','readwrite'), s=t.objectStore('left');
+      s.put({key,of:cur.id||writing?.id||newId(),name:cur.name,revs:[cur.rev,writing?.rev],took:[old,took,writing?.had],when:Date.now(),data:{...typed(c.scene),chibi:c.chibi,view:c.view},...(refs?{refs:c.refs}:{})}); if(old) s.delete(old); t.commit?.(); left=key; moved=false; }catch(e){ console.warn('leave',e); } }
+  // Fold in what an earlier page had to put down. If its project changed since, it becomes a copy.
+  async function bringBack(){ await openLeft(); const keys=await leftDo('readonly',s=>s.getAllKeys()); if(!keys.length) return; const has=await taken();
+    for(const k of keys){ const r=await leftDo('readonly',s=>s.get(k)); if(!r) continue;
+      await tx('readwrite',async s=>{ const old=await req(s('meta').get(r.of)); if(old?.took===k) return; const copy=!!old&&!r.revs.includes(old.rev)&&!(old.took&&r.took.includes(old.took)), id=copy?newId():r.of, name=copy?(old.name+' (copy)').slice(0,48):old?old.name:unique(r.name,has);
+        const refs=r.refs||(copy?(await req(s('refs').get(r.of)))?.list:null); has.add(name); s('data').put({...r.data,id}); if(refs||!old) s('refs').put({id,list:refs||[]}); s('meta').put({id,name,tris:count(r.data),thumb:old?.thumb??null,updated:r.when,rev:newId(),took:k}); if(!old||copy) ls.set(LAST,id); });
+      await leftDo('readwrite',s=>s.delete(k)); } }
   const save=thumb=>queue(()=>write(thumb));
   // Before leaving the open project. False means: stay.
   async function settle(){ const why=app.busy(); if(why){ toast(why); return false; }
     try{ await save(true); return true; }catch{ if(Date.now()-leaveAt<8000){ leaveAt=0; return true; } leaveAt=Date.now(); toast("Couldn't save the open project, so it's still open. Choose again within 8 seconds to leave it without saving."); return false; } }
 
-  function show(p,c){ app.apply(p); dirty=refsDirty=false; setCur(c); savedView=JSON.stringify(app.capture().view); }
+  // Safari finishes nothing once a page is going, so don't sit on changes: save at the first pause.
+  const due=()=>(dirty||refsDirty)&&(performance.now()-last>600||performance.now()-first>4000), touch=()=>{ last=performance.now(); if(!dirty) first=last; dirty=moved=true; };
+  function show(p,c){ app.apply(p); dirty=refsDirty=false; left=null; took=c.took; setCur(c); savedView=JSON.stringify(app.capture().view); }
   async function open(id){ if(id===cur.id) return close(); if(!await settle()) return;
     try{ await load(id); close(); }catch(e){ console.error(e); toast(e.message||"Couldn't open that project."); render(); } }
   async function load(id){ const [m,d,r]=await tx('readonly',s=>Promise.all(STORES.map(k=>req(s(k).get(id))))); if(!m||!d) throw Error("That project isn't in this browser any more.");
-    ls.set(OPENING,id); try{ show({scene:{active:d.active,objects:d.objects,characters:d.characters},refs:r?.list||[],chibi:d.chibi,view:d.view},{id,name:m.name,rev:m.rev,pic:!!m.thumb}); }catch(e){ ls.set(OPENING,null); throw e; }
+    ls.set(OPENING,id); try{ show({scene:{active:d.active,objects:d.objects,characters:d.characters},refs:r?.list||[],chibi:d.chibi,view:d.view},{id,name:m.name,rev:m.rev,pic:!!m.thumb,took:m.took}); }catch(e){ ls.set(OPENING,null); throw e; }
     setTimeout(()=>ls.set(OPENING,null),1500); }                          // drawn a few frames by then
   // A new card from parts: {scene, refs?, chibi?, view?}. Throws, leaving the open one alone, if the parts are unusable.
   async function create(p,name){ if(!await settle()) return false; show({refs:[],...p},{id:null,name:name||'',rev:0}); dirty=refsDirty=true;
@@ -103,10 +127,10 @@ export function createProjects({app,toast,deliver,projectBlob}){
   $('pmExport').onclick=()=>{ const m=menuFor; closeMenu(); run(async()=>{ const [d,r]=await tx('readonly',s=>Promise.all([req(s('data').get(m.id)),req(s('refs').get(m.id))])); if(!d) throw Error("That project isn't in this browser any more.");
     await deliver(projectBlob({...d,name:m.name,refs:r?.list||[]}),fileName(m.name)+'.3dproj.json'); }); };
   $('pmDelete').onclick=()=>{ if(!armed){ $('pmDelete').textContent='Tap again to delete for good'; armed=setTimeout(disarm,4000); return; }
-    const m=menuFor; closeMenu(); run(async()=>{ await chain; await tx('readwrite',s=>{ for(const k of STORES) s(k).delete(m.id); });
+    const m=menuFor; closeMenu(); run(async()=>{ await chain; if(cur.id===m.id&&left) drop(left); await tx('readwrite',s=>{ for(const k of STORES) s(k).delete(m.id); });
       if(cur.id===m.id) show({refs:[],...app.blank()},{id:null,name:'',rev:0}); toast('Deleted '+m.name+'.'); await render(); }); };
   $('galClose').onclick=close;
-  addEventListener('pagehide',()=>ls.set(OPENING,null));
+  addEventListener('pagehide',()=>{ ls.set(OPENING,null); leave(); });
 
   // The one autosave slot and shared references used before the gallery existed.
   async function adoptOld(){ const d=await new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
@@ -116,13 +140,14 @@ export function createProjects({app,toast,deliver,projectBlob}){
       const t=d.transaction('kv','readwrite'); t.objectStore('kv').clear(); await new Promise((ok,no)=>{ t.oncomplete=ok; t.onerror=()=>no(t.error); }); ls.set('3d-editor-chibi',null); ls.set(LAST,id); }finally{ d.close(); } }
   async function boot(){ try{ await db(); }catch(e){ broken=true; console.warn('projects',e); toast("This browser can't keep projects. Use File > Save project before you close the page."); return; }
     try{ await adoptOld(); }catch(e){ console.warn('old autosave',e); }
+    try{ await bringBack(); }catch(e){ console.warn('unsaved work',e); }
     crashed=ls.get(OPENING); ls.set(OPENING,null); const last=ls.get(LAST);
     if(last&&last!==crashed) try{ await load(last); return; }catch(e){ console.warn('reopen',e); }
     ls.set(LAST,null); if((await all().catch(()=>[])).length){ G.hidden=false; await render(); } }
 
   // What another project holds, for looking at only.
   const peek=async id=>{ const d=await tx('readonly',s=>req(s('data').get(id))); if(!d) throw Error("That project isn't in this browser any more."); return d.objects.filter(o=>o.visible!==false); };
-  return {boot,create,save,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
+  return {boot,create,save,leave,saved:()=>chain,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
     escape(){ if(!$('projMenu').hidden) closeMenu(); else close(); },
-    changed(){ dirty=true; }, refsChanged(){ dirty=refsDirty=true; }};
+    get due(){return due()}, changed:touch, refsChanged(){ touch(); refsDirty=true; }};
 }

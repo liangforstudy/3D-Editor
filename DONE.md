@@ -60,3 +60,8 @@
 - [x] Fixed: a line round his neck, on both dalmatians. Head, neck and body are now one object
 - [x] Maths recipes: `fine` gives one region of a part more detail
 - [x] Building from maths is nearly twice as fast
+
+## Saving (2026-12-23)
+- [x] Fixed: an edit made in the last few seconds before a reload or leaving the page was lost
+- [x] Edits save at the first pause (under a second), not every 4 seconds
+- [x] Work still unsaved while leaving is put down in one go and folded in at the next start (Safari may still drop this last-moment part)

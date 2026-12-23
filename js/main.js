@@ -375,9 +375,9 @@ const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,a
   capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
   apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
-const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Promise.resolve();
-await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(autosave,4000);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); Proj.save(true).catch(()=>{}); } });
+const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Proj.saved();   // done only when any save under way is
+await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(()=>{ if(Proj.due) autosave(); },250);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
 renderer.setAnimationLoop(()=>{ if(Proj.open) return; step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
 window.__app={scene,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
