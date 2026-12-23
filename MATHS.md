@@ -86,9 +86,10 @@ Add `"layer": "Stripes"` to put an entry on a named paint layer instead of the p
 Then say what follows what, with `joint` on a part or on single shapes and feathers:
 - `"joint": "Jaw"` on a part: the whole part follows that joint and never bends (teeth, tongue, glasses).
 - `"joint": ["Shoulder", "Elbow", "Wrist"]` on a shape: a chain. Each next joint takes over where it sits.
-- If one shape in a part names a joint, every shape in it must (cut shapes don't). `reach` on the part is how far neighbouring shapes share (default 0.05).
+- If one shape in a part names a joint, every shape in it must (cut shapes don't). `reach` on the part is how far neighbouring shapes share (default 0.05). `soften` (try 12) evens the bend out over the skin, for spots that pleat.
 - `"attach": "Body"` on a feather part: each feather moves with the skin at its root.
 - Parts without a `joint` use the nearest bones.
+- Keep seams between parts away from where things bend. The dalmatian's chin and throat are one part, and the seam is down by the shoulders.
 
 `tools/examples/dalmatian-rig.mjs`, `macaw-rig.mjs` and `frog-rig.mjs` are full examples.
 
@@ -100,7 +101,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
             "parts": {"Head": {"match": [ ...solid shapes... ], "blend": 0.024, "within": [{"type": "ellipsoid", "at": [0,1.41,0.16], "size": [0.17,0.14,0.2]}]}}}]
 ```
 - A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge.
-- `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep.
+- `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep, `round` is how far skin may bridge an inside corner (default 0.007).
 - `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
 
 
