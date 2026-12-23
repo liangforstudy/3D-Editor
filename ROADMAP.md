@@ -50,6 +50,7 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Touch timeline with keyframes
 - [ ] Play, pause and loop
 - [ ] Include animation in GLB export
+- [ ] Dalmatian on all fours: a morph into a dog's body, a walk, and two sits ([plan](plans/dalmatian-all-fours.md)). The player is being built separately
 
 ## 5. Sculpting
 - [ ] Mirror for Move, Move Topo and SnakeHook
