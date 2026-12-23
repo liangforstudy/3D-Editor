@@ -74,3 +74,4 @@
 - [x] Fixed: an edit made in the last few seconds before a reload or leaving the page was lost
 - [x] Edits save at the first pause (under a second), not every 4 seconds
 - [x] Work still unsaved while leaving is put down in one go and folded in at the next start (Safari may still drop this last-moment part)
+- [x] Background saves give way to drawing: they wait for a pause, copy in small steps, and stop if you touch the screen

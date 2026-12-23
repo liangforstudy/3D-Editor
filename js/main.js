@@ -390,7 +390,10 @@ const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,a
   apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
 const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Proj.saved();   // done only when any save under way is
-await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(()=>{ if(Proj.due) autosave(); },250);
+await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; 
+// Saves by itself in a pause: no finger down, and none for a moment. Touching the screen while it copies the model puts it off.
+let touched=0; for(const t of ['pointerdown','pointermove','pointerup','wheel']) addEventListener(t,e=>{ if(t!=='pointermove'||e.buttons||e.pointerType!=='mouse') touched=performance.now(); },{capture:true,passive:true});
+let saving=false; setInterval(async()=>{ if(saving||!Proj.due||op||popping||pts.size||!Proj.late&&performance.now()-touched<600) return; const from=touched, late=Proj.late; saving=true; try{ await Proj.save(false,()=>!late&&touched!==from); }catch{} saving=false; },250);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
 renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });

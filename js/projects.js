@@ -52,13 +52,17 @@ export function createProjects({app,toast,deliver,projectBlob}){
   function setCur(c){ cur=c; ls.set(LAST,c.id); }
   const queue=fn=>{ const p=chain.then(fn); chain=p.catch(()=>{}); return p; };
 
-  const typed=s=>({...s,objects:s.objects.map(o=>({...o,P:Float32Array.from(o.P),C:Float32Array.from(o.C),F:Uint32Array.from(o.F),...(o.D?{D:Float32Array.from(o.D)}:{})}))});
+  const pack=o=>({...o,P:Float32Array.from(o.P),C:Float32Array.from(o.C),F:Uint32Array.from(o.F),...(o.D?{D:Float32Array.from(o.D)}:{})}), typed=s=>({...s,objects:s.objects.map(pack)});
+  const breathe=()=>new Promise(ok=>setTimeout(ok));
   const count=s=>s.objects.reduce((n,o)=>n+o.F.length/3,0);
-  async function write(withThumb){
+  // `stop` (background saves only) says the person wants to draw. The copying is done in small steps and
+  // given up if so; the changes stay unsaved until the next pause. Writing the copy never waits for them.
+  async function write(withThumb,stop){
     const c=app.capture(), view=JSON.stringify(c.view), edited=dirty||refsDirty||!!left; if(!edited&&(!cur.id||view===savedView)&&!(withThumb&&cur.id&&!cur.pic)) return;
-    const refsToo=refsDirty||!cur.id, had=left, fresh=newId(); dirty=refsDirty=false; let copied=false;
+    const refsToo=refsDirty||!cur.id, had=left, fresh=newId(), since=first; dirty=refsDirty=false; let copied=false;
     writing={id:cur.id||fresh,rev:newId(),refs:refsToo,had};
-    try{ const id0=cur.id, name=id0?cur.name:unique(cur.name,await taken()), pic=withThumb?app.thumb():undefined, now=Date.now(), rev=writing.rev, data={...typed(c.scene),chibi:c.chibi,view:c.view};
+    try{ let scene=null; if(stop){ const objects=[]; for(const o of [null,...c.scene.objects]){ if(o) objects.push(pack(o)); await breathe(); if(stop()){ dirty=edited||dirty; refsDirty=refsDirty||refsToo&&!!cur.id; first=since; return; } } scene={...c.scene,objects}; }
+      const id0=cur.id, name=id0?cur.name:unique(cur.name,await taken()), pic=withThumb?app.thumb():undefined, now=Date.now(), rev=writing.rev, data={...(scene||typed(c.scene)),chibi:c.chibi,view:c.view};
       const m=await tx('readwrite',async s=>{ const old=id0&&await req(s('meta').get(id0)); const stale=!!old&&old.rev!==cur.rev; if(stale&&!edited) return null; copied=stale;
         const id=copied?newId():id0||fresh, m={id,name:copied?(old.name+' (copy)').slice(0,48):old?old.name:name,tris:count(c.scene),thumb:pic??old?.thumb??null,updated:edited||!old?now:old.updated,rev:edited||!old?rev:old.rev,took:had||took};
         s('data').put({id,...data}); if(refsToo||copied||!old) s('refs').put({id,list:c.refs}); s('meta').put(m); return m; });
@@ -76,13 +80,14 @@ export function createProjects({app,toast,deliver,projectBlob}){
       await tx('readwrite',async s=>{ const old=await req(s('meta').get(r.of)); if(old?.took===k) return; const copy=!!old&&!r.revs.includes(old.rev)&&!(old.took&&r.took.includes(old.took)), id=copy?newId():r.of, name=copy?(old.name+' (copy)').slice(0,48):old?old.name:unique(r.name,has);
         const refs=r.refs||(copy?(await req(s('refs').get(r.of)))?.list:null); has.add(name); s('data').put({...r.data,id}); if(refs||!old) s('refs').put({id,list:refs||[]}); s('meta').put({id,name,tris:count(r.data),thumb:old?.thumb??null,updated:r.when,rev:newId(),took:k}); if(!old||copy) ls.set(LAST,id); });
       await leftDo('readwrite',s=>s.delete(k)); } }
-  const save=thumb=>queue(()=>write(thumb));
+  const save=(thumb,stop)=>queue(()=>write(thumb,stop));
   // Before leaving the open project. False means: stay.
   async function settle(){ const why=app.busy(); if(why){ toast(why); return false; }
     try{ await save(true); return true; }catch{ if(Date.now()-leaveAt<8000){ leaveAt=0; return true; } leaveAt=Date.now(); toast("Couldn't save the open project, so it's still open. Choose again within 8 seconds to leave it without saving."); return false; } }
 
   // Safari finishes nothing once a page is going, so don't sit on changes: save at the first pause.
-  const due=()=>(dirty||refsDirty)&&(performance.now()-last>600||performance.now()-first>4000), touch=()=>{ last=performance.now(); if(!dirty) first=last; dirty=moved=true; };
+  // Someone drawing without a pause is only interrupted, between strokes, after 15 seconds.
+  const late=()=>performance.now()-first>15000, due=()=>(dirty||refsDirty)&&(performance.now()-last>600||late()), touch=()=>{ last=performance.now(); if(!dirty) first=last; dirty=moved=true; };
   function show(p,c){ app.apply(p); dirty=refsDirty=false; left=null; took=c.took; setCur(c); savedView=JSON.stringify(app.capture().view); }
   async function open(id){ if(id===cur.id) return close(); if(!await settle()) return;
     try{ await load(id); close(); }catch(e){ console.error(e); toast(e.message||"Couldn't open that project."); render(); } }
@@ -162,5 +167,5 @@ export function createProjects({app,toast,deliver,projectBlob}){
   const peek=async id=>{ const d=await tx('readonly',s=>req(s('data').get(id))); if(!d) throw Error("That project isn't in this browser any more."); return d.objects.filter(o=>o.visible!==false); };
   return {boot,create,save,leave,saved:()=>chain,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
     escape(){ if(!$('projMenu').hidden) closeMenu(); else close(); },
-    get due(){return due()}, changed:touch, refsChanged(){ touch(); refsDirty=true; }};
+    get due(){return due()}, get late(){return late()}, changed:touch, refsChanged(){ touch(); refsDirty=true; }};
 }
