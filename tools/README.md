@@ -55,6 +55,15 @@ node tools/examples/dalmatian-paws.mjs body.json dalmatian.json
 ```
 `dalmatian-mouth.mjs` then opens his mouth, and `dalmatian-rig.mjs` adds bones: together they make `examples/dalmatian-open.json`. Give the rig step the closed-mouth recipe as a third file, and it adds the shape that makes the shut mouth match it. `macaw-rig.mjs` and `frog-rig.mjs` add bones to the other examples; run them again after rebuilding one.
 
+`dalmatian-skin.mjs` always goes last. It joins the Head and Body into one skin, so there is no line round the neck. The steps before it need them apart, so start from `tools/examples/dalmatian.parts.json` (the closed mouth, not joined yet):
+```
+cd tools/examples
+node dalmatian-skin.mjs dalmatian.parts.json ../../examples/dalmatian.json
+node dalmatian-mouth.mjs dalmatian.parts.json mouth.json
+node dalmatian-rig.mjs mouth.json rig.json dalmatian.parts.json
+node dalmatian-skin.mjs rig.json ../../examples/dalmatian-open.json
+```
+
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
 - Ribs on a lofted torso: use a bigger `thick` and `blend`, not more smoothing.

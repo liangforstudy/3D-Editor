@@ -4,7 +4,7 @@
 // A recipe is data only: nothing in it is ever run as code.
 
 const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
-  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2])};
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])};
 V.norm=a=>{ const l=V.len(a)||1; return V.mul(a,1/l); };
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const mirrorX=p=>[-p[0],p[1],p[2]];
@@ -25,7 +25,7 @@ function makeShape(s,where){
   const t=s.type, pad=[0,0,0]; let d,lo,hi;
   if(t==='sphere'){ const c=vec(s.at,where+' at'), r=num(s.r,where+' r'); d=p=>V.len(V.sub(p,c))-r; lo=V.sub(c,[r,r,r]); hi=V.add(c,[r,r,r]); }
   else if(t==='ellipsoid'){ const c=vec(s.at,where+' at'), r=vec(s.size,where+' size');
-    d=p=>{ const q=[(p[0]-c[0])/r[0],(p[1]-c[1])/r[1],(p[2]-c[2])/r[2]], k0=V.len(q), k1=Math.hypot(q[0]/r[0],q[1]/r[1],q[2]/r[2]); return k1<1e-9?-Math.min(...r):k0*(k0-1)/k1; };
+    d=p=>{ const q=[(p[0]-c[0])/r[0],(p[1]-c[1])/r[1],(p[2]-c[2])/r[2]], k0=V.len(q), k1=V.len([q[0]/r[0],q[1]/r[1],q[2]/r[2]]); return k1<1e-9?-Math.min(...r):k0*(k0-1)/k1; };
     lo=V.sub(c,r); hi=V.add(c,r); }
   else if(t==='capsule'){ const a=vec(s.from,where+' from'), b=vec(s.to,where+' to'), ra=num(s.r,where+' r'), rb=num(s.r2,where+' r2',ra); d=capsule(a,b,ra,rb);
     const m=Math.max(ra,rb); lo=a.map((x,i)=>Math.min(x,b[i])-m); hi=a.map((x,i)=>Math.max(x,b[i])+m); }
@@ -37,7 +37,7 @@ function makeShape(s,where){
     const segs=P.slice(1).map((p,i)=>capsule(P[i],p,R[i],R[i+1])); d=p=>{ let m=1e9; for(const f of segs) m=Math.min(m,f(p)); return m; };
     const m=Math.max(...R); lo=[0,1,2].map(i=>Math.min(...P.map(p=>p[i]))-m); hi=[0,1,2].map(i=>Math.max(...P.map(p=>p[i]))+m); }
   else throw Error(`${where}: unknown type "${t}". Use sphere, ellipsoid, capsule, box or tube.`);
-  return {d,lo,hi,blend:s.blend,cut:!!s.cut,joint:s.joint,side:s.side||''};
+  return {d,lo,hi,blend:s.blend,cut:!!s.cut,joint:s.joint,reach:s.reach,side:s.side||''};
 }
 function capsule(a,b,ra,rb){ const ba=V.sub(b,a), bb=V.dot(ba,ba)||1e-12;
   return p=>{ const pa=V.sub(p,a), h=clamp(V.dot(pa,ba)/bb,0,1); return V.len(V.sub(pa,V.mul(ba,h)))-lerp(ra,rb,h); }; }
@@ -52,25 +52,31 @@ function smax(a,b,k){ return -smin(-a,-b,k); }
 // Field for a list of shapes: smooth union, with "cut" shapes carved out.
 // A shape's distance carries on into the later joins, so `near` covers the widest blend from
 // that shape onwards, not just its own: otherwise the switch to box distance leaves a crease.
-function field(shapes,blend){ const near=[]; let widest=0; for(let i=shapes.length-1;i>=0;i--){ widest=Math.max(widest,shapes[i].blend??blend); near[i]=(widest+.022)**2; }
-  return p=>{ let d=1e9; for(let i=0;i<shapes.length;i++){ const s=shapes[i], k=s.blend??blend, b2=boxDist2(p,s.lo,s.hi);
-    if(!s.cut&&b2>(d+k)*(d+k)&&d<1e8) continue;                  // can't reach the surface so far: skip it
-    const v=b2<near[i]?s.d(p):Math.sqrt(b2);                    // far: distance to its box is close enough
-    d=s.cut?smax(d,-v,k):smin(d,v,k); } return d; }; }
+function field(shapes,blend){ const n=shapes.length, near=new Float64Array(n), K=new Float64Array(n), B=new Float64Array(n*6); let widest=0;
+  for(let i=n-1;i>=0;i--){ K[i]=shapes[i].blend??blend; widest=Math.max(widest,K[i]); near[i]=(widest+.022)**2; for(let a=0;a<3;a++){ B[i*6+a]=shapes[i].lo[a]; B[i*6+3+a]=shapes[i].hi[a]; } }
+  return p=>{ const x=p[0],y=p[1],z=p[2]; let d=1e9; for(let i=0,b=0;i<n;i++,b+=6){ const k=K[i], cut=shapes[i].cut, u=x<B[b]?B[b]-x:x>B[b+3]?x-B[b+3]:0, v=y<B[b+1]?B[b+1]-y:y>B[b+4]?y-B[b+4]:0, w=z<B[b+2]?B[b+2]-z:z>B[b+5]?z-B[b+5]:0, b2=u*u+v*v+w*w;
+    if(!cut&&b2>(d+k)*(d+k)&&d<1e8) continue;                   // can't reach the surface so far: skip it
+    if(cut&&-Math.sqrt(b2)<=d-k&&b2>=near[i]) continue;         // too far away to carve anything here
+    const q=b2<near[i]?shapes[i].d(p):Math.sqrt(b2);            // far: distance to its box is close enough
+    d=cut?smax(d,-q,k):smin(d,q,k); } return d; }; }
 
 /* ---------- surface nets ---------- */
-function mesh(f,lo,hi,h){
-  const n=[0,1,2].map(i=>Math.max(2,Math.ceil((hi[i]-lo[i])/h)+1)), [nx,ny,nz]=n, N=nx*ny*nz, val=new Float32Array(N), p=[0,0,0];
+// Grid lines along one axis: `h` apart, closing up to `fine.h` between fine.lo and fine.hi, easing over a short stretch.
+function gridLines(lo,hi,h,fine,i){ if(!fine){ const n=Math.max(2,Math.ceil((hi-lo)/h)+1); return Array.from({length:n},(_,k)=>lo+k*h); }
+  const a=clamp(fine.lo[i],lo,hi), b=clamp(fine.hi[i],lo,hi), mid=(a+b)/2, step=x=>lerp(fine.h,h,clamp(Math.max(a-x,x-b,0)/(h*12),0,1)), up=[mid], down=[]; // outwards from the middle, so a mirrored part stays even
+  while(up[up.length-1]<hi) up.push(up[up.length-1]+step(up[up.length-1])); for(let x=mid;x>lo;){ x-=step(x); down.push(x); } return [...down.reverse(),...up]; }
+function mesh(f,[X_,Y_,Z_],h){
+  const n=[X_.length,Y_.length,Z_.length], [nx,ny,nz]=n, G_=[X_,Y_,Z_], line=(a,i)=>{ const L=G_[a], e=L.length-1; return i<=e?L[i]:L[e]+(i-e)*(L[e]-L[e-1]); }, N=nx*ny*nz, val=new Float32Array(N), p=[0,0,0];
   // Coarse pass first (every 4th point); only fine points near the surface are worked out
   // exactly, the rest are filled in from the coarse grid. Many times faster on big parts.
   const S=4, cn=n.map(v=>Math.ceil((v-1)/S)+1), cv=new Float32Array(cn[0]*cn[1]*cn[2]), ca=(x,y,z)=>x+cn[0]*(y+cn[1]*z), band=S*h*2+.002;
-  for(let k=0,i=0;k<cn[2];k++) for(let j=0;j<cn[1];j++) for(let x=0;x<cn[0];x++,i++){ p[0]=lo[0]+x*S*h; p[1]=lo[1]+j*S*h; p[2]=lo[2]+k*S*h; cv[i]=f(p); }
+  for(let k=0,i=0;k<cn[2];k++) for(let j=0;j<cn[1];j++) for(let x=0;x<cn[0];x++,i++){ p[0]=line(0,x*S); p[1]=line(1,j*S); p[2]=line(2,k*S); cv[i]=f(p); }
   for(let k=0,i=0;k<nz;k++) for(let j=0;j<ny;j++) for(let x=0;x<nx;x++,i++){
     const X=Math.min((x/S)|0,cn[0]-2), Y=Math.min((j/S)|0,cn[1]-2), Z=Math.min((k/S)|0,cn[2]-2); let mn=1e9, mx=-1e9;
     for(let c=0;c<8;c++){ const v=cv[ca(X+(c&1),Y+(c>>1&1),Z+(c>>2))]; if(v<mn) mn=v; if(v>mx) mx=v; }
     if(mn>band||mx<-band){ const u=x/S-X, w=j/S-Y, t=k/S-Z, g=(a,b,c)=>cv[ca(X+a,Y+b,Z+c)];
       val[i]=lerp(lerp(lerp(g(0,0,0),g(1,0,0),u),lerp(g(0,1,0),g(1,1,0),u),w),lerp(lerp(g(0,0,1),g(1,0,1),u),lerp(g(0,1,1),g(1,1,1),u),w),t); continue; }
-    p[0]=lo[0]+x*h; p[1]=lo[1]+j*h; p[2]=lo[2]+k*h; val[i]=f(p); }
+    p[0]=X_[x]; p[1]=Y_[j]; p[2]=Z_[k]; val[i]=f(p); }
   // A rounded ridge running diagonally across the grid can leave a square with inside and
   // outside corners alternating, which pinches four faces onto one edge. Fill one corner in.
   const D=[[1,nx],[1,nx*ny],[nx,nx*ny]];
@@ -80,9 +86,10 @@ function mesh(f,lo,hi,h){
   const at=(x,y,z)=>x+nx*(y+ny*z), cell=new Int32Array(N).fill(-1), P=[];
   const E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]], C=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
   for(let z=0;z<nz-1;z++) for(let y=0;y<ny-1;y++) for(let x=0;x<nx-1;x++){
+    const i0=at(x,y,z), v0=val[i0]<0; if(v0===(val[i0+1]<0)&&v0===(val[i0+nx]<0)&&v0===(val[i0+nx+1]<0)&&v0===(val[i0+nx*ny]<0)&&v0===(val[i0+nx*ny+1]<0)&&v0===(val[i0+nx*ny+nx]<0)&&v0===(val[i0+nx*ny+nx+1]<0)) continue; // nothing crosses here
     const g=C.map(c=>val[at(x+c[0],y+c[1],z+c[2])]); let ins=0; for(const v of g) if(v<0) ins++; if(!ins||ins===8) continue;
     let s=[0,0,0],m=0; for(const [a,b] of E){ if((g[a]<0)===(g[b]<0)) continue; const t=g[a]/(g[a]-g[b]); for(let i=0;i<3;i++) s[i]+=C[a][i]+(C[b][i]-C[a][i])*t; m++; }
-    cell[at(x,y,z)]=P.length/3; P.push(lo[0]+(x+s[0]/m)*h,lo[1]+(y+s[1]/m)*h,lo[2]+(z+s[2]/m)*h); }
+    cell[at(x,y,z)]=P.length/3; P.push(...[x,y,z].map((q,a)=>lerp(G_[a][q],G_[a][q+1],s[a]/m))); }
   const F=[], quad=(a,b,c,d,flip)=>{ if(flip) [b,d]=[d,b]; const A=[a,b,c,d].map(v=>[P[v*3],P[v*3+1],P[v*3+2]]);
     if(V.len(V.sub(A[0],A[2]))<=V.len(V.sub(A[1],A[3]))) F.push(a,b,c,a,c,d); else F.push(a,b,d,b,c,d); };
   for(let z=1;z<nz-1;z++) for(let y=1;y<ny-1;y++) for(let x=1;x<nx-1;x++){ const v=val[at(x,y,z)], o=v<0;
@@ -92,10 +99,11 @@ function mesh(f,lo,hi,h){
   return {P,F};
 }
 // Taubin smoothing: rounds off the grid steps without shrinking the shape.
-function smooth(P,F,passes){ if(!passes) return; const n=P.length/3, nb=Array.from({length:n},()=>new Set());
+// `most` can give each point its own limit.
+function smooth(P,F,passes,most){ if(!passes) return; const n=P.length/3, nb=Array.from({length:n},()=>new Set());
   for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++){ const a=F[i+k],b=F[i+(k+1)%3]; nb[a].add(b); nb[b].add(a); }
-  const L=nb.map(s=>[...s]), step=w=>{ const Q=P.slice(); for(let v=0;v<n;v++){ const l=L[v]; if(!l.length) continue; for(let a=0;a<3;a++){ let s=0; for(const u of l) s+=Q[u*3+a]; P[v*3+a]=Q[v*3+a]+w*(s/l.length-Q[v*3+a]); } } };
-  for(let i=0;i<passes;i++){ step(.5); step(-.53); } }
+  const L=nb.map(s=>[...s]), step=(w,i)=>{ const Q=P.slice(); for(let v=0;v<n;v++){ const l=L[v]; if(!l.length||(most&&i>=most[v])) continue; for(let a=0;a<3;a++){ let s=0; for(const u of l) s+=Q[u*3+a]; P[v*3+a]=Q[v*3+a]+w*(s/l.length-Q[v*3+a]); } } };
+  for(let i=0;i<passes;i++){ step(.5,i); step(-.53,i); } }
 
 /* ---------- feathers ---------- */
 // A feather card: a thin, pointed leaf from `from` along `dir`. twist (degrees) turns it
@@ -141,7 +149,7 @@ function skeleton(list){ if(!Array.isArray(list)) throw Error('joints must be a 
   return {joints:out,chain,add,single:n=>typeof n==='string'&&by.has(n)?out[by.get(n)].id:undefined}; }
 // Weights at a point of a part made of shapes: the shapes right here share it, others don't.
 function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.joints.length), D=shapes.map(s=>boxDist2(p,s.lo,s.hi)<.01?s.d(p):Math.sqrt(boxDist2(p,s.lo,s.hi))), m=Math.min(...D);
-  shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/reach,0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
+  shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/(s.reach??reach),0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
 // Even weights out between neighbours, so skin that folds or stretches doesn't pleat.
 function softer(ws,F,times){ if(!times) return ws; const J=ws[0].length, nb=ws.map(()=>[]); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[F[i+k]].push(F[i+(k+1)%3]);
   ws=ws.map(w=>{ const s=w.reduce((a,b)=>a+b,0)||1; return w.map(x=>x/s); }); for(let t=0;t<times;t++) ws=ws.map((w,v)=>{ const r=Float64Array.from(w); for(const u of nb[v]) for(let j=0;j<J;j++) r[j]+=ws[u][j]; const n=nb[v].length+1; for(let j=0;j<J;j++) r[j]/=n; return r; }); return ws; }
@@ -205,8 +213,14 @@ export function build(recipe,{maxCells=6e6}={}){
         const thick=num(part.thick,where+' thick',.004), lift=num(part.lift,where+' lift',thick*.5), area=f, k=Math.min(blend,thick);
         f=p=>smax(Math.abs(under(p)-lift)-thick,area(p),k); }
       else if(part.name) solids.set(part.name,f);
-      let h=num(part.detail,where+' detail',detail); const cells=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1); while(cells()>maxCells) h*=1.15;
-      const m=mesh(f,lo,hi,h); smooth(m.P,m.F,part.smooth??3); P=m.P; F=m.F;
+      let h=num(part.detail,where+' detail',detail), passes=part.smooth??3, most=null;
+      // `fine` gives one region (a face, say) a closer grid, so it needn't be a separate part with a seam.
+      const fw=where+' fine', fine=part.fine&&{h:num(part.fine.detail,fw+' detail'),lo:vec(part.fine.from,fw+' from'),hi:vec(part.fine.to,fw+' to')}; if(fine&&!(fine.h>0&&fine.lo.every((v,i)=>v<fine.hi[i]))) throw Error(fw+' needs a detail above 0, and `from` below `to`');
+      const lines=()=>[0,1,2].map(i=>gridLines(lo[i],hi[i],h,fine,i)), count=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1);
+      if(fine){ if(fine.h>h) fine.h=h; const rough=()=>[0,1,2].reduce((n,i)=>{ const w=clamp(fine.hi[i],lo[i],hi[i])-clamp(fine.lo[i],lo[i],hi[i]); return n*(w/fine.h+(hi[i]-lo[i]-w)/h+16); },1); while(rough()>maxCells*2){ h*=1.1; fine.h*=1.1; } } else while(count()>maxCells) h*=1.15;
+      const m=mesh(f,lines(),h);
+      if(fine&&part.fine.smooth!==undefined){ const a=passes, b=num(part.fine.smooth,fw+' smooth'); passes=Math.max(a,b); most=[]; for(let v=0;v<m.P.length;v+=3){ const far=Math.max(...[0,1,2].map(i=>Math.max(fine.lo[i]-m.P[v+i],m.P[v+i]-fine.hi[i],0))); most.push(lerp(b,a,clamp(far/(h*8),0,1))); } }
+      smooth(m.P,m.F,passes,most); P=m.P; F=m.F;
       if(sk&&add.some(s=>s.joint??part.joint)){ for(const s of add){ if((s.joint??part.joint)===undefined) throw Error(where+': name a joint for every shape, or one for the whole part'); s.ids=sk.chain(s.joint??part.joint,s.side,where); }
         own=shapeWeights(sk,add,num(part.reach,where+' reach',.05)); if(part.name) skins.set(part.name,own); let ws=[]; for(let v=0;v<P.length;v+=3) ws.push(own([P[v],P[v+1],P[v+2]])); ws=softer(ws,F,num(part.soften,where+' soften',0)); ws.forEach(put); } }
     if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); if(!sk) continue;

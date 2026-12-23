@@ -28,6 +28,7 @@ This page is written so an AI (or you) can write recipes. See [examples/dalmatia
 | `shapes` | solid shapes, blended into one smooth skin |
 | `blend` | how soft the joins are (default 0.03); 0 = sharp |
 | `smooth` | smoothing passes after meshing (default 3) |
+| `fine` | a region with a closer grid: `{"detail": 0.0043, "smooth": 4, "from": [x,y,z], "to": [x,y,z]}`. Use it to keep a face detailed on a light body |
 | `feathers` | thin cards: feathers, leaves, hair strands, fins |
 | `paint` | colour layers, applied in order |
 | `opacity` | how solid it looks, 0 to 1 (default 1). Glass is about 0.2 |
@@ -94,7 +95,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - If one shape in a part names a joint, every shape in it must (cut shapes don't). `reach` on the part is how far neighbouring shapes share (default 0.05). `soften` (try 12) evens the bend out over the skin, for spots that pleat.
 - `"attach": "Body"` on a feather part: each feather moves with the skin at its root.
 - Parts without a `joint` use the nearest bones.
-- Keep seams between parts away from where things bend. The dalmatian's chin and throat are one part, and the seam is down by the shoulders.
+- Keep seams between parts away from where things bend. Better still, have no seam: two parts that only overlap always show a line. The dalmatian's head, neck and body are one part, with `fine` round the face.
 
 `tools/examples/dalmatian-rig.mjs`, `macaw-rig.mjs` and `frog-rig.mjs` are full examples.
 

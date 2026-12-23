@@ -55,3 +55,8 @@
 - [x] File > Examples: macaw v2, macaw v1, tree frog and dalmatian, with pictures; each opens as its own project
 - [x] Macaw mascot v2, built from the front / side / back sheet
 - [x] Fixed: feathers were built inside out
+
+## Dalmatian: one skin (2026-12-23)
+- [x] Fixed: a line round his neck, on both dalmatians. Head, neck and body are now one object
+- [x] Maths recipes: `fine` gives one region of a part more detail
+- [x] Building from maths is nearly twice as fast
