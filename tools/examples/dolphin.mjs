@@ -1,5 +1,5 @@
 // Dolphin with a glass belly, brass fittings and bones, measured from a front / side / back sheet.
-//   node tools/examples/dolphin.mjs out.json
+//   node tools/examples/dolphin.mjs out.json [smile]      smile: eyes as they are when he smiles
 // The belly is one see-through egg. Everything that meets it (neck, legs, tail, shoulder cups)
 // is cut to its surface, so through the glass you see closed ends, as in the drawing.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
@@ -46,13 +46,17 @@ const uv=([x,y])=>[(x-645)*PX,(905-y)*PX];                                      
 const solidF=(L)=>field(shapeList(L.filter(s=>!s.cut),'head'),.045);
 const drop=(f,[u,v],up=0)=>{ const o=add(add(EO,EU,u),[0,1,0],v); let t=.12; for(let i=0;i<300;i++){ const d=f(add(o,EN,t)); if(d<2e-4) break; t-=Math.max(d*.6,1e-4); } return add(o,EN,t+up); };
 const ring=(P,k)=>curve([P.at(-1),...P,P[0],P[1]],k).slice(k,-k-1);                  // smooth closed line
-const EDGE=ring([[645,640],[560,672],[497,745],[466,835],[460,930],[468,1020],[490,1100],[518,1156],[552,1174],[592,1156],[640,1102],[700,1046],[768,1010],[822,978],[834,900],[818,808],[778,720],[718,662]].map(uv),3);
+// Two outlines. At rest the lower lid is round. In a smile the cheek pushes up into it and leaves a
+// point by the nose; on a face that isn't smiling that point looks like a tear, so keep it for the smile.
+const SMILE=[[645,640],[560,672],[497,745],[466,835],[460,930],[468,1020],[490,1100],[518,1156],[552,1174],[592,1156],[640,1102],[700,1046],[768,1010],[822,978],[834,900],[818,808],[778,720],[718,662]],
+  REST=[[645,640],[560,672],[497,745],[466,835],[460,930],[478,1005],[518,1057],[578,1084],[645,1086],[715,1066],[778,1024],[822,964],[834,890],[818,808],[778,720],[718,662]];
+const EDGE=ring((process.argv[3]==='smile'?SMILE:REST).map(uv),3);
 const shift=(P,d)=>P.map((p,i)=>{ const a=P[(i-1+P.length)%P.length], b=P[(i+1)%P.length], t=[b[0]-a[0],b[1]-a[1]], l=Math.hypot(...t)||1; return [p[0]-t[1]/l*d*SPIN,p[1]+t[0]/l*d*SPIN]; });   // d>0: outwards
 const SPIN=Math.sign(EDGE.reduce((q,p,i)=>{ const n=EDGE[(i+1)%EDGE.length]; return q+n[0]*p[1]-p[0]*n[1]; },0));
-const bare=solidF(headShapes), cheekLine=curve([[600,1200],[660,1135],[730,1085],[810,1050],[870,1010]].map(uv),3), lidLine=curve([[455,850],[490,720],[560,640],[650,606],[740,632],[805,710],[850,810]].map(uv),3);
-headShapes.push(tube(cheekLine.map(p=>drop(bare,p,-.0125)),.0175,{...M,blend:.022}),tube(lidLine.map((p,i)=>drop(bare,p,-.0065-.006*Math.abs(2*i/(lidLine.length-1)-1)**3)),lidLine.map((_,i)=>.0085-.004*Math.abs(2*i/(lidLine.length-1)-1)**3),{...M,blend:.014}));
+const bare=solidF(headShapes), cheekLine=curve((process.argv[3]==='smile'?[[600,1200],[660,1135],[730,1085],[810,1050],[870,1010]]:[[540,1130],[610,1150],[690,1145],[770,1110],[840,1050]]).map(uv),3), CHEEK=process.argv[3]==='smile'?-.0125:-.0155, lidLine=curve([[455,850],[490,720],[560,640],[650,606],[740,632],[805,710],[850,810]].map(uv),3);
+headShapes.push(tube(cheekLine.map(p=>drop(bare,p,CHEEK)),.0175,{...M,blend:.022}),tube(lidLine.map((p,i)=>drop(bare,p,-.0065-.006*Math.abs(2*i/(lidLine.length-1)-1)**3)),lidLine.map((_,i)=>.0085-.004*Math.abs(2*i/(lidLine.length-1)-1)**3),{...M,blend:.014}));
 const headF=solidF(headShapes), IN=.006;
-const opening=[...shift(EDGE,-IN+.0002).map(p=>[p,IN]),...shift(EDGE,-.016).filter((_,i)=>i%4===0).map(p=>[p,.0115]),...[[600,760],[640,850],[600,950],[700,850],[560,1050],[700,940]].map(uv).map(p=>[p,.016])]
+const opening=[...shift(EDGE,-IN+.0002).map(p=>[p,IN]),...shift(EDGE,-.016).filter((_,i)=>i%4===0).map(p=>[p,.0115]),...[[600,760],[640,850],[600,950],[700,850],process.argv[3]==='smile'?[560,1050]:[592,992],[700,940]].map(uv).map(p=>[p,.016])]
   .map(([p,r])=>{ const q=drop(headF,p); return cap(add(q,EN,.03),add(q,EN,-.02),r,r,{...M,cut:true,blend:.0015}); });
 // The eyeball: balls packed under the skin, a touch below the edge and fuller in the middle.
 const inside=([u,v])=>{ let c=false; EDGE.forEach(([x,y],i)=>{ const [X,Y]=EDGE[(i+1)%EDGE.length]; if((y>v)!==(Y>v)&&u<(X-x)*(v-y)/(Y-y)+x) c=!c; }); return c; }, gap=([u,v])=>Math.min(...EDGE.map(([x,y])=>Math.hypot(x-u,y-v)));
@@ -95,7 +99,8 @@ const parts=[
     paint:[{color:'#aaa4a2',shapes:[tube(EDGE.filter(([,v])=>v>.012).sort((a,b)=>a[0]-b[0]).map(onEye),.007,M)],soft:.008},
       {color:'#0b0a0a',shapes:[oval(570,848,111,167)],soft:.0018},{color:'#322f2e',shapes:[oval(578,935,62,48)],soft:.014},{color:'#040404',shapes:[oval(556,855,72,92)],soft:.005},
       {color:'#ffffff',shapes:[oval(535,785,28,35,{}),{...oval(560,785,28,35,{})}].map((t,i)=>i?{...t,points:t.points.map(flip)}:t),soft:.0015}]},
-  {name:'Eye lines',color:'#1c1010',detail:.0017,blend:.003,joint:'Head',shapes:[tube(lid.map(p=>drop(headF,p,-.0004)),lidR,M)]},
+  {name:'Eye lines',color:'#1c1010',detail:.0017,blend:.003,joint:'Head',shapes:[tube(lid.map(p=>drop(headF,p,-.0004)),lidR,M)],
+    paint:[{color:'#8f3a36',shapes:lid.filter(([,v])=>v<-.004).map(p=>ball(drop(headF,p),.005,M)),soft:.004}]},
   {name:'Brows',color:'#5e2f2b',detail:.0022,blend:.003,joint:'Head',shapes:[tube(brow,browR,M)]},
   {name:'Arms',color:RED,detail:.007,shine:.5,shapes:on(['Shoulder','Elbow','Wrist'],arm),blend:.045},
   // Two objects: one leg's flat cut would reach across into the other.
