@@ -5,11 +5,12 @@
 //  - the real objects are only hidden. Nothing about them changes until Done (main.js)
 //  - every stroke is kept with the character as a draft, so leaving the mode, another project or
 //    a closed page loses nothing
-//  - it has its own undo. The app's undo steps are left as they were
+//  - its strokes are steps in the app's one undo history (maths: true), so leaving the mode or Done
+//    keeps them. Such a step only changes the character's draft; main.js opens this mode to show it
 import * as THREE from 'three';
 import * as Maths from './maths.js';
 import {solids,points,radii,pick,grab,carried} from './warp.js';
-const KEEP=60, KEEP_CHARS=3e7, GLOW=new THREE.Color(0x35c9b4).toArray();      // undo steps, and how much text they may hold
+const GLOW=new THREE.Color(0x35c9b4).toArray();
 
 /* ---- the shapes as one mesh ---- a template for each kind: how many points, and which triangles */
 const SIDES=12, CAP=3, ball=new THREE.SphereGeometry(1,18,12), cube=new THREE.BoxGeometry(2,2,2);
@@ -29,11 +30,11 @@ function draw(s,P,N,C,at,color,W){ const g=kindOf(s), tint=(v,w)=>{ for(let x=0;
     _u.addScaledVector(_t,-_u.dot(_t)); if(_u.lengthSq()<1e-6){ _u.set(Math.abs(_t.x)<.8?1:0,Math.abs(_t.x)<.8?0:1,0); _u.addScaledVector(_t,-_u.dot(_t)); } _u.normalize(); _v.crossVectors(_t,_u);
     if(k===0) for(let c=0;c<CAP;c++){ const a=c/CAP*Math.PI/2; ring(0,-Math.cos(a),Math.sin(a)); } ring(k,0,1); if(k===last) for(let c=1;c<=CAP;c++){ const a=c/CAP*Math.PI/2; ring(last,Math.sin(a),Math.cos(a)); } } }
 
-export function createMathsMode({scene,camera,S,O,toast,onChange}){
+export function createMathsMode({scene,camera,S,O,toast,pushUndo}){
   const LOOK=['Both','Shapes','Skin']; let m=null, look='Both', version=0;
   const root=new THREE.Group(); root.visible=false; scene.add(root);
   const shapeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}), skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,side:THREE.DoubleSide});
-  const text=()=>JSON.stringify(m.recipe);
+  const text=()=>JSON.stringify(m.recipe), tidy=t=>JSON.stringify(JSON.parse(t));
 
   /* ---- shapes ---- */
   function buildShapes(){ m.shapes?.geometry.dispose(); if(m.shapes) root.remove(m.shapes); m.S=solids(m.recipe); m.at=[]; const F=[]; let n=0;
@@ -68,11 +69,13 @@ export function createMathsMode({scene,camera,S,O,toast,onChange}){
   /* ---- open and close ---- */
   // The character being edited if it came from maths, else the first one that did.
   const from=()=>O.popOf(O.character)?O.character:O.characters.find(c=>O.popOf(c));
-  function open(){ const c=from(); if(!c){ toast(O.characters.length?"This model wasn't built from maths. Open one from File > Examples, or use Build from maths.":'Open a model from File > Examples first.'); return false; }
+  function open(ch){ const c=O.characters.find(c=>c.id===ch&&O.popOf(c))||from(); if(!c){ toast(O.characters.length?"This model wasn't built from maths. Open one from File > Examples, or use Build from maths.":'Open a model from File > Examples first.'); return false; }
     const pop=O.popOf(c), read=t=>{ const r=JSON.parse(t); if(!Maths.isRecipe(r)||!Array.isArray(r.parts)) throw Error('not a recipe'); solids(r); return r; }; let recipe;
     try{ recipe=read(pop.json); }catch(e){ console.warn('maths mode',e); toast("This model's maths can't be read."); return false; } if(pop.draft) try{ recipe=read(pop.draft); }catch(e){ console.warn('draft',e); }
     if(!solids(recipe).some(o=>!o.a.cut)){ toast('This model has no solid shapes to sculpt.'); return false; }
-    m={ch:c.id,name:c.name,pop,built:JSON.stringify(JSON.parse(pop.json)),recipe,colour:[],undo:[],redo:[]}; m.now=text(); root.scale.setScalar(pop.k); root.position.fromArray(pop.c).multiplyScalar(-pop.k); root.updateMatrixWorld(true); root.visible=true; buildShapes(); ask(); return true; }
+    if(m){ m.stroke=null; m.colour=[]; } else m={colour:[]}; Object.assign(m,{ch:c.id,name:c.name,pop,built:tidy(pop.json),recipe}); m.now=text(); root.scale.setScalar(pop.k); root.position.fromArray(pop.c).multiplyScalar(-pop.k); root.updateMatrixWorld(true); root.visible=true; buildShapes(); ask(); return true; }
+  // An undo step changed the character or its draft: show what is there now.
+  const sync=ch=>{ if(!m) return false; cancel(); return open(ch??m.ch); };
   function close(){ if(!m) return; cancel(); version++; wish=null; dropSkin(); m.shapes.geometry.dispose(); root.remove(m.shapes); root.visible=false; m=null; }
 
   /* ---- strokes ---- */
@@ -87,12 +90,12 @@ export function createMathsMode({scene,camera,S,O,toast,onChange}){
   // Back to how it was before the finger went down.
   function cancel(){ const s=m?.stroke; if(!s) return; const added=s.g.added; if(s.skin&&!added){ const a=m.skin.mesh.geometry.attributes.position; for(const [v,,x,y,z] of s.skin) a.setXYZ(v,x,y,z); a.needsUpdate=true; m.skin.mesh.geometry.computeVertexNormals(); }
     m.stroke=null; m.recipe=JSON.parse(m.now); buildShapes(); if(added||m.fresh!==version) ask(); }
-  // One undo step: the whole recipe as text.
-  function keep(){ const t=text(); if(t===m.now) return; m.undo.push(m.now); m.redo.length=0; let n=m.undo.reduce((s,t)=>s+t.length,0); while(m.undo.length>KEEP||n>KEEP_CHARS&&m.undo.length>1) n-=m.undo.shift().length; settle(t); }
-  function settle(t){ m.now=t; if(t===m.built) delete m.pop.draft; else m.pop.draft=t; onChange(); }
-  function put_(t){ m.recipe=JSON.parse(t); buildShapes(); settle(t); ask(); }
-  function undo(redo){ if(!m||m.stroke) return; const a=redo?m.redo:m.undo, b=redo?m.undo:m.redo; if(!a.length) return; b.push(m.now); put_(a.pop()); }
-  function startOver(){ if(!m||m.now===m.built) return; m.undo.push(m.now); m.redo.length=0; put_(m.built); }
-  return {open,close,down,move,up,cancel,undo,startOver,setLook,LOOK,can:redo=>!!m&&(redo?m.redo:m.undo).length>0,get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
+  // One undo step: the whole recipe as text, before and after. It names the character, not its recipe
+  // object, as Done and its undo change which recipe the character has.
+  const step=(ch,was,now)=>({obj:'scene',maths:true,ch,was,now,bytes:was.length+now.length,apply(u){ setDraft(ch,u?was:now); }});
+  function setDraft(ch,t){ const p=O.popOf(O.characters.find(c=>c.id===ch)); if(!p) return; if(t===tidy(p.json)) delete p.draft; else p.draft=t; }
+  function keep(){ const t=text(); if(t===m.now) return; const was=m.now; m.now=t; setDraft(m.ch,t); pushUndo(step(m.ch,was,t)); }
+  function startOver(){ if(!m||m.now===m.built) return; m.recipe=JSON.parse(m.built); buildShapes(); keep(); ask(); }
+  return {open,close,down,move,up,cancel,step,sync,startOver,setLook,LOOK,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
     get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,skinMesh:m.skin?.mesh}}};
 }
