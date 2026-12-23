@@ -114,7 +114,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 
 
 ## Poses
-`poses` are saved poses, shown as buttons in Rig > Shapes: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
+`poses` are saved poses, shown as buttons in Rig > Dog Poses: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
 
 `"ground": {"front": "Wrist", "back": "Hock"}` names the joints of the hands and feet a character stands on. While a slider that moves joints is dragged, whatever is touching the floor stays on it.
 
