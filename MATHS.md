@@ -106,10 +106,17 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
            {"name": "Mouth shut", "joint": "Jaw", "turn": [-31,0,0],
             "parts": {"Head": {"match": [ ...solid shapes... ], "blend": 0.024, "within": [{"type": "ellipsoid", "at": [0,1.41,0.16], "size": [0.17,0.14,0.2]}]}}}]
 ```
-- A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge.
+- A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge. A push may also `scale` around `at` (a number or [x, y, z]) and `puff` outwards by a distance. `within` (shapes, with `soft`) can mark the area in place of `r`.
+- `joints` on a shape moves joints, and every part goes along with them: `"joints": {"Elbow": {"at": [0.34,1.26,0.04], "scale": [1,1.2,1]}}`. Each bone stretches to reach the next joint, and `scale` sizes what is around it. A joint you don't name goes along with the one above. This is how a slider makes legs longer and still bends them in the right place. `parts` can add pushes on top.
+- `relax` on a shape, `{"times": 100, "within": [shapes], "soft": 0.09}`, evens out a big change so skin there doesn't crease. `softenNear` on a part takes the same keys and evens out how its skin shares the bones, for spots that tear when a limb swings far round.
 - `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep, `round` is how far skin may bridge an inside corner (default 0.007). `even` marks a fold, where it is in the unposed model, whose skin should spread out together so it doesn't crease.
 - `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
 
+
+## Poses
+`poses` are saved poses, shown as buttons in Rig > Dog Poses: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
+
+`"ground": {"front": "Wrist", "back": "Hock"}` names the joints of the hands and feet a character stands on. While a slider that moves joints is dragged, whatever is touching the floor stays on it.
 
 ## Tips
 - Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.

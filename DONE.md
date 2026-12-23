@@ -66,6 +66,12 @@
 - [x] Maths recipes: `fine` gives one region of a part more detail
 - [x] Building from maths is nearly twice as fast
 
+## Dalmatian's dog body (2026-12-23)
+- [x] Slider shapes can move joints, so a slider can change a body's proportions and still bend in the right places
+- [x] Saved poses: buttons in Rig > Dog Poses that set every joint and slider, as one undo step
+- [x] Dalmatian, dog body: a Dog body slider, a separate Paws slider, knuckle, toe and collar joints, and five poses
+- [x] Sliders that change a body keep the hands, feet or bottom on the floor while they move, in any pose
+
 ## Saving (2026-12-23)
 - [x] Fixed: an edit made in the last few seconds before a reload or leaving the page was lost
 - [x] Edits save at the first pause (under a second), not every 4 seconds

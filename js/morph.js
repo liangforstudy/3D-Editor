@@ -2,6 +2,9 @@
 //   - a slider shape (smile, blink) has a `value` from 0 to 1
 //   - an automatic shape has a `joint` and `q`, the turn it was made for. It fades in as that
 //     joint turns that way, and corrects what bones alone get wrong (a shut mouth, an elbow)
+//   - either may also move joints: `joints` [{id, d}], how far each one's rest position goes. That
+//     is what lets a slider make a leg longer and still bend at the knee
+// A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}.
 // A character stores the list: [{id,name,value,joint?,q?}]. Each object that a shape changes
 // stores `morph`: {P: a cloud of its points at rest, keys:[{id, i: point numbers, d: their moves}]}.
 // Moves are kept in the rest pose, before the bones act. Meshes look theirs up from the cloud
@@ -11,7 +14,11 @@ const nums=(a,n)=>(Array.isArray(a)||ArrayBuffer.isView(a))&&a.length===n&&Array
 
 export function cleanShapes(a){ if(!Array.isArray(a)) return []; const ids=new Set(), out=[];
   for(const s of a.slice(0,MAX_SHAPES)){ if(!Number.isInteger(s?.id)||ids.has(s.id)) continue; ids.add(s.id); const r={id:s.id,name:String(s.name||'Shape '+s.id).slice(0,40),value:Number.isFinite(s.value)?Math.min(1,Math.max(0,s.value)):0};
-    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; } out.push(r); } return out; }
+    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; }
+    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } out.push(r); } return out; }
+export const MAX_POSES=24;
+const entries=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^\d+$/.test(k)&&ok(v)));
+export function cleanPoses(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_POSES).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Pose '+(i+1)).slice(0,40),q:entries(p.q,v=>nums(v,4)&&Math.hypot(...v)>.01),...(nums(p.o,3)?{o:[...p.o]}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1)})); }
 export function cleanMorph(m){ const n=m?.P?.length/3; if(!(n>0)||!Number.isInteger(n)||!nums(m.P,n*3)||!Array.isArray(m.keys)) return null;
   const keys=m.keys.filter(k=>Number.isInteger(k?.id)&&k.i?.length&&nums(k.i,k.i.length)&&nums(k.d,k.i.length*3)&&Array.prototype.every.call(k.i,i=>Number.isInteger(i)&&i>=0&&i<n)).map(k=>({id:k.id,i:Uint32Array.from(k.i),d:Float32Array.from(k.d)}));
   return keys.length?{P:Float32Array.from(m.P),keys}:null; }
@@ -22,6 +29,11 @@ export const turned=q=>Math.hypot(...turnOf(q))>.03;
 // How much of a shape shows, 0 to 1.
 export function amount(s,joints){ if(s.joint===undefined) return s.value; const j=joints.find(j=>j.id===s.joint||j.was?.includes(s.joint)); if(!j) return 0;
   const a=turnOf(s.q), b=turnOf(j.q), l=a[0]**2+a[1]**2+a[2]**2; return l<1e-9?0:Math.min(1,Math.max(0,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l)); }
+
+// Where each joint rests once the shapes have moved it. full: the id of a shape to count as all the
+// way on. A joint a shape doesn't know (added later) goes along with the joint above it.
+export function restOf(joints,shapes=[],full){ const R=joints.map(j=>[...j.p]); for(const s of shapes){ if(!s.joints) continue; const a=s.id===full?1:amount(s,joints); if(!a) continue; const by=new Map(s.joints.map(m=>[m.id,m.d]));
+    joints.forEach((j,i)=>{ let k=i,d; while(k>=0&&!(d=by.get(joints[k].id))) k=joints[k].parent; if(d) for(let c=0;c<3;c++) R[i][c]+=d[c]*a; }); } return R; }
 
 // Points sorted into boxes. near(P,v) finds the cloud points around vertex v of P: the closest,
 // and any up to twice as far. Returns how many; read them from .i and their squared distance .d.

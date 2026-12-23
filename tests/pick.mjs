@@ -22,17 +22,20 @@ const GROUPS={
   gallery: ['gallery.cjs',55,'projects, saving, gallery'],
   rig: ['rig.cjs',247,'characters, joints, weights, shapes, overlay, bones in recipes'],
   surface: ['surface.cjs',75,'see-through, shine, metal'],
+  dog: ['dog.mjs',90,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
+  copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
 // Which groups cover a file. The first match counts. [] means no test covers it. ASK means it is used by
 // everything, so only you know which part you changed: name the groups.
 const ASK='ask', MAP=[
   [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
-  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['maths','rig','surface','tools']], [/^js\/popin\.js/,['maths','surface']],
-  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface']], [/^js\/morph\.js/,['rig','undo']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface']],
-  [/^js\/projects\.js/,['files','gallery']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui']],
-  [/^examples\//,['maths','rig']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
-  [/^(recording|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['maths','rig','surface','tools','dog']], [/^js\/popin\.js/,['maths','surface']],
+  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
+  [/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery']],
+  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui']],
+  [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
+  [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
 const s=ms=>(ms/1000).toFixed(1)+'s', die=m=>{ console.error(m); process.exit(2); }, git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
 const args=process.argv.slice(2), flag=args.find(a=>a.startsWith('--')), named=args.filter(a=>!a.startsWith('--')), all=Object.keys(GROUPS);
 const list=()=>all.map(g=>`  ${g.padEnd(8)} about ${String(GROUPS[g][1]).padStart(3)}s  ${GROUPS[g][2]}`).join('\n');

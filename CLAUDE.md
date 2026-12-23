@@ -34,3 +34,4 @@ The recipe format is in MATHS.md. How the app and its reference images work is i
 **Failures:** fix the app, not the test, unless the user asked for that behaviour to change. A failure in something you didn't touch is still worth reporting.
 
 **Adding a test:** put it under the `Tm.group('...')` line for its part of the app; its timer is automatic. It must also pass when only its group runs, so start from a fresh project. A new group goes in `GROUPS` in `tests/pick.mjs`, and a new app file goes in `MAP` there.
+- Test versions sit in a folder on `main`, e.g. `recording/` at liangforstudy.github.io/3D-Editor/recording/, with their own gallery. Never edit the folder: change the branch named in its README, then run `node tools/make-copy.mjs <name> <checkout of main> [branch]`. New storage names must go through `key()` in js/site.js, or the test version would touch the user's real projects.
