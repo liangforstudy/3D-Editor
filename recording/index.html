@@ -19,6 +19,7 @@
 <section id="player" class="panel" aria-label="Pop-in player" hidden><div class="head"><h2 id="plTitle"></h2><button id="plClose">Close</button></div><div id="plInfo"><span id="plCount"></span><span id="plTime"></span></div>
 <div id="plBar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <div id="plBtns"><button id="plPrev" aria-label="Previous shape">‹ Shape</button><button id="plPlay">Play</button><button id="plNext" aria-label="Next shape">Shape ›</button><button id="plLoop" aria-pressed="false">Loop</button></div>
+<div id="plFromRow"><span id="plFromT">Start from</span><div id="plFrom" role="group" aria-labelledby="plFromT"><button data-from="bottom">Bottom</button><button data-from="belly">Belly</button><button data-from="head">Head</button><button data-from="original" aria-label="Original order">Original</button></div></div>
 <div class="srow" id="plLenRow"><label for="plLen">Length</label><span class="val" id="plLenV"></span><button class="rs" id="plLenR" aria-label="Reset length to default">↺</button><input id="plLen" type="range"></div></section>
 <div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
 <h3>New project from</h3><div class="grid" id="shapes"></div>

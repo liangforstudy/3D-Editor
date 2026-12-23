@@ -255,5 +255,5 @@ export function build(recipe,{maxCells=6e6}={}){
 export function pieces(recipe){ const out=[];
   for(const part of recipe.parts){ const c=colour(part.color), finish=finishFor(part,part.name||'part');
     for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c,finish}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c,finish}); }
-    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,color:c,finish}); } }
+    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,root:[...f.from],color:c,finish}); } }
   return out; }

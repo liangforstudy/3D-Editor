@@ -3,6 +3,7 @@
 // player.js plays it.
 import * as THREE from 'three';
 import {dress,cleanFinish} from './finish.js';
+import {growth,cleanStart} from './grow.js';
 
 function pieceMesh(p,mat){ const at=v=>new THREE.Vector3(...v);
   const capsule=(a,b,r)=>{ const A=at(a),B=at(b),len=A.distanceTo(B), g=new THREE.CapsuleGeometry(r,len,6,16), m=new THREE.Mesh(g,mat);
@@ -15,26 +16,32 @@ function pieceMesh(p,mat){ const at=v=>new THREE.Vector3(...v);
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p.P,3)); g.setIndex(p.F); g.computeVertexNormals(); return new THREE.Mesh(g,mat); }
 
 // What a project keeps so a character's pop-in can be played again: the recipe as text, and
-// where the build put it (fit). Anything else in a file is dropped.
-export const cleanPop=p=>p&&typeof p.json==='string'&&Array.isArray(p.c)&&p.c.length===3&&p.c.every(Number.isFinite)&&Number.isFinite(p.k)&&p.k>0?{json:p.json,c:[...p.c],k:p.k}:null;
+// where the build put it (fit), and where its pop-in starts from. Anything else in a file is dropped.
+export const cleanPop=p=>p&&typeof p.json==='string'&&Array.isArray(p.c)&&p.c.length===3&&p.c.every(Number.isFinite)&&Number.isFinite(p.k)&&p.k>0?{json:p.json,c:[...p.c],k:p.k,start:cleanStart(p.start)}:null;
 
 // One clip that can draw itself at any moment, so playing, scrubbing and (later) filming all
 // use the same code. at(t,L) depends on nothing but t and the length L, both in seconds.
-// The shapes appear one after another, then `mix` goes 0 to 1 while the finished model fades in.
+// The shapes appear in the recipe's order, each swelling from its middle, or grow like branches
+// (grow.js), each out of the spot on the shape before it. Then `mix` goes 0 to 1 while the finished model fades in.
 // fit: {c,k} from IO.fitOf, so the pieces land exactly where the built objects are.
 const POP=.32;                                                  // seconds one shape takes to spring up
 const spring=t=>t<=0?0:t>=1?1:1-Math.cos(t*Math.PI*2.6)*Math.exp(-t*5.5);   // past full size, then settles
-export function createPopIn(scene,pieces,fit){
+export function createPopIn(scene,pieces,fit,start='original'){
+  const G=growth(pieces,start), N=pieces.length, order=G?G.order:pieces.map((p,i)=>i);
   const root=new THREE.Group(); root.scale.setScalar(fit.k); root.position.copy(fit.c).multiplyScalar(-fit.k); scene.add(root);
-  const mats=new Map(), items=pieces.map(p=>{ const key=JSON.stringify([p.color,p.finish]); if(!mats.has(key)){ const m=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...p.color)}); dress(m,cleanFinish(p.finish),{rough:.7}); mats.set(key,m); }
-    const m=pieceMesh(p,mats.get(key)), wrap=new THREE.Group(), c=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
+  const mats=new Map(), items=pieces.map((p,i)=>{ const key=JSON.stringify([p.color,p.finish]); if(!mats.has(key)){ const m=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...p.color)}); dress(m,cleanFinish(p.finish),{rough:.7}); mats.set(key,m); }
+    const m=pieceMesh(p,mats.get(key)), wrap=new THREE.Group(), c=G?new THREE.Vector3(...G.bud[i]):new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
     wrap.position.copy(c); m.position.sub(c); wrap.add(m); root.add(wrap); return wrap; });
-  root.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(root), n=items.length;
-  const plan=L=>{ const grow=Math.min(POP,L*.2), blend=Math.min(.6,L*.16), end=L-blend-Math.min(.5,L*.12); return {grow,blend,end,gap:(end-grow)/Math.max(1,n)}; };
+  root.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(root), n=N, home=new THREE.Vector3();
+  const plan=L=>{ const grow=Math.min(G?.8:POP,L*.2), blend=Math.min(.6,L*.16), end=L-blend-Math.min(.5,L*.12); return {grow,blend,end,gap:(end-grow)/Math.max(1,N)}; };
+  const from=(i,p)=>G?G.at[i]*(p.end-p.grow):i*p.gap, up=(k,p)=>from(order[k],p)+p.grow, size=new Float64Array(N);   // from: when shape i starts. up: when the k-th to appear is full
   return {n,box,
-    at(t,L){ const {grow,blend,end,gap}=plan(L); items.forEach((w,i)=>{ const s=spring((t-i*gap)/grow); w.visible=s>1e-4; if(w.visible) w.scale.setScalar(s); }); return Math.min(1,Math.max(0,(t-end)/blend)); },
+    at(t,L){ const p=plan(L); for(const i of order){ const w=items[i], s=size[i]=spring((t-from(i,p))/p.grow); w.visible=s>1e-4; if(!w.visible) continue; w.scale.setScalar(s);
+        // It rides on the shape it grew from while that one is still springing, so nothing hangs in the air.
+        const a=G?G.from[i]:-1; if(a>=0) w.position.fromArray(G.bud[i]).sub(home.fromArray(G.bud[a])).multiplyScalar(size[a]).add(items[a].position); }
+      return Math.min(1,Math.max(0,(t-p.end)/p.blend)); },
     // How many shapes are fully up at t, and when the k-th one is.
-    count(t,L){ const {grow,gap}=plan(L); return Math.min(n,Math.max(0,Math.floor((t-grow)/gap+1e-6)+1)); },
-    timeOf(k,L){ const {grow,gap}=plan(L); return k<1?0:k>n?L:(k-1)*gap+grow; },
+    count(t,L){ const p=plan(L); let a=0,b=N; while(a<b){ const m=(a+b)>>1; if(up(m,p)<=t+1e-6) a=m+1; else b=m; } return a; },
+    timeOf(k,L){ return k<1?0:k>N?L:up(k-1,plan(L)); },
     show(v){ root.visible=v; },
     dispose(){ scene.remove(root); root.traverse(o=>o.geometry?.dispose()); for(const m of mats.values()) m.dispose(); }}; }
