@@ -10,7 +10,7 @@ Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body
 - Buttons for each move first, then a Wander switch.
 
 ## Built
-`tools/examples/dalmatian-dog.mjs` makes `examples/dalmatian-dog.json` from the open-mouth Dalmatian. Slider shapes can now move joints, characters keep saved poses (Rig > Dog Poses), and he has new joints at the knuckles and the balls of the feet.
+`tools/examples/dalmatian-dog.mjs` makes `examples/dalmatian-dog.json` from the open-mouth Dalmatian. Slider shapes can now move joints, characters keep saved poses (Rig > Model poses), and he has new joints at the knuckles and the balls of the feet.
 
 A collar joint shares the arm's swing, which removed the ridge on his shoulders; Puppy sit was then fitted to the sheet by search. While a slider changes his body, `js/floor.js` keeps whatever touches the floor on it (recipe key `ground`), in any pose. The moves can use the same code when Dog body runs during a move.
 
