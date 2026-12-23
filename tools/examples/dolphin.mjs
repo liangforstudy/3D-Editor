@@ -4,7 +4,7 @@
 // is cut to its surface, so through the glass you see closed ends, as in the drawing.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
 import {field,shapeList} from '../../js/maths.js';
-const RED='#cc5049', PINK='#e09a96', BRASS='#a9803a', M={mirror:true};
+const RED='#cc5049', PINK='#e09a96', BRASS='#a9803a', EYE='#e6e4e0', M={mirror:true};
 const add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const flip=p=>[-p[0],p[1],p[2]];
 
@@ -38,13 +38,32 @@ const MOUTH=[[.355,1.42],[.3,1.417],[.24,1.42],[.195,1.433],[.162,1.456],[.146,1
 // Pale from the mouth down: slices from front to back, each up to the mouth line.
 const PALE=[[-.02,1.2],[0,1.24],[.02,1.3],[.045,1.355],[.08,1.405],[.12,1.448],[.146,1.476],[.162,1.456],[.195,1.433],[.24,1.42],[.3,1.417],[.4,1.42]];
 const pale=steps(-.01,.39,.005).map(z=>{ const [y]=lookup(PALE,z); return {type:'box',at:[0,(y+1.15)/2,+z.toFixed(3)],size:[.3,(y-1.15)/2,.013]}; });
-/* eyes: a ball sunk into the head, turned half way to the side */
-const eyeAt=S.on('front',[[.112,1.55]],{part:'Head'})[0], EN=norm([.68,0,.73]), EC=add(eyeAt,EN,-.046), ER=.061;
-const onEye=(a,y)=>{ const d=norm([Math.sin(a)*Math.cos(y),Math.sin(y),Math.cos(a)*Math.cos(y)]); return add(EC,d,ER); };
-const headF=field(shapeList(headShapes.filter(s=>!s.cut),'h'),.045);
-// The lid line runs where the eyeball leaves the skin.
-const lid=steps(0,40,1).map(i=>{ const t=i/40*2*Math.PI, w=norm(cross([0,1,0],EN)); let lo=0,hi=1.5; for(let k=0;k<24;k++){ const m=(lo+hi)/2, d=norm(add(add(EN.map(v=>v*Math.cos(m)),[0,1,0],Math.sin(m)*Math.cos(t)),w,Math.sin(m)*Math.sin(t))), q=add(EC,d,ER); headF(q)>0?lo=m:hi=m; } const m=lo, d=norm(add(add(EN.map(v=>v*Math.cos(m)),[0,1,0],Math.sin(m)*Math.cos(t)),w,Math.sin(m)*Math.sin(t))); return add(EC,d,ER+.0005); });
-const LOOK=.6, brow=S.on('front',curve([[.082,1.634],[.108,1.641],[.13,1.628],[.146,1.607]],4),{part:'Head',lift:.001});
+/* ---- eyes ---- drawn flat, from the close-up of the character's left eye, then dropped onto the
+   head. u runs away from the nose, v up. The opening is cut out of the head, and the eyeball
+   follows the head's own curve just under it, so it shows from the front and the side alike. */
+const YAW=.66, EN=[Math.sin(YAW),0,Math.cos(YAW)], EU=[Math.cos(YAW),0,-Math.sin(YAW)], EO=[.11,1.553,.2], PX=.112/535;
+const uv=([x,y])=>[(x-645)*PX,(905-y)*PX];                                          // close-up picture -> eye plane
+const solidF=(L)=>field(shapeList(L.filter(s=>!s.cut),'head'),.045);
+const drop=(f,[u,v],up=0)=>{ const o=add(add(EO,EU,u),[0,1,0],v); let t=.12; for(let i=0;i<300;i++){ const d=f(add(o,EN,t)); if(d<2e-4) break; t-=Math.max(d*.6,1e-4); } return add(o,EN,t+up); };
+const ring=(P,k)=>curve([P.at(-1),...P,P[0],P[1]],k).slice(k,-k-1);                  // smooth closed line
+const EDGE=ring([[645,640],[560,672],[497,745],[466,835],[460,930],[468,1020],[490,1100],[518,1156],[552,1174],[592,1156],[640,1102],[700,1046],[768,1010],[822,978],[834,900],[818,808],[778,720],[718,662]].map(uv),3);
+const shift=(P,d)=>P.map((p,i)=>{ const a=P[(i-1+P.length)%P.length], b=P[(i+1)%P.length], t=[b[0]-a[0],b[1]-a[1]], l=Math.hypot(...t)||1; return [p[0]-t[1]/l*d*SPIN,p[1]+t[0]/l*d*SPIN]; });   // d>0: outwards
+const SPIN=Math.sign(EDGE.reduce((q,p,i)=>{ const n=EDGE[(i+1)%EDGE.length]; return q+n[0]*p[1]-p[0]*n[1]; },0));
+const bare=solidF(headShapes), cheekLine=curve([[600,1200],[660,1135],[730,1085],[810,1050],[870,1010]].map(uv),3), lidLine=curve([[455,850],[490,720],[560,640],[650,606],[740,632],[805,710],[850,810]].map(uv),3);
+headShapes.push(tube(cheekLine.map(p=>drop(bare,p,-.0125)),.0175,{...M,blend:.022}),tube(lidLine.map((p,i)=>drop(bare,p,-.0065-.006*Math.abs(2*i/(lidLine.length-1)-1)**3)),lidLine.map((_,i)=>.0085-.004*Math.abs(2*i/(lidLine.length-1)-1)**3),{...M,blend:.014}));
+const headF=solidF(headShapes), IN=.006;
+const opening=[...shift(EDGE,-IN+.0002).map(p=>[p,IN]),...shift(EDGE,-.016).filter((_,i)=>i%4===0).map(p=>[p,.0115]),...[[600,760],[640,850],[600,950],[700,850],[560,1050],[700,940]].map(uv).map(p=>[p,.016])]
+  .map(([p,r])=>{ const q=drop(headF,p); return cap(add(q,EN,.03),add(q,EN,-.02),r,r,{...M,cut:true,blend:.0015}); });
+// The eyeball: balls packed under the skin, a touch below the edge and fuller in the middle.
+const inside=([u,v])=>{ let c=false; EDGE.forEach(([x,y],i)=>{ const [X,Y]=EDGE[(i+1)%EDGE.length]; if((y>v)!==(Y>v)&&u<(X-x)*(v-y)/(Y-y)+x) c=!c; }); return c; }, gap=([u,v])=>Math.min(...EDGE.map(([x,y])=>Math.hypot(x-u,y-v)));
+const EB=.017, eyeball=[]; for(let u=-.05;u<=.05;u+=.0085) for(let v=-.066;v<=.066;v+=.0085){ const q=[u,v], g=gap(q); if(!inside(q)&&g>.0135) continue; const h=inside(q)?Math.min(1,g/.034):0, want=-(EB+(inside(q)?.0006:.0022+.3*g)-.0036*(1-(1-h)**2)); let o=drop(headF,q,-EB*.8);
+  for(let i=0;i<30;i++) o=add(o,EN,(want-headF(o))*.8); eyeball.push(ball(o,EB,{...M,blend:.006})); }
+const ballF=field(shapeList(eyeball,'eye'),.006), onEye=p=>drop(ballF,p);
+// An upright oval on the ball: a stack of circles.
+const oval=(x,y,w,h,o=M)=>tube(steps(-1,1,.125).map(t=>onEye(uv([x,y-t*(h-w*.35)]))),steps(-1,1,.125).map(t=>w*PX*Math.sqrt(Math.max(.04,1-(t*(h-w*.35)/h)**2))),o);
+// The dark lid line: thick over the top, a hair line below.
+const LINE=shift(EDGE,-.0013), lid=[...LINE,LINE[0]], lidR=lid.map(([,v])=>0.0016+.0025*Math.max(0,Math.min(1,(v+.012)/.045)));
+const brow=curve([[512,482],[552,464],[606,457],[665,472],[725,512],[772,558]].map(uv),4).map(p=>drop(headF,p,.0006)), browR=brow.map((_,i)=>{ const t=i/(brow.length-1); return .0046*Math.min(1,.8+t)*(1-t**2.2)+.0007; });
 const nostril=S.on('front',[[.027,1.457]],{part:'Head'})[0], blow=S.on('top',[[0,.128]],{part:'Head'})[0];
 
 /* ---- arms ---- x, bottom, top, half depth, middle z */
@@ -69,12 +88,15 @@ const flukes=steps(0,.228,.0095).map(x=>{ const [y,z,Y,Z,r]=lookup(FL,x); return
 const on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint}), NECK=['Body','Neck','Head'], TL=['Body','Tail 1','Tail 2','Tail 3','Flukes'];
 const back=(p)=>norm([p[0],0,p[2]]).map(v=>v*.0145), brass={color:BRASS,shine:.66,metal:.85,joint:'Body'};
 const parts=[
-  {name:'Head',color:RED,detail:.0046,blend:.045,shine:.5,shapes:[...on(NECK,headShapes.filter(s=>!s.cut)),{...tube(mouth,.0035),cut:true,blend:.004},{...ell(add(blow,[0,.002,0]),[.012,.012,.007]),cut:true,blend:.004},flat([0,1.262,0],[0,.988,.153])],
-    paint:[{color:PINK,shapes:pale,soft:.012},{color:'#8d3535',shapes:[tube(mouth,.0048)],soft:.002},{color:'#8d3535',shapes:[ell(nostril,[.0055,.0035,.006],M)],soft:.002},{color:'#5c2322',shapes:[ell(blow,[.0135,.012,.0085])],soft:.003}]},
+  {name:'Head',color:RED,detail:.0046,blend:.045,shine:.5,shapes:[...on(NECK,headShapes.filter(s=>!s.cut)),...opening,{...tube(mouth,.0035),cut:true,blend:.004},{...ell(add(blow,[0,.002,0]),[.012,.012,.007]),cut:true,blend:.004},flat([0,1.262,0],[0,.988,.153])],
+    paint:[{color:PINK,shapes:pale,soft:.012},{color:'#8d3535',shapes:[tube(mouth,.0048)],soft:.002},{color:'#8d3535',shapes:[ell(nostril,[.0055,.0035,.006],M)],soft:.002},{color:EYE,shapes:opening.map(({cut,blend,...q})=>cap(add(q.from,EN,-.033-q.r),q.to,q.r+.0012,q.r+.0012,M))},{color:'#5c2322',shapes:[ell(blow,[.0135,.012,.0085])],soft:.003}]},
   {name:'Glass belly',color:'#cfe4ee',opacity:.2,shine:.96,metal:0,detail:.011,joint:'Body',...glass},
-  {name:'Eyes',color:'#fbfaf6',detail:.0032,shine:.85,joint:'Head',shapes:[ball(EC,ER,M)],
-    paint:[{color:'#33393c',shapes:[ell(onEye(LOOK,-.04),[.027,.037,.027],M)],soft:.002},{color:'#0b0c0d',shapes:[ell(onEye(LOOK,-.01),[.021,.029,.021],M)],soft:.002},{color:'#ffffff',shapes:[ball(onEye(LOOK-.13,.17),.007),ball(flip(onEye(LOOK+.1,.17)),.007)],soft:.002}]},
-  {name:'Lids and brows',color:'#4a2423',detail:.003,blend:.004,joint:'Head',shapes:[tube(lid,.0036,M),tube(brow,[...brow.keys()].map(i=>{ const t=i/(brow.length-1); return .0022+.0046*Math.sin(Math.PI*Math.min(1,t*1.15+.05))**.8; }).map(r=>Math.max(.002,r||.002)),M)]},
+  {name:'Eyes',color:EYE,detail:.0023,shine:.62,joint:'Head',blend:.006,shapes:eyeball,
+    paint:[{color:'#aaa4a2',shapes:[tube(EDGE.filter(([,v])=>v>.012).sort((a,b)=>a[0]-b[0]).map(onEye),.007,M)],soft:.008},
+      {color:'#0b0a0a',shapes:[oval(570,848,111,167)],soft:.0018},{color:'#322f2e',shapes:[oval(578,935,62,48)],soft:.014},{color:'#040404',shapes:[oval(556,855,72,92)],soft:.005},
+      {color:'#ffffff',shapes:[oval(535,785,28,35,{}),{...oval(560,785,28,35,{})}].map((t,i)=>i?{...t,points:t.points.map(flip)}:t),soft:.0015}]},
+  {name:'Eye lines',color:'#1c1010',detail:.0017,blend:.003,joint:'Head',shapes:[tube(lid.map(p=>drop(headF,p,-.0004)),lidR,M)]},
+  {name:'Brows',color:'#5e2f2b',detail:.0022,blend:.003,joint:'Head',shapes:[tube(brow,browR,M)]},
   {name:'Arms',color:RED,detail:.007,shine:.5,shapes:on(['Shoulder','Elbow','Wrist'],arm),blend:.045},
   // Two objects: one leg's flat cut would reach across into the other.
   ...['L','R'].map(k=>{ const o=p=>k==='L'?p:flip(p), sh=s=>Object.fromEntries(Object.entries(s).map(([n,v])=>[n,['at','from','to'].includes(n)?o(v):v]));
@@ -84,7 +106,7 @@ const parts=[
   {name:'Shoulder cups',...brass,detail:.0062,blend:.012,shapes:[...cup,tube(cuff,.0075,{...M,blend:.006}),...inner]},
   {name:'Brass bands',...brass,layerOf:'Glass belly',thick:.0075,lift:.004,detail:.0055,blend:.004,shapes:[tube(legRing,.0165,M),tube(tailRing,.0165),tube(flange,.0135,M),ell([0,.553,.035],[.085,.045,.115]),ell(mean(flange),[.12,.128,.1],M)]},
   {name:'Collar',...brass,detail:.0055,blend:.006,shapes:[tube(collar.map(p=>add(p,[0,.013,0])),.014),tube(collar,.0145),tube(collar.map(p=>add(p,[0,-.013,0])),.014)]},
-  {name:'Rivets',...brass,color:'#c29a50',detail:.0036,blend:.001,shapes:[...studs(collar,12,p=>back(p)),...mirrored(studs(legRing,10,()=>norm(HIPN).map(v=>v*.01))),...studs(tailRing,8,()=>norm(TAILN).map(v=>v*.01)),...mirrored(studs(flange,10,()=>[.01,.002,0])),...mirrored(studs(cuff.map(p=>[p[0]-.022,1.152+(p[1]-1.152)*1.06,-.05+(p[2]+.05)*1.06]),8))]},
+  {name:'Rivets',...brass,color:'#c29a50',detail:.0044,blend:.001,shapes:[...studs(collar,12,p=>back(p)),...mirrored(studs(legRing,10,()=>norm(HIPN).map(v=>v*.01))),...studs(tailRing,8,()=>norm(TAILN).map(v=>v*.01)),...mirrored(studs(flange,10,()=>[.01,.002,0])),...mirrored(studs(cuff.map(p=>[p[0]-.022,1.152+(p[1]-1.152)*1.06,-.05+(p[2]+.05)*1.06]),8))]},
 ];
 const J=(name,at,parent,bend,m)=>({name,at,...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})});
 const joints=[J('Body',[0,.9,0]),J('Neck',[0,1.32,0],'Body',.07),J('Head',[0,1.41,.01],'Neck',.09),J('Head top',[0,1.7,.03],'Head'),
