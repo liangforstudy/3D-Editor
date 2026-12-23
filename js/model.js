@@ -62,7 +62,18 @@ export function createModel({E,scene,camera,toast,onChange}){
   over.frustumCulled=false; scene.add(over);
   function draw(){ const a=new Float32Array(sel.size*9); let o=0; for(const f of sel) for(let k=0;k<3;k++){ const v=E.idx[f*3+k]*3; a[o++]=E.pos[v];a[o++]=E.pos[v+1];a[o++]=E.pos[v+2]; }
     over.geometry.dispose(); over.geometry=new THREE.BufferGeometry(); over.geometry.setAttribute('position',new THREE.BufferAttribute(a,3)); }
+  /* Selection undo. `known` is the selection as of the last step. Every step, of any kind, is
+     stamped with the selection before and after it, so undoing an edit also brings back the faces
+     it was made on. Scene steps don't need it: each object keeps its own selection (objects.js). */
+  let known=new Int32Array(0);
   function clear(){ sel.clear(); draw(); onChange(); }
+  function put(a){ known=a||new Int32Array(0); sel.clear(); for(const f of known) if(f<E.nF&&E.alive[f]) sel.add(f); draw(); }
+  function stamp(e){ if(e.obj==='scene') return; if(e.topo&&sel.size) sel.clear();                    // a brush that added detail changed the faces themselves
+    e.sel0=known; if(!same()) known=Int32Array.from(sel); e.sel1=known; }
+  const same=()=>sel.size===known.length&&known.every(f=>sel.has(f));
+  // The selection was changed by hand: one undo step.
+  function picked(){ if(!same()) E.pushUndo({pick:true,bytes:sel.size*4+100,apply(){}}); onChange(); }
+  function after(e,undoing){ if(e.obj!=='scene') put(undoing?e.sel0:e.sel1); }
   const N=f=>new THREE.Vector3().fromArray(E.faceN,f*3).normalize();
   function sideOf(f){ if(!st.side) return [f]; const n=N(f),seen=new Set([f]),q=[f];
     while(q.length){ const g=q.pop(); for(let k=0;k<3;k++){ const t=E.twin[g*3+k]; if(t<0) continue; const h=t/3|0; if(!seen.has(h)&&N(h).dot(n)>.999){ seen.add(h); q.push(h); } } } return [...seen]; }
@@ -79,9 +90,9 @@ export function createModel({E,scene,camera,toast,onChange}){
   const selecting=()=>st.tool==='select'||st.tool==='unselect';
   function paintSel(x,y){ if(!E.raycastMesh(x,y)) return; for(const f of under(E.hit.face)) st.tool==='select'?sel.add(f):sel.delete(f); }
   // Grow or shrink the selection by one ring of faces.
-  function ring(grow){ const ch=[]; for(const f of sel) for(let k=0;k<3;k++){ const t=E.twin[f*3+k]; if(t>=0&&!sel.has(t/3|0)) ch.push(grow?t/3|0:f); } for(const f of ch) grow?sel.add(f):sel.delete(f); draw(); onChange(); }
-  function tap(x,y){ if(!E.raycastMesh(x,y)) return; if(selecting()){ const on=st.tool==='select'&&!sel.has(E.hit.face); for(const f of under(E.hit.face)) on?sel.add(f):sel.delete(f); draw(); onChange(); return; }
-    const s=under(E.hit.face), off=sel.has(E.hit.face); for(const f of s) off?sel.delete(f):sel.add(f); draw(); onChange(); }
+  function ring(grow){ const ch=[]; for(const f of sel) for(let k=0;k<3;k++){ const t=E.twin[f*3+k]; if(t>=0&&!sel.has(t/3|0)) ch.push(grow?t/3|0:f); } for(const f of ch) grow?sel.add(f):sel.delete(f); draw(); picked(); }
+  function tap(x,y){ if(!E.raycastMesh(x,y)) return; if(selecting()){ const on=st.tool==='select'&&!sel.has(E.hit.face); for(const f of under(E.hit.face)) on?sel.add(f):sel.delete(f); draw(); picked(); return; }
+    const s=under(E.hit.face), off=sel.has(E.hit.face); for(const f of s) off?sel.delete(f):sel.add(f); draw(); picked(); }
   const vertsOf=()=>{ const s=new Set(); if(sel.size) for(const f of sel) for(let k=0;k<3;k++) s.add(E.idx[f*3+k]); else for(let f=0;f<E.nF;f++) if(E.alive[f]) for(let k=0;k<3;k++) s.add(E.idx[f*3+k]); return [...s]; };
   // Give the selected region its own vertices and wall the gap. Returns an error or null.
   function detach(){
@@ -103,10 +114,10 @@ export function createModel({E,scene,camera,toast,onChange}){
   let d=null;
   function down(x,y){ if(!E.raycastMesh(x,y)) return false; d={x,y,face:E.hit.face,at:E.hit.point.clone(),on:false}; return true; }
   function start(){
-    if(selecting()){ d.on=d.paint=true; d.old=[...sel]; d.lx=d.x; d.ly=d.y; paintSel(d.x,d.y); return; }
+    if(selecting()){ d.on=d.paint=true; d.lx=d.x; d.ly=d.y; paintSel(d.x,d.y); return; }
     const topo=st.tool==='extrude'||st.tool==='inset';
     if(topo){ if(!sel.size&&curved(d.face)){ toast('Select some faces first: tap Select, then drag over them.'); d=null; return; } if(!sel.size) sideOf(d.face).forEach(f=>sel.add(f)); d.n=new THREE.Vector3(); for(const f of sel) d.n.add(new THREE.Vector3().fromArray(E.faceN,f*3)); d.n.normalize();
-      d.before=E.snapshot(); const e=detach(); if(e){ toast(e); clear(); d=null; return; } }
+      d.before=E.snapshot(); const e=detach(); if(e){ toast(e); put(known); d=null; return; } }
     else E.recordBegin();
     d.v=vertsOf(); if(!topo) E.record(d.v,d.v.length);
     d.base=d.v.map(v=>new THREE.Vector3().fromArray(E.pos,v*3)); d.c=new THREE.Box3().setFromPoints(d.base).getCenter(new THREE.Vector3());
@@ -131,21 +142,21 @@ export function createModel({E,scene,camera,toast,onChange}){
     E.updateLocal(d.v,d.v.length); E.flushGPU(); draw();
   }
   function up_(){ if(!d) return; const q=d; d=null; if(!q.on){ tap(q.x,q.y); return; }
-    if(q.paint){ E.ring.visible=false; onChange(); return; }
-    if(q.topo){ E.fullRebuild(); E.commit(q.before,()=>clear()); } else E.recordEnd(); onChange(); }
-  function cancel(){ if(!d) return; const q=d; d=null; if(!q.on) return; if(q.paint){ sel.clear(); q.old.forEach(f=>sel.add(f)); draw(); return; } if(q.topo){ E.restore(q.before); clear(); } else { E.cancelRecording(); E.flushGPU(); draw(); } }
+    if(q.paint){ E.ring.visible=false; picked(); return; }
+    if(q.topo){ E.fullRebuild(); E.commit(q.before); } else E.recordEnd(); onChange(); }
+  function cancel(){ if(!d) return; const q=d; d=null; if(!q.on) return; if(q.paint){ put(known); return; } if(q.topo){ E.restore(q.before); put(known); } else { E.cancelRecording(); E.flushGPU(); draw(); } }
   // Whole-mesh edit as one undo step.
   // The model functions see paint bundles as C, so every paint layer is carried through.
-  function edit(fn){ const b=E.snapshot(), m=E.getMesh(), r=fn({P:m.P,C:m.D,F:m.F,pk:m.D.length/(m.P.length/3||1)}), e=E.setMesh({P:r.P,F:r.F,C:r.C,D:r.C,layers:m.layers,activeLayer:m.activeLayer}); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b,()=>clear()); return true; }
+  function edit(fn){ const b=E.snapshot(), m=E.getMesh(), r=fn({P:m.P,C:m.D,F:m.F,pk:m.D.length/(m.P.length/3||1)}), e=E.setMesh({P:r.P,F:r.F,C:r.C,D:r.C,layers:m.layers,activeLayer:m.activeLayer}); if(e){ E.restore(b); toast(e); return false; } clear(); E.commit(b); return true; }
   function del(){ if(!sel.size) return toast('Select some faces first.'); if(sel.size>=E.tris) return toast('That would leave an empty mesh.');
-    const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of sel){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); } E.restore(s); clear(); E.commit(b,()=>clear()); }
+    const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of sel){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); } E.restore(s); clear(); E.commit(b); }
   // Slots of the separate piece(s) touched by the selection; every face if none selected.
   function pieces(){ const seen=new Set(sel), q=[...sel];
     if(!q.length){ for(let f=0;f<E.nF;f++) if(E.alive[f]) seen.add(f); return seen; }
     while(q.length){ const f=q.pop(); for(let k=0;k<3;k++){ const t=E.twin[f*3+k], g=t/3|0; if(t>=0&&!seen.has(g)){ seen.add(g); q.push(g); } } } return seen; }
   // Remove the given face slots as one undo step. May leave the scene empty, on purpose.
-  function remove(set,extra){ const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of set){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); }
-    E.restore(s); clear(); E.commit(b,u=>{ clear(); extra?.(u); }); }
+  function remove(set){ const b=E.snapshot(), s={...b,alive:b.alive.slice(),idx:b.idx.slice()}; for(const f of set){ s.alive[f]=0; s.idx.fill(0,f*3,f*3+3); }
+    E.restore(s); clear(); E.commit(b); }
   function sub(){ if(E.tris*4>480000&&!sel.size) return toast('Already too dense to subdivide.');
     // getMesh drops dead faces, so translate slot numbers to compact ones
     const keep=new Set(); let n=0; for(let f=0;f<E.nF;f++) if(E.alive[f]){ if(sel.has(f)) keep.add(n); n++; }
@@ -153,5 +164,5 @@ export function createModel({E,scene,camera,toast,onChange}){
   function add(kind,replace){ edit(m=>{ const s=shape(kind,E.BASE), pk=Math.round(m.pk)||3; if(pk>3){ const C=[]; for(let i=0;i<s.C.length;i+=3){ C.push(s.C[i],s.C[i+1],s.C[i+2]); for(let k=3;k<pk;k++) C.push(0); } s.C=C; } if(replace||!m.F.length) return s;
       let mx=-1e9; for(let i=0;i<m.P.length;i+=3) mx=Math.max(mx,m.P[i]); let mn=1e9; for(let i=0;i<s.P.length;i+=3) mn=Math.min(mn,s.P[i]*.5);
       const o=m.P.length/3; return {P:m.P.concat(s.P.map((v,i)=>v*.5+(i%3?0:mx-mn+.1))),C:m.C.concat(s.C),F:m.F.concat(s.F.map(i=>i+o))}; }); }
-  return {selecting,ring,pieces,remove,st,sel,clear,draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; }};
+  return {selecting,ring,pieces,remove,st,sel,put,stamp,after,get known(){return known},clear(){ sel.clear(); draw(); picked(); },draw,down,move,up:up_,cancel,del,sub,add,edit,mirror:()=>{ if(edit(mirrorX)) toast('Mirrored the right half onto the left.'); },show(v){ over.visible=v; if(v) draw(); }};
 }

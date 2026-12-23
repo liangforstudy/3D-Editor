@@ -3,7 +3,7 @@
 // ranges, stroke functions instead of its own pointer listeners (see main.js), and
 // whole-mesh snapshots for modelling. Read docs in the section headers before editing.
 import * as THREE from 'three';
-export function createEngine({scene,camera,onChange,tag=()=>null,beforeUndo=()=>{}}){
+export function createEngine({scene,camera,onChange,tag=()=>null,beforeUndo=()=>{},afterUndo=()=>{},onPush=()=>{}}){
 let stroking=false, dabCount=0;
 /* =====================================================================
    2. GEOMETRY BUFFERS (pre-allocated; GPU buffers get the full capacity)
@@ -300,13 +300,15 @@ const seedBuf=new Int32Array(3);
    ===================================================================== */
 const recIdx=new Int32Array(MAX_V), recBefore=new Float32Array(MAX_V*3), uStamp=new Uint32Array(MAX_V); let recCol=new Float32Array(MAX_V*3);   // recCol: paint bundles, grows with the layer count
 let recN=0, uId=1, recording=false, topoLog=null, strokeNV0=0, strokeNF0=0;
-const undoStack=[], redoStack=[], UNDO_MAX=40;
+const undoStack=[], redoStack=[], UNDO_MAX=40, PICK_MAX=300, PICK_BYTES=20e6;
 // Every undoable step goes through here. Oldest steps drop past 40 steps or ~120 MB
 // (whole-mesh steps are big, and iOS kills tabs that use too much memory).
+// Face selections (pick: true) have limits of their own, so they never push out a real edit.
 function pushUndo(e){
   if(e.obj===undefined) e.obj=tag();          // which scene object this step edits
-  undoStack.push(e); redoStack.length=0; let b=0; for(const u of undoStack) b+=u.bytes||0;
-  while(undoStack.length>UNDO_MAX||(b>120e6&&undoStack.length>1)) b-=undoStack.shift().bytes||0;
+  onPush(e); undoStack.push(e); redoStack.length=0; let b=0,n=0,pb=0,pn=0; for(const u of undoStack) if(u.pick){ pn++; pb+=u.bytes||0; } else { n++; b+=u.bytes||0; }
+  while(n>UNDO_MAX||(b>120e6&&n>1)){ const u=undoStack.shift(); if(u.pick){ pn--; pb-=u.bytes||0; } else { n--; b-=u.bytes||0; } }
+  while(pn>PICK_MAX||(pb>PICK_BYTES&&pn>1)){ const [u]=undoStack.splice(undoStack.findIndex(u=>u.pick),1); pn--; pb-=u.bytes||0; }
 }
 function recordBegin(){ uId++; recN=0; recording=true; topoLog=[]; strokeNV0=nV; strokeNF0=nF; }
 function record1(v){
@@ -366,8 +368,8 @@ function applyEntry(e,undoing){
     updateLocal(e.ids,e.ids.length); flushGPU();
   }
 }
-function undo(){ if(stroking||!undoStack.length) return; const e=undoStack.pop(); applyEntry(e,true); redoStack.push(e); onChange(); }
-function redo(){ if(stroking||!redoStack.length) return; const e=redoStack.pop(); applyEntry(e,false); undoStack.push(e); onChange(); }
+function undo(){ if(stroking||!undoStack.length) return; const e=undoStack.pop(); applyEntry(e,true); afterUndo(e,true); redoStack.push(e); onChange(); }
+function redo(){ if(stroking||!redoStack.length) return; const e=redoStack.pop(); applyEntry(e,false); afterUndo(e,false); undoStack.push(e); onChange(); }
 
 /* =====================================================================
    8. DYNAMIC TOPOLOGY (Sculptris Pro style, local)
@@ -860,10 +862,11 @@ function restore(s){
   else { layers=[{name:'Base',visible:true,opacity:1}]; PK=3; activeL=0; needPd(nV); pd.set(s.col); }   // older snapshots: their colours become the Base layer
   if(oldF>nF){ alive.fill(0,nF,oldF); } for(let v=0;v<nV;v++) compose(v); fullRebuild();
 }
-// Make the change from `before` to the current mesh one undo step.
-function commit(before,extra){
+// Make the change from `before` to the current mesh one undo step. Which paint layer is picked
+// is not part of the step, unless the step changes the layers themselves.
+function commit(before,layerEdit){
   const after=snapshot();
-  pushUndo({bytes:(before.nV+after.nV)*24+(before.pd?.length||0)*4+after.pd.length*4+(before.nF+after.nF)*13, apply(undoing){ restore(undoing?before:after); extra?.(undoing); }});
+  pushUndo({bytes:(before.nV+after.nV)*24+(before.pd?.length||0)*4+after.pd.length*4+(before.nF+after.nF)*13, apply(undoing){ const on=activeL; restore(undoing?before:after); if(!layerEdit) activeL=Math.min(on,layers.length-1); }});
   onChange();
 }
 // Compact copy: live vertices only. P positions, C colours as seen, F triangle indices,
@@ -902,22 +905,27 @@ function rayAll(x,y){
     if(ray.ray.intersectTriangle(A,B,Cc,false,h)) out.push(h.distanceTo(o)); }
   out.sort((a,b)=>a-b); return {dist:out, at:t=>d.clone().multiplyScalar(t).add(o)};
 }
-/* Layer edits. Adding, deleting, moving, merging and clearing are undo steps; showing,
-   hiding, fading, renaming and picking the layer to paint on are settings, not steps. */
+/* Layer edits. Everything is an undo step except picking the layer to paint on. Settings
+   (name, Hide, opacity) must be steps: whole-mesh steps carry them, so a setting changed
+   outside the undo order would be lost by undoing something older. */
 function recomposeAll(){ for(let v=0;v<nV;v++) compose(v); dMin=0; dMax=nV-1; flushGPU(); onChange(); }
 // New layer list; from[j] is the old index of new layer j (-1: a new, empty layer). Base stays at 0.
 function repack(ls,from){ const npk=strideOf(ls.length), out=new Float32Array(Math.max(nV+4096,1024)*npk);
   for(let v=0;v<nV;v++){ const o=v*PK, n=v*npk; out[n]=pd[o]; out[n+1]=pd[o+1]; out[n+2]=pd[o+2];
     for(let j=1;j<ls.length;j++){ const f=from[j]; if(f>0){ const q=o+4*f-1, p=n+4*j-1; out[p]=pd[q]; out[p+1]=pd[q+1]; out[p+2]=pd[q+2]; out[p+3]=pd[q+3]; } } }
   layers=ls; PK=npk; pd=out; }
-function layerStep(fn){ if(stroking) return 'Finish the stroke first.'; const b=snapshot(), err=fn(); if(err) return err; for(let v=0;v<nV;v++) compose(v); dMin=0; dMax=nV-1; flushGPU(); commit(b); return null; }
+function layerStep(fn){ if(stroking) return 'Finish the stroke first.'; const b=snapshot(), err=fn(); if(err) return err; for(let v=0;v<nV;v++) compose(v); dMin=0; dMax=nV-1; flushGPU(); commit(b,true); return null; }
+function setLayers(s){ s.forEach((l,i)=>{ if(layers[i]) layers[i]={...l}; }); recomposeAll(); }
+function pushSettings(before){ const after=L.list; if(JSON.stringify(before)!==JSON.stringify(after)) pushUndo({bytes:500,apply(u){ setLayers(u?before:after); }}); onChange(); }
 const keepIdx=n=>[...Array(n).keys()];
 const L={
   get list(){ return layers.map(l=>({...l})); }, get active(){ return activeL; }, MAX:MAX_LAYERS,
   setActive(i){ if(i>=0&&i<layers.length){ activeL=i; onChange(); } },
-  setVisible(i,v){ if(!layers[i]) return; layers[i].visible=!!v; recomposeAll(); },
+  setVisible(i,v){ if(!layers[i]) return; const b=L.list; layers[i].visible=!!v; recomposeAll(); pushSettings(b); },
+  // A slider being dragged: no undo step until pushSettings(the list from before).
   setOpacity(i,o){ if(!layers[i]) return; layers[i].opacity=Math.min(1,Math.max(0,o)); recomposeAll(); },
-  rename(i,n){ n=String(n||'').trim().slice(0,40); if(!layers[i]||!n) return; layers[i].name=n; onChange(); },
+  rename(i,n){ n=String(n||'').trim().slice(0,40); if(!layers[i]||!n) return; const b=L.list; layers[i].name=n; pushSettings(b); },
+  pushSettings,
   add(){ return layerStep(()=>{ if(layers.length>=MAX_LAYERS) return `Up to ${MAX_LAYERS} layers.`; let k=layers.length, name; do name='Layer '+k++; while(layers.some(l=>l.name===name));
     const at=activeL+1, from=keepIdx(layers.length); from.splice(at,0,-1); const ls=layers.map(l=>l); ls.splice(at,0,{name,visible:true,opacity:1}); repack(ls,from); activeL=at; }); },
   remove(i){ return layerStep(()=>{ if(i<1||i>=layers.length) return "The Base layer can't be deleted. Clear it instead."; const from=keepIdx(layers.length); from.splice(i,1); repack(layers.filter((l,j)=>j!==i),from); activeL=Math.min(i-1,layers.length-1); }); },

@@ -9,6 +9,8 @@ const to=path.join(site,name), MARK='README.md', SAY='Test version, made by tool
 if(fs.existsSync(to)&&!(fs.existsSync(path.join(to,MARK))&&fs.readFileSync(path.join(to,MARK),'utf8').includes(SAY))) throw Error(to+' exists and is not a test version.');
 fs.rmSync(to,{recursive:true,force:true}); fs.mkdirSync(to,{recursive:true});
 for(const f of ['index.html','manifest.webmanifest','sw.js','css','js','icons']) fs.cpSync(path.join(root,f),path.join(to,f),{recursive:true});
+// A storage name written out in full would be shared with the live app and its real projects.
+for(const f of fs.readdirSync(path.join(root,'js'))){ const m=fs.readFileSync(path.join(root,'js',f),'utf8').match(/(indexedDB\.(open|deleteDatabase)|(local|session)Storage\.\w+|\bls\.[gs]et)\(['"`][^)]*/); if(m){ fs.rmSync(to,{recursive:true}); throw Error('js/'+f+': '+m[0]+') must go through key()'); } }
 const swap=(f,a,b)=>{ const p=path.join(to,f), s=fs.readFileSync(p,'utf8'); if(!s.includes(a)) throw Error(f+' has changed: '+a); fs.writeFileSync(p,s.replace(a,b)); };
 swap('js/site.js',"COPY=''",`COPY='${name}'`); swap('manifest.webmanifest','"name":"3D Editor","short_name":"3D Editor"',`"name":"3D Editor ${name}","short_name":"${name}"`); swap('sw.js',"C='3d-editor-","C='"+name+"-3d-editor-");
 fs.writeFileSync(path.join(to,MARK),`# ${name}\n\n${SAY} from the \`${name}\` branch. Don't edit it here: change the branch, then make the copy again.\nIt keeps its own gallery and only reads the live one.\n`);

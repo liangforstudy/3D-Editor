@@ -38,13 +38,13 @@ addEventListener('resize',size); size(); home();
 
 /* ---- app state ---- */
 let mode='sculpt', ready=false;
-// Selections and tool changes land here too. A real edit moves the undo or redo stack, or is a
-// layer's name, Hide or opacity, which have no undo step.
+// Tool changes land here too. A real edit moves the undo or redo stack, or is a layer's opacity
+// mid-drag. Selections aren't saved, so their steps don't count.
 let lastU, lastR, lastL='', lastO;
-function changed(){ if(!ready) return; const u=E.undoStack.at(-1), r=E.redoStack.at(-1), l=JSON.stringify(E.layers.list); if(u!==lastU||r!==lastR||l!==lastL&&O.active===lastO) Proj.changed(); lastU=u; lastR=r; lastL=l; lastO=O.active; ui(); }
-const E=createEngine({scene,camera,onChange:changed,tag:()=>O.active,beforeUndo:e=>O.beforeUndo(e)});
+function changed(){ if(!ready) return; const edit=a=>{ let i=a.length; while(i--&&a[i].pick); return a[i]; }, u=edit(E.undoStack), r=edit(E.redoStack), l=JSON.stringify(E.layers.list); if(u!==lastU||r!==lastR||l!==lastL&&O.active===lastO) Proj.changed(); lastU=u; lastR=r; lastL=l; lastO=O.active; ui(); }
+const E=createEngine({scene,camera,onChange:changed,tag:()=>O.active,beforeUndo:e=>O.beforeUndo(e),afterUndo:(e,u)=>M.after(e,u),onPush:e=>M.stamp(e)});
 const ctx={E,scene,camera,toast,onChange:changed}, M=createModel(ctx), R=createRig({...ctx,host:()=>O});
-const O=createObjects({...ctx,R,onSwitch:()=>{ M.clear(); E.ring.visible=false; }});
+const O=createObjects({...ctx,R,picked:()=>M.known,onSwitch:()=>{ M.put(O.current?.picked); E.ring.visible=false; }});
 const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ Proj.refsChanged(); autosave(); }});
 // Adding or removing references is an undo step: it keeps the list from before and after.
 function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.unpick(); Refs.set(undoing?before:after); }}); changed(); }
@@ -52,8 +52,10 @@ function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
 const Over=createOverlay({scene});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
-function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
+// Outside Model a selection can't be seen, so its steps go along with the next real one.
+const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -166,7 +168,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
   const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
-  $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
+  $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
   $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
@@ -252,7 +254,7 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
     const nb=btn('',()=>{ E.layers.setActive(i); ui(); }); nb.className='name'; nb.dataset.choice=''; nb.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=L.name; t.textContent=i===0?'bottom':''; nb.append(s,t);
     const eye=btn(L.visible?'Hide':'Show',()=>{ E.layers.setVisible(i,!L.visible); ui(); },(L.visible?'Hide ':'Show ')+L.name); eye.className='eye'; row.append(nb,eye); r.append(row);
     if(on){ const op=document.createElement('label'); op.className='op'; const rg=document.createElement('input'), v=document.createElement('span'); rg.type='range'; rg.min=0; rg.max=100; rg.value=Math.round(L.opacity*100); v.textContent=rg.value+'%';
-      rg.oninput=()=>{ v.textContent=rg.value+'%'; E.layers.setOpacity(i,rg.value/100); }; op.append('Opacity',rg,v); r.append(op);
+      let from=null; rg.onchange=()=>{ if(from) E.layers.pushSettings(from); from=null; }; rg.oninput=()=>{ from||=E.layers.list; v.textContent=rg.value+'%'; E.layers.setOpacity(i,rg.value/100); }; op.append('Opacity',rg,v); r.append(op);
       const a=document.createElement('div'); a.className='acts'; const n=list.length;
       a.append(btn('Rename',()=>{ lRenaming=true; layerSig=''; ui(); }),btn('Move up',()=>layerDo(()=>E.layers.move(i,1)),null,i<1||i>=n-1),btn('Move down',()=>layerDo(()=>E.layers.move(i,-1)),null,i<=1),
         btn('Merge down',()=>layerDo(()=>E.layers.mergeDown(i)),null,i<1),btn('Clear',()=>layerDo(()=>E.layers.clear(i))),btn('Delete',()=>layerDo(()=>E.layers.remove(i)),null,i<1));
@@ -387,9 +389,9 @@ const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,a
   capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
   apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
-const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Promise.resolve();
-await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(autosave,4000);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); endOp(true); pts.clear(); Proj.save(true).catch(()=>{}); } });
+const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Proj.saved();   // done only when any save under way is
+await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(()=>{ if(Proj.due) autosave(); },250);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
 renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 window.__app={scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
