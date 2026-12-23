@@ -1,6 +1,6 @@
 // Undo tests: selections, paint layer settings and pose fixes. npm install && npm test
 // CHROMIUM=/path/to/chromium if Playwright's own browser is not installed.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),Tm=require('./timer.cjs');
 const root=path.join(__dirname,'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'out'); fs.mkdirSync(out,{recursive:true});
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json'};
 const srv=http.createServer((q,r)=>{ let f=path.join(root,decodeURI(q.url.split('?')[0])); if(f.endsWith('/')) f+='index.html'; fs.readFile(f,(e,d)=>{ r.writeHead(e?404:200,{'content-type':T[f.split('.').pop()]||'text/plain'}); r.end(d); }); });
@@ -14,8 +14,9 @@ const drag=async(...q)=>{ await touch('touchStart',q[0]); for(let i=1;i<q.length
 const tap=n=>p.locator('#tools button',{hasText:new RegExp('^'+n.replace('+','\\+')+'$')}).tap(), mode=n=>p.locator('#modes button',{hasText:n}).tap();
 const S=()=>p.evaluate(()=>({tris:__app.E.tris,...__app.E.check(),undo:__app.E.undoStack.length,joints:__app.R.joints.length}));
 const start=async n=>{ await p.tap('#menuBtn'); const id=await p.evaluate(()=>__app.Proj.current.id); await p.locator('#shapes button',{hasText:n}).tap(); await p.waitForFunction(i=>__app.Proj.current.id&&__app.Proj.current.id!==i,id); await p.waitForTimeout(150); };
-let n=0; const ok=async(name,fn)=>{ await fn(); const s=await S(); assert.equal(s.bad,0,name+': broken half-edges'); assert.deepEqual(errs,[],name); n++; console.log('ok',name,JSON.stringify(s)); };
+let n=0; const ok=async(name,fn)=>{ if(!Tm.begin(name)) return; await fn(); const s=await S(); assert.equal(s.bad,0,name+': broken half-edges'); assert.deepEqual(errs,[],name); n++; console.log('ok',name,JSON.stringify(s),Tm.end()); };
 const hash=()=>p.evaluate(()=>{ const m=__app.E.getMesh(); return [m.P.length,m.F.length,m.P.reduce((a,v,i)=>a+v*(1+i%97),0).toFixed(3),m.C.reduce((a,v,i)=>a+v*(1+i%97),0).toFixed(3)].join(); });
+Tm.group('undo');
 try{
 const sel=()=>p.evaluate(()=>__app.M.sel.size), faces=()=>p.evaluate(()=>[...__app.M.sel].sort((a,b)=>a-b).join()), steps=()=>p.evaluate(()=>__app.E.undoStack.length), undo=()=>p.tap('#undo'), redo=()=>p.tap('#redo'), off=()=>p.locator('#undo').isDisabled();
 await ok('selecting: one step per drag or tap, undo and redo exact',async()=>{ await start('Sphere'); await mode('Model'); const seen=[await faces()]; const did=async fn=>{ const u=await steps(); await fn(); assert.equal(await steps(),u+1); seen.push(await faces()); };

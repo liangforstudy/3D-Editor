@@ -72,4 +72,4 @@ node dalmatian-skin.mjs rig.json ../../examples/dalmatian-open.json
 - Stay under 480,000 triangles for the whole scene; about 350,000 or less is kinder to a phone.
 
 ## Check the tools
-`node tests/tools.mjs` (also part of `npm test`).
+`npm run test:some -- tools` (also part of `npm test`).

@@ -1,5 +1,5 @@
 // Projects and gallery, headless phone with real touches. Runs after run.cjs in npm test.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),Tm=require('./timer.cjs');
 const root=path.join(__dirname,'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'out'); fs.mkdirSync(out,{recursive:true});
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json'};
 const srv=http.createServer((q,r)=>{ let f=path.join(root,decodeURI(q.url.split('?')[0])); if(f.endsWith('/')) f+='index.html'; fs.readFile(f,(e,d)=>{ r.writeHead(e?404:200,{'content-type':T[f.split('.').pop()]||'text/plain'}); r.end(d); }); });
@@ -9,12 +9,13 @@ const x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobi
 await x.addInitScript(()=>{ navigator.canShare=()=>false; });
 await x.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>r.fulfill({path:path.join(three,new URL(r.request().url()).pathname.split('three@0.170.0/')[1]),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
 const page=async()=>{ const p=await x.newPage(); p.on('pageerror',e=>errs.push(e.message)); return p; }, boot=async(q=p)=>{ await q.goto(url); await q.waitForFunction(()=>window.__app); await q.waitForTimeout(300); };
-let p=await page(), n=0; const ok=async(name,fn)=>{ await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name); };
+let p=await page(), n=0; const ok=async(name,fn)=>{ if(!Tm.begin(name)) return; await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name,Tm.end()); };
 const cur=()=>p.evaluate(()=>__app.Proj.current.name), tris=()=>p.evaluate(()=>__app.O.total()), undo=()=>p.evaluate(()=>__app.E.undoStack.length);
 const names=()=>p.locator('.pcard .open span').allTextContents(), gal=async()=>{ await p.evaluate(()=>document.getElementById('galGrid').replaceChildren()); await p.tap('#galBtn'); await p.waitForSelector('#galGrid .new'); }, closed=()=>p.waitForFunction(()=>!__app.Proj.open);
 const card=s=>p.locator('.pcard',{has:p.locator('.open span',{hasText:new RegExp('^'+s+'$')})}), menu=async s=>{ await card(s).locator('.dots').tap(); await p.waitForTimeout(50); };
 const start=async s=>{ const id=await p.evaluate(()=>__app.Proj.current.id); await p.tap('#menuBtn'); await p.locator('#shapes button',{hasText:s}).tap(); await p.waitForFunction(i=>__app.Proj.current.id&&__app.Proj.current.id!==i,id); };
 const count=c=>p.waitForFunction(c=>document.querySelectorAll('.pcard').length===c,c);
+Tm.group('gallery');
 try{
 await ok('the old autosave and references become the first card',async()=>{
   await p.goto(url+'LICENSE'); await p.evaluate(()=>new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>{ const t=r.result.transaction('kv','readwrite'), s=t.objectStore('kv');
