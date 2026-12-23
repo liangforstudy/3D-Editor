@@ -16,6 +16,7 @@
 import {cleanPop} from './popin.js';
 import * as THREE from 'three';
 import {dress} from './finish.js';
+import {wearSpots} from './spots.js';
 import {cleanGround} from './floor.js';
 import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses} from './morph.js';
 export const MAX_JOINTS=64;
@@ -81,6 +82,7 @@ function posedNormals(g,joints,s,w){ const pose=poser(w.si,w.sw,bonesAt(joints.m
 // parts: [{id,name,m:{P,C,F},follow,skin,morph}]. All of them share one set of bones.
 // shapes: the character's shapes. They become morph targets, blended before the bones.
 // finish: see finish.js.
+// spots: see spots.js. Sized by the pose, like shapes.
 export function buildSkinned(parts,joints,posed,shapes=[]){
   const root=new THREE.Group();
   const bones=joints.map(j=>{ const b=new THREE.Bone(); b.name=j.name; const p=j.parent>=0?joints[j.parent].p:[0,0,0]; b.position.set(j.p[0]-p[0],j.p[1]-p[1],j.p[2]-p[2]); return b; });
@@ -90,7 +92,7 @@ export function buildSkinned(parts,joints,posed,shapes=[]){
     const D=q.morph?moves(q):null, mine=D?shapes.filter(s=>D.has(s.id)):[];
     if(mine.length){ g.morphTargetsRelative=true; g.morphAttributes.position=[]; g.morphAttributes.normal=[]; const n0=g.attributes.normal.array, t=new THREE.BufferGeometry(); t.setIndex(g.index);
       for(const s of mine){ const d=D.get(s.id); t.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(m.P,(x,i)=>x+d[i]),3)); const N=s.joint===undefined?lit(t):posedNormals(t,joints,s,w); const a=new THREE.BufferAttribute(d,3), b=new THREE.BufferAttribute(N.map((x,i)=>x-n0[i]),3); a.name=b.name=s.name; g.morphAttributes.position.push(a); g.morphAttributes.normal.push(b); } }
-    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); dress(mesh.material,q.finish); mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine}; });
+    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); dress(mesh.material,q.finish); const spot=q.spots?wearSpots(mesh.material,q.spots):null; mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine,spot}; });
   joints.forEach((j,i)=>(j.parent>=0?bones[j.parent]:root).add(bones[i])); root.updateMatrixWorld(true);
   const sk=new THREE.Skeleton(bones); for(const p of out) p.mesh.bind(sk,new THREE.Matrix4());
   if(posed) joints.forEach((j,i)=>{ bones[i].quaternion.fromArray(j.q); if(j.o) bones[i].position.add(new THREE.Vector3(...j.o)); });
@@ -102,7 +104,7 @@ function settle({bones,skeleton},joints,shapes,full){ if(!shapes?.some(s=>s.join
   joints.forEach((j,i)=>{ const p=R[j.parent]||[0,0,0], o=j.o||[0,0,0]; bones[i].position.set(R[i][0]-p[0]+o[0],R[i][1]-p[1]+o[1],R[i][2]-p[2]+o[2]); skeleton.boneInverses[i].makeTranslation(-R[i][0],-R[i][1],-R[i][2]); }); }
 
 // Show each part's shapes as far as the pose and sliders say.
-function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); }
+function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); for(const p of skin.parts) p.spot?.(joints); }
 
 // host: the object list. shapes() this character's shapes. parts() visible objects of this character, veil(ids) hides their
 // resting copies, light(on) shows the character undimmed, middle() {x,w} its centre and

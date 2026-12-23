@@ -227,6 +227,15 @@ function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); o
 export {field,shapeList};
 // A part's opacity, shine and metal (0-1). Missing ones keep the plain look.
 function finishFor(part,where){ const f={}; for(const k of ['opacity','shine','metal']) if(part[k]!==undefined){ const v=num(part[k],where+' '+k); if(v<0||v>1) throw Error(`${where}: ${k} must be between 0 and 1.`); f[k]=v; } return Object.keys(f).length?f:null; }
+// `spots` on a part grow as a joint turns (see spots.js). A joint with two sides is picked by where the spot
+// is; one in the middle takes the average of both.
+function spotsFor(list,sk,where){ if(!sk) throw Error(where+': spots need joints.'); if(!Array.isArray(list)) throw Error(where+' spots must be a list'); const out=[];
+  list.forEach((e,i)=>{ const w=`${where}, spots ${i+1}`, c=colour(e.color), q=quat(vec(e.turn,w+' turn')), soft=num(e.soft,w+' soft',.006), from=num(e.from,w+' from',0), to=num(e.to,w+' to',1), id=n=>sk.joints.find(j=>j.name===n)?.id, both=[id(e.joint+' L'),id(e.joint+' R')], one=id(e.joint); if(one===undefined&&both[0]===undefined) throw Error(`${w}: there is no joint called "${e.joint}"`); if(!(from>=0&&to<=1&&from<to)) throw Error(w+' needs from below to, both 0 to 1');
+    if(!Array.isArray(e.shapes)) throw Error(w+' needs a list of shapes'); for(const s0 of e.shapes) for(const s of s0.mirror?[s0,flipShape(s0)]:[s0]){ if(!['sphere','capsule'].includes(s.type)) throw Error(w+': use sphere or capsule'); const a=vec(s.type==='sphere'?s.at:s.from,w), b=vec(s.type==='sphere'?s.at:s.to,w), x=(a[0]+b[0])/2;
+      out.push({a:[...a],b:[...b],r:num(s.r,w+' r'),soft,c,j:one!==undefined?[one]:Math.abs(x)<num(e.middle,w+' middle',.03)?both:[both[x>0?0:1]],q,from,to}); } });
+  if(out.length>32) throw Error(where+': up to 32 growing spots.'); return out; }
+// Paint marked "grow": true comes in spot by spot at the end of the pop-in: [{layer, shapes}].
+export function growing(recipe){ const by=new Map(); for(const p of recipe.parts) for(const e of p.paint||[]) if(e.grow&&e.layer!==undefined){ const n=String(e.layer).trim().slice(0,40)||'Layer'; if(!by.has(n)) by.set(n,[]); for(const s of e.shapes) by.get(n).push(s,...(s.mirror?[flipShape(s)]:[])); } return [...by].map(([layer,shapes])=>({layer,shapes})); }
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 // onPart(at, of) is called as each part starts.
 export function build(recipe,{maxCells=6e6,onPart}={}){
@@ -269,7 +278,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
         const q=v*4, a0=L[q+3]; for(let a=0;a<3;a++) L[q+a]=a0<1e-3?c[a]:lerp(L[q+a],c[a],t); L[q+3]=a0+(1-a0)*t; } });
     const name=String(part.name||'Part '+(pi+1)).slice(0,40);
     const skin=rigid!==undefined?{follow:rigid}:J.length===n*4?{skin:{P:P.slice(),j:J,w:WT}}:{};
-    const finish=finishFor(part,where), wear=finish?{finish}:{};
+    const finish=finishFor(part,where), spots=part.spots&&spotsFor(part.spots,sk,where), wear={...(finish?{finish}:{}),...(spots?{spots}:{})};
     if(!named.size){ out.push({name,P,C,F,...skin,...wear}); return; }
     const ls=[{name:'Base',visible:true,opacity:1},...[...named.keys()].map(nm=>({name:nm,visible:true,opacity:1}))], lays=[...named.values()], pk=3+4*lays.length, D=new Array(n*pk), K=[];
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
