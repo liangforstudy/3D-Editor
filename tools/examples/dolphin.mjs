@@ -19,8 +19,7 @@ function loop(c,n,up,a,b,k=36){ n=norm(n); const w=norm(cross(up,n)), u=cross(n,
 const mean=P=>[0,1,2].map(a=>P.slice(1).reduce((q,p)=>q+p[a],0)/(P.length-1));
 // Cuts a limb off flat, just inside its ring: a huge sphere stands in for a plane through c facing n.
 const flat=(c,n,in_=.0)=>ball(add(c,norm(n),-1.5-in_),1.5,{cut:true,blend:.004});
-const HIP=[.137,.66,-.012], HIPN=[.785,-.62,0], TAIL=[0,.672,-.17], TAILN=[0,-.57,-.822];
-const legRing=loop(HIP,HIPN,[.62,.785,0],.108,.112), tailRing=loop(TAIL,TAILN,[0,.822,-.57],.088,.092), flange=loop([.2,1.125,-.045],[1,.2,0],[0,1,0],.133,.104);
+const flange=loop([.2,1.125,-.045],[1,.2,0],[0,1,0],.133,.104);
 // The collar is tilted: higher at the back.
 const collar=[]; for(let i=0;i<=40;i++){ const t=i/40*2*Math.PI, x=Math.sin(t), z=Math.cos(t); collar.push([x*.142,1.272-z*.023,z*.139]); }
 const band=(P,r)=>tube(P,r);
@@ -77,10 +76,15 @@ const CUP=[[.15,.99,1.235,.1,-.047],[.205,.995,1.236,.1,-.048],[.225,1.02,1.231,
 const cup=steps(.16,.284,.0085).map(x=>{ const [b,t,d,z]=lookup(CUP,x); return ell([x,(b+t)/2,z],[.021,(t-b)/2*1.02,d*1.02],{...M,blend:.018}); });
 const cuff=[]; for(let i=0;i<=32;i++){ const t=i/32*2*Math.PI; cuff.push([.282,1.152+Math.cos(t)*.072,-.05+Math.sin(t)*.074]); }
 
-/* ---- legs ---- y, inner x, outer x, back z, front z */
+/* ---- legs ---- y, inner x, outer x, back z, front z. The loft stops inside the glass. */
 const LEG=[[.74,.1,.2,-.11,.085],[.64,.09,.216,-.11,.095],[.577,.076,.227,-.104,.106],[.521,.058,.232,-.093,.112],[.467,.059,.234,-.083,.111],[.413,.068,.23,-.077,.104],[.359,.078,.224,-.082,.088],[.306,.087,.214,-.09,.063],[.252,.095,.204,-.096,.043],[.198,.098,.192,-.098,.031],[.144,.094,.187,-.098,.027],[.09,.096,.188,-.1,.035],[.07,.1,.186,-.098,.04]].reverse();
-const leg=loft(steps(.076,.74,.0332).map(y=>{ const [a,b,k,f]=lookup(LEG,y); return {c:[(a+b)/2,y,(k+f)/2],h:[(b-a)/2,(f-k)/2]}; }),{thick:.072,blend:.045});
-const foot=[ell([.147,.042,-.045],[.05,.041,.055],{blend:.03}),cap([.155,.06,-.01],[.19,.043,.075],.05,.043,{blend:.035}),ell([.212,.034,.112],[.066,.034,.062],{blend:.03}),ell([.165,.03,.06],[.05,.03,.06],{blend:.03})];
+const leg=loft(steps(.076,.675,.0332).map(y=>{ const [a,b,k,f]=lookup(LEG,y); return {c:[(a+b)/2,y,(k+f)/2],h:[(b-a)/2,(f-k)/2]}; }),{thick:.072,blend:.045});
+/* ---- feet ---- a plesiosaur's paddle that has come to carry all his weight: one broad blade lying
+   flat, thin at the edges and swept outwards, with a ridge of bone down to its single toe.
+   z, middle x, half width, height */
+const BLADE=[[-.06,.143,.07,.07],[-.02,.149,.096,.068],[.03,.159,.117,.064],[.075,.169,.12,.06],[.12,.181,.11,.057],[.165,.194,.091,.053],[.205,.206,.07,.05],[.24,.216,.052,.046],[.27,.224,.038,.043]];
+const foot=steps(-.06,.27,.0122).map(z=>{ const [x,w,h]=lookup(BLADE,z); return ell([x,h/2,z],[w,h/2,.034],{blend:.034}); });
+foot.push(tube([[.143,.12,-.03],[.152,.088,.03],[.168,.062,.1],[.192,.042,.18],[.218,.03,.265]],[.045,.046,.038,.031,.026],{blend:.045}));
 /* ---- tail ---- */
 const spine=curve([[0,.72,-.115],[0,.628,-.163],[0,.522,-.22],[0,.43,-.302],[0,.366,-.402],[0,.338,-.495]],8), TR=[.09,.088,.079,.066,.05,.034];
 const tail=tube(spine,spine.map((_,i)=>{ const t=i/(spine.length-1)*5, k=Math.min(4,t|0); return TR[k]+(TR[k+1]-TR[k])*(t-k); }));
@@ -89,6 +93,23 @@ const tail=tube(spine,spine.map((_,i)=>{ const t=i/(spine.length-1)*5, k=Math.mi
 const FL=[[0,.355,-.45,.292,-.548,.025],[.04,.355,-.465,.262,-.592,.019],[.08,.345,-.492,.246,-.618,.015],[.12,.327,-.525,.238,-.633,.012],[.16,.3,-.56,.233,-.642,.01],[.2,.266,-.6,.229,-.65,.008],[.228,.238,-.632,.228,-.654,.006]];
 const flukes=steps(0,.228,.0095).map(x=>{ const [y,z,Y,Z,r]=lookup(FL,x); return cap([x,y,z],[x,Y,Z],r*1.15,r*.6,{...(x?M:{}),blend:.012}); });
 
+/* ---- where limbs meet the glass ---- the line where a limb's own skin crosses the glass, found by
+   walking over the glass from the limb's middle until it comes out of the limb. A ring built on it
+   fits all the way round, whatever shape the limb is. */
+const grad=(f,p)=>norm([0,1,2].map(a=>{ const q=[...p], w=[...p]; q[a]+=1e-3; w[a]-=1e-3; return f(q)-f(w); }));
+const settle=p=>{ for(let i=0;i<12;i++) p=add(p,grad(skin,p),-skin(p)); return p; };
+function seam(shapes,blend,start,gap=.004,k=72){ const f=field(shapeList(shapes,'limb'),blend), c=settle(start), n=grad(skin,c), u=norm(cross(n,[.3,.2,1])), w=cross(n,u), P=[];
+  if(f(c)>0) throw Error('start the seam inside the limb');
+  for(let i=0;i<k;i++){ const t=i/k*2*Math.PI; let d=add(u.map(v=>v*Math.cos(t)),w,Math.sin(t)), p=c, H=.004; for(let m=0;m<400;m++){ const g=grad(skin,p); d=norm(add(d,g,-(d[0]*g[0]+d[1]*g[1]+d[2]*g[2]))); const q=settle(add(p,d,H)); if(f(q)>gap){ H/=2; if(H<2e-5) break; } else p=q; if(m===399) throw Error('the limb never leaves the glass'); } P.push(p); }
+  for(let n=0;n<3;n++){ const Q=P.map((p,i)=>settle(p.map((v,a)=>v/2+(P[(i+1)%k][a]+P[(i+k-1)%k][a])/4))); P.splice(0,k,...Q); }
+  return [...P,P[0]]; }
+const legRing=seam([...leg,...foot],.045,[.13,.64,0]), tailRing=seam([tail],.045,[0,.66,-.17]);
+// Ends a limb on the glass: one smooth ellipsoid fitted to the glass around its ring (the egg's own stacked shapes would leave ribs).
+function flush(P){ const c=mean(P), S=[]; for(const p of P) for(let t=0;t<=1.3;t+=.1) S.push(settle(c.map((v,a)=>v+(p[a]-v)*t))); let v=[0,.85,0,.23,.3,.24];
+  const err=v=>S.reduce((q,p)=>{ const k=Math.hypot((p[0]-v[0])/v[3],(p[1]-v[1])/v[4],(p[2]-v[2])/v[5]); return q+((k-1)*.24)**2; },0); let e=err(v), h=.03; while(h>1e-5){ let better=false; for(let a=0;a<6;a++) for(const d of [h,-h]){ const w=[...v]; w[a]+=d; const q=err(w); if(q<e){ v=w; e=q; better=true; } } if(!better) h/=2; }
+  console.log('glass fit, mm at 1.75 m:',(Math.sqrt(e/S.length)*1000).toFixed(2)); return ell(v.slice(0,3),v.slice(3).map(x=>x+.004),{cut:true,blend:.002}); }
+const legEnd=flush(legRing), tailEnd=flush(tailRing);
+const outOf=(P,k)=>{ const c=mean(P); return p=>norm(add(grad(skin,p),norm(add(p,c,-1)),.35)).map(v=>v*k); };   // rivets face out of the band
 const on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint}), NECK=['Body','Neck','Head'], TL=['Body','Tail 1','Tail 2','Tail 3','Flukes'];
 const back=(p)=>norm([p[0],0,p[2]]).map(v=>v*.0145), brass={color:BRASS,shine:.66,metal:.85,joint:'Body'};
 const parts=[
@@ -104,18 +125,19 @@ const parts=[
   {name:'Brows',color:'#5e2f2b',detail:.0022,blend:.003,joint:'Head',shapes:[tube(brow,browR,M)]},
   {name:'Arms',color:RED,detail:.007,shine:.5,shapes:on(['Shoulder','Elbow','Wrist'],arm),blend:.045},
   // Two objects: one leg's flat cut would reach across into the other.
-  ...['L','R'].map(k=>{ const o=p=>k==='L'?p:flip(p), sh=s=>Object.fromEntries(Object.entries(s).map(([n,v])=>[n,['at','from','to'].includes(n)?o(v):v]));
-    return {name:k==='L'?'Left leg':'Right leg',color:RED,detail:.007,shine:.5,shapes:[...on(['Body','Hip '+k,'Knee '+k,'Ankle '+k],[...leg,...foot].map(sh)),sh(flat(mean(legRing),HIPN))],blend:.045}; }),
-  {name:'Tail',color:RED,detail:.0062,shine:.5,shapes:[...on(TL,[tail]),...on(TL,flukes),flat(mean(tailRing),TAILN)],blend:.045,
+  ...['L','R'].map(k=>{ const o=p=>k==='L'?p:flip(p), sh=s=>Object.fromEntries(Object.entries(s).map(([n,v])=>[n,['at','from','to'].includes(n)?o(v):n==='points'?v.map(o):v]));
+    return {name:k==='L'?'Left leg':'Right leg',color:RED,detail:.007,shine:.5,shapes:[...on(['Body','Hip '+k,'Knee '+k,'Ankle '+k],[...leg,...foot].map(sh)),sh(legEnd)],blend:.045}; }),
+  {name:'Tail',color:RED,detail:.0062,shine:.5,shapes:[...on(TL,[tail]),...on(TL,flukes),tailEnd],blend:.045,
     paint:[{color:PINK,shapes:[tube(spine.slice(9,36).map((p,i)=>add(p,[0,-.066+i*.001,.052-i*.0013])),spine.slice(9,36).map((_,i)=>.052-i*.001))],soft:.03}]},
   {name:'Shoulder cups',...brass,detail:.0062,blend:.012,shapes:[...cup,tube(cuff,.0075,{...M,blend:.006}),...inner]},
-  {name:'Brass bands',...brass,layerOf:'Glass belly',thick:.0075,lift:.004,detail:.0055,blend:.004,shapes:[tube(legRing,.0165,M),tube(tailRing,.0165),tube(flange,.0135,M),ell(mean(flange),[.12,.128,.1],M)]},
+  {name:'Limb rings',...brass,detail:.0058,blend:.006,shapes:[tube(legRing,.0135,M),tube(tailRing,.0135)]},
+  {name:'Brass bands',...brass,layerOf:'Glass belly',thick:.0075,lift:.004,detail:.0055,blend:.004,shapes:[tube(flange,.0135,M),ell(mean(flange),[.12,.128,.1],M)]},
   {name:'Collar',...brass,detail:.0055,blend:.006,shapes:[tube(collar.map(p=>add(p,[0,.013,0])),.014),tube(collar,.0145),tube(collar.map(p=>add(p,[0,-.013,0])),.014)]},
-  {name:'Rivets',...brass,color:'#c29a50',detail:.0044,blend:.001,shapes:[...studs(collar,12,p=>back(p)),...mirrored(studs(legRing,10,()=>norm(HIPN).map(v=>v*.01))),...studs(tailRing,8,()=>norm(TAILN).map(v=>v*.01)),...mirrored(studs(flange,10,()=>[.01,.002,0])),...mirrored(studs(cuff.map(p=>[p[0]-.022,1.152+(p[1]-1.152)*1.06,-.05+(p[2]+.05)*1.06]),8))]},
+  {name:'Rivets',...brass,color:'#c29a50',detail:.0044,blend:.001,shapes:[...studs(collar,12,p=>back(p)),...mirrored(studs(legRing,12,outOf(legRing,.0115))),...studs(tailRing,9,outOf(tailRing,.0115)),...mirrored(studs(flange,10,()=>[.01,.002,0])),...mirrored(studs(cuff.map(p=>[p[0]-.022,1.152+(p[1]-1.152)*1.06,-.05+(p[2]+.05)*1.06]),8))]},
 ];
 const J=(name,at,parent,bend,m)=>({name,at,...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})});
 const joints=[J('Body',[0,.9,0]),J('Neck',[0,1.32,0],'Body',.07),J('Head',[0,1.41,.01],'Neck',.09),J('Head top',[0,1.7,.03],'Head'),
   J('Shoulder',[.255,1.152,-.05],'Body',.05,1),J('Elbow',[.42,1.163,-.052],'Shoulder',.13,1),J('Wrist',[.56,1.163,-.068],'Elbow',.12,1),J('Flipper tip',[.69,1.151,-.095],'Wrist',0,1),
-  J('Hip',[.135,.6,-.002],'Body',.09,1),J('Knee',[.15,.4,.012],'Hip',.12,1),J('Ankle',[.143,.11,-.035],'Knee',.08,1),J('Toes',[.215,.03,.14],'Ankle',0,1),
+  J('Hip',[.135,.6,-.002],'Body',.09,1),J('Knee',[.15,.4,.012],'Hip',.12,1),J('Ankle',[.143,.11,-.035],'Knee',.08,1),J('Toes',[.222,.022,.275],'Ankle',0,1),
   J('Tail 1',[0,.62,-.17],'Body',.08),J('Tail 2',[0,.505,-.243],'Tail 1',.14),J('Tail 3',[0,.4,-.365],'Tail 2',.13),J('Flukes',[0,.352,-.485],'Tail 3',.08),J('Fluke tip',[0,.32,-.6],'Flukes')];
 save(process.argv[2]||'dolphin.json',{name:'Dolphin',detail:.007,joints,parts});
