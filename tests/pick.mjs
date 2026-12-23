@@ -1,0 +1,54 @@
+// Runs only the tests for what you changed, and times them.
+//   npm run test:touched              the groups for the files you changed (compared with origin/main)
+//   npm run test:touched -- sculpt    the same, plus groups you name
+//   npm run test:some -- sculpt rig   only the groups you name
+//   npm run test:list                 every group, what it covers and about how long it takes
+//   npm test                          everything
+import {execFileSync,spawnSync} from 'child_process'; import path from 'path'; import {fileURLToPath} from 'url';
+const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..');
+// group: [file, about how many seconds, what it covers]
+const GROUPS={
+  sculpt: ['run.cjs',50,'brushes, touch, orbit, mirror'],
+  model: ['run.cjs',32,'extrude, inset, select, subdivide, add shapes'],
+  paint: ['run.cjs',41,'painting, fill, photo, paint layers'],
+  bones: ['run.cjs',6,'joints, posing, skinned GLB (quick check; rig is the full set)'],
+  files: ['run.cjs',11,'import, project files, autosave, delete everything'],
+  view: ['run.cjs',80,'wireframe, edges, floor grid, references'],
+  objects: ['run.cjs',28,'objects list, rename, duplicate, delete, export of parts'],
+  maths: ['run.cjs',107,'build from maths, pop-in, feathers, examples'],
+  chibi: ['run.cjs',119,'chibi twin'],
+  ui: ['run.cjs',153,'toolbar, haptics, button sizes, screen shapes'],
+  undo: ['undo.cjs',115,'undo of selections, paint layer settings, pose fixes'],
+  gallery: ['gallery.cjs',55,'projects, saving, gallery'],
+  rig: ['rig.cjs',247,'characters, joints, weights, shapes, overlay, bones in recipes'],
+  surface: ['surface.cjs',75,'see-through, shine, metal'],
+  dog: ['dog.mjs',90,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
+  copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
+  tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
+};
+// Which groups cover a file. The first match counts. [] means no test covers it. ASK means it is used by
+// everything, so only you know which part you changed: name the groups.
+const ASK='ask', MAP=[
+  [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['maths','rig','surface','tools','dog']], [/^js\/popin\.js/,['maths','surface']],
+  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
+  [/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery']],
+  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui']],
+  [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
+  [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
+const s=ms=>(ms/1000).toFixed(1)+'s', die=m=>{ console.error(m); process.exit(2); }, git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
+const args=process.argv.slice(2), flag=args.find(a=>a.startsWith('--')), named=args.filter(a=>!a.startsWith('--')), all=Object.keys(GROUPS);
+const list=()=>all.map(g=>`  ${g.padEnd(8)} about ${String(GROUPS[g][1]).padStart(3)}s  ${GROUPS[g][2]}`).join('\n');
+if(flag==='--list'){ console.log(list()); process.exit(0); }
+if(flag&&!['--all','--touched'].includes(flag)) die('Unknown option '+flag); const odd=named.filter(g=>!GROUPS[g]); if(odd.length) die('No such group: '+odd.join(', ')+'\n'+list());
+let run=new Set(flag==='--all'?all:named);
+if(flag==='--touched'){ let base; try{ base=git('merge-base','HEAD','origin/main')[0]; }catch{ die("Can't find origin/main. Run git fetch, or name the groups with npm run test:some."); }
+  // --no-renames: a moved file counts under its old name and its new one
+  const files=[...new Set([...git('diff','--name-only','--no-renames',base),...git('ls-files','--others','--exclude-standard')])], ask=[], lost=[];
+  for(const f of files){ const hit=MAP.find(([r])=>r.test(f)); if(!hit){ lost.push(f); continue; } let g=hit[1]; if(g===ASK){ ask.push(f); g=[]; } else if(typeof g==='function') g=g(f.match(hit[0])); const bad=g.filter(x=>!GROUPS[x]); if(bad.length) lost.push(f); else g.forEach(x=>run.add(x)); console.log(`${f}: ${hit[1]===ASK?'used by everything, name the groups':g.join(', ')||'no tests cover it'}`); }
+  if(lost.length) die('Not in MAP in tests/pick.mjs, so add them there: '+lost.join(', '));
+  if(ask.length&&!named.length) die(`\n${ask.join(', ')} can affect any group. Look at your diff and name the ones it touches:\n  npm run test:touched -- sculpt ui\n${list()}`); }
+const order=all.filter(g=>run.has(g)); if(!order.length){ console.log(flag==='--touched'?'Nothing you changed has a test. No tests run.':'Name one or more groups:\n'+list()); process.exit(flag==='--touched'?0:2); }
+console.log(`Running: ${order.join(', ')} (about ${order.reduce((a,g)=>a+GROUPS[g][1],0)}s)`);
+const t0=Date.now(), rows=[]; for(const file of new Set(order.map(g=>GROUPS[g][0]))){ const t=Date.now(), mine=order.filter(g=>GROUPS[g][0]===file); console.log('\n== '+file); const r=spawnSync(process.execPath,[path.join(root,'tests',file),...mine],{stdio:'inherit'}); rows.push([file,Date.now()-t,r.status===0]); }
+const bad=rows.filter(r=>!r[2]).map(r=>r[0]); console.log('\n'+rows.map(([f,ms,ok])=>`${ok?'ok    ':'FAILED'} ${f} ${s(ms)}`).join('\n')); console.log(`${bad.length?'FAILED: '+bad.join(', '):'All passed'}. Groups: ${order.join(', ')}. Total time ${s(Date.now()-t0)}`); process.exitCode=bad.length?1:0;

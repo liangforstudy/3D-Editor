@@ -17,14 +17,16 @@
 //    can hold it up. The next start folds it into its project. `took` in `meta` names the last
 //    one a project already has, so it is never folded in twice
 //  - the single autosave from before the gallery becomes the first card
-const LAST='3d-editor-last', OPENING='3d-editor-opening', STORES=['meta','data','refs'];
+//  - the test version has its own gallery, and can only read the live one (copyLive)
+import {COPY,TEST,key} from './site.js';
+const LIVE='3d-editor-projects', LAST=key('3d-editor-last'), OPENING=key('3d-editor-opening'), STORES=['meta','data','refs'];
 const ls={get(k){ try{ return localStorage.getItem(k); }catch{ return null; } }, set(k,v){ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch{} }};
 const req=r=>new Promise((ok,no)=>{ r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
 const newId=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 export const fileName=n=>(n||'').replace(/[^\p{L}\p{N}._ -]+/gu,'').trim()||'model';
 
 let opened=null;
-function db(){ return opened||=new Promise((ok,no)=>{ if(!window.indexedDB) return no(Error('no IndexedDB')); const r=indexedDB.open('3d-editor-projects',1);
+function db(){ return opened||=new Promise((ok,no)=>{ if(!window.indexedDB) return no(Error('no IndexedDB')); const r=indexedDB.open(key(LIVE),1);
     r.onupgradeneeded=()=>{ for(const s of STORES) r.result.createObjectStore(s,{keyPath:'id'}); };
     r.onsuccess=()=>{ const d=r.result; d.onclose=()=>{ opened=null; }; d.onversionchange=()=>{ d.close(); opened=null; }; ok(d); }; r.onerror=()=>no(r.error); }).catch(e=>{ opened=null; throw e; }); }
 // Runs fn(store getter) in one transaction and resolves only once it is safely on disk.
@@ -34,7 +36,7 @@ async function tx(mode,fn){ const d=await db(); let t; try{ t=d.transaction(STOR
 
 // Work put down while leaving, see above. Kept open, as there is no time to open it then.
 let leftDb=null;
-const openLeft=()=>new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor-left',1); r.onupgradeneeded=()=>r.result.createObjectStore('left',{keyPath:'key'}); r.onsuccess=()=>{ leftDb=r.result; leftDb.onclose=()=>{ leftDb=null; }; leftDb.onversionchange=()=>{ leftDb?.close(); leftDb=null; }; ok(); }; r.onerror=()=>no(r.error); });
+const openLeft=()=>new Promise((ok,no)=>{ const r=indexedDB.open(key('3d-editor-left'),1); r.onupgradeneeded=()=>r.result.createObjectStore('left',{keyPath:'key'}); r.onsuccess=()=>{ leftDb=r.result; leftDb.onclose=()=>{ leftDb=null; }; leftDb.onversionchange=()=>{ leftDb?.close(); leftDb=null; }; ok(); }; r.onerror=()=>no(r.error); });
 const leftDo=(mode,fn)=>req(fn(leftDb.transaction('left',mode).objectStore('left')));
 
 // app: what main.js lends. capture() gives {scene,refs,chibi,view}, apply(p) loads one,
@@ -98,13 +100,24 @@ export function createProjects({app,toast,deliver,projectBlob}){
 
   /* ---- gallery ---- */
   const G=$('gallery'), isOpen=()=>!G.hidden;
-  async function openGallery(){ if(!await settle()) return; closeMenu(); G.hidden=false; await render(); $('galClose').focus({preventScroll:true}); }
-  function close(){ closeMenu(); G.hidden=true; crashed=null; app.shown(); }
+  async function openGallery(){ if(!await settle()) return; closeMenu(); copying=false; G.hidden=false; await render(); $('galClose').focus({preventScroll:true}); }
+  function close(){ closeMenu(); if(copying){ copying=false; render(); return; } G.hidden=true; crashed=null; app.shown(); }
   const el=(t,cls,text)=>{ const e=document.createElement(t); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
   const ago=t=>{ const s=(Date.now()-t)/1000; return s<60?'just now':s<3600?(s/60|0)+' min ago':s<86400?(s/3600|0)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); };
-  async function render(){ let list=[]; try{ list=await all(); }catch(e){ broken=true; console.warn('gallery',e); }
+  /* ---- test version only: copying from the live gallery ---- opened to read, never to write.
+     If it doesn't exist it is not created: an empty one would stop the live app from saving. */
+  let copying=false;
+  async function live(fn){ const d=await new Promise((ok,no)=>{ const r=indexedDB.open(LIVE); r.onupgradeneeded=()=>r.transaction.abort(); r.onsuccess=()=>ok(r.result); r.onerror=e=>{ e.preventDefault(); no(Error('There is no gallery from the live app in this browser yet.')); }; });
+    try{ const t=d.transaction(STORES,'readonly'); return await fn(s=>t.objectStore(s)); } finally{ d.close(); } }
+  async function showLive(){ const list=(await live(s=>req(s('meta').getAll()))).sort((x,y)=>y.updated-x.updated); if(!list.length) throw Error('The live gallery is empty.'); copying=true;
+    $('galNote').className=''; $('galNote').textContent='Tap a project to copy it here. The original stays as it is.'; $('galCopy').hidden=true; $('galClose').textContent='Back';
+    $('galGrid').replaceChildren(...list.map(m=>{ const c=el('div','pcard'), b=el('button','open'); b.dataset.nohaptic=''; if(m.thumb){ const i=el('img'); i.src=m.thumb; i.alt=''; i.draggable=false; b.append(i); } else b.append(el('i','','Empty')); b.append(el('span','',m.name),el('small','',m.tris.toLocaleString()+' tris')); b.onclick=()=>run(()=>copyLive(m)); c.append(b); return c; })); $('galGrid').scrollTop=0; }
+  async function copyLive(m){ toast('Copying '+m.name+'...'); const recs=await live(s=>Promise.all(STORES.map(k=>req(s(k).get(m.id))))); if(!recs[0]||!recs[1]) throw Error("That project isn't in the live gallery any more."); const id=newId(), name=unique(m.name,await taken());
+    await tx('readwrite',s=>{ STORES.forEach((k,i)=>{ if(recs[i]) s(k).put({...recs[i],id,...(k==='meta'?{name,updated:Date.now(),rev:newId()}:{})}); }); }); copying=false; await render(); toast('Copied '+name+'.'); }
+  if(TEST) $('galCopy').onclick=()=>run(showLive);
+  async function render(){ $('galCopy').hidden=!TEST; $('galClose').textContent='Close'; let list=[]; try{ list=await all(); }catch(e){ broken=true; console.warn('gallery',e); }
     const n=$('galNote'); n.className=broken||crashed?'warn':''; const bad=crashed&&list.find(m=>m.id===crashed);
-    n.textContent=bad?`"${bad.name}" closed the app while opening last time. Its \u22ef menu can save it as a file.`:broken?"Saving in this browser isn't working. Use File > Save project to keep your work.":'Saved in this browser only. Safari can clear it after 7 days without a visit, so export the ones you care about (\u22ef > Export project).';
+    n.textContent=(TEST?'Test gallery for "'+COPY+'", separate from your live one. ':'')+(bad?`"${bad.name}" closed the app while opening last time. Its \u22ef menu can save it as a file.`:broken?"Saving in this browser isn't working. Use File > Save project to keep your work.":'Saved in this browser only. Safari can clear it after 7 days without a visit, so export the ones you care about (\u22ef > Export project).');
     const box=$('galGrid'), at=box.scrollTop, add=el('button','new'); add.dataset.nohaptic=''; add.append(el('b','','+'),el('span','','New project')); add.onclick=()=>run(async()=>{ if(await create(app.blank())) close(); });
     box.replaceChildren(add,...list.map(card)); box.scrollTop=at; }
   function card(m){ const c=el('div','pcard'+(m.id===cur.id?' on':'')), b=el('button','open'); b.dataset.nohaptic=''; c.dataset.id=m.id;      // no switch overlay: it could catch scrolling
@@ -138,11 +151,11 @@ export function createProjects({app,toast,deliver,projectBlob}){
   addEventListener('pagehide',()=>{ ls.set(OPENING,null); leave(); });
 
   // The one autosave slot and shared references used before the gallery existed.
-  async function adoptOld(){ const d=await new Promise((ok,no)=>{ const r=indexedDB.open('3d-editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
+  async function adoptOld(){ const d=await new Promise((ok,no)=>{ const r=indexedDB.open(key('3d-editor'),1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
     try{ const s=d.transaction('kv').objectStore('kv'), [a,refs]=await Promise.all([req(s.get('autosave')),req(s.get('refs'))]); if(!a&&!refs?.length) return;
-      const scene=a?app.upgrade(a):app.blank().scene, id=newId(), name=unique('My model',await taken()); let chibi=null; try{ chibi=JSON.parse(ls.get('3d-editor-chibi')); }catch{}
+      const scene=a?app.upgrade(a):app.blank().scene, id=newId(), name=unique('My model',await taken()); let chibi=null; try{ chibi=JSON.parse(ls.get(key('3d-editor-chibi'))); }catch{}
       await tx('readwrite',t=>{ t('meta').put({id,name,tris:count(scene),thumb:null,updated:Date.now(),rev:newId()}); t('data').put({id,...typed(scene),chibi,view:null}); t('refs').put({id,list:refs||[]}); });
-      const t=d.transaction('kv','readwrite'); t.objectStore('kv').clear(); await new Promise((ok,no)=>{ t.oncomplete=ok; t.onerror=()=>no(t.error); }); ls.set('3d-editor-chibi',null); ls.set(LAST,id); }finally{ d.close(); } }
+      const t=d.transaction('kv','readwrite'); t.objectStore('kv').clear(); await new Promise((ok,no)=>{ t.oncomplete=ok; t.onerror=()=>no(t.error); }); ls.set(key('3d-editor-chibi'),null); ls.set(LAST,id); }finally{ d.close(); } }
   async function boot(){ try{ await db(); }catch(e){ broken=true; console.warn('projects',e); toast("This browser can't keep projects. Use File > Save project before you close the page."); return; }
     try{ await adoptOld(); }catch(e){ console.warn('old autosave',e); }
     try{ await bringBack(); }catch(e){ console.warn('unsaved work',e); }

@@ -1,5 +1,5 @@
 // Surface finish: see-through, shiny and metal objects. Run like tests/run.cjs.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),Tm=require('./timer.cjs');
 const root=path.join(__dirname,'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'out'); fs.mkdirSync(out,{recursive:true});
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json'};
 const srv=http.createServer((q,r)=>{ let f=path.join(root,decodeURI(q.url.split('?')[0])); if(f.endsWith('/')) f+='index.html'; fs.readFile(f,(e,d)=>{ r.writeHead(e?404:200,{'content-type':T[f.split('.').pop()]||'text/plain'}); r.end(d); }); });
@@ -16,7 +16,8 @@ const fin=()=>p.evaluate(()=>__app.O.list.map(o=>[o.name,o.finish||null])), jar=
 const px=async(X,Y)=>{ await p.waitForTimeout(250); const s=(await p.screenshot({clip:{x:X,y:Y,width:2,height:2}})).toString('base64'); return p.evaluate(async s=>{ const i=new Image(); i.src='data:image/png;base64,'+s; await i.decode(); const c=document.createElement('canvas').getContext('2d'); c.drawImage(i,0,0); return [...c.getImageData(0,0,1,1).data].slice(0,3); },s); };
 const red=c=>c[0]>c[1]*1.35, mid=()=>p.evaluate(()=>{ const v=new __app.E.THREE.Vector3(0,0,0).project(__app.camera); return [Math.round((v.x+1)/2*innerWidth),Math.round((1-v.y)/2*innerHeight)]; });
 const pick=n=>p.evaluate(n=>__app.O.activate(__app.O.list.find(o=>o.name===n).id),n), double=async(X,Y)=>{ await p.evaluate(([X,Y])=>{ const c=document.querySelector('#view canvas'); for(let i=0;i<2;i++) for(const t of ['pointerdown','pointerup']) c.dispatchEvent(new PointerEvent(t,{pointerId:9,pointerType:'touch',isPrimary:true,clientX:X,clientY:Y,bubbles:true,cancelable:true})); },[X,Y]); await p.waitForTimeout(400); };
-let n=0; const ok=async(name,fn)=>{ await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name); };
+let n=0; const ok=async(name,fn)=>{ if(!Tm.begin(name)) return; await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name,Tm.end()); };
+Tm.group('surface');
 try{
 await ok('a recipe brings opacity, shine and metal; bad ones are refused',async()=>{ await p.tap('#menuBtn'); await p.locator('[data-a=delete]').tap(); await p.setInputFiles('#fMaths',{name:'jar.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(R))}); await p.waitForFunction(()=>__app.O.list.length===2); assert.deepEqual(await fin(),[['Ball',null],['Jar',{opacity:.2,shine:.95,metal:0}]]);
   assert.match(await p.evaluate(async r=>{ const {build}=await import('/js/maths.js'); r.parts[1].opacity=3; try{ build(r); return ''; }catch(e){ return e.message; } },structuredClone(R)),/opacity must be between 0 and 1/); });
