@@ -1,5 +1,10 @@
 # Done
 
+## Undo gaps (2026-12-23)
+- [x] Selecting faces is undoable, and undoing an edit brings its selection back; selections survive switching tabs
+- [x] Paint layer Hide, Opacity and Rename are undo steps, and undoing something older no longer resets them
+- [x] Cancel on a pose fix puts the pose back
+
 ## Objects and Melt
 
 **1a, stage 1: multiple objects** (2026-12-09)
@@ -70,3 +75,4 @@
 - [x] Fixed: an edit made in the last few seconds before a reload or leaving the page was lost
 - [x] Edits save at the first pause (under a second), not every 4 seconds
 - [x] Work still unsaved while leaving is put down in one go and folded in at the next start (Safari may still drop this last-moment part)
+- [x] Background saves give way to drawing: they wait for a pause, copy in small steps, and stop if you touch the screen
