@@ -14,7 +14,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 `python3 -m http.server`, then open http://localhost:8000. Publish: repo Settings > Pages > Deploy from a branch > `main` / root.
 
 ## Test
-`npm install && npm test` (set `CHROMIUM=/path` to use an installed browser).
+`npm install`, then `npm run test:touched` for just what you changed, or `npm test` for everything (about 19 minutes). `npm run test:list` shows the groups and their times. Set `CHROMIUM=/path` to use an installed browser.
 
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo

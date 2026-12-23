@@ -1,5 +1,5 @@
 // Characters and rigging, headless phone with real touches. Runs last in npm test.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert'),Tm=require('./timer.cjs');
 const root=path.join(__dirname,'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'out'); fs.mkdirSync(out,{recursive:true});
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',webmanifest:'application/json'};
 const srv=http.createServer((q,r)=>{ let f=path.join(root,decodeURI(q.url.split('?')[0])); if(f.endsWith('/')) f+='index.html'; fs.readFile(f,(e,d)=>{ r.writeHead(e?404:200,{'content-type':T[f.split('.').pop()]||'text/plain'}); r.end(d); }); });
@@ -9,7 +9,7 @@ const x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobi
 await x.addInitScript(()=>{ navigator.canShare=()=>false; });
 await x.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>r.fulfill({path:path.join(three,new URL(r.request().url()).pathname.split('three@0.170.0/')[1]),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
 const page=async()=>{ const p=await x.newPage(); p.on('pageerror',e=>errs.push(e.message)); return p; }, boot=async(q=p)=>{ await q.goto(url); await q.waitForFunction(()=>window.__app); await q.waitForTimeout(300); };
-const json=(name,o)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(o))}); let p=await page(), n=0; const ok=async(name,fn)=>{ await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name); };
+const json=(name,o)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(o))}); let p=await page(), n=0; const ok=async(name,fn)=>{ if(!Tm.begin(name)) return; await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name,Tm.end()); };
 const cdp=await x.newCDPSession(p), touch=(type,...q)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:q.map(([X,Y],id)=>({x:X,y:Y,id}))});
 const drag=async(a,b)=>{ await touch('touchStart',a); for(let k=1;k<=8;k++){ await touch('touchMove',[a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8]); await p.waitForTimeout(40); } await touch('touchEnd'); await p.waitForTimeout(80); };
 const tap=n=>p.locator('#tools button',{hasText:new RegExp('^'+n+'$')}).tap(), mode=n=>p.locator('#modes button',{hasText:n}).tap();
@@ -20,6 +20,7 @@ const front=()=>p.evaluate(()=>{ const b=__app.O.bounds(); b.getCenter(__app.tar
 const moved=()=>p.evaluate(()=>{ const {R,O,E}=__app, V=E.THREE.Vector3, out={}; for(const o of O.list) out[o.name]=0; for(const {id,mesh} of R.skin.parts){ const a=mesh.geometry.attributes.position, v=new V(), r=new V(); let m=0; mesh.skeleton.update(); for(let i=0;i<a.count;i+=5){ r.fromBufferAttribute(a,i); mesh.getVertexPosition(i,v); m=Math.max(m,v.distanceTo(r)); } out[O.list.find(o=>o.id===id).name]=+m.toFixed(3); } return out; });
 // An example without its bones, to build a skeleton by hand on.
 const bare=f=>{ const r=JSON.parse(fs.readFileSync(root+'/examples/'+f)); delete r.joints; delete r.shapes; for(const q of r.parts){ delete q.joint; delete q.reach; for(const s of q.shapes||[]) delete s.joint; for(const s of q.feathers||[]) delete (s.row||s).joint; } return r; };
+Tm.group('rig');
 try{
 await boot();
 await ok('a maths build is its own character, all parts together',async()=>{ await p.setInputFiles('#fMaths',json('macaw.json',bare('macaw.json'))); await p.waitForFunction(()=>/tap to skip/.test(document.getElementById('toast').textContent),null,{timeout:30000}); await p.touchscreen.tap(195,420); await p.waitForFunction(()=>__app.O.list.length===12&&!__app.Play.on,null,{timeout:30000}); const c=await chars(); assert.equal(c.length,2); assert.equal(await p.evaluate(()=>new Set(__app.O.list.slice(1).map(o=>o.ch)).size),1); 

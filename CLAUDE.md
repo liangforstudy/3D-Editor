@@ -14,7 +14,24 @@ A browser sculpting app, used mostly on an iPhone. Static files, no build step. 
 The recipe format is in MATHS.md. How the app and its reference images work is in .claude/agents/3d-editor.md.
 
 ## Changing the app
-- Run `npm test` before pushing (`CHROMIUM=/path` uses an installed browser). `main` is the live site.
+- Before pushing, run only the tests for what you changed. See Tests below. `main` is the live site.
 - Fetch first: other sessions push here too.
 - The user is an artist, not a coder. Explain in plain steps with the exact button names.
 - Test versions sit in a folder on `main` named after their branch, e.g. `recording/` at liangforstudy.github.io/3D-Editor/recording/, with their own gallery. Never edit the folder: change the branch, then run `node tools/make-copy.mjs <branch> <checkout of main>`. New storage names must go through `key()` in js/site.js, or the test version would touch the user's real projects.
+
+## Tests
+**Run only the tests your own changes touch. Don't run the whole set (`npm test`) for every change:** it takes about 19 minutes.
+
+1. `npm run test:touched` finds the files you changed since `origin/main` and runs their groups.
+2. If it says a file is used by everything (`js/main.js`, `index.html`, the CSS, the tests' own setup), look at your diff and name the groups for the parts you changed: `npm run test:touched -- sculpt ui`. If unsure whether a group is touched, include it.
+3. `npm run test:list` shows every group, what it covers and about how long it takes. `npm run test:some -- rig` runs just the groups you name.
+4. Only docs, plans or pictures changed: no tests needed.
+5. Run `npm test` only if the user asks, or your change really does reach every group.
+
+`CHROMIUM=/path` uses an installed browser. Allow for the time shown before a run starts: run anything over about 8 minutes in the background.
+
+**Times:** every test, group and run prints how long it took. In your reply give the groups you ran, passed and failed, the total time and the slowest test. If a group is now much slower than `test:list` says, tell the user.
+
+**Failures:** fix the app, not the test, unless the user asked for that behaviour to change. A failure in something you didn't touch is still worth reporting.
+
+**Adding a test:** put it under the `Tm.group('...')` line for its part of the app; its timer is automatic. It must also pass when only its group runs, so start from a fresh project. A new group goes in `GROUPS` in `tests/pick.mjs`, and a new app file goes in `MAP` there.

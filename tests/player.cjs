@@ -1,5 +1,5 @@
 // Pop-in player and the test version's separate gallery, headless phone with real touches.
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert'),{execFileSync}=require('child_process');
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert'),{execFileSync}=require('child_process'),Tm=require('./timer.cjs');
 const root=path.join(__dirname,'..'),three=path.join(root,'node_modules/three'),out=path.join(root,'out'); fs.mkdirSync(out,{recursive:true});
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',jpg:'image/jpeg',webmanifest:'application/json',json:'application/json'};
 const copy=fs.mkdtempSync(path.join(os.tmpdir(),'copy-')); execFileSync('node',[path.join(root,'tools/make-copy.mjs'),'recording',copy]);
@@ -9,7 +9,8 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,ar
 const x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'}), errs=[];
 await x.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',r=>r.fulfill({path:path.join(three,new URL(r.request().url()).pathname.split('three@0.170.0/')[1]),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
 const p=await x.newPage(); p.on('pageerror',e=>errs.push(e.message)); const boot=async(at='')=>{ await p.goto(url+at); await p.waitForFunction(()=>window.__app); await p.waitForTimeout(300); };
-let n=0; const ok=async(name,fn)=>{ await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name); };
+let n=0; const ok=async(name,fn)=>{ if(!Tm.begin(name)) return; await fn(); assert.deepEqual(errs,[],name); n++; console.log('ok',name,Tm.end()); };
+Tm.group('player');
 const st=()=>p.evaluate(()=>__app.Play.state), tap=t=>p.locator('#tools button',{hasText:new RegExp('^'+t+'$')}).tap(), mode=t=>p.locator('#modes button',{hasText:t}).tap(), off=()=>p.waitForFunction(()=>!__app.Play.on,null,{timeout:30000});
 const all=()=>p.evaluate(()=>{ const {O,E,sph,target,scene}=__app, s=O.saveList(); return JSON.stringify([s.objects.map(o=>[o.name,o.visible,o.P.length,o.P.reduce((a,v,i)=>a+v*(1+i%97),0)]),E.undoStack.length,E.redoStack.length,sph.phi,sph.radius,sph.theta,target.toArray(),scene.children.map(c=>c.visible),O.group.children.map(m=>[m.visible,m.material.color.getHex(),m.material.visible]),E.mesh.visible,__app.mode]); });
 const shot=async t=>p.evaluate(async t=>{ const {Play}=__app; Play.pause(); Play.seek(t); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); Play.tick(performance.now()); const c=document.createElement('canvas'), s=document.querySelector('#view canvas'); c.width=195;c.height=422; const g=c.getContext('2d'); g.drawImage(s,0,0,195,422); return [...g.getImageData(0,0,195,422).data]; },t);
