@@ -75,6 +75,7 @@
 - [x] Saved poses: buttons in Rig > Model poses that set every joint and slider, as one undo step
 - [x] Dalmatian, dog body: a Dog body slider, a separate Paws slider, knuckle, toe and collar joints, and five poses
 - [x] His spots stay round in every pose instead of stretching into streaks (tools/examples/spots.mjs)
+- [x] Spots on his rump and the backs of his thighs, placed from the all-fours sheet
 - [x] Sliders that change a body keep the hands, feet or bottom on the floor while they move, in any pose
 
 ## Stroke recording

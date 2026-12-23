@@ -20,12 +20,13 @@ export function measure(P,F,poses){ const n=F.length/3, C=new Float64Array(n*3),
 // The spot as it is now, as [k, t] in a patch: how long, which way, and its half sizes.
 const drawn=(s,q)=>{ if(s.at) return {k:1,t:0,R:s.r}; const d=sub(s.to,s.from), x=dot(d,q.u), y=dot(d,q.v), h=Math.hypot(x,y)/2; return {k:(s.r+h)/s.r,t:Math.atan2(y,x),R:Math.sqrt(s.r*(s.r+h))}; };
 export const worst=(s,g)=>{ const q=g.patch(mid(s),(s.r||0)*1.1), o=drawn(s,q); return Math.max(...q.M.map(M=>shown(M,o.k,o.t))); };
-export function roundSpots(shapes,g,{limit=1.45,most=2,move=.045,gap=.008}={}){ const f3=a=>a.map(x=>+x.toFixed(4)), out=[...shapes], log=[]; const size=s=>s.at?s.r:s.r+len(sub(s.to,s.from))/2;
+export function roundSpots(shapes,g,{limit=1.45,most=2,move=.045,gap=.008,from=0,loose=[]}={}){ // starts at spot number `from`; `loose`: how much longer than wide is fine in each pose, where it matters less
+  const f3=a=>a.map(x=>+x.toFixed(4)), out=[...shapes], log=[]; const size=s=>s.at?s.r:s.r+len(sub(s.to,s.from))/2;
   const both=s=>s.mirror?[mid(s),[-mid(s)[0],...mid(s).slice(1)]]:[mid(s)];
-  shapes.forEach((s,i)=>{ if(!s.at&&s.type!=='capsule'||s.type==='ellipsoid') return; const before=worst(s,g); if(before<limit) return; const q0=g.patch(mid(s),s.r*1.1), o=drawn(s,q0), p0=mid(s); let best=null;
-    const tryAt=p=>{ const q=g.patch(p,o.R*1.1); const away=len(sub(p,p0)); let mine=null; for(let k=1;k<=most+1e-6;k+=.1) for(let a=0;a<(k===1?1:18);a++){ const t=a*Math.PI/18, w=Math.max(...q.M.map(M=>shown(M,k,t))), score=w+(k-1)*.12+away*4; if(!mine||score<mine.score) mine={score,w,k,t,q,p}; } if(!best||mine.score<best.score-1e-9) best=mine; };
+  shapes.forEach((s,i)=>{ if(i<from||(!s.at&&s.type!=='capsule')||s.type==='ellipsoid') return; const L=loose, top=loose.length?most*1.25:most, before=worst(s,g); if(before<limit) return; const q0=g.patch(mid(s),s.r*1.1), o=drawn(s,q0), p0=mid(s); let best=null;
+    const tryAt=p=>{ const q=g.patch(p,o.R*1.1); const away=len(sub(p,p0)); let mine=null; for(let k=1;k<=top+1e-6;k+=.1) for(let a=0;a<(k===1?1:18);a++){ const t=a*Math.PI/18, w=Math.max(...q.M.map((M,p)=>shown(M,k,t)/(L[p]||1))), score=w+(k-1)*.12+away*4; if(!mine||score<mine.score) mine={score,w,k,t,q,p}; } if(!best||mine.score<best.score-1e-9) best=mine; };
     tryAt(p0);
-    if(best.w>1.4) for(const r of [.5,1]) for(let a=0;a<10;a++){ const t=a*Math.PI/5, p=g.point(g.closest(p0.map((x,j)=>x+(q0.u[j]*Math.cos(t)+q0.v[j]*Math.sin(t))*move*r))); if(out.some((z,j)=>j!==i&&both(z).some(m=>len(sub(m,p))<size(z)+o.R*1.15+gap))||(s.mirror&&Math.abs(p[0])<o.R+gap)) continue; tryAt(p); }
+    if(best.w>1.4&&move) for(const r of [.5,1]) for(let a=0;a<10;a++){ const t=a*Math.PI/5, p=g.point(g.closest(p0.map((x,j)=>x+(q0.u[j]*Math.cos(t)+q0.v[j]*Math.sin(t))*move*r))); if(out.some((z,j)=>j!==i&&both(z).some(m=>len(sub(m,p))<size(z)+o.R*1.15+gap))||(s.mirror&&Math.abs(p[0])<o.R+gap)) continue; tryAt(p); }
     // Same size on average: skin that grows in some pose starts with a slightly smaller spot.
     const grow=best.q.M.map(M=>Math.sqrt(Math.sqrt(Math.max(1e-9,M[0]*M[2]-M[1]**2)))), R=o.R*Math.min(1.15,Math.max(.75,1/Math.sqrt(Math.max(...grow)*Math.min(...grow)))), r=R/Math.sqrt(best.k), h=r*(best.k-1), d=best.q.u.map((x,j)=>x*Math.cos(best.t)+best.q.v[j]*Math.sin(best.t));
     const c=h<.001?{type:'sphere',at:f3(best.p),r:+r.toFixed(4)}:{type:'capsule',from:f3(best.p.map((x,j)=>x-d[j]*h)),to:f3(best.p.map((x,j)=>x+d[j]*h)),r:+r.toFixed(4)}; if(s.mirror) c.mirror=true;

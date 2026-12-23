@@ -79,4 +79,23 @@ const ink=n=>part(n).paint.find(p=>p.layer==='Spots');
 for(const n of ['Body','Tail']){ const o=B.find(o=>o.name===n), old=ink(n).shapes, {shapes,log}=roundSpots(old,measure(o.P,o.F,POSED.map(p=>p[n]))); ink(n).shapes=shapes; console.log(n,'spots made rounder:',log.length,'of',old.length);
   // A spot that runs over the wrist or ankle is painted on both parts: keep the halves the same.
   if(n==='Body') for(const m of ['Hands','Feet']) ink(m).shapes=ink(m).shapes.map(s=>{ const i=old.findIndex(q=>JSON.stringify(q)===JSON.stringify(s)); return i<0?s:shapes[i]; }); }
+// More spots on his rump and the backs of his thighs, which were nearly bare. First the ones on the all-fours
+// sheet's back view: [x from his middle, height above the floor, radius], out of a height of 455. Then any big gap left is filled.
+const BACK=[[-28,262,10],[42,254,10],[16,283,6],[63,264,6],[10,236,6],[50,218,5],[17,211,5],[-57,193,7],[-37,206,4],[45,155,7],[70,173,6],[63,206,6],[-53,104,8],[42,111,5],[-71,218,6],[-30,170,6],[-45,140,5]];
+{ const dog=R.poses.findIndex(p=>p.name==='Real dog'), o=B.find(o=>o.name==='Body'), P=o.P, Q=POSED[dog].Body, T=POSED[dog].Tail, F=o.F, floor=FLOOR-R.poses[dog].move[1]; let top=-9; for(let i=1;i<Q.length;i+=3) top=Math.max(top,Q[i]); const u=(top-floor)/455, G=(A,i)=>v(A[i*3],A[i*3+1],A[i*3+2]);
+  const rest=measure(o.P,o.F,[]), near=p=>{ const f=rest.closest(p); return [0,1,2].reduce((a,k)=>a.add(G(Q,F[f*3+k])),v(0,0,0)).divideScalar(3); };
+  // Every spot so far, where it is on the dog and how big.
+  const taken=ink('Body').shapes.flatMap(s=>{ const m=s.at||s.from.map((x,i)=>(x+s.to[i])/2), r=s.r+(s.at?0:v(...s.from).distanceTo(v(...s.to))/2); return (s.mirror?[m,[-m[0],m[1],m[2]]]:[m]).map(q=>({p:near(q),r:r*1.35})); }), added=[];
+  // How far the skin here stretches one way more than the other, standing to dog.
+  const slim=f=>{ const [a,b,c]=[0,1,2].map(k=>G(P,F[f*3+k])), [A,D,E]=[0,1,2].map(k=>G(Q,F[f*3+k])), e=b.clone().sub(a), h=c.clone().sub(a), l=e.length()||1e-9, x=h.dot(e)/l, y=Math.sqrt(Math.max(1e-14,h.lengthSq()-x*x)), U=D.sub(A).divideScalar(l), V=E.sub(A).addScaledVector(U,-x).divideScalar(y), p=U.lengthSq(), q=U.dot(V), w=V.lengthSq(), m=(p+w)/2, d=Math.hypot((p-w)/2,q); return Math.sqrt((m+d)/Math.max(1e-6,m-d)); };
+  const tri=[]; for(let f=0;f<F.length/3;f++){ const [a,b,c]=[0,1,2].map(k=>G(Q,F[f*3+k])), n=b.clone().sub(a).cross(c.clone().sub(a)); if(n.length()>1e-12) tri.push({f,a,b,c,n:n.normalize(),long:slim(f),m:a.clone().add(b).add(c).divideScalar(3)}); }
+  const hip=near([.12,.78,-.05]), offTail=(p,r)=>{ for(let i=0;i<T.length;i+=9) if(Math.hypot(T[i]-p.x,T[i+1]-p.y,T[i+2]-p.z)<r+.004) return false; return true; }, room=(p,r,gap)=>taken.every(t=>t.p.distanceTo(p)>t.r+r+gap)&&offTail(p,r);
+  const onBack=t=>{ const p=rest.point(t.f); return p[1]<.95&&p[2]<.03&&(p[2]<-.05||Math.abs(p[0])>.05); };   // not his belly or chest
+  const put=(t,r)=>{ taken.push({p:t.m,r}); added.push({type:'sphere',at:rest.point(t.f).map(x=>+x.toFixed(4)),r:+r.toFixed(4)}); };
+  for(const [x,y,r] of BACK){ const p=v(-x*u,floor+y*u,0); let hit=null; for(const t of tri) if(t.n.z<-.1&&(t.m.x-p.x)**2+(t.m.y-p.y)**2<1.6e-5&&(!hit||t.m.z<hit.m.z)) hit=t; if(hit&&onBack(hit)&&room(hit.m,r*u,.012)) put(hit,r*u); }
+  const sheet=added.length, area=tri.filter(t=>onBack(t)&&t.m.z<hip.z&&t.m.y>floor+130*u&&t.n.y>-.35&&(t.n.z<-.3||t.n.y>.3)&&(Math.abs(t.m.x)>.03||t.n.y>.2)); console.log('hip z',hip.z.toFixed(2),'rump skin',area.length);
+  for(const r of [8,7,5]) for(let k=0;k<12;k++){ let best=null,bd=0; for(const t of area){ let d=9; const less=Math.min(3,t.long-1)*.007; for(const q of taken){ d=Math.min(d,t.m.distanceTo(q.p)-q.r-less); if(d<=bd) break; } if(d>bd&&offTail(t.m,r*u)) bd=d,best=t; } if(!best||bd<r*u+(r===8?.04:.022)) break; put(best,r*u); }
+  const n=ink('Body').shapes.length; ink('Body').shapes.push(...added);
+  // The skin here triples in length, so these are shaped mostly for the dog poses.
+  ink('Body').shapes=roundSpots(ink('Body').shapes,measure(o.P,o.F,POSED.map(p=>p.Body)),{from:n,move:0,loose:[1.4,1,1,1,1.3]}).shapes; console.log('rump spots: from the sheet',sheet,'filling gaps',added.length-sheet); }
 const {format,version,...rest}=R; save(OUT,rest);
