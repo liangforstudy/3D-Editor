@@ -1,5 +1,9 @@
 # Done
 
+## Building in the background (2026-12-23)
+- [x] Build from maths and Examples no longer freeze the app, show progress and can be cancelled
+- [x] Switching app during a build no longer comes back to an empty page; a build iOS cut off starts again
+
 ## Undo gaps (2026-12-23)
 - [x] Selecting faces is undoable, and undoing an edit brings its selection back; selections survive switching tabs
 - [x] Paint layer Hide, Opacity and Rename are undo steps, and undoing something older no longer resets them

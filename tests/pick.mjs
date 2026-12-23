@@ -16,6 +16,7 @@ const GROUPS={
   view: ['run.cjs',80,'wireframe, edges, floor grid, references'],
   objects: ['run.cjs',28,'objects list, rename, duplicate, delete, export of parts'],
   maths: ['run.cjs',107,'build from maths, pop-in, feathers, examples'],
+  building: ['building.cjs',110,'using the app during a maths build, leaving and coming back, cancel, two tabs'],
   chibi: ['run.cjs',119,'chibi twin'],
   ui: ['run.cjs',153,'toolbar, haptics, button sizes, screen shapes'],
   undo: ['undo.cjs',115,'undo of selections, paint layer settings, pose fixes'],
@@ -31,7 +32,7 @@ const GROUPS={
 // everything, so only you know which part you changed: name the groups.
 const ASK='ask', MAP=[
   [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
-  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['maths','rig','surface','tools','dog','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
   [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
   [/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
   [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui']],

@@ -6,6 +6,7 @@ import {createRig} from './rig.js';
 import {createObjects} from './objects.js';
 import * as IO from './io.js';
 import * as Maths from './maths.js';
+import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
@@ -327,26 +328,47 @@ async function setOver(name,get){ if(overBusy) return; overBusy=true; try{ toast
 async function overChoices(){ const box=$('ovList'); const pick=(name,pic,get)=>{ const b=document.createElement('button'), s=document.createElement('span'); b.className='ex'; if(pic){ const i=document.createElement('img'); i.src=pic; i.alt=''; i.onerror=()=>i.remove(); b.append(i); } s.textContent=name; b.append(s); b.onclick=()=>tryDo(()=>setOver(name,get)); return b; }, head=t=>{ const h=document.createElement('h3'); h.textContent=t; return h; }, out=[];
   const s=O.saveList(), here=s.characters.map((c,k)=>[c.name,k]).filter(([,k])=>k!==s.objects[s.active]?.character&&s.objects.some(o=>o.character===k)); if(here.length) out.push(head('In this project'),...here.map(([n,k])=>pick(n,null,()=>O.saveList().objects.filter(o=>o.character===k))));
   const cards=(await Proj.cards().catch(()=>[])).filter(m=>m.id!==Proj.current.id); if(cards.length) out.push(head('Your gallery'),...cards.map(m=>pick(m.name,m.thumb,()=>Proj.peek(m.id))));
-  try{ exList||=JSON.parse(await getText(asset('examples/index.json'))); }catch{} if(exList) out.push(head('Examples (take a few seconds)'),...exList.map(x=>pick(x.name,asset('examples/'+x.picture),async()=>IO.normalise(Maths.build(JSON.parse(await getText(asset('examples/'+x.file))))))));
+  try{ exList||=JSON.parse(await getText(asset('examples/index.json'))); }catch{} if(exList) out.push(head('Examples (take a few seconds)'),...exList.map(x=>pick(x.name,asset('examples/'+x.picture),async()=>IO.normalise(await buildAside(JSON.parse(await getText(asset('examples/'+x.file)))).done))));
   if(!out.length) out.push(say('Nothing to lay over yet. Make another project first.')); if(overOpen) box.replaceChildren(...out); }
 const tryDo=async fn=>{ try{ await fn(); }catch(e){ console.error(e); toast(e.message||'Something went wrong.'); } };
 for(const n of SHAPE_NAMES){ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>{ sheet(false); tryDo(()=>Proj.create(starter(n))); }; $('shapes').append(b); }
 const ACT={close(){}, maths(){ $('fMaths').click(); }, import(){ $('fImport').click(); }, open(){ $('fOpen').click(); }, 'delete':()=>{ if(!O.list.length) return toast('Nothing to delete.'); O.clear(); toast('Deleted everything. Tap Undo to bring it back.'); },
   project:needMesh((v,s)=>IO.deliver(IO.projectBlob({...s,name:Proj.current.name,refs:Refs.get(),chibi:{...Chibi.st},view:view()}),fileName(Proj.current.name)+'.3dproj.json')), obj:needMesh(v=>IO.deliver(IO.toOBJ(v),'model.obj')), glb:needMesh(async(v,s)=>IO.deliver(await IO.toGLB(v,s.characters),'model.glb')), chibi:needMesh(async()=>IO.deliver(await IO.toGLB(Chibi.parts().filter(o=>o.visible),Chibi.characters()),'chibi.glb'))};
 for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(false); tryDo(ACT[b.dataset.a]); };
-// Maths recipe: build the mesh, play the pop-in, then add the parts as objects.
-let popping=false;
-async function buildMaths(f){ if(popping) return; let r; try{ r=JSON.parse(await f.text()); }catch{ throw Error("That file isn't JSON, so it can't be a maths recipe."); }
-  if(!Maths.isRecipe(r)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
-  toast('Building from maths...'); await new Promise(ok=>setTimeout(ok,60));                    // let the toast show before the build blocks
-  const raw=Maths.build(r), fit=IO.fitOf(raw), parts=IO.normalise(raw), name=String(r.name||f.name.replace(/\.[^.]+$/,'')).slice(0,40);
+// Maths recipe: build the mesh in the background (building.js), then add the parts as objects and
+// play the pop-in. Everything keeps working meanwhile, other projects included: the model waits
+// for its own project to be open and for a moment when nobody is touching the screen.
+let popping=false, job=null;
+const stillBuilding=()=>`Still building ${job.name}. Wait for it, or tap Cancel at the top.`;
+async function buildMaths(f){ if(popping) return; if(job) throw Error(stillBuilding()); let r; try{ r=JSON.parse(await f.text()); }catch{ throw Error("That file isn't JSON, so it can't be a maths recipe."); }
+  if(!Maths.isRecipe(r)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").'); if(job) throw Error(stillBuilding());
+  await runBuild(r,String(r.name||f.name.replace(/\.[^.]+$/,'')).slice(0,40)); }
+function buildBar(t){ $('build').hidden=!t; document.body.classList.toggle('building',!!t); if(t&&$('buildText').textContent!==t) $('buildText').textContent=t; }
+async function runBuild(r,name,again){ const j=job={name}; let noted=false;
+  try{ buildBar(`Building ${name}...`);
+    if(!again&&!Proj.current.id){ Proj.changed(); await Proj.save().catch(()=>{}); }              // it needs a card to come back to
+    j.of=again?again.of:Proj.current.id; j.u=E.undoStack.at(-1); noted=!!again||!!j.of&&await claim(); if(noted&&!again) note({of:j.of,name,recipe:r,tries:1});
+    if(j.off) return; const b=buildAside(r,(at,of)=>buildBar(`Building ${name}: part ${at} of ${of}`)); j.stop=b.stop;
+    let raw; try{ raw=await b.done; }catch(e){ if(j.off) return; throw e; }
+    if(!await rightMoment(j)) return;
+    const showing=addBuilt(r,raw,name,j); if(noted){ note(null); letGo(); noted=false; } buildBar(''); job=null; await showing;
+  } finally{ if(noted){ if(job===j) note(null); letGo(); } if(job===j){ job=null; buildBar(''); } } }
+// Resolves true when the model can go in, false if the build was cancelled or its project deleted.
+function rightMoment(j){ return new Promise(ok=>{ let n=0; const look=async()=>{ if(j.off) return ok(false);
+    if(Proj.current.id!==j.of){ buildBar(j.name+' is ready. Open its project to see it.'); if(n++%20===19){ const l=await Proj.cards().catch(()=>null); if(l&&Proj.current.id!==j.of&&!l.some(m=>m.id===j.of)) return ok(false); } }
+    else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&!Play.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
+    setTimeout(look,150); }; look(); }); }
+$('buildStop').onclick=()=>{ if(!job) return; const j=job; j.off=true; j.stop?.(); toast('Stopped building '+j.name+'.'); };
+async function addBuilt(r,raw,name,j){ const fit=IO.fitOf(raw), parts=IO.normalise(raw), drawing=E.undoStack.at(-1)!==j.u;   // changed something meanwhile: don't take the screen or the view away
   if(O.total()+parts.reduce((n,p)=>n+p.F.length/3,0)>480000) throw Error('Too big for the scene: lower the recipe detail, or delete some objects first.');
   openPanel(false); endOp(true); popping=true;
   // Frame where the model will land, so the pop-in plays in view.
-  const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
+  if(!drawing){ const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam(); }
   // The objects go in first, so the pop-in can blend into them. Rig mode draws its own copy of a model, so it waits.
-  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); await Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); }
-  finally{ popping=false; if(mode!==back) setMode(back); } fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
+  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); if(!drawing){ toast(name+': tap to skip'); await Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); } }
+  finally{ popping=false; if(mode!==back) setMode(back); } if(!drawing) fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in${drawing?'':' again'}: Settings, Pop-in.`); }
+// A build the last page had to leave when iOS closed it: start it again.
+async function resumeBuild(){ if(!await claim()) return; const n=unfinished(); if(!n) return letGo(); if(n.gaveUp){ letGo(); return toast(`Building ${n.name} closed the app more than once, so it was stopped. Try it again from File.`); } await runBuild(n.recipe,n.name,n); }
 // Play a character's pop-in again: the one asked for, else the one being edited, else the first that has one.
 let before=null;
 function replay(c){ c||=O.popOf(O.character)?O.character:O.characters.find(c=>O.popOf(c)); const p=O.popOf(c); if(!p) return toast(O.characters.length?'No pop-in saved here. It is kept when a model is built from maths or opened from Examples, so build this one again once.':'Build a model from maths first (File).');
@@ -364,8 +386,8 @@ async function getText(u){ let r; try{ r=await fetch(u); }catch{} if(!r?.ok) thr
 async function showExamples(){ if($('examples').children.length) return; try{ exList=JSON.parse(await getText(asset('examples/index.json'))); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
   $('examples').textContent=''; for(const x of exList){ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src=asset('examples/'+x.picture); i.alt=''; i.onerror=()=>i.remove(); s.textContent=x.name; b.append(i,s); b.onclick=()=>{ sheet(false); tryDo(()=>openExample(x)); }; $('examples').append(b); } }
 let fetching=false;
-async function openExample(x){ if(popping||fetching) return; fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText(asset('examples/'+x.file))],x.file);
-    if(await Proj.create({scene:{active:0,objects:[]}},x.name)) await buildMaths(f); } finally{ fetching=false; } }
+async function openExample(x){ if(popping||fetching) return; if(job) throw Error(stillBuilding()); fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText(asset('examples/'+x.file))],x.file);
+    if(await Proj.create({scene:{active:0,objects:[]}},x.name)){ fetching=false; await buildMaths(f); } } finally{ fetching=false; } }
 $('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const here=Proj.current.id, parts=await IO.importFile(f,E.BASE); if(here!==Proj.current.id&&here) throw Error('Import stopped, because you opened another project.'); const n=O.insert(parts,f.name.replace(/\.[^.]+$/,'')); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };
 $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ const p=IO.readProject(await f.text()); if(await Proj.create({scene:p,refs:p.refs,chibi:p.chibi,view:p.view},p.name||f.name.replace(/(\.3dproj)?\.json$/i,''))) toast('Project opened. It has its own card in the gallery.'); }); };
@@ -386,7 +408,7 @@ function thumb(){ if(Play.on) return undefined; try{ const s=O.saveList().object
     finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); O.dressAll(); }
     return c.toDataURL('image/jpeg',.82); }catch(e){ console.warn('thumb',e); return undefined; } }
 const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
-  busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the build to finish first.'; endOp(true); pts.clear(); return ''; },
+  busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the pop-in to finish first.'; endOp(true); pts.clear(); return ''; },
   capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
   apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
@@ -399,4 +421,5 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pau
 setMode('sculpt');
 renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
+tryDo(resumeBuild);
 window.__app={scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

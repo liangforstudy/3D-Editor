@@ -20,6 +20,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
 - `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
 - `js/projects.js` saving, opening and the gallery
+- `js/building.js` runs a maths build in a worker (`js/maths-worker.js`), and picks it up again if iOS closed the page
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in, `js/grow.js` how they branch from the belly, feet or head, and `js/player.js` playing them; `js/site.js` tells the live app from a test version (`tools/make-copy.mjs`); `js/refs.js` reference images
 - `js/finish.js` surfaces: see-through, shiny, metal
 - `js/chibi.js` the live chibi twin
@@ -42,6 +43,8 @@ New project gives the sculpting sphere; File > New project from has the other sh
 
 ## Build from maths (for Agents)
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
+
+The build runs in the background: a bar at the top shows how far it is, with Cancel, and everything else keeps working. The model joins its own project when you stop touching the screen. iOS pauses the build while the app is out of sight; if it closed the page, the build starts again by itself when you return.
 
 File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalmatian with his mouth closed or open). Each opens as its own project.
 

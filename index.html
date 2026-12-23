@@ -24,7 +24,7 @@
 <div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
 <h3>New project from</h3><div class="grid" id="shapes"></div>
 <p>Sphere is the one made for sculpting. The project you have open stays in the gallery.</p>
-<h3>Examples</h3><div id="examples"></div><p id="exNote">Each opens as its own project, so nothing you have is changed. The detailed ones take a few seconds to build.</p>
+<h3>Examples</h3><div id="examples"></div><p id="exNote">Each opens as its own project, so nothing you have is changed. The detailed ones can take a minute to build. You can keep using the app meanwhile.</p>
 <h3>Clear</h3><div class="grid"><button data-a="delete">Delete everything</button></div>
 <h3>Bring in</h3><div class="grid"><button data-a="import" data-nohaptic>Import model</button><button data-a="open" data-nohaptic>Open project</button><button data-a="maths" data-nohaptic>Build from maths</button></div><p>OBJ, GLB, FBX or DAE. Adds to your scene, with each part as its own object. Imports the shape and plain colours, not image textures or bones.</p><p>Open project adds the file to the gallery as its own card.</p><p>Build from maths opens a recipe (a .json file, for example one Claude wrote). Its shapes pop in one by one, then become objects you can sculpt. Play it again any time with Settings &gt; Pop-in.</p>
 <h3>Take out</h3><div class="grid"><button data-a="project">Save project</button><button data-a="glb">Export GLB</button><button data-a="chibi">Export chibi GLB</button><button data-a="obj">Export OBJ</button></div>
@@ -35,6 +35,7 @@
 <div id="pmActs"><button id="pmRename">Rename</button><button id="pmDup">Duplicate</button><button id="pmExport" data-nohaptic>Export project</button><button id="pmDelete">Delete</button></div>
 <form id="pmForm" hidden><input id="pmName" maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="Project name"><button>Save name</button></form></div></div>
 <div id="ask" role="dialog" aria-labelledby="askTitle" aria-modal="true" hidden><form id="askForm" class="card"><h2 id="askTitle"></h2><input id="askText" maxlength="40" enterkeyhint="done" autocomplete="off" aria-labelledby="askTitle"><div><button type="button" id="askCancel">Cancel</button><button>Save name</button></div></form></div>
+<div id="build" role="status" hidden><span id="buildText"></span><button id="buildStop">Cancel</button></div>
 <div id="toast" role="status"></div>
 <script src="js/haptics.js"></script>
 <script type="module">

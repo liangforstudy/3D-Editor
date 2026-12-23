@@ -228,11 +228,12 @@ export {field,shapeList};
 // A part's opacity, shine and metal (0-1). Missing ones keep the plain look.
 function finishFor(part,where){ const f={}; for(const k of ['opacity','shine','metal']) if(part[k]!==undefined){ const v=num(part[k],where+' '+k); if(v<0||v>1) throw Error(`${where}: ${k} must be between 0 and 1.`); f[k]=v; } return Object.keys(f).length?f:null; }
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
-export function build(recipe,{maxCells=6e6}={}){
+// onPart(at, of) is called as each part starts.
+export function build(recipe,{maxCells=6e6,onPart}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
   const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
-  recipe.parts.forEach((part,pi)=>{ const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
+  recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
     if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
       // A layer is a thin skin over an earlier part, kept only where its shapes are

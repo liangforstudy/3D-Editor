@@ -28,6 +28,8 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 #hapSw,#hapLb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0;overflow:hidden}
 .hap button{position:relative}button>input.hapOv{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}
 button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=page]>.hapOv{pointer-events:none}
+#build{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);width:max-content;max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:4px 4px 4px 14px;font-size:14px;display:flex;align-items:center;gap:10px;z-index:3}#build[hidden]{display:none}#build button{flex:none}#build span{font-variant-numeric:tabular-nums}
+.building #toast{top:calc(126px + var(--st))}
 #toast{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);max-width:min(420px,calc(100vw - 130px));background:#14191d;border-radius:10px;padding:10px 14px;font-size:14px;display:none;z-index:9;pointer-events:none}
 .err{position:fixed;inset:35% 24px auto;text-align:center;font-size:17px}
 #gallery{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:calc(8px + var(--st)) calc(12px + var(--sr)) 0 calc(12px + var(--sl))}
