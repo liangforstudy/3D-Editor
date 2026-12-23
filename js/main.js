@@ -53,12 +53,26 @@ const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ 
 function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.unpick(); Refs.set(undoing?before:after); }}); changed(); }
 function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
-const Over=createOverlay({scene}), Mth=createMathsMode({scene,camera,S:E.state,O,toast,onChange:()=>{ Proj.changed(); ui(); }});
+const Over=createOverlay({scene}), Mth=createMathsMode({scene,camera,S:E.state,O,toast,pushUndo:e=>{ E.pushUndo(e); changed(); }});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
-const canUndo=redo=>{ if(mode==='maths') return Mth.can(redo); const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
-function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; if(mode==='maths'){ Mth.undo(redo); return ui(); } let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m==='maths'){ if(mode==='maths') return; if(job?.maths) return toast(stillBuilding()); if(!Mth.open()) return; shut(''); } else if(mode==='maths'){ if(Mth.edited&&!job?.maths) toast('Your maths changes are kept, but not built yet. Go back to Maths and tap Done to build them.'); Mth.close(); O.veil(null); } if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m==='maths') O.veil(new Set(O.list.map(o=>o.id))); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
+const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack;
+  if(mode==='maths'&&!redo&&s.filter(e=>!e.pick).at(-1)?.adds===Mth.ch) return false;      // one tap too many must not take away the model being sculpted
+  return mode==='model'?s.length>0:s.some(e=>!e.pick); };
+// One history for every tab. A Maths stroke only shows in Maths, and any other edit only shows outside
+// it, so undo goes to the tab where its step can be seen. Done (built) shows nothing new in Maths, as
+// the shapes stay the same, so there it goes along with the stroke before it, both ways.
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; const next=()=>(redo?E.redoStack:E.undoStack).at(-1), go=()=>redo?E.redo():E.undo();
+  while(next().pick&&mode!=='model') go(); let e=next();
+  if(mode==='maths'&&e.built){ if(!redo){ go(); e=next(); } if(redo||!e?.maths){ if(redo) go(); return afterMaths(e?.ch??Mth.ch); } }
+  if(e.maths){ if(job?.maths) return toast(stillBuilding()); go(); if(mode==='maths'&&redo&&next()?.built===e.ch) go(); return afterMaths(e.ch); }
+  if(mode==='maths') setMode(mathsFrom,null,true);
+  go(); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
+let mathsFrom='sculpt';      // the tab Maths was opened from
+const hideReal=()=>O.veil(new Set(O.list.map(o=>o.id)));
+function afterMaths(ch){ if(mode==='maths'){ Mth.sync(ch); hideReal(); } else setMode('maths',ch); layerSig=''; Proj.changed(); changed(); }
+// ch: the character for Maths. quiet: don't mention unbuilt changes.
+function setMode(m,ch,quiet){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m==='maths'){ if(mode==='maths') return; if(job?.maths) return toast(stillBuilding()); if(!Mth.open(ch)) return; mathsFrom=mode; shut(''); } else if(mode==='maths'){ if(Mth.edited&&!job?.maths&&!quiet) toast('Your maths changes are kept, but not built yet. Go back to Maths and tap Done to build them.'); Mth.close(); O.veil(null); } if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m==='maths') hideReal(); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -372,9 +386,10 @@ function exportMaths(){ const name=Mth.name; tryDo(()=>IO.deliver(new Blob([JSON
 async function addMaths(r,raw,name){ const json=JSON.stringify(r), c=O.characters.find(c=>O.popOf(c)?.draft===json); if(!c) return addBuilt(r,raw,name);      // its model is gone: add it as a new one
   const old=O.popOf(c), at=refit(old.c,JSON.parse(old.json),r), pop={json,c:at,k:old.k,start:old.start}, parts=IO.normalise(raw,{c:new THREE.Vector3(...at),k:old.k});
   if(O.untouched(c.id)){ endOp(true); O.swap(c.id,parts,pop); ui(true); return toast(name+' has its new shape. Undo brings the old one back.'); }
-  const from=Proj.current.name, v=view(), refs=Refs.get().slice(); delete old.draft; Proj.changed();
+  const from=Proj.current.name, v=view(), refs=Refs.get().slice(), steps=E.undoStack.filter(e=>e.maths&&e.ch===c.id); delete old.draft; Proj.changed();
   if(!await Proj.create({scene:{active:0,objects:[]},refs,view:v},(from||name).slice(0,34)+' maths')){ old.draft=json; return; }
-  O.insert(parts,name,pop); ui(true); toast(`You had worked on ${name} by hand, so that one is untouched in "${from}". This new shape is its own project.`); }
+  // The new project starts with this model, and takes its Maths strokes along so they can still be undone.
+  O.insert(parts,name,pop); E.undoStack.length=0; for(const s of steps) E.pushUndo(Mth.step(O.character.id,s.was,s.now)); Proj.changed(); ui(true); toast(`You had worked on ${name} by hand, so that one is untouched in "${from}". This new shape is its own project.`); }
 async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise(raw);
   if(O.total()+parts.reduce((n,p)=>n+p.F.length/3,0)>480000) throw Error('Too big for the scene: lower the recipe detail, or delete some objects first.');
   openPanel(false); endOp(true); popping=true;
