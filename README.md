@@ -37,7 +37,7 @@ Gallery (top left) shows every project as a card, newest edit first. Tap a card 
 
 New project gives the sculpting sphere; File > New project from has the other shapes. File > Open project adds a file as its own card. Import and Build from maths add to the open project.
 
-## Build from maths
+## Build from maths (for Agents)
 File > Build from maths opens a `.json` recipe of shapes and feathers, for example one Claude wrote, and turns it into objects. The format is in [MATHS.md](MATHS.md).
 
 File > Examples has ready-made ones (both macaw mascots, the tree frog, the dalmatian with his mouth closed or open). Each opens as its own project.
