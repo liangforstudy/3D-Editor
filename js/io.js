@@ -24,9 +24,10 @@ export function fitOf(parts){
   for(const p of parts) for(let i=0;i<p.P.length;i+=3) b.expandByPoint(v.fromArray(p.P,i)); const c=b.getCenter(new THREE.Vector3());
   for(const p of parts) for(let i=0;i<p.P.length;i+=3){ r=Math.max(r,v.fromArray(p.P,i).distanceTo(c)); if(!Number.isFinite(p.P[i]+p.P[i+1]+p.P[i+2])) throw Error('The file has invalid coordinates.'); }
   return {c,k:r?1/r:1}; }
-export function normalise(from){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
+// at: a fit from before, so a rebuilt model lands where the old one was.
+export function normalise(from,at){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
   let parts=from.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
-  const {c,k}=fitOf(parts), fit=x=>Array.from(x,(v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
+  const own=fitOf(parts), {c,k}=at||own, fit=x=>Array.from(x,(v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
   // A label needs one place in the picture for each point of the skin, once seams are welded. If not, the model comes in plain.
   const fits=p=>{ const seen=new Map(), n=p.P.length/3, pk=p.D.length/n; for(let v=0;v<n;v++){ const q=[0,1,2].map(a=>Math.round((p.P[v*3+a]-c.getComponent(a))*k*1e5)||0).join(), u=[p.D[v*pk+pk-3],p.D[v*pk+pk-2]], o=seen.get(q); if(!o) seen.set(q,u); else if(Math.abs(o[0]-u[0])>.002||Math.abs(o[1]-u[1])>.002) return false; } return true; };
   parts=parts.map(p=>{ if(!p.label||fits(p)) return p; const {label,D,layers,...q}=p; return {...q,C:p.plain||p.C}; });

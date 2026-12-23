@@ -91,7 +91,9 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 
 ## 10. References and maths
 - [ ] Crop one area from a reference sheet (front, side and back on one image)
-- [ ] Edit a maths recipe in the app and rebuild in place ([plan](plans/sculpt-the-maths.md))
+- [x] Maths mode (branch `maths`, test page /maths/): Grab the recipe's shapes, rough skin, Done, undo, JSON export
+- [ ] Maths mode: Inflate, Clay and Smooth brushes, and handles to move, size, tilt, copy, cut or delete one shape
+- [ ] Maths mode: change one side only
 
 ## 11. Video editing
 - [ ] Decide scope
