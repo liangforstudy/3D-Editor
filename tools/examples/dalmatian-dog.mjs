@@ -2,7 +2,7 @@
 //   node tools/examples/dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmatian-dog.json
 // Runs after dalmatian-skin.mjs. Same skin throughout: the sliders only move it, and the joints with it.
 // At rest he stands in a T-pose, so on all fours +y is forwards, +z (his belly) is down and -z is up.
-import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js';
+import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs';
 const [,,IN,OUT]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n);
 R.name='Dalmatian, dog body'; R.about+=' The Dog body slider turns his body into a real dalmatian\'s and Paws does his hands; both work in any pose.';
 
@@ -70,4 +70,13 @@ for(const p of POSES){ let r=low(p);
   console.log(p.name,'chest',p.Chest?.toFixed(1),'arm',p.Shoulder.toFixed(1),Object.fromEntries(Object.entries(r).map(([k,x])=>[k,+(x-Math.min(...Object.values(r))).toFixed(3)])));
   const q=turns(p), joints={}; J.forEach((j,i)=>{ if(Math.abs(q[i].w)<.99999) joints[j.name]=q[i].toArray().map(x=>+x.toFixed(4)); });
   R.poses.push({name:p.name,joints,move:[0,+(FLOOR-Math.min(...Object.values(r))).toFixed(4),0],shapes:{'Dog body':0,Paws:0,...p.shapes}}); }
+
+/* ---- spots ---- painted round at rest, they stretched into streaks in his poses (see spots.mjs) */
+const all=B.map((o,i)=>({id:i,name:o.name,m:o,follow:o.follow??'auto',skin:o.skin&&{P:Float32Array.from(o.skin.P),j:o.skin.j,w:o.skin.w},morph:o.morph})).filter(o=>['Body','Tail'].includes(o.name));
+const POSED=R.poses.map(p=>{ const k=buildSkinned(all,J.map(j=>({...j,q:p.joints[j.name]||[0,0,0,1]})),true,B.shapes.map(s=>({...s,value:p.shapes[s.name]??s.value}))), a=v(0,0,0); k.root.updateMatrixWorld(true); k.skeleton.update();
+  return Object.fromEntries(k.parts.map(({id,mesh})=>{ const n=mesh.geometry.attributes.position.count, P=new Float32Array(n*3); for(let i=0;i<n;i++){ mesh.getVertexPosition(i,a); a.toArray(P,i*3); } return [B[id].name,P]; })); });
+const ink=n=>part(n).paint.find(p=>p.layer==='Spots');
+for(const n of ['Body','Tail']){ const o=B.find(o=>o.name===n), old=ink(n).shapes, {shapes,log}=roundSpots(old,measure(o.P,o.F,POSED.map(p=>p[n]))); ink(n).shapes=shapes; console.log(n,'spots made rounder:',log.length,'of',old.length);
+  // A spot that runs over the wrist or ankle is painted on both parts: keep the halves the same.
+  if(n==='Body') for(const m of ['Hands','Feet']) ink(m).shapes=ink(m).shapes.map(s=>{ const i=old.findIndex(q=>JSON.stringify(q)===JSON.stringify(s)); return i<0?s:shapes[i]; }); }
 const {format,version,...rest}=R; save(OUT,rest);
