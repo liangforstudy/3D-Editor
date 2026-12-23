@@ -18,6 +18,11 @@ R.joints.splice(R.joints.findIndex(j=>j.name==='Hock')+1,0,{name:'Ball',at:[.155
 for(const s of part('Feet').shapes) if(s.type==='tube') s.joint=['Hock','Ball'];
 for(const n of ['Foot pads','Claws']) for(const s of part(n).shapes) if(!s.cut&&mid(s)[1]<.5&&mid(s)[2]>.045) s.joint='Ball';
 
+// A collar (shoulder blade) between chest and arm. It takes part of the arm's swing, so the bend is spread
+// over two joints, and lets the shoulder itself slide down and back.
+R.joints.splice(R.joints.findIndex(j=>j.name==='Shoulder'),0,{name:'Collar',at:[.06,1.285,-.01],parent:'Chest',mirror:true}); R.joints.find(j=>j.name==='Shoulder').parent='Collar';
+for(const p of R.parts) for(const s of p.shapes||[]) if(Array.isArray(s.joint)&&s.joint[0]==='Shoulder') s.joint=['Collar',...s.joint];
+
 // Skin between the legs and at the shoulders is shared more evenly, so it doesn't tear when they swing right round.
 part('Body').softenNear={times:300,soft:.09,within:[{type:'ellipsoid',at:[0,.63,-.03],size:[.12,.1,.17]},{type:'ellipsoid',at:[.16,1.27,0],size:[.17,.18,.2],mirror:true}]};
 
@@ -27,7 +32,7 @@ const dew={within:thumb,soft:.02,at:[.62,1.224,.024],scale:.66,by:[-.022,.006,.0
 R.shapes=[...R.shapes||[],
 // Sizes and joint places are measured from the turnaround sheets (all fours, sitting).
  {name:'Dog body',value:0,joints:{Hips:{at:[0,.8,0],scale:[.95,1,1.05]},Spine:{at:[0,.965,.012],scale:[.92,1,1.08]},Chest:{at:[0,1.16,.05],scale:[.84,1,1.32]},Neck:{at:[0,1.37,.035],scale:[1,1,1.25]},Head:{at:[0,1.615,.02]},
-   Shoulder:{at:[.118,1.36,.075],scale:[1,1.35,1.05]},Elbow:{at:[.335,1.35,.065],scale:[1,1.3,1.3]},Wrist:{at:[.665,1.34,.065]},
+   Collar:{at:[.05,1.35,.0]},Shoulder:{at:[.118,1.36,.075],scale:[1,1.35,1.05]},Elbow:{at:[.335,1.35,.065],scale:[1,1.3,1.3]},Wrist:{at:[.665,1.34,.065]},
    Hip:{at:[.095,.745,.01],scale:[.95,1,1.05]},Knee:{at:[.115,.512,.024],scale:[.95,1,1.1]},Hock:{at:[.112,.27,-.066]}},
   relax:{times:250,soft:.09,within:[{type:'ellipsoid',at:[0,1.18,.02],size:[.34,.27,.26]}]},
   parts:{Body:[{at:[0,1.1,.16],r:.25,by:[0,0,.02]},{at:[.21,1.3,-.01],r:.12,by:[-.04,-.035,0],mirror:true},{at:[.095,1.36,-.01],r:.11,by:[.03,.015,0],mirror:true}]}},
@@ -41,11 +46,15 @@ const POSES=[
  {name:'Standing',Hips:0,Shoulder:-4,Elbow:-14,Wrist:-8,Knuckles:-2,out:9},
  {name:'All fours',Hips:98,Spine:104,Chest:104,Neck:45,Head:0,Hip:-32,Knee:30,Hock:5,Shoulder:6,Elbow:-4,Wrist:-90,'Tail 1':58,level:'Hips'},
  {name:'Real dog',Hips:86,Spine:86,Chest:84,Neck:17,Head:0,Jaw:-31,Hip:-5,Knee:19,Hock:4,Ball:0,Shoulder:18,Elbow:-3,Wrist:-24,Knuckles:-86,out:2,'Tail 1':-18,shapes:{'Dog body':1,Paws:1},level:'Hips'},
- {name:'Puppy sit',Hips:46,Spine:36,Chest:28,Neck:16,Head:0,Jaw:-31,Hip:-84,Knee:66,Hock:-40,Ball:0,yaw:18,Shoulder:30,Elbow:-6,Wrist:-24,Knuckles:-86,out:2,'Tail 1':-14,shapes:{'Dog body':1,Paws:1},level:'arms'},
+ {name:'Puppy sit',Hips:29,Spine:48,Chest:40.5,Neck:20,Head:0,Jaw:-31,Hip:-65.5,Knee:70.5,Hock:-45,Ball:0,yaw:19.5,Collar:.2,Shoulder:36.5,Elbow:-12,Wrist:-28,Knuckles:-86,out:2,'Tail 1':-10,shapes:{'Dog body':1,Paws:1},level:'arms'},
  {name:'Sit, legs out',Hips:-4,Spine:12,Chest:20,Neck:8,Head:0,Hip:-86,Knee:-78,Hock:-74,yaw:38,Shoulder:-14,Elbow:-24,Wrist:-74,Knuckles:-84,out:9,'Tail 1':42}];
+// What he stands on. The app keeps whatever touches the floor there while a slider changes his body.
+R.ground={front:'Wrist',back:'Hock'};
 R.poses=[]; const B=build(R), J=B.joints, rad=d=>d*Math.PI/180;
+const arm=(p,n,s)=>new THREE.Quaternion().setFromAxisAngle(v(0,0,1),rad((n==='Shoulder'||n==='Elbow'?p.out||0:0)*s)).multiply(X(p[n]||0)).multiply(HANG(s));
 const turns=p=>{ const W=[], q=[]; J.forEach((j,i)=>{ const s=/ L$/.test(j.name)?1:/ R$/.test(j.name)?-1:0, n=j.name.replace(/ [LR]$/,''), P=j.parent>=0?W[j.parent]:new THREE.Quaternion(), d=p[n]; let w=null;
-   if(d!==undefined) w=['Shoulder','Elbow','Wrist','Knuckles'].includes(n)?new THREE.Quaternion().setFromAxisAngle(v(0,0,1),rad((n==='Shoulder'||n==='Elbow'?p.out||0:0)*s)).multiply(X(d)).multiply(HANG(s)):['Hip','Knee','Hock','Ball'].includes(n)?X(d,(p.yaw||0)*s):X(d);
+   if(n==='Collar') w=P.clone().slerp(arm(p,'Shoulder',s),p.Collar||0);   // Collar: how much of the arm's swing it takes, 0 to 1
+   else if(d!==undefined) w=['Shoulder','Elbow','Wrist','Knuckles'].includes(n)?arm(p,n,s):['Hip','Knee','Hock','Ball'].includes(n)?X(d,(p.yaw||0)*s):X(d);
    W[i]=w||P.clone(); q[i]=P.clone().invert().multiply(W[i]).normalize(); }); return q; };
 // Lowest skin of each part and joint group, to rest him on the floor.
 const FLOOR=Math.min(...B.flatMap(o=>{ let y=9; for(let i=1;i<o.P.length;i+=3) y=Math.min(y,o.P[i]); return y; }));

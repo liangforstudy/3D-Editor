@@ -451,6 +451,7 @@
      "blend": 0.042,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -464,6 +465,7 @@
      "blend": 0.036,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -477,6 +479,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -490,6 +493,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -503,6 +507,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -516,6 +521,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -529,6 +535,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -542,6 +549,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -555,6 +563,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -568,6 +577,7 @@
      "blend": 0.033,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -737,6 +747,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -750,6 +761,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -763,6 +775,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -776,6 +789,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -789,6 +803,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -802,6 +817,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -815,6 +831,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2924,6 +2941,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2936,6 +2954,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2948,6 +2967,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2960,6 +2980,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2972,6 +2993,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2984,6 +3006,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2996,6 +3019,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3008,6 +3032,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3020,6 +3045,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3032,6 +3058,7 @@
      "blend": 0.024,
      "mirror": true,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3072,6 +3099,7 @@
      "mirror": true,
      "blend": 0.0036,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist",
@@ -3113,6 +3141,7 @@
      "mirror": true,
      "blend": 0.0036,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist",
@@ -3154,6 +3183,7 @@
      "mirror": true,
      "blend": 0.0036,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist",
@@ -3195,6 +3225,7 @@
      "mirror": true,
      "blend": 0.0036,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist",
@@ -3236,6 +3267,7 @@
      "mirror": true,
      "blend": 0.012,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3248,6 +3280,7 @@
      "mirror": true,
      "blend": 0.012,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3260,6 +3293,7 @@
      "mirror": true,
      "blend": 0.012,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -3272,6 +3306,7 @@
      "mirror": true,
      "blend": 0.012,
      "joint": [
+      "Collar",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -6627,9 +6662,15 @@
    "mirror": true
   },
   {
+   "name": "Collar",
+   "at": [0.06, 1.285, -0.01],
+   "parent": "Chest",
+   "mirror": true
+  },
+  {
    "name": "Shoulder",
    "at": [0.165, 1.25, -0.008],
-   "parent": "Chest",
+   "parent": "Collar",
    "mirror": true,
    "bend": 0.1
   },
@@ -6996,6 +7037,9 @@
     "Head": {
      "at": [0, 1.615, 0.02]
     },
+    "Collar": {
+     "at": [0.05, 1.35, 0]
+    },
     "Shoulder": {
      "at": [0.118, 1.36, 0.075],
      "scale": [1, 1.35, 1.05]
@@ -7147,6 +7191,10 @@
    }
   }
  ],
+ "ground": {
+  "front": "Wrist",
+  "back": "Hock"
+ },
  "poses": [
   {
    "name": "Standing",
@@ -7464,34 +7512,34 @@
    "name": "Puppy sit",
    "joints": {
     "Hips": [
-     0.3907,
+     0.2504,
      0,
      0,
-     0.9205
+     0.9681
     ],
     "Spine": [
-     -0.0872,
+     0.165,
      0,
      0,
-     0.9962
+     0.9863
     ],
     "Chest": [
-     -0.0698,
+     -0.0654,
      0,
      0,
-     0.9976
+     0.9979
     ],
     "Neck": [
-     -0.1045,
+     -0.1779,
      0,
      0,
-     0.9945
+     0.984
     ],
     "Head": [
-     -0.1392,
+     -0.1736,
      0,
      0,
-     0.9903
+     0.9848
     ],
     "Jaw": [
      -0.2672,
@@ -7499,110 +7547,122 @@
      0,
      0.9636
     ],
+    "Collar L": [
+     0.124,
+     -0.1135,
+     -0.1237,
+     0.978
+    ],
+    "Collar R": [
+     0.124,
+     0.1135,
+     0.1237,
+     0.978
+    ],
     "Shoulder L": [
-     -0.5626,
-     0.4187,
-     0.5585,
-     -0.443
+     -0.4428,
+     0.4052,
+     0.4418,
+     -0.6668
     ],
     "Shoulder R": [
-     0.5626,
-     0.4187,
-     0.5585,
-     0.443
+     0.4428,
+     0.4052,
+     0.4418,
+     0.6668
     ],
     "Elbow L": [
      0,
      0,
-     0.4139,
-     0.9103
+     0.4698,
+     0.8828
     ],
     "Elbow R": [
      0,
      0,
-     -0.4139,
-     0.9103
+     -0.4698,
+     0.8828
     ],
     "Wrist L": [
-     -0.0045,
-     -0.0169,
-     0.1564,
-     0.9875
+     -0.006,
+     -0.0164,
+     0.1392,
+     0.9901
     ],
     "Wrist R": [
-     -0.0045,
-     0.0169,
-     -0.1564,
-     0.9875
+     -0.006,
+     0.0164,
+     -0.1392,
+     0.9901
     ],
     "Knuckles L": [
      0,
      0,
-     0.515,
-     0.8572
+     0.4848,
+     0.8746
     ],
     "Knuckles R": [
      0,
      0,
-     -0.515,
-     0.8572
+     -0.4848,
+     0.8746
     ],
     "Hip L": [
-     -0.8951,
-     0.1479,
-     0.0509,
-     0.4174
+     -0.7237,
+     0.1608,
+     0.053,
+     0.669
     ],
     "Hip R": [
-     -0.8951,
-     -0.1479,
-     -0.0509,
-     0.4174
+     -0.7237,
+     -0.1608,
+     -0.053,
+     0.669
     ],
     "Knee L": [
-     0.9732,
+     0.9329,
      0,
      0,
-     0.2299
+     0.3601
     ],
     "Knee R": [
-     0.9732,
+     0.9329,
      0,
      0,
-     0.2299
+     0.3601
     ],
     "Hock L": [
-     -0.8162,
+     -0.854,
      0,
      0,
-     0.5777
+     0.5203
     ],
     "Hock R": [
-     -0.8162,
+     -0.854,
      0,
      0,
-     0.5777
+     0.5203
     ],
     "Ball L": [
-     0.342,
+     0.3827,
      0,
      0,
-     0.9397
+     0.9239
     ],
     "Ball R": [
-     0.342,
+     0.3827,
      0,
      0,
-     0.9397
+     0.9239
     ],
     "Tail 1": [
-     -0.5,
+     -0.3338,
      0,
      0,
-     0.866
+     0.9426
     ]
    },
-   "move": [0, -0.618, 0],
+   "move": [0, -0.5618, 0],
    "shapes": {
     "Dog body": 1,
     "Paws": 1

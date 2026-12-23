@@ -12,7 +12,7 @@ Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body
 ## Built
 `tools/examples/dalmatian-dog.mjs` makes `examples/dalmatian-dog.json` from the open-mouth Dalmatian. Slider shapes can now move joints, characters keep saved poses (Rig > Shapes), and he has new joints at the knuckles and the balls of the feet.
 
-Still to improve: in Puppy sit his back leans less than the sheet and there is a ridge on the shoulders where the arms fold back. A collar joint sharing the arm's swing is the likely fix.
+A collar joint shares the arm's swing, which removed the ridge on his shoulders; Puppy sit was then fitted to the sheet by search. While a slider changes his body, `js/floor.js` keeps whatever touches the floor on it (recipe key `ground`), in any pose. The moves can use the same code when Dog body runs during a move.
 
 ## Asked for by the user
 - Walks on all fours, with a clean morph into a real dog's body shape while he is on all fours.

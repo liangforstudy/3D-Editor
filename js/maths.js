@@ -274,7 +274,8 @@ export function build(recipe,{maxCells=6e6}={}){
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
     out.push({name,P,C:K,F,D,layers:ls,...skin,...wear}); });
-  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk); return out;
+  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk);
+  if(recipe.ground){ if(!sk) throw Error('ground needs joints.'); const ids=n=>{ if(n===undefined) return []; const l=sk.joints.filter(j=>j.name===n||j.name===n+' L'||j.name===n+' R').map(j=>j.id); if(!l.length) throw Error(`ground: there is no joint called "${n}"`); return l; }; out.ground={front:ids(recipe.ground.front),back:ids(recipe.ground.back)}; } return out;
 }
 
 // The recipe's building blocks in order, for the pop-in animation: solid shapes as
