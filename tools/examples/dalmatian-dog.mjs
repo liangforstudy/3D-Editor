@@ -1,0 +1,64 @@
+// Dalmatian on all fours: adds a Dog body slider, a Paws slider, a knuckle joint and poses.
+//   node tools/examples/dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmatian-dog.json
+// Runs after dalmatian-skin.mjs. Same skin throughout: the sliders only move it, and the joints with it.
+// At rest he stands in a T-pose, so on all fours +y is forwards, +z (his belly) is down and -z is up.
+import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js';
+const [,,IN,OUT]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n);
+R.name='Dalmatian, dog body'; R.about+=' The Dog body slider turns his body into a real dalmatian\'s and Paws does his hands; both work in any pose.';
+
+/* ---- a joint at the knuckles, so toes can lie flat with the wrist up ---- */
+const K=[.655,1.24,-.0145], mid=s=>s.at||(s.points?s.points[s.points.length>>1]:s.from);
+R.joints.splice(R.joints.findIndex(j=>j.name==='Wrist')+1,0,{name:'Knuckles',at:K,parent:'Wrist',mirror:true,bend:.035}); R.joints.find(j=>j.name==='Fingers').parent='Knuckles';
+const digit=s=>mid(s)[0]>.67&&mid(s)[1]>1&&!(mid(s)[2]>.036&&mid(s)[1]<1.222), HAND=['Shoulder','Elbow','Wrist','Knuckles'];
+for(const s of part('Hands').shapes) if(s.type==='tube'&&s.points[0][1]>1.235) s.joint=HAND;
+for(const n of ['Hand pads','Claws']) for(const s of part(n).shapes) if(!s.cut&&digit(s)&&(s.type==='tube')) s.joint='Knuckles';
+
+// The same at the ball of the foot: sitting, the foot lies along the floor and the toes stay flat.
+R.joints.splice(R.joints.findIndex(j=>j.name==='Hock')+1,0,{name:'Ball',at:[.155,.04,.04],parent:'Hock',mirror:true,bend:.05}); R.joints.find(j=>j.name==='Toes').parent='Ball';
+for(const s of part('Feet').shapes) if(s.type==='tube') s.joint=['Hock','Ball'];
+for(const n of ['Foot pads','Claws']) for(const s of part(n).shapes) if(!s.cut&&mid(s)[1]<.5&&mid(s)[2]>.045) s.joint='Ball';
+
+// Skin between the legs and at the shoulders is shared more evenly, so it doesn't tear when they swing right round.
+part('Body').softenNear={times:300,soft:.09,within:[{type:'ellipsoid',at:[0,.63,-.03],size:[.12,.1,.17]},{type:'ellipsoid',at:[.16,1.27,0],size:[.17,.18,.2],mirror:true}]};
+
+/* ---- sliders ---- */
+const thumb=[{type:'capsule',from:[.628,1.221,.032],to:[.71,1.195,.075],r:.024}], toes=[{type:'box',at:[.75,1.235,-.0145],size:[.085,.06,.075],round:.01}];
+const dew={within:thumb,soft:.02,at:[.62,1.224,.024],scale:.66,by:[-.022,.006,.006],mirror:true};
+R.shapes=[...R.shapes||[],
+// Sizes and joint places are measured from the turnaround sheets (all fours, sitting).
+ {name:'Dog body',value:0,joints:{Hips:{at:[0,.8,0],scale:[.95,1,1.05]},Spine:{at:[0,.965,.012],scale:[.92,1,1.08]},Chest:{at:[0,1.16,.05],scale:[.84,1,1.32]},Neck:{at:[0,1.37,.035],scale:[1,1,1.25]},Head:{at:[0,1.615,.02]},
+   Shoulder:{at:[.118,1.36,.075],scale:[1,1.35,1.05]},Elbow:{at:[.335,1.35,.065],scale:[1,1.3,1.3]},Wrist:{at:[.665,1.34,.065]},
+   Hip:{at:[.095,.745,.01],scale:[.95,1,1.05]},Knee:{at:[.115,.512,.024],scale:[.95,1,1.1]},Hock:{at:[.112,.27,-.066]}},
+  relax:{times:250,soft:.09,within:[{type:'ellipsoid',at:[0,1.18,.02],size:[.34,.27,.26]}]},
+  parts:{Body:[{at:[0,1.1,.16],r:.25,by:[0,0,.02]},{at:[.21,1.3,-.01],r:.12,by:[-.04,-.035,0],mirror:true},{at:[.095,1.36,-.01],r:.11,by:[.03,.015,0],mirror:true}]}},
+ {name:'Paws',value:0,joints:{Wrist:{at:[.585,1.234,-.0145],scale:[1,1.6,1.05]},Knuckles:{at:[.65,1.24,-.0145],scale:[1,1.35,1.12]},Fingers:{at:[.728,1.226,-.012]}},
+  parts:{Hands:[{within:toes,soft:.03,puff:.007},dew],'Hand pads':[{within:toes,soft:.03,puff:.002},dew],Claws:[dew]}}];
+
+/* ---- poses ---- each bone's direction in the world, in degrees around x (then y), turned into joint turns */
+const X=(d,yaw=0)=>new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw*Math.PI/180).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),d*Math.PI/180));
+const v=(x,y,z)=>new THREE.Vector3(x,y,z), HANG=s=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(v(0,-s,0),v(0,0,1),v(-s,0,0)));   // arm straight down, palm back
+const POSES=[
+ {name:'Standing',Hips:0,Shoulder:-4,Elbow:-14,Wrist:-8,Knuckles:-2,out:9},
+ {name:'All fours',Hips:98,Spine:104,Chest:104,Neck:45,Head:0,Hip:-32,Knee:30,Hock:5,Shoulder:6,Elbow:-4,Wrist:-90,'Tail 1':58,level:'Hips'},
+ {name:'Real dog',Hips:86,Spine:86,Chest:84,Neck:17,Head:0,Jaw:-31,Hip:-5,Knee:19,Hock:4,Ball:0,Shoulder:18,Elbow:-3,Wrist:-24,Knuckles:-86,out:2,'Tail 1':-18,shapes:{'Dog body':1,Paws:1},level:'Hips'},
+ {name:'Puppy sit',Hips:46,Spine:36,Chest:28,Neck:16,Head:0,Jaw:-31,Hip:-84,Knee:66,Hock:-40,Ball:0,yaw:18,Shoulder:30,Elbow:-6,Wrist:-24,Knuckles:-86,out:2,'Tail 1':-14,shapes:{'Dog body':1,Paws:1},level:'arms'},
+ {name:'Sit, legs out',Hips:-4,Spine:12,Chest:20,Neck:8,Head:0,Hip:-86,Knee:-78,Hock:-74,yaw:38,Shoulder:-14,Elbow:-24,Wrist:-74,Knuckles:-84,out:9,'Tail 1':42}];
+R.poses=[]; const B=build(R), J=B.joints, rad=d=>d*Math.PI/180;
+const turns=p=>{ const W=[], q=[]; J.forEach((j,i)=>{ const s=/ L$/.test(j.name)?1:/ R$/.test(j.name)?-1:0, n=j.name.replace(/ [LR]$/,''), P=j.parent>=0?W[j.parent]:new THREE.Quaternion(), d=p[n]; let w=null;
+   if(d!==undefined) w=['Shoulder','Elbow','Wrist','Knuckles'].includes(n)?new THREE.Quaternion().setFromAxisAngle(v(0,0,1),rad((n==='Shoulder'||n==='Elbow'?p.out||0:0)*s)).multiply(X(d)).multiply(HANG(s)):['Hip','Knee','Hock','Ball'].includes(n)?X(d,(p.yaw||0)*s):X(d);
+   W[i]=w||P.clone(); q[i]=P.clone().invert().multiply(W[i]).normalize(); }); return q; };
+// Lowest skin of each part and joint group, to rest him on the floor.
+const FLOOR=Math.min(...B.flatMap(o=>{ let y=9; for(let i=1;i<o.P.length;i+=3) y=Math.min(y,o.P[i]); return y; }));
+const parts=B.map((o,i)=>({id:i,name:o.name,m:o,follow:o.follow??'auto',skin:o.skin&&{P:Float32Array.from(o.skin.P),j:o.skin.j,w:o.skin.w},morph:o.morph})).filter(o=>['Body','Hands','Feet','Hand pads','Foot pads','Claws'].includes(o.name));
+const low=p=>{ const S=B.shapes.map(s=>({...s,value:p.shapes?.[s.name]||0})), q=turns(p), k=buildSkinned(parts,J.map((j,i)=>({...j,q:q[i].toArray()})),true,S), r={hands:9,feet:9,body:9}, a=new THREE.Vector3(); k.root.updateMatrixWorld(true); k.skeleton.update();
+  for(const {id,mesh} of k.parts){ const n=B[id].name, P=mesh.geometry.attributes.position; for(let i=0;i<P.count;i+=3){ mesh.getVertexPosition(i,a); const g=n==='Body'?'body':n==='Claws'?null:n.startsWith('Hand')?'hands':'feet'; if(g) r[g]=Math.min(r[g],a.y); } } return r; };
+for(const p of POSES){ let r=low(p);
+  // Tip him until his front paws and whatever carries his back end are both on the floor.
+  if(p.level&&p.level!=='arms') for(let k=0;k<8;k++){ const e=r.hands-(p.level==='Hips'?r.feet:Math.min(r.body,r.feet)); if(Math.abs(e)<.002) break; const d=Math.max(-12,Math.min(12,e/(p.level==='Hips'?.5:.3)/rad(1))); for(const n of ['Hips','Spine','Chest']) p[n]+=d; r=low(p); }
+  // Sitting: swing the shins until the back feet are down too.
+  // The front paws come down by folding the upper arms, so his chest keeps its lean.
+  if(p.level==='arms') for(let k=0;k<12;k++){ const e=r.feet-r.body, h=r.hands-r.body; if(Math.abs(e)<.002&&Math.abs(h)<.002) break; p.Knee-=Math.max(-12,Math.min(12,e/.22/rad(1))); p.Shoulder-=Math.max(-10,Math.min(10,h/.2/rad(1))); r=low(p); }
+  console.log(p.name,'chest',p.Chest?.toFixed(1),'arm',p.Shoulder.toFixed(1),Object.fromEntries(Object.entries(r).map(([k,x])=>[k,+(x-Math.min(...Object.values(r))).toFixed(3)])));
+  const q=turns(p), joints={}; J.forEach((j,i)=>{ if(Math.abs(q[i].w)<.99999) joints[j.name]=q[i].toArray().map(x=>+x.toFixed(4)); });
+  R.poses.push({name:p.name,joints,move:[0,+(FLOOR-Math.min(...Object.values(r))).toFixed(4),0],shapes:{'Dog body':0,Paws:0,...p.shapes}}); }
+const {format,version,...rest}=R; save(OUT,rest);

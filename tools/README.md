@@ -62,6 +62,7 @@ node dalmatian-skin.mjs dalmatian.parts.json ../../examples/dalmatian.json
 node dalmatian-mouth.mjs dalmatian.parts.json mouth.json
 node dalmatian-rig.mjs mouth.json rig.json dalmatian.parts.json
 node dalmatian-skin.mjs rig.json ../../examples/dalmatian-open.json
+node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmatian-dog.json
 ```
 
 ## Mistakes to avoid

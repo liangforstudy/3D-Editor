@@ -1,6 +1,18 @@
 # Plan: Dalmatian on all fours
 
-Written 2026-12-23 against commit 4e9b7b0. Status: planned, nothing built. Items marked (proposed) await the user's answer.
+Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body, paws, poses), waiting for the user to approve the look. Moves not started.
+
+## Decided 2026-12-23
+- The anthro "All fours" pose (no morph) is the user's favourite and stays as its own pose.
+- Turning into a real dog is a choice, in any pose. The hands have their own slider, Paws.
+- At 100% he should match the user's turnaround sheets "Dalmatian (all fours)" and "Dalmatian (sitting)": real Dalmatian body, cartoon head kept, mouth shut.
+- Two sits: Puppy sit (from the sheet) and Sit, legs out.
+- Buttons for each move first, then a Wander switch.
+
+## Built
+`tools/examples/dalmatian-dog.mjs` makes `examples/dalmatian-dog.json` from the open-mouth Dalmatian. Slider shapes can now move joints, characters keep saved poses (Rig > Shapes), and he has new joints at the knuckles and the balls of the feet.
+
+Still to improve: in Puppy sit his back leans less than the sheet and there is a ridge on the shoulders where the arms fold back. A collar joint sharing the arm's swing is the likely fix.
 
 ## Asked for by the user
 - Walks on all fours, with a clean morph into a real dog's body shape while he is on all fours.
@@ -21,7 +33,7 @@ Same skin throughout, no swap, so spots, face and glasses carry across.
 - Fingers shorten and close into a paw; the thumb slides up to become the dewclaw.
 - Shoulders move in and under; chest gets deeper and narrower; waist tucks up; rump rounds (fixes the jagged edge).
 - Neck comes forward. Head, face and glasses don't change.
-- A real Dalmatian's body with his cartoon head at its current size, not a chubbier puppy body (proposed).
+- A real Dalmatian's body with his cartoon head at its current size, not a chubbier puppy body.
 
 ### App work it needs
 Shapes (js/morph.js) move only the skin. Joints have one rest position, so a longer leg would bend in the wrong place. Add an optional second rest position per joint, tied to a slider shape, blended with it. Cover: rig display, posing, sculpting a shape in a pose, undo, projects, recipes (MATHS.md), GLB export. Other parts (Hands, pads, Claws, Tail) need the same shape so seams stay shut.
@@ -31,7 +43,7 @@ Shapes (js/morph.js) move only the skin. Joints have one rest position, so a lon
 - Down to all fours and back up: he leans, hands reach the floor, the slider runs during the reach. About 1 second.
 - Puppy sit: Dog body 1. Rump and back paws down, front legs straight.
 - Anthro sit: Dog body 0. On his bottom, knees up, hands on the floor or knees.
-- "Chooses to" (proposed): a button for each move first; a Wander switch that picks by itself afterwards.
+- "Chooses to": a button for each move first; a Wander switch that picks by itself afterwards.
 
 ## What the moves need from the player (built by another agent)
 Requests to agree with that agent, not a finished format:
@@ -51,7 +63,7 @@ Requests to agree with that agent, not a finished format:
 
 Steps 1 and 2 don't need the player. Steps 3 and 4 can be made and tested as data, but need the player to run in the app. Step 5 needs it. Run and trot come later.
 
-## Which model (proposed)
+## Which model
 Dalmatian, open mouth: its jaw can also shut. Add as its own example beside the current ones; don't replace them.
 
 ## Tests to add

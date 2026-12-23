@@ -15,7 +15,7 @@
 // leaves stale weights.
 import * as THREE from 'three';
 import {dress} from './finish.js';
-import {cleanShapes,pointCloud,movesFor,amount,poser} from './morph.js';
+import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses} from './morph.js';
 export const MAX_JOINTS=64;
 const copy=j=>JSON.parse(JSON.stringify(j)), num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 
@@ -28,7 +28,7 @@ export function cleanJoints(a){ if(!Array.isArray(a)) return []; a=a.slice(0,MAX
 // Saves from before characters kept joints on each object. Each rigged object becomes a
 // character; the rest join the nearest one. With one rig or none, everything is one character.
 export function toCharacters(s){
-  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>({name:String(c?.name||'Character '+(i+1)).slice(0,40),joints:cleanJoints(c?.joints),shapes:cleanShapes(c?.shapes)})),
+  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>({name:String(c?.name||'Character '+(i+1)).slice(0,40),joints:cleanJoints(c?.joints),shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses)})),
     objects:s.objects.map(o=>({...o,character:s.characters[o.character]?o.character:0,follow:Number.isInteger(o.follow)||['none','near'].includes(o.follow)?o.follow:'auto'}))};
   const mid=o=>{ const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<o.P.length;i++){ a[i%3]=Math.min(a[i%3],o.P[i]); b[i%3]=Math.max(b[i%3],o.P[i]); } return a.map((x,k)=>(x+b[k])/2); };
   const rigged=s.objects.filter(o=>o.joints?.length), at=rigged.map(mid), near=o=>{ const m=mid(o); let k=0,d=1e9; at.forEach((c,i)=>{ const q=Math.hypot(c[0]-m[0],c[1]-m[1],c[2]-m[2]); if(q<d){ d=q; k=i; } }); return k; };
@@ -71,7 +71,7 @@ const moved=new WeakMap();      // likewise for shapes
 function moves({m,morph}){ let w=moved.get(m); if(w?.morph!==morph) moved.set(m,w={morph,at:movesFor(m.P,morph)}); return w.at; }
 const lit=g=>{ g.deleteAttribute('normal'); g.computeVertexNormals(); return g.attributes.normal.array; };
 // Where the joints take a point, as 12 numbers (rows) each. joints: the pose.
-function bonesAt(joints){ const g=buildSkinned([],joints,true); g.root.updateMatrixWorld(true); return g.bones.map((b,i)=>{ const e=new THREE.Matrix4().multiplyMatrices(b.matrixWorld,g.skeleton.boneInverses[i]).elements; return [e[0],e[4],e[8],e[12],e[1],e[5],e[9],e[13],e[2],e[6],e[10],e[14]]; }); }
+function bonesAt(joints,shapes,full){ const g=buildSkinned([],joints,true); settle(g,joints,shapes,full); g.root.updateMatrixWorld(true); return g.bones.map((b,i)=>{ const e=new THREE.Matrix4().multiplyMatrices(b.matrixWorld,g.skeleton.boneInverses[i]).elements; return [e[0],e[4],e[8],e[12],e[1],e[5],e[9],e[13],e[2],e[6],e[10],e[14]]; }); }
 // An automatic shape is only seen in its pose, so it is lit for that pose: bones alone would
 // light skin that stretches around a joint as if it were pleated.
 function posedNormals(g,joints,s,w){ const pose=poser(w.si,w.sw,bonesAt(joints.map(j=>({...j,o:undefined,q:j.id===s.joint||j.was?.includes(s.joint)?s.q:[0,0,0,1]})))), a=g.attributes.position.array, o=[0,0,0], P=a.slice(); for(let v=0;v<a.length/3;v++) P.set(pose.point(a,v,o),v*3);
@@ -92,12 +92,15 @@ export function buildSkinned(parts,joints,posed,shapes=[]){
   joints.forEach((j,i)=>(j.parent>=0?bones[j.parent]:root).add(bones[i])); root.updateMatrixWorld(true);
   const sk=new THREE.Skeleton(bones); for(const p of out) p.mesh.bind(sk,new THREE.Matrix4());
   if(posed) joints.forEach((j,i)=>{ bones[i].quaternion.fromArray(j.q); if(j.o) bones[i].position.add(new THREE.Vector3(...j.o)); });
-  blend(out,posed?joints:joints.map(j=>({...j,q:[0,0,0,1]})));
-  return {root,bones,parts:out,skeleton:sk};
+  const made={root,bones,parts:out,skeleton:sk}; blend(made,posed?joints:joints.map(j=>({...j,q:[0,0,0,1],o:undefined})),shapes); return made;
 }
+// Put the bones where the shapes say they rest now. Skin and bones move together: the skin by its
+// morph target, the bones here, so each part still turns around its own joint.
+function settle({bones,skeleton},joints,shapes,full){ if(!shapes?.some(s=>s.joints)) return; const R=restOf(joints,shapes,full);
+  joints.forEach((j,i)=>{ const p=R[j.parent]||[0,0,0], o=j.o||[0,0,0]; bones[i].position.set(R[i][0]-p[0]+o[0],R[i][1]-p[1]+o[1],R[i][2]-p[2]+o[2]); skeleton.boneInverses[i].makeTranslation(-R[i][0],-R[i][1],-R[i][2]); }); }
 
 // Show each part's shapes as far as the pose and sliders say.
-function blend(parts,joints){ for(const p of parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); }
+function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); }
 
 // host: the object list. shapes() this character's shapes. parts() visible objects of this character, veil(ids) hides their
 // resting copies, light(on) shows the character undimmed, middle() {x,w} its centre and
@@ -160,9 +163,9 @@ export function createRig({E,scene,camera,toast,onChange,host}){
       // The near side of the bone follows the finger. End-on there is no "across", so sideways turns it.
       const r=new THREE.Vector3(),u=new THREE.Vector3(),b=new THREE.Vector3(); camera.matrixWorld.extractBasis(r,u,b); const v=ax.clone().cross(b); let sx=v.dot(r), sy=-v.dot(u); const l=Math.hypot(sx,sy); if(l<.2){ sx=1; sy=0; } else { sx/=l; sy/=l; }
       rotate(i,new THREE.Quaternion().setFromAxisAngle(ax,((x-drag.lx)*sx+(y-drag.ly)*sy)*.012),drag.k); drag.lx=x; drag.ly=y; }
-    else if(skin){ const t=onPlane(x,y,at(i)); if(j.parent<0){ j.o=t.sub(new THREE.Vector3(...j.p)).toArray(); skin.bones[i].position.fromArray(j.p).add(new THREE.Vector3(...j.o)); }
+    else if(skin){ const t=onPlane(x,y,at(i)); if(j.parent<0){ const p=new THREE.Vector3(...restOf(joints,host().shapes())[i]); j.o=t.sub(p).toArray(); skin.bones[i].position.copy(p).add(new THREE.Vector3(...j.o)); }
       else { const c=at(j.parent),u=at(i).sub(c).normalize(),w=t.sub(c); if(w.lengthSq()<1e-8) return; rotate(j.parent,new THREE.Quaternion().setFromUnitVectors(u,w.normalize()),drag.pk); } }
-    draw(); blend(skin?.parts||[],joints);
+    blend(skin,joints,host().shapes()); draw();
   }
   function up(){ if(!drag) return; const d=drag; drag=null;
     if(d.i<0){ if(d.moved) return; const p=d.spot.toArray(), first=!joints.length, mid=d.mid; if(mid&&(first||centred(p[0],mid))) p[0]=mid.x; const pair=mid&&!first&&p[0]!==mid.x;
@@ -187,8 +190,8 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   // The joint an automatic shape would follow: the selected one, or the bone above it (dragging a tip turns that).
   function turnedJoint(turned){ const j=joints[sel], up=joints[j?.parent]; return j&&turned(j.q)?j:up&&turned(up.q)?up:null; }
   // Everything needed to sculpt one part in its pose: where its bones take each vertex of P.
-  function poseFor(q,P){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints)); }
-  return {turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin?.parts||[],joints); },st,get,set,down,move,up,cancel,del,resetPose,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
+  function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
+  return {turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,down,move,up,cancel,del,resetPose,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
     setTool(t){ if((t==='pose'||t==='twist')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
     show(v){ active=v; grp.visible=v; host()?.light(v); refresh(); }};
 }
