@@ -64,6 +64,15 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 .srow{display:grid;grid-template-columns:1fr 54px auto;align-items:center;column-gap:8px}.srow label{font-size:15px}.srow .val{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
 .srow .rs{padding:0 8px;font-size:18px;line-height:1;background:transparent;color:var(--dim);opacity:.45}.srow.changed .rs{color:var(--on);border-color:var(--on);opacity:1}.srow:not(.changed) .rs{cursor:default}
 .srow input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--on);touch-action:none}
+
+/* Pop-in player: replaces the bars while open. During a build the bars stay but can't be used. */
+#player{bottom:0;max-height:none;padding-bottom:calc(8px + var(--sb))}#plTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.playing #top,.playing #dock,.playing #sliders{display:none}.popping #top,.popping #dock,.popping #sliders{pointer-events:none}.popping #top button{pointer-events:none}
+#plInfo{display:flex;justify-content:space-between;padding:8px 4px 0;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+#plBar{position:relative;height:44px;touch-action:none;cursor:pointer;border-radius:10px}#plBar::before,#plBar i{content:"";position:absolute;top:19px;height:6px;border-radius:3px}#plBar::before{left:14px;right:14px;background:var(--line)}
+#plBar i{left:14px;width:calc((100% - 28px)*var(--n,0));background:var(--on)}#plBar::after{content:"";position:absolute;top:8px;left:calc((100% - 28px)*var(--n,0));width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008}
+#plBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 0 10px}#plBtns button,#plFrom button{padding:0 4px}
+#plFromRow{padding-bottom:10px;font-size:15px}#plFrom{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 /* Test version */
 [data-copy]:not(.playing)::after{content:attr(data-copy);position:fixed;right:calc(8px + var(--sr));top:calc(80px + var(--st));background:#ffb84d;color:#2a1a00;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:7px;pointer-events:none}
 #gallery .head{gap:8px}#gallery .head h2{flex:1}

@@ -72,6 +72,11 @@
 - [x] Dalmatian, dog body: a Dog body slider, a separate Paws slider, knuckle, toe and collar joints, and five poses
 - [x] Sliders that change a body keep the hands, feet or bottom on the floor while they move, in any pose
 
+## Stroke recording
+- [x] Pop-in player: play again, scrub, step shape by shape, length, loop, and a blend into the finished model; the recipe is kept in the project (2026-12-23)
+- [x] Branching pop-in: Start from Bottom, Belly, Head or Original, kept with each character (2026-12-23)
+- [x] Test versions in a folder beside the live app, with their own gallery (2026-12-23)
+
 ## Saving (2026-12-23)
 - [x] Fixed: an edit made in the last few seconds before a reload or leaving the page was lost
 - [x] Edits save at the first pause (under a second), not every 4 seconds

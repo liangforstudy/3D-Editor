@@ -13,6 +13,7 @@
 //    (that joint only, so it never bends) or 'none'
 // Weights are looked up again whenever posing starts, so sculpting after rigging never
 // leaves stale weights.
+import {cleanPop} from './popin.js';
 import * as THREE from 'three';
 import {dress} from './finish.js';
 import {cleanGround} from './floor.js';
@@ -29,7 +30,7 @@ export function cleanJoints(a){ if(!Array.isArray(a)) return []; a=a.slice(0,MAX
 // Saves from before characters kept joints on each object. Each rigged object becomes a
 // character; the rest join the nearest one. With one rig or none, everything is one character.
 export function toCharacters(s){
-  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(ground?{ground}:{})}; }),
+  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints), pop=cleanPop(c?.pop); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(ground?{ground}:{}),...(pop?{pop}:{})}; }),
     objects:s.objects.map(o=>({...o,character:s.characters[o.character]?o.character:0,follow:Number.isInteger(o.follow)||['none','near'].includes(o.follow)?o.follow:'auto'}))};
   const mid=o=>{ const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<o.P.length;i++){ a[i%3]=Math.min(a[i%3],o.P[i]); b[i%3]=Math.max(b[i%3],o.P[i]); } return a.map((x,k)=>(x+b[k])/2); };
   const rigged=s.objects.filter(o=>o.joints?.length), at=rigged.map(mid), near=o=>{ const m=mid(o); let k=0,d=1e9; at.forEach((c,i)=>{ const q=Math.hypot(c[0]-m[0],c[1]-m[1],c[2]-m[2]); if(q<d){ d=q; k=i; } }); return k; };
