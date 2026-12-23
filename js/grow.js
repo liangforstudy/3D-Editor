@@ -4,6 +4,7 @@
 //    touching it, then to the ones touching those. When it starts depends on the way travelled
 //  - feathers grow from their root, on the nearest solid shape
 //  - a shape touching nothing grows from its nearest neighbour
+import {turner} from './maths.js';
 export const STARTS=['belly','bottom','head','original'];
 export const cleanStart=v=>STARTS.includes(v)?v:STARTS[0];
 const STEP=.012, TOUCH=.005;          // as parts of the height: the least wait between two shapes, and how near counts as touching
@@ -14,7 +15,7 @@ const along=(pts,R)=>{ const o=[]; for(let i=1;i<pts.length;i++){ const a=pts[i-
   for(let k=i>1?1:0;k<=n;k++){ const t=k/n; o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,R[i-1]+(R[i]-R[i-1])*t]); } } return o; };
 function balls(p){ if(p.kind==='mesh') return [[...p.root,0]]; if(p.kind==='sphere') return [[...p.at,p.r]];
   if(p.kind==='capsule') return along([p.from,p.to],[p.r,p.r2??p.r]); if(p.kind==='tube') return along(p.points,Array.isArray(p.r)?p.r:p.points.map(()=>p.r));
-  const m=Math.min(...p.size); return (p.size.every(s=>s-m<1e-9)?DIRS.slice(0,1):DIRS).map(d=>[...p.at.map((c,a)=>c+d[a]*(p.size[a]-m)*(p.kind==='box'?1.5:1)),m]); }
+  const m=Math.min(...p.size), T=p.turn&&turner(p.turn), put=v=>{ const o=T?T.out(v):v; return p.at.map((c,a)=>c+o[a]); }; return (p.size.every(s=>s-m<1e-9)?DIRS.slice(0,1):DIRS).map(d=>[...put(d.map((x,a)=>x*(p.size[a]-m)*(p.kind==='box'?1.5:1))),m]); }
 function boundsOf(B){ const lo=[1/0,1/0,1/0],hi=[-1/0,-1/0,-1/0]; for(const b of B) for(let a=0;a<3;a++){ lo[a]=Math.min(lo[a],b[a]-b[3]); hi[a]=Math.max(hi[a],b[a]+b[3]); }
   const c=lo.map((v,a)=>(v+hi[a])/2); return {lo,hi,c,r:Math.hypot(hi[0]-c[0],hi[1]-c[1],hi[2]-c[2]),vol:(hi[0]-lo[0])*(hi[1]-lo[1])*(hi[2]-lo[2])}; }
 // The gap between two shapes (below 0 when they overlap) and the spot on the first where the second buds.

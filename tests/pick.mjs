@@ -25,6 +25,7 @@ const GROUPS={
   surface: ['surface.cjs',75,'see-through, shine, metal'],
   dog: ['dog.mjs',90,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
+  mathsmode: ['mathsmode.cjs',60,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
@@ -32,12 +33,12 @@ const GROUPS={
 // everything, so only you know which part you changed: name the groups.
 const ASK='ask', MAP=[
   [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
-  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
-  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['mathsmode','building','maths','rig','surface','tools','dog','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/(mathsmode|warp|rough|rough-worker)\.js/,['mathsmode']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
+  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['mathsmode','objects','files','undo','gallery','rig','surface','dog']],
   [/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
   [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/(haptics|fit)\.js/,['ui']],
   [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
-  [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
+  [/^(recording|growing-spots|maths|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
 const s=ms=>(ms/1000).toFixed(1)+'s', die=m=>{ console.error(m); process.exit(2); }, git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
 const args=process.argv.slice(2), flag=args.find(a=>a.startsWith('--')), named=args.filter(a=>!a.startsWith('--')), all=Object.keys(GROUPS);
 const list=()=>all.map(g=>`  ${g.padEnd(8)} about ${String(GROUPS[g][1]).padStart(3)}s  ${GROUPS[g][2]}`).join('\n');

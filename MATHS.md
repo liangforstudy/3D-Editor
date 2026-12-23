@@ -53,10 +53,12 @@ Each one may add `"mirror": true` (also adds a copy on the other side of x = 0),
 | `type` | Keys |
 | --- | --- |
 | `sphere` | `at` [x,y,z], `r` |
-| `ellipsoid` | `at`, `size` [rx,ry,rz] (half sizes) |
+| `ellipsoid` | `at`, `size` [rx,ry,rz] (half sizes), optional `turn` |
 | `capsule` | `from`, `to`, `r`, optional `r2` (end radius, tapers) |
-| `box` | `at`, `size` (half sizes), optional `round` |
+| `box` | `at`, `size` (half sizes), optional `round` and `turn` |
 | `tube` | `points` [[x,y,z], ...], `r` (one number, or one per point) |
+
+`turn` is [x,y,z] in degrees and tilts the shape about its own middle. A `mirror` copy tilts the other way round.
 
 Shapes are blended in list order, so put the big ones first.
 

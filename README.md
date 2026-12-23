@@ -61,6 +61,9 @@ Each character has one skeleton and all its parts follow it. Objects shows which
 ## Chibi twin
 Settings > Chibi twin stands a big-headed copy beside the model. It is the same mesh drawn through a warp, so every edit, colour and pose shows on it straight away. Edit the original; the twin can't be edited itself. The Head, Body and Neck sliders set its shape (Neck is where the head starts). File > Export chibi GLB saves it as its own model.
 
+## Sculpt the maths
+**Maths** (first tab) changes the shapes a character was built from, not the finished skin. **Grab** drags the shapes under your finger; both sides change together, and joints, spots, eyes and glasses come along. A rough skin follows. **Done** builds the full model in the background. If you had sculpted or painted the old one, it is left alone and the new one becomes its own project. Works on examples and anything made with Build from maths. Code: `js/mathsmode.js` (the mode), `js/warp.js` (what a brush does to the numbers), `js/rough.js` (the quick skin).
+
 ## Limits
 - Triangles only, about 480,000 for the whole scene
 - Paint (and every paint layer) is stored per vertex: no UVs or image textures yet, so sharp detail needs a dense mesh (Add detail)

@@ -8,6 +8,8 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
+import {createMathsMode} from './mathsmode.js';
+import {refit} from './warp.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
@@ -51,12 +53,12 @@ const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ 
 function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.unpick(); Refs.set(undoing?before:after); }}); changed(); }
 function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
-const Over=createOverlay({scene});
+const Over=createOverlay({scene}), Mth=createMathsMode({scene,camera,S:E.state,O,toast,onChange:()=>{ Proj.changed(); ui(); }});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
-const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
-function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
+const canUndo=redo=>{ if(mode==='maths') return Mth.can(redo); const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; if(mode==='maths'){ Mth.undo(redo); return ui(); } let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m==='maths'){ if(mode==='maths') return; if(job?.maths) return toast(stillBuilding()); if(!Mth.open()) return; shut(''); } else if(mode==='maths'){ if(Mth.edited&&!job?.maths) toast('Your maths changes are kept, but not built yet. Go back to Maths and tap Done to build them.'); Mth.close(); O.veil(null); } if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m==='maths') O.veil(new Set(O.list.map(o=>o.id))); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -96,9 +98,9 @@ const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 // Double-tap an object that isn't active to edit it. Its taps land as orbits, so the first
 // tap never leaves a mark.
 let tap0={t:0,x:0,y:0}, downAt=null;
-function tapped(x,y,t){ if(mode==='shape'||Play.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
+function tapped(x,y,t){ if(mode==='shape'||mode==='maths'||Play.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
-const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
+const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R,maths:Mth})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
 function step(){ const q=queued; queued=null; if(!q||op!=='tool') return; if(brush()){ E.state.pressure=q[2]; E.strokeMove(q[0],q[1]); } else H().move(q[0],q[1]); }
 const press=e=>e.pointerType==='pen'&&e.pressure>0?.25+.75*e.pressure:1;
@@ -110,7 +112,7 @@ el.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button){ op=e.button===1?'pan':'orbit'; return; }
   if(orbitLock){ op='orbit'; return; }
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
-  if(mode!=='shape'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
+  if(mode!=='shape'&&mode!=='maths'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
   E.state.pressure=press(e);
   op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y))?'tool':'orbit';
 });
@@ -126,13 +128,14 @@ el.addEventListener('wheel',e=>{ e.preventDefault(); sph.radius*=Math.exp(e.delt
 el.addEventListener('contextmenu',e=>e.preventDefault()); for(const t of ['gesturestart','dblclick']) document.addEventListener(t,e=>e.preventDefault());
 
 /* ---- toolbars ---- */
-const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',settings:'Settings'};
+const MODES={maths:'Maths',sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',settings:'Settings'};
 for(const [k,n] of Object.entries(MODES)){ const b=document.createElement('button'); b.textContent=n; b.dataset.mode=k; b.onclick=()=>setMode(k); $('modes').append(b); }
 const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 // [label, action, isOn?]; null is a divider
 // Glass is hard to judge while sculpting, so it can be shown solid for a while. View only.
 const SOLID=['Solid glass',()=>O.solid=!O.solid,()=>O.solid,()=>!O.glassy];
 const BARS={
+  maths:()=>[['Done',mathsDone,null,()=>!Mth.edited],null,['Grab',()=>{},()=>true],null,...Mth.LOOK.map(n=>[n,()=>Mth.setLook(n),()=>Mth.look===n]),null,['Front view',()=>face(0)],['Side view',()=>face(1)],null,['Start over',()=>{ Mth.startOver(); toast('Back to the shapes it was built from. Undo brings your changes back.'); },null,()=>!Mth.edited],['Export JSON',exportMaths]],
   sculpt:()=>[...[['Clay','clay'],['Standard','standard'],['Smooth','smooth'],['Move','move'],['Move Topo','topo'],['SnakeHook','snake']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,
     ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo],SOLID],
   model:()=>[...['Select','Unselect','Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
@@ -147,7 +150,7 @@ const BARS={
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo','Export JSON'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -167,16 +170,16 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
   if(built) $('tools').scrollLeft=barAt[mode]||0;   // after the pressed styles: bold labels change the bar's width
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
+  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes&&mode!=='maths'; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||(picksFaces||mode==='maths')&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+(mode==='maths'?Mth.count+' shapes':O.total().toLocaleString()+' tris'); panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'||mode==='maths'&&b!=='galBtn'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
-  if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
+  if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES).filter(m=>m!=='maths')[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&(mode==='sculpt'||mode==='shape'&&t!=='snake')) sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
 
@@ -345,21 +348,33 @@ async function buildMaths(f){ if(popping) return; if(job) throw Error(stillBuild
   if(!Maths.isRecipe(r)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").'); if(job) throw Error(stillBuilding());
   await runBuild(r,String(r.name||f.name.replace(/\.[^.]+$/,'')).slice(0,40)); }
 function buildBar(t){ $('build').hidden=!t; document.body.classList.toggle('building',!!t); if(t&&$('buildText').textContent!==t) $('buildText').textContent=t; }
-async function runBuild(r,name,again){ const j=job={name}; let noted=false;
+// maths: from Maths mode, so it takes the place of the model it changes.
+async function runBuild(r,name,again,maths=again?.maths){ const j=job={name,maths:!!maths}; let noted=false;
   try{ buildBar(`Building ${name}...`);
     if(!again&&!Proj.current.id){ Proj.changed(); await Proj.save().catch(()=>{}); }              // it needs a card to come back to
-    j.of=again?again.of:Proj.current.id; noted=!!again||!!j.of&&await claim(); if(noted&&!again) note({of:j.of,name,recipe:r,tries:1});
+    j.of=again?again.of:Proj.current.id; noted=!!again||!!j.of&&await claim(); if(noted&&!again) note({of:j.of,name,recipe:r,tries:1,...(maths?{maths:true}:{})});
     if(j.off) return; const b=buildAside(r,(at,of)=>buildBar(`Building ${name}: part ${at} of ${of}`)); j.stop=b.stop;
     let raw; try{ raw=await b.done; }catch(e){ if(j.off) return; throw e; }
     if(!await rightMoment(j)) return;
-    const showing=addBuilt(r,raw,name); if(noted){ note(null); letGo(); noted=false; } buildBar(''); job=null; await showing;
+    const showing=maths?addMaths(r,raw,name):addBuilt(r,raw,name); if(noted){ note(null); letGo(); noted=false; } buildBar(''); job=null; await showing;
   } finally{ if(noted){ if(job===j) note(null); letGo(); } if(job===j){ job=null; buildBar(''); } } }
 // Resolves true when the model can go in, false if the build was cancelled or its project deleted.
 function rightMoment(j){ return new Promise(ok=>{ let n=0; const look=async()=>{ if(j.off) return ok(false);
     if(Proj.current.id!==j.of){ buildBar(j.name+' is ready. Open its project to see it.'); if(n++%20===19){ const l=await Proj.cards().catch(()=>null); if(l&&Proj.current.id!==j.of&&!l.some(m=>m.id===j.of)) return ok(false); } }
-    else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&!Play.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
+    else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&mode!=='maths'&&!Play.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
     setTimeout(look,150); }; look(); }); }
 $('buildStop').onclick=()=>{ if(!job) return; const j=job; j.off=true; j.stop?.(); toast('Stopped building '+j.name+'.'); };
+// Maths mode's Done: the full build runs in the background, like any other. If the model is as it was
+// built it is swapped for the new one. If it has been worked on, it is left alone and the new one
+// gets its own card in the gallery.
+function mathsDone(){ if(!Mth.edited) return; if(job) return toast(stillBuilding()); const r=Mth.recipe, name=Mth.name; job={name,maths:true}; setMode('sculpt'); tryDo(()=>runBuild(r,name,null,true)); }
+function exportMaths(){ const name=Mth.name; tryDo(()=>IO.deliver(new Blob([JSON.stringify(Mth.recipe,null,1).replace(/\[[^\[\]{}"]*\]/g,a=>a.replace(/\s+/g,' '))],{type:'application/json'}),fileName(name)+'.json')); }
+async function addMaths(r,raw,name){ const json=JSON.stringify(r), c=O.characters.find(c=>O.popOf(c)?.draft===json); if(!c) return addBuilt(r,raw,name);      // its model is gone: add it as a new one
+  const old=O.popOf(c), at=refit(old.c,JSON.parse(old.json),r), pop={json,c:at,k:old.k,start:old.start}, parts=IO.normalise(raw,{c:new THREE.Vector3(...at),k:old.k});
+  if(O.untouched(c.id)){ endOp(true); O.swap(c.id,parts,pop); ui(true); return toast(name+' has its new shape. Undo brings the old one back.'); }
+  const from=Proj.current.name, v=view(), refs=Refs.get().slice(); delete old.draft; Proj.changed();
+  if(!await Proj.create({scene:{active:0,objects:[]},refs,view:v},(from||name).slice(0,34)+' maths')){ old.draft=json; return; }
+  O.insert(parts,name,pop); ui(true); toast(`You had worked on ${name} by hand, so that one is untouched in "${from}". This new shape is its own project.`); }
 async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise(raw);
   if(O.total()+parts.reduce((n,p)=>n+p.F.length/3,0)>480000) throw Error('Too big for the scene: lower the recipe detail, or delete some objects first.');
   openPanel(false); endOp(true); popping=true;
@@ -400,7 +415,7 @@ function setView(v){ lifted=null; const ok=v&&[v.t,v.s].every(a=>a?.length===3&&
 // Card picture: just the visible model, in its own colours, from the current angle. Drawn on
 // the real canvas and copied before the browser can show it; the next frame draws over it.
 const THUMB=320;
-function thumb(){ if(Play.on) return undefined; try{ const s=O.saveList().objects.filter(o=>o.visible), b=new THREE.Box3(), v=new THREE.Vector3(); for(const o of s) for(let i=0;i<o.P.length;i+=3) b.expandByPoint(v.fromArray(o.P,i)); if(b.isEmpty()) return null;
+function thumb(){ if(Play.on||mode==='maths') return undefined; try{ const s=O.saveList().objects.filter(o=>o.visible), b=new THREE.Box3(), v=new THREE.Vector3(); for(const o of s) for(let i=0;i<o.P.length;i+=3) b.expandByPoint(v.fromArray(o.P,i)); if(b.isEmpty()) return null;
     const keep=new Set([O.group,E.mesh,R.skin?.root]), hid=scene.children.filter(o=>o.visible&&!o.isLight&&o!==camera&&!keep.has(o)), dim=O.group.children.map(m=>[m.material.color,m.material.color.getHex()]), solid=[E.mesh.material,...(R.skin?.parts||[]).map(k=>k.mesh.material)].map(m=>[m,m.visible]);
     const q=b.getBoundingSphere(new THREE.Sphere()), at=target.clone(), r=sph.radius, el2=renderer.domElement, c=document.createElement('canvas'); c.width=c.height=THUMB;
     try{ for(const o of hid) o.visible=false; for(const [k] of dim) k.set(0xffffff); for(const [m] of solid) m.visible=true; O.dressAll(true);
@@ -409,9 +424,9 @@ function thumb(){ if(Play.on) return undefined; try{ const s=O.saveList().object
     finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); O.dressAll(); }
     return c.toDataURL('image/jpeg',.82); }catch(e){ console.warn('thumb',e); return undefined; } }
 const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
-  busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the pop-in to finish first.'; endOp(true); pts.clear(); return ''; },
+  busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the pop-in to finish first.'; if(mode==='maths') setMode('sculpt'); endOp(true); pts.clear(); return ''; },
   capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
-  apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
+  apply(p){ picking=false; if(mode==='shape') mode='rig'; if(mode==='maths') setMode('sculpt'); O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
 const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Proj.saved();   // done only when any save under way is
 await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; 
@@ -423,4 +438,4 @@ setMode('sculpt');
 renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
-window.__app={scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={Mth,scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

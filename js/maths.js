@@ -21,17 +21,21 @@ const vec=(x,name)=>{ if(!Array.isArray(x)||x.length!==3||!x.every(Number.isFini
 /* ---------- shapes ----------
    Each becomes {d(p), lo, hi, blend, cut}. lo/hi bound the shape, so far-away grid points
    skip it and use the distance to its box instead (only the surface needs to be exact). */
+// turn: [x, y, z] degrees tilts an ellipsoid or a box about its own middle. out: from the shape's own
+// directions to the model's, into: back again, reach: half the size of the box around it.
+export function turner(t){ const [x,y,z,w]=quat(t), R=[[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]], C=[0,1,2].map(i=>R.map(r=>r[i]));
+  return {out:v=>R.map(r=>V.dot(r,v)),into:v=>C.map(c=>V.dot(c,v)),reach:(h,round)=>R.map(r=>round?V.len(r.map((k,i)=>k*h[i])):r.reduce((s,k,i)=>s+Math.abs(k)*h[i],0))}; }
 function makeShape(s,where){
-  const t=s.type, pad=[0,0,0]; let d,lo,hi;
+  const t=s.type, pad=[0,0,0]; let d,lo,hi; const T=s.turn===undefined?null:turner(vec(s.turn,where+' turn')); if(T&&t!=='ellipsoid'&&t!=='box') throw Error(where+': only an ellipsoid or a box can have a turn');
   if(t==='sphere'){ const c=vec(s.at,where+' at'), r=num(s.r,where+' r'); d=p=>V.len(V.sub(p,c))-r; lo=V.sub(c,[r,r,r]); hi=V.add(c,[r,r,r]); }
   else if(t==='ellipsoid'){ const c=vec(s.at,where+' at'), r=vec(s.size,where+' size');
     d=p=>{ const q=[(p[0]-c[0])/r[0],(p[1]-c[1])/r[1],(p[2]-c[2])/r[2]], k0=V.len(q), k1=V.len([q[0]/r[0],q[1]/r[1],q[2]/r[2]]); return k1<1e-9?-Math.min(...r):k0*(k0-1)/k1; };
-    lo=V.sub(c,r); hi=V.add(c,r); }
+    const h=T?T.reach(r,true):r; lo=V.sub(c,h); hi=V.add(c,h); if(T){ const u=d; d=p=>u(V.add(c,T.into(V.sub(p,c)))); } }
   else if(t==='capsule'){ const a=vec(s.from,where+' from'), b=vec(s.to,where+' to'), ra=num(s.r,where+' r'), rb=num(s.r2,where+' r2',ra); d=capsule(a,b,ra,rb);
     const m=Math.max(ra,rb); lo=a.map((x,i)=>Math.min(x,b[i])-m); hi=a.map((x,i)=>Math.max(x,b[i])+m); }
   else if(t==='box'){ const c=vec(s.at,where+' at'), h=vec(s.size,where+' size'), rr=num(s.round,where+' round',0);
     d=p=>{ const q=[0,1,2].map(i=>Math.abs(p[i]-c[i])-h[i]+rr); return Math.hypot(Math.max(q[0],0),Math.max(q[1],0),Math.max(q[2],0))+Math.min(Math.max(q[0],q[1],q[2]),0)-rr; };
-    lo=V.sub(c,h); hi=V.add(c,h); }
+    const e=T?T.reach(h):h; lo=V.sub(c,e); hi=V.add(c,e); if(T){ const u=d; d=p=>u(V.add(c,T.into(V.sub(p,c)))); } }
   else if(t==='tube'){ const P=s.points; if(!Array.isArray(P)||P.length<2) throw Error(where+' points needs 2 or more points'); P.forEach((p,i)=>vec(p,`${where} point ${i+1}`));
     const R=Array.isArray(s.r)?s.r:P.map(()=>s.r); if(R.length!==P.length||!R.every(Number.isFinite)) throw Error(where+' r must be a number or one number per point');
     const segs=P.slice(1).map((p,i)=>capsule(P[i],p,R[i],R[i+1])); d=p=>{ let m=1e9; for(const f of segs) m=Math.min(m,f(p)); return m; };
@@ -44,7 +48,7 @@ function capsule(a,b,ra,rb){ const ba=V.sub(b,a), bb=V.dot(ba,ba)||1e-12;
 // mirror: true adds a copy flipped across x = 0 (left and right sides).
 function shapeList(list,where){ if(!Array.isArray(list)||!list.length) throw Error(where+' needs a list of shapes');
   const out=[]; list.forEach((s,i)=>{ const w=`${where}, shape ${i+1}`; out.push(makeShape(s,w)); if(s.mirror) out.push(makeShape(flipShape(s),w)); }); return out; }
-function flipShape(s){ const o={...s,side:'R'}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); return o; }
+function flipShape(s){ const o={...s,side:'R'}; for(const k of ['at','from','to']) if(o[k]) o[k]=mirrorX(o[k]); if(o.points) o.points=o.points.map(mirrorX); if(o.turn) o.turn=[o.turn[0],-o.turn[1],-o.turn[2]]; return o; }
 
 function boxDist2(p,lo,hi){ const x=Math.max(lo[0]-p[0],0,p[0]-hi[0]), y=Math.max(lo[1]-p[1],0,p[1]-hi[1]), z=Math.max(lo[2]-p[2],0,p[2]-hi[2]); return x*x+y*y+z*z; }
 function smin(a,b,k){ if(k<=0) return Math.min(a,b); const h=clamp(.5+.5*(b-a)/k,0,1); return lerp(b,a,h)-k*h*(1-h); }

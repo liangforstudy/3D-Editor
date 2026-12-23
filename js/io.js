@@ -22,9 +22,10 @@ export function fitOf(parts){
   for(const p of parts) for(let i=0;i<p.P.length;i+=3) b.expandByPoint(v.fromArray(p.P,i)); const c=b.getCenter(new THREE.Vector3());
   for(const p of parts) for(let i=0;i<p.P.length;i+=3){ r=Math.max(r,v.fromArray(p.P,i).distanceTo(c)); if(!Number.isFinite(p.P[i]+p.P[i+1]+p.P[i+2])) throw Error('The file has invalid coordinates.'); }
   return {c,k:r?1/r:1}; }
-export function normalise(from){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
+// at: a fit from before, so a rebuilt model lands where the old one was.
+export function normalise(from,at){   // `joints` on the list (a recipe's skeleton) and hand-set `skin` weights are fitted the same way
   let parts=from.filter(p=>p.F.length); if(!parts.length) throw Error('No faces found in that file.');
-  const {c,k}=fitOf(parts), fit=x=>Array.from(x,(v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
+  const own=fitOf(parts), {c,k}=at||own, fit=x=>Array.from(x,(v,i)=>(v-c.getComponent(i%3))*k), joints=from.joints;
   const out=parts.map(p=>{ const n=p.P.length/3, pk=p.D&&p.layers?p.D.length/n:0, X=pk?[]:p.C;     // paint layers ride along with the colours through the weld
     if(pk) for(let v=0;v<n;v++){ X.push(p.C[v*3],p.C[v*3+1],p.C[v*3+2]); for(let a=0;a<pk;a++) X.push(p.D[v*pk+a]); }
     const w=weld(p.P.map((x,i)=>(x-c.getComponent(i%3))*k),X,p.F), {P,F}=w, m={P,F,C:w.C};

@@ -67,11 +67,24 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function newChar(name){ const has=x=>chars.some(c=>c.name===x); let n=String(name||'').trim().slice(0,40), k=1; if(!n) do n='Character '+k++; while(has(n)); else if(has(n)){ const b=n.replace(/ \d+$/,''); k=2; while(has(b+' '+k)) k++; n=b+' '+k; }
     const c={id:1+Math.max(0,...chars.map(c=>c.id)),name:n,joints:[],shapes:[],poses:[]}; chars.push(c); return c.id; }
   // parts: [{name,P,C,F}]. Returns usable parts as objects; throws if none fit.
-  function make(parts,replace){ const out=[]; let n=replace?0:total();
+  // less: triangles about to be taken out to make room.
+  function make(parts,replace,less=0){ const out=[]; let n=replace?0:total()-less;
     for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),finish:cleanFinish(p.finish),at:p.character||0}); }
     if(!out.length) throw Error('Nothing in there can be edited.'); if(n>SCENE_LIMIT) throw Error(`Too big: that makes ${n.toLocaleString()} triangles (limit ${SCENE_LIMIT.toLocaleString()} for the whole scene).`); return out; }
   // Imports and maths builds are a new character, called `as`. Shapes join the active one.
-  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
+  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); if(pop) setMark(o[0].ch); return o.length; }
+  /* ---- worked on since the build? ---- what a character's objects are like, as a few sums. Kept with
+     its recipe, so Maths mode (main.js) knows if a rebuild would throw sculpting or painting away.
+     Compared loosely: saving rounds the numbers a little. Anything unsure counts as worked on. */
+  function mark(ch){ stash(); const c=chars.find(c=>c.id===ch), J=c.joints; return JSON.stringify([[c.shapes.map(s=>s.name),(c.poses||[]).map(p=>p.name),J.map(j=>j.name)],[1,J.reduce((s,j)=>s+j.p.reduce((a,x,i)=>a+x*(i+1),0),0)],
+    ...list.filter(o=>o.ch===ch).flatMap(o=>{ const m=compact(o.data), sum=(a,q)=>{ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*(1+i%q); return s; }; return [[o.name,o.follow,o.finish||null,m.P.length,m.F.length,(m.layers||[]).map(l=>[l.name,l.visible,l.opacity])],[1,sum(m.P,97)],[10,sum(m.C,89)],[1,(o.morph?.keys||[]).reduce((s,k)=>s+k.d.reduce((a,x)=>a+Math.abs(x),0),0)]]; })]); }
+  function untouched(ch){ const was=pops.get(chars.find(c=>c.id===ch)?.pop)?.was; if(!was) return false; let a,b; try{ a=JSON.parse(was); b=JSON.parse(mark(ch)); }catch{ return false; }
+    return a.length===b.length&&a.every((x,i)=>x.length===2&&x.every(Number.isFinite)?Math.abs(x[1]-b[i][1])<=x[0]:JSON.stringify(x)===JSON.stringify(b[i])); }
+  const setMark=ch=>{ const p=pops.get(chars.find(c=>c.id===ch)?.pop); if(p) p.was=mark(ch); };
+  // A character's objects make way for new ones, as one undo step.
+  function swap(ch,parts,pop){ const old=list.filter(o=>o.ch===ch), o=make(parts,false,old.reduce((n,x)=>n+trisOf(x),0)), was=old.find(x=>x.id===active)?.name;
+    edit(()=>{ const c=chars.find(c=>c.id===ch), at=list.findIndex(x=>x.ch===ch); list=list.filter(x=>x.ch!==ch); for(const x of o){ x.name=unique(x.name); x.ch=ch; } list.splice(at,0,...o); active=(o.find(x=>x.name===was)||o[0]).id;
+      delete c.ground; Object.assign(c,{joints:cleanJoints(parts.joints||[]),shapes:cleanShapes(parts.shapes||[]),poses:cleanPoses(parts.poses||[]),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})},keepPop(pop)); }); setMark(ch); return o.length; }
   function bounds(){ const b=new THREE.Box3(),v=new THREE.Vector3(); stash(); for(const o of list){ const P=compact(o.data).P; for(let i=0;i<P.length;i+=3) b.expandByPoint(v.fromArray(P,i)); } return b; }
   // New shapes land half size to the right of everything, so they are never hidden inside.
   function addShape(m,name){ if(list.length){ const x=bounds().max.x; let mn=1e9; for(let i=0;i<m.P.length;i+=3) mn=Math.min(mn,m.P[i]*.5); m={...m,P:m.P.map((v,i)=>v*.5+(i%3?0:x-mn+.1))}; } insert([{...m,name}]); }
@@ -152,7 +165,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
   return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
-    bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
+    untouched,swap,bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
     get list(){return list}, get active(){return active}, get current(){return cur()}, group:grp};
 }
