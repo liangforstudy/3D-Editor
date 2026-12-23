@@ -109,7 +109,7 @@ const parts=[
   {name:'Tail',color:RED,detail:.0062,shine:.5,shapes:[...on(TL,[tail]),...on(TL,flukes),flat(mean(tailRing),TAILN)],blend:.045,
     paint:[{color:PINK,shapes:[tube(spine.slice(9,36).map((p,i)=>add(p,[0,-.066+i*.001,.052-i*.0013])),spine.slice(9,36).map((_,i)=>.052-i*.001))],soft:.03}]},
   {name:'Shoulder cups',...brass,detail:.0062,blend:.012,shapes:[...cup,tube(cuff,.0075,{...M,blend:.006}),...inner]},
-  {name:'Brass bands',...brass,layerOf:'Glass belly',thick:.0075,lift:.004,detail:.0055,blend:.004,shapes:[tube(legRing,.0165,M),tube(tailRing,.0165),tube(flange,.0135,M),ell([0,.553,.035],[.085,.045,.115]),ell(mean(flange),[.12,.128,.1],M)]},
+  {name:'Brass bands',...brass,layerOf:'Glass belly',thick:.0075,lift:.004,detail:.0055,blend:.004,shapes:[tube(legRing,.0165,M),tube(tailRing,.0165),tube(flange,.0135,M),ell(mean(flange),[.12,.128,.1],M)]},
   {name:'Collar',...brass,detail:.0055,blend:.006,shapes:[tube(collar.map(p=>add(p,[0,.013,0])),.014),tube(collar,.0145),tube(collar.map(p=>add(p,[0,-.013,0])),.014)]},
   {name:'Rivets',...brass,color:'#c29a50',detail:.0044,blend:.001,shapes:[...studs(collar,12,p=>back(p)),...mirrored(studs(legRing,10,()=>norm(HIPN).map(v=>v*.01))),...studs(tailRing,8,()=>norm(TAILN).map(v=>v*.01)),...mirrored(studs(flange,10,()=>[.01,.002,0])),...mirrored(studs(cuff.map(p=>[p[0]-.022,1.152+(p[1]-1.152)*1.06,-.05+(p[2]+.05)*1.06]),8))]},
 ];
