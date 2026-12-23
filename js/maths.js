@@ -155,18 +155,20 @@ function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Ar
   const at=new Float64Array(P.length); for(let v=0;v<n;v++) at.set(rot.go(v,[P[v*3],P[v*3+1],P[v*3+2]]),v*3);
   const facing=Q=>{ const N=new Float64Array(Q.length); for(let i=0;i<F.length;i+=3){ const [a,b,c]=[0,1,2].map(k=>Q.slice(F[i+k]*3,F[i+k]*3+3)), q=V.cross(V.sub(b,a),V.sub(c,a)); for(let k=0;k<3;k++) for(let x=0;x<3;x++) N[F[i+k]*3+x]+=q[x]; } return N; }, N=facing(P), G=facing(at);
   const grad=p=>{ const e=.0015; return V.norm([0,1,2].map(a=>{ const u=[...p],w=[...p]; u[a]+=e; w[a]-=e; return f(u)-f(w); })); };
-  const settle=()=>{ for(let v=0;v<n;v++) if(W[v]){ let x=[0,1,2].map(a=>at[v*3+a]+M[v*3+a]); for(let k=0;k<3;k++) x=V.sub(x,V.mul(grad(x),f(x)*W[v])); for(let a=0;a<3;a++) M[v*3+a]=x[a]-at[v*3+a]; } };
+  // Put skin on the surface. Skin may stay up to `span` outside it, to round an inside corner.
+  const settle=span=>{ for(let v=0;v<n;v++) if(W[v]){ let x=[0,1,2].map(a=>at[v*3+a]+M[v*3+a]); for(let k=0;k<2;k++){ const e=f(x), off=span&&e>0?Math.max(0,e-span)*.5:e; if(!off) break; x=V.sub(x,V.mul(grad(x),off*W[v])); } for(let a=0;a<3;a++) M[v*3+a]=x[a]-at[v*3+a]; } };
   const nb=Array.from({length:n},()=>[]); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[F[i+k]].push(F[i+(k+1)%3]); const W=new Float32Array(n);
-  for(let v=0;v<n;v++){ const p=[at[v*3],at[v*3+1],at[v*3+2]], g=clamp(.5-zone(p)/soft,0,1); if(!g) continue; const d=f(p); if(along){ if(d>-.0005) continue; let x=p; for(let k=0;k<60&&f(x)<-.0004;k++) x=V.add(x,V.mul(along,Math.max(.0004,-f(x)*.8))); for(let a=0;a<3;a++) M[v*3+a]=(x[a]-p[a])*g; continue; } const L=d>0?far:limit; if(Math.abs(d)>L*1.5) continue; const r0=[P[v*3],P[v*3+1],P[v*3+2]], nr=V.mul(V.norm([N[v*3],N[v*3+1],N[v*3+2]]),.01), ng=V.norm([G[v*3],G[v*3+1],G[v*3+2]]), k0=clamp((d-.022)/.014,0,1);
+  for(let v=0;v<n;v++){ const p=[at[v*3],at[v*3+1],at[v*3+2]], g=clamp(.5-zone(p)/soft,0,1); if(!g) continue; const d=f(p); if(along){ if(d>-.0005) continue; let x=p; for(let k=0;k<60&&f(x)<-.0004;k++) x=V.add(x,V.mul(along,Math.max(.0004,-f(x)*.8))); for(let a=0;a<3;a++) M[v*3+a]=(x[a]-p[a])*g; if(d<-.002) W[v]=g; continue; } const L=d>0?far:limit; if(Math.abs(d)>L*1.5) continue; const r0=[P[v*3],P[v*3+1],P[v*3+2]], nr=V.mul(V.norm([N[v*3],N[v*3+1],N[v*3+2]]),.01), ng=V.norm([G[v*3],G[v*3+1],G[v*3+2]]), k0=clamp((d-.022)/.014,0,1);
     const g0=grad(p), face=lerp(V.dot(ng,g0),V.dot(V.norm(V.sub(rot.go(v,V.add(r0,nr)),p)),g0),k0);   // far off, the turned skin may be folded, so go by how it faced at rest
     // Skin that faces out lands on the surface; anything else that would poke through is tucked in.
     const out=clamp((face-.05)/.35,0,1), fade=clamp((L*1.5-Math.abs(d))/(L*.5),0,1); let x=p; for(let k=0;k<4;k++) x=V.sub(x,V.mul(grad(x),f(x))); const T=tuck*(1+5*clamp((d-.006)/.01,0,1)), inn=d>-T?V.sub(x,V.mul(grad(x),T)):p;
     const to=[0,1,2].map(a=>lerp(inn[a],x[a],out)); for(let a=0;a<3;a++) M[v*3+a]=(to[a]-p[a])*g*fade; W[v]=out*g*fade*k0; }
   for(let t=0;!along&&t<(how.smooth??3);t++){ const Q=M.slice(); for(let v=0;v<n;v++) if(nb[v].length) for(let a=0;a<3;a++){ let s=0; for(const u of nb[v]) s+=Q[u*3+a]; M[v*3+a]=(Q[v*3+a]+s/nb[v].length)/2; } }
-  // Skin that travelled far was bunched up: slide it along the surface until it lies evenly.
-  for(let t=0;t<4;t++){ const Q=W.slice(); for(let v=0;v<n;v++) if(nb[v].length&&Q[v]<1){ let k=0; for(const u of nb[v]) k+=Q[u]; W[v]=Math.max(Q[v],.8*k/nb[v].length); } }
-  for(let t=0;!along&&t<(how.relax??40);t++){ const Q=M.slice(); for(let v=0;v<n;v++) if(W[v]>.02){ const p=[0,1,2].map(a=>at[v*3+a]+Q[v*3+a]), c=[0,0,0]; for(const u of nb[v]) for(let a=0;a<3;a++) c[a]+=(at[u*3+a]+Q[u*3+a])/nb[v].length; for(let a=0;a<3;a++) M[v*3+a]+=(c[a]-p[a])*.6*W[v]; } if(t%5===4) settle(); }
-  settle();
+  // Skin that travelled far was bunched up or folded: let it pull itself even, like a stretched membrane.
+  for(let t=0;t<(along?8:4);t++){ const Q=W.slice(); for(let v=0;v<n;v++) if(nb[v].length&&Q[v]<1){ let k=0; for(const u of nb[v]) k+=Q[u]; W[v]=Math.max(Q[v],.85*k/nb[v].length); } }
+  const moving=[]; for(let v=0;v<n;v++){ if(W[v]>.02) moving.push(v); else W[v]=0; }
+  for(let t=1;t<=(how.relax??300);t++){ const Q=M.slice(); for(const v of moving){ const c=[0,0,0]; for(const u of nb[v]) for(let a=0;a<3;a++) c[a]+=(at[u*3+a]+Q[u*3+a])/nb[v].length; for(let a=0;a<3;a++) M[v*3+a]+=(c[a]-at[v*3+a]-Q[v*3+a])*.7*W[v]; } if(t%5===0) settle(along?0:.007); }
+  settle(along?0:.007);
   for(let v=0;v<n;v++) M.set(rot.back(v,[M[v*3],M[v*3+1],M[v*3+2]]),v*3); return M; }
 // The pose a shape is made in: one joint turned, seen through a part's weights.
 function turnPose(sk,ji,q,skin,follow){ const J=sk.joints, below=new Set([ji]); J.forEach((j,i)=>{ if(below.has(j.parent)) below.add(i); }); const c=J[ji]?.p||[0,0,0], [x,y,z,w]=q, spin=d=>{ const t=V.mul(V.cross([x,y,z],d),2); return V.add(V.add(d,V.mul(t,w)),V.cross([x,y,z],t)); };

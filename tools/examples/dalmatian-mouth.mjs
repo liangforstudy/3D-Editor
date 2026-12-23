@@ -35,6 +35,8 @@ const inside=[...hollow(.0045,0).map(({cut,...s})=>s),...ridges.map(s=>({...s,r:
 const corners=T(GAPE.slice(0,3).map(([x,y,z,q])=>[x-.012,y,z-.004,q+.007]),M); // inner cheeks: dark like the lips, so the shut mouth closes on a dark line
 const LIPLINE=[[0,1.399,.2735],[.025,1.4,.2655],[.0465,1.411,.234],[.0585,1.431,.19],[.0715,1.458,.15],[.089,1.493,.119],[.095,1.524,.111]];
 head.paint=head.paint.filter(p=>p.color!=='#2a1f1e'); const spots=head.paint.findIndex(p=>p.layer==='Spots');
+// This spot sits where the jaw meets the neck. The Body has its own there, and this one would be dragged into the crease.
+head.paint[spots].shapes=head.paint[spots].shapes.filter(s=>!(s.at&&Math.abs(s.at[0])<.01&&s.at[1]<1.4&&s.at[2]>.09));
 const philPaint={color:'#2a1f1e',soft:.0033,shapes:phil.map(({cut,blend,...s})=>({...s,r:.0045}))};
 head.paint.splice(spots,0,philPaint,{color:FLESH,layer:'Mouth',soft:.004,shapes:inside},{color:LIP,layer:'Mouth',soft:.006,shapes:[corners]},{color:'#a85a5c',layer:'Mouth',soft:.004,shapes:ridges.map(s=>({...s,r:.0034}))},{color:DEEP,layer:'Mouth',soft:.045,shapes:[ell([0,1.475,.072],[.06,.05,.028])]},
   {color:head.color,layer:'Mouth',soft:.003,shapes:[{...flews,points:flews.points.map(([x,y,z])=>[+(x+.0085).toFixed(4),+(y+.002).toFixed(4),z])}].map(({blend,...q})=>q)}, // fur on the outside of the upper lip
