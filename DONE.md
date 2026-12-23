@@ -68,6 +68,7 @@
 
 ## Stroke recording
 - [x] Pop-in player: play again, scrub, step shape by shape, length, loop, and a blend into the finished model; the recipe is kept in the project (2026-12-23, `recording` branch)
+- [x] Branching pop-in: Start from Bottom, Belly, Head or Original, kept with each character (2026-12-23, `recording` branch)
 - [x] Test versions in a folder beside the live app, with their own gallery (2026-12-23, `recording` branch)
 
 ## Saving (2026-12-23)
