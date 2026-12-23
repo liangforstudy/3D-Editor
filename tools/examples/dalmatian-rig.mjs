@@ -23,5 +23,5 @@ function jaw(s){ return s.type==='tube'&&s.points[0][1]<1.4||s.type==='capsule'&
 each('Ears',()=>'Ear'); each('Tail',()=>['Tail 1','Tail 2','Tail 3']);
 for(const n of ['Nose','Eyes','Eyebrows','Glasses','Upper teeth']) if(part(n)) part(n).joint='Head'; for(const n of ['Tongue','Lower teeth']) if(part(n)) part(n).joint='Jaw';
 if(open&&CLOSED){ const head=JSON.parse(fs.readFileSync(CLOSED)).parts.find(p=>p.name==='Head');
-  R.shapes=[{name:'Mouth shut',joint:'Jaw',turn:[-31,0,0],parts:{Head:{match:[...part('Head').shapes.filter(s=>!s.cut&&neck(s)).map(({joint,...s})=>s),...head.shapes.filter(s=>s.cut||!neck(s))],blend:head.blend,limit:.03,outside:.1,soft:.06,tuck:.004,round:.005,within:[{type:'ellipsoid',at:[0,1.41,.16],size:[.17,.14,.2]}]}}}]; }
+  R.shapes=[{name:'Mouth shut',joint:'Jaw',turn:[-31,0,0],parts:{Head:{match:[...part('Head').shapes.filter(s=>!s.cut&&neck(s)).map(({joint,...s})=>s),...head.shapes.filter(s=>s.cut||!neck(s))],blend:head.blend,limit:.03,outside:.1,soft:.06,tuck:.004,round:.008,relax:600,even:[{type:'ellipsoid',at:[0,1.395,.1],size:[.12,.05,.065]}],within:[{type:'ellipsoid',at:[0,1.41,.16],size:[.17,.14,.2]}]}}}]; }
 const {format,version,...rest}=R; save(OUT,rest);

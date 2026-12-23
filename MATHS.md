@@ -101,7 +101,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
             "parts": {"Head": {"match": [ ...solid shapes... ], "blend": 0.024, "within": [{"type": "ellipsoid", "at": [0,1.41,0.16], "size": [0.17,0.14,0.2]}]}}}]
 ```
 - A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge.
-- `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep, `round` is how far skin may bridge an inside corner (default 0.007).
+- `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep, `round` is how far skin may bridge an inside corner (default 0.007). `even` marks a fold, where it is in the unposed model, whose skin should spread out together so it doesn't crease.
 - `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
 
 

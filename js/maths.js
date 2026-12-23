@@ -150,7 +150,7 @@ function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.r
 /* ---------- shapes (blend in on top of the pose, see morph.js) ----------
    recipe.shapes: [{name, joint, turn:[x,y,z] degrees, value, parts:{"Part": how}}]. With a joint
    it is automatic. `how` is a list of soft pushes, {at,r,by,mirror}, or {match, blend, within,
-   soft, limit, outside, tuck, round, smooth, relax, along}: in the turned pose, skin near `within` moves onto the solid made by `match`.
+   soft, limit, outside, tuck, round, even, smooth, relax, along}: in the turned pose, skin near `within` moves onto the solid made by `match`.
    With `along` (a direction) it only fills hollows: sunken skin slides that way to the surface. */
 function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Array(n*3);
   if(Array.isArray(how)){ const L=how.flatMap(h=>{ vec(h.at,where+' at'); vec(h.by,where+' by'); num(h.r,where+' r'); return h.mirror?[h,{...h,at:mirrorX(h.at),by:mirrorX(h.by)}]:[h]; }); for(let v=0;v<n;v++) for(const h of L){ const d=V.len(V.sub([P[v*3],P[v*3+1],P[v*3+2]],h.at))/h.r; if(d<1){ const k=(1-d*d)**2; for(let a=0;a<3;a++) M[v*3+a]+=h.by[a]*k; } } return M; }
@@ -169,6 +169,8 @@ function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Ar
   for(let t=0;!along&&t<(how.smooth??3);t++){ const Q=M.slice(); for(let v=0;v<n;v++) if(nb[v].length) for(let a=0;a<3;a++){ let s=0; for(const u of nb[v]) s+=Q[u*3+a]; M[v*3+a]=(Q[v*3+a]+s/nb[v].length)/2; } }
   // Skin that travelled far was bunched up or folded: let it pull itself even, like a stretched membrane.
   for(let t=0;t<(along?8:12);t++){ const Q=W.slice(); for(let v=0;v<n;v++) if(nb[v].length&&Q[v]<1&&(along||t<4||Out[v])){ let k=0; for(const u of nb[v]) k+=Q[u]; W[v]=Math.max(Q[v],(along?.85:.92)*k/nb[v].length); } }
+  // `even` marks a fold (where it is at rest) whose skin should all spread out together.
+  if(how.even){ const z=field(shapeList(how.even,where),0); for(let v=0;v<n;v++) if(Out[v]) W[v]=Math.max(W[v],clamp(.5-z([P[v*3],P[v*3+1],P[v*3+2]])/.03,0,1)); }
   const moving=[]; for(let v=0;v<n;v++){ if(W[v]>.02) moving.push(v); else W[v]=0; }
   for(let t=1;t<=(how.relax??300);t++){ const Q=M.slice(); for(const v of moving){ const c=[0,0,0]; for(const u of nb[v]) for(let a=0;a<3;a++) c[a]+=(at[u*3+a]+Q[u*3+a])/nb[v].length; for(let a=0;a<3;a++) M[v*3+a]+=(c[a]-at[v*3+a]-Q[v*3+a])*.7*W[v]; } if(t%5===0) settle(along?0:round); }
   settle(along?0:round);
