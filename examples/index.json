@@ -3,5 +3,6 @@
  {"name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
  {"name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},
  {"name": "Dalmatian", "file": "dalmatian.json", "picture": "dalmatian.jpg"},
- {"name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"}
+ {"name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},
+ {"name": "Dolphin", "file": "dolphin.json", "picture": "dolphin.jpg"}
 ]

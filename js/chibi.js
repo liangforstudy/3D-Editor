@@ -8,6 +8,7 @@
 //   hats) use t = 1 throughout, so long hair doesn't shrink with the body.
 // The neck is found once (fit) and then stays put, so editing never makes the twin jump.
 import * as THREE from 'three';
+import {chain} from './finish.js';
 const WIDE=.95, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const GLSL=`uniform float uOn,uHead; uniform vec4 uA,uB; uniform vec2 uC; // uA: cx, ground, cz, neck; uB: head, body, wide, band; uC: offset x, unused
 float chT(float y){ return uHead>.5?1.:smoothstep(uA.w-uB.w,uA.w+uB.w,y); }
@@ -46,9 +47,8 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
 
   const patched=new WeakMap();
   function patch(m,isHead){ let h=patched.get(m); if(!h){ h={value:0}; patched.set(m,h);
-      m.onBeforeCompile=s=>{ Object.assign(s.uniforms,U,{uHead:h}); s.vertexShader=s.vertexShader.replace('void main() {',GLSL+'void main() {')
-        .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nif(uOn>.5) objectNormal=chibiN(position,objectNormal);').replace('#include <project_vertex>','if(uOn>.5) transformed=chibi(transformed);\n#include <project_vertex>'); };
-      m.customProgramCacheKey=()=>'chibi'; m.needsUpdate=true; }
+      chain(m,'chibi',s=>{ Object.assign(s.uniforms,U,{uHead:h}); s.vertexShader=s.vertexShader.replace('void main() {',GLSL+'void main() {')
+        .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nif(uOn>.5) objectNormal=chibiN(position,objectNormal);').replace('#include <project_vertex>','if(uOn>.5) transformed=chibi(transformed);\n#include <project_vertex>'); }); }
     h.value=isHead?1:0; }
   const white=new THREE.Color(1,1,1);
   // Second pass over the frame just drawn, sharing its depth.

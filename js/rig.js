@@ -14,6 +14,7 @@
 // Weights are looked up again whenever posing starts, so sculpting after rigging never
 // leaves stale weights.
 import * as THREE from 'three';
+import {dress} from './finish.js';
 import {cleanShapes,pointCloud,movesFor,amount,poser} from './morph.js';
 export const MAX_JOINTS=64;
 const copy=j=>JSON.parse(JSON.stringify(j)), num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
@@ -77,6 +78,7 @@ function posedNormals(g,joints,s,w){ const pose=poser(w.si,w.sw,bonesAt(joints.m
   g.setAttribute('position',new THREE.BufferAttribute(P,3)); const N=lit(g); for(let v=0;v<N.length/3;v++){ const n=pose.back(v,[N[v*3],N[v*3+1],N[v*3+2]]), l=Math.hypot(...n)||1; for(let k=0;k<3;k++) N[v*3+k]=n[k]/l; } return N; }
 // parts: [{id,name,m:{P,C,F},follow,skin,morph}]. All of them share one set of bones.
 // shapes: the character's shapes. They become morph targets, blended before the bones.
+// finish: see finish.js.
 export function buildSkinned(parts,joints,posed,shapes=[]){
   const root=new THREE.Group();
   const bones=joints.map(j=>{ const b=new THREE.Bone(); b.name=j.name; const p=j.parent>=0?joints[j.parent].p:[0,0,0]; b.position.set(j.p[0]-p[0],j.p[1]-p[1],j.p[2]-p[2]); return b; });
@@ -86,7 +88,7 @@ export function buildSkinned(parts,joints,posed,shapes=[]){
     const D=q.morph?moves(q):null, mine=D?shapes.filter(s=>D.has(s.id)):[];
     if(mine.length){ g.morphTargetsRelative=true; g.morphAttributes.position=[]; g.morphAttributes.normal=[]; const n0=g.attributes.normal.array, t=new THREE.BufferGeometry(); t.setIndex(g.index);
       for(const s of mine){ const d=D.get(s.id); t.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(m.P,(x,i)=>x+d[i]),3)); const N=s.joint===undefined?lit(t):posedNormals(t,joints,s,w); const a=new THREE.BufferAttribute(d,3), b=new THREE.BufferAttribute(N.map((x,i)=>x-n0[i]),3); a.name=b.name=s.name; g.morphAttributes.position.push(a); g.morphAttributes.normal.push(b); } }
-    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine}; });
+    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); dress(mesh.material,q.finish); mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine}; });
   joints.forEach((j,i)=>(j.parent>=0?bones[j.parent]:root).add(bones[i])); root.updateMatrixWorld(true);
   const sk=new THREE.Skeleton(bones); for(const p of out) p.mesh.bind(sk,new THREE.Matrix4());
   if(posed) joints.forEach((j,i)=>{ bones[i].quaternion.fromArray(j.q); if(j.o) bones[i].position.add(new THREE.Vector3(...j.o)); });

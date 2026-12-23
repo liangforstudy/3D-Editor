@@ -14,6 +14,7 @@ It sculpts, models, paints and rigs in the browser, mostly on an iPhone.
 - Top bar: Gallery, File, Objects, Orbit, Undo, Redo.
 - Bottom tabs: Sculpt, Model, Texture, Rig, Settings.
 - **File**: New project from a shape, Import model, Open project, Build from maths, Save project, Export GLB / chibi GLB / OBJ.
+- **Texture > Surface** (or Objects > Surface): how see-through, shiny and metallic the active object is.
 - **Texture > Layers**: paint layers. **Settings**: view style, floor grid, chibi twin and references.
 - One finger on the model uses the tool. One finger on empty space orbits. Two fingers pan and zoom.
 - Projects live in the user's own browser, so yours starts empty. To work on their model, ask for the file from File > Save project (`.3dproj.json`).

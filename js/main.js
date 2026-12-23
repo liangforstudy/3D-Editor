@@ -12,10 +12,11 @@ import {createChibi} from './chibi.js';
 import {createProjects,fileName} from './projects.js';
 import {createOverlay} from './overlay.js';
 import {turned,amount} from './morph.js';
+import {setRenderer,cleanFinish,seeThrough,PLAIN,PRESETS,MIN_OPACITY} from './finish.js';
 const $=id=>document.getElementById(id);
 let toastT; function toast(m){ if(!m) return; $('toast').textContent=m; $('toast').style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>$('toast').style.display='none',4000); }
 
-const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); $('view').append(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); $('view').append(renderer.domElement); setRenderer(renderer);
 const el=renderer.domElement, scene=new THREE.Scene(); scene.background=new THREE.Color(0x394249);
 const camera=new THREE.PerspectiveCamera(45,1,.01,100); scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xffffff,0x3c444c,1.7)); const key=new THREE.DirectionalLight(0xffffff,2.1); key.position.set(1,1.5,1); camera.add(key);
@@ -51,7 +52,7 @@ async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); re
 const Over=createOverlay({scene});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 function undo(redo){ if(op||E.stroking) return; redo?E.redo():E.undo(); M.clear(); if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='model') M.clear(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -125,22 +126,24 @@ const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',settings:
 for(const [k,n] of Object.entries(MODES)){ const b=document.createElement('button'); b.textContent=n; b.dataset.mode=k; b.onclick=()=>setMode(k); $('modes').append(b); }
 const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 // [label, action, isOn?]; null is a divider
+// Glass is hard to judge while sculpting, so it can be shown solid for a while. View only.
+const SOLID=['Solid glass',()=>O.solid=!O.solid,()=>O.solid,()=>!O.glassy];
 const BARS={
   sculpt:()=>[...[['Clay','clay'],['Standard','standard'],['Smooth','smooth'],['Move','move'],['Move Topo','topo'],['SnakeHook','snake']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,
-    ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
+    ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo],SOLID],
   model:()=>[...['Select','Unselect','Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
     ...['Free','X','Y','Z'].map(n=>[n,()=>M.st.axis=n.toLowerCase(),()=>M.st.axis===n.toLowerCase(),()=>['select','unselect','extrude','inset'].includes(M.st.tool)]),null,
     ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Clear selection',M.clear,null,()=>!M.sel.size],['Grow',()=>M.ring(true),null,()=>!M.sel.size],['Shrink',()=>M.ring(false),null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
-  texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
+  texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Surface',()=>openSurf(!surfOpen),()=>surfOpen],SOLID,['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length],null,['Hide joints',()=>R.st.hide=!R.st.hide,()=>R.st.hide,()=>!R.joints.length],['Shapes',()=>openShapes(!shapesOpen),()=>shapesOpen],['Overlay',()=>openOver(!overOpen),()=>overOpen]],
   shape:()=>[['Done',()=>endShape(true)],['Cancel',()=>endShape(false)],null,...[['Move','move'],['Smooth','smooth'],['Clay','clay'],['Standard','standard'],['Move Topo','topo']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo'].includes(S.tool)],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)]],
-  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Chibi twin',toggleChibi,()=>Chibi.st.on],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)],null,
+  settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],SOLID,['Chibi twin',toggleChibi,()=>Chibi.st.on],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Pick reference',()=>{ Refs.pick(); ui(true); toast(Refs.picked<0?'No reference picked.':'Reference '+(Refs.picked+1)+' of '+Refs.count+' picked (shown solid). Tap again for the next one.'); },()=>Refs.picked>=0,()=>!Refs.count],['Delete reference',()=>{ refStep(()=>Refs.removeOne()); ui(true); toast('Reference deleted. Undo brings it back.'); },null,()=>Refs.picked<0],['Remove all references',()=>{ refStep(()=>Refs.clear()); ui(true); toast('References removed. Undo brings them back.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Hide joints','Shapes','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Solid glass','Surface','Hide joints','Shapes','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -163,7 +166,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!E.undoStack.length; $('redo').disabled=!E.redoStack.length; $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
@@ -221,7 +224,7 @@ function panel(){ if(!panelOpen) return; $('objects').style.bottom=$('dock').off
     if(on&&renaming){ const f=document.createElement('form'), i=document.createElement('input'); i.value=o.name; i.maxLength=40; i.enterKeyHint='done'; i.setAttribute('aria-label','Object name'); let done=false;
       const end=save=>{ if(done) return; done=true; renaming=false; if(save) O.rename(i.value); ui(); }; f.onsubmit=e=>{ e.preventDefault(); end(true); }; i.onblur=()=>end(true); i.onkeydown=e=>{ if(e.key==='Escape') end(false); }; f.append(i); r.append(f); box.append(r); field=i; continue; }
     const b=btn('',()=>{ O.activate(o.id); ui(); }); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on); const s=document.createElement('span'), t=document.createElement('small'); s.textContent=o.name; t.textContent=O.trisOf(o).toLocaleString(); b.append(s,t); r.append(b);
-    if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a);
+    if(on){ const a=document.createElement('div'); a.className='acts'; a.append(btn('Rename',()=>{ renaming=true; ui(); }),btn('Surface',()=>openSurf(true),'Surface of '+o.name),btn('Duplicate',()=>tryDo(async()=>{ O.duplicate(); fitAll(); })),btn('Delete',()=>{ const n=o.name; O.remove(); toast('Deleted '+n+'. Tap Undo to bring it back.'); })); r.append(a);
       const alone=O.list.filter(q=>q.ch===o.ch).length===1; r.append(picker('Character',[...O.characters.map(q=>[q.id,q.name]),...(alone?[]:[[0,'New character']])],o.ch,v=>O.setCharacter(+v)));
       if(R.joints.length) r.append(picker('Follows',[...(o.skin?[['auto','Weights set by hand'],['near','Nearest bones']]:[['auto','Nearest bones']]),...R.joints.map(j=>[j.id,'Only '+j.name]),['none','Nothing']],R.joints.some(j=>j.id===o.follow)||o.follow==='none'||o.skin&&o.follow==='near'?o.follow:'auto',v=>O.setFollow(['auto','near','none'].includes(v)?v:+v))); }
     box.append(r); } }
@@ -257,10 +260,31 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
 // Only one panel is open at a time.
-function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); }
+function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); if(but!=='surface'&&surfOpen) openSurf(false); }
 const mk=(t,fn,label,off)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); b.disabled=!!off; return b; };
 const say=(t,cls)=>{ const p=document.createElement('p'); p.textContent=t; if(cls) p.className=cls; return p; };
 function slide(label,v,fn,done){ const l=document.createElement('label'), r=document.createElement('input'), o=document.createElement('span'); l.className='op'; r.type='range'; r.min=0; r.max=100; r.value=Math.round(v*100); r.setAttribute('aria-label',label); o.textContent=r.value+'%'; r.oninput=()=>{ o.textContent=r.value+'%'; fn(r.value/100); }; if(done) r.onchange=done; l.append(r,o); return l; }
+
+/* ---- surface panel ---- how see-through, shiny and metallic the active object is */
+let surfOpen=false, surfSig='', surfFrom=null;
+function openSurf(v){ if(v){ if(!O.current) return toast('Pick an object first.'); shut('surface'); } surfOpen=v; surfSig=''; surfFrom=null; $('surf').hidden=!v; ui(); lift(v); }
+// On a phone the panel covers the lower half, so the model moves up while it is open.
+let lifted=null; function lift(v){ if(lifted){ target.sub(lifted); lifted=null; } if(v&&innerWidth<760){ const at=target.clone(); pan(0,-$('surf').offsetHeight/2); lifted=target.clone().sub(at); } placeCam(); }
+$('suClose').onclick=()=>openSurf(false);
+// One slider row: label, value and a reset arrow on top, the slider alone below.
+function row(label,v,min,def,fn,done){ const d=document.createElement('div'), l=document.createElement('label'), o=document.createElement('span'), r=document.createElement('input'), b=document.createElement('button'), pc=x=>Math.round(x*100); d.className='srow'; l.textContent=label; l.htmlFor=r.id='su'+label; o.className='val';
+  r.type='range'; r.min=pc(min); r.max=100; b.className='rs'; b.textContent='\u21ba'; b.title='Reset to default ('+pc(def)+'%)'; b.setAttribute('aria-label','Reset '+label+' to default');
+  const mark=()=>{ o.textContent=r.value+'%'; const c=+r.value!==pc(def); d.classList.toggle('changed',c); b.setAttribute('aria-disabled',!c); if(c) delete b.dataset.nohaptic; else b.dataset.nohaptic=''; };
+  r.oninput=()=>{ mark(); fn(r.value/100); }; r.onchange=done; b.onclick=()=>{ if(!d.classList.contains('changed')) return; r.value=pc(def); r.oninput(); done(); }; d.put=x=>{ r.value=pc(x); mark(); }; d.put(v); d.append(l,o,b,r); return d; }
+const sameFinish=(a,b)=>JSON.stringify(cleanFinish(a))===JSON.stringify(cleanFinish(b));
+let surfRows=null;
+function surfPanel(){ if(!surfOpen) return; if(!O.current) return openSurf(false); $('surf').style.bottom=$('dock').offsetHeight+'px'; const o=O.current, f=o.finish||PLAIN, sig=JSON.stringify([o.id,o.name,f]); if(sig===surfSig) return; const same=surfRows?.id===o.id; surfSig=sig;
+  $('suTitle').textContent='Surface: '+o.name; const sets=$('suSets'); if(!sets.children.length) for(const [n,p] of Object.entries(PRESETS)){ const b=mk(n,()=>{ const from=O.current.finish; O.setFinish(p); O.pushFinish(from); ui(); }); b.dataset.choice=''; b.preset=p; sets.append(b); }
+  for(const b of sets.children) b.setAttribute('aria-pressed',sameFinish(b.preset,o.finish));
+  if(!same){ const set=k=>v=>{ if(!surfFrom) surfFrom={f:O.current.finish}; O.setFinish({...PLAIN,...O.current.finish,[k]:v}); ui(); }, done=()=>{ if(surfFrom) O.pushFinish(surfFrom.f); surfFrom=null; ui(); };
+    surfRows={id:o.id,opacity:row('Opacity',f.opacity,MIN_OPACITY,PLAIN.opacity,set('opacity'),done),shine:row('Shine',f.shine,0,PLAIN.shine,set('shine'),done),metal:row('Metal',f.metal,0,PLAIN.metal,set('metal'),done)}; $('suRows').replaceChildren(surfRows.opacity,surfRows.shine,surfRows.metal); }
+  else for(const k of ['opacity','shine','metal']) surfRows[k].put(f[k]);
+  $('suNote').textContent=seeThrough(o.finish)?'See-through: double-tap picks what is behind it. Pick this one from Objects. OBJ files can\'t keep surfaces; GLB and saved projects do.':'Applies to the whole object. Lower Opacity to see through it.'; }
 
 /* ---- shapes panel (Rig mode) ---- sliders for expressions, and automatic fixes that come in
    as a joint turns. Sculpt opens the picked object in its pose; Done keeps the difference. */
@@ -333,18 +357,18 @@ $('fOpen').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) try
 
 /* ---- projects ---- saving, opening and the gallery are in projects.js */
 const starter=n=>({scene:{active:0,objects:[{...shape(n.toLowerCase(),E.BASE),name:n,visible:true}]}});
-const view=()=>({t:target.toArray(),s:[sph.radius,sph.phi,sph.theta],a:O.list.findIndex(o=>o.id===O.active)});
-function setView(v){ const ok=v&&[v.t,v.s].every(a=>a?.length===3&&a.every(Number.isFinite)); if(!ok){ sph.phi=Math.PI/2-.28; sph.theta=.35; return home(); } target.fromArray(v.t); [sph.radius,sph.phi,sph.theta]=v.s; placeCam(); }
+const view=()=>({t:(lifted?target.clone().sub(lifted):target).toArray(),s:[sph.radius,sph.phi,sph.theta],a:O.list.findIndex(o=>o.id===O.active)});
+function setView(v){ lifted=null; const ok=v&&[v.t,v.s].every(a=>a?.length===3&&a.every(Number.isFinite)); if(!ok){ sph.phi=Math.PI/2-.28; sph.theta=.35; return home(); } target.fromArray(v.t); [sph.radius,sph.phi,sph.theta]=v.s; placeCam(); }
 // Card picture: just the visible model, in its own colours, from the current angle. Drawn on
 // the real canvas and copied before the browser can show it; the next frame draws over it.
 const THUMB=320;
 function thumb(){ try{ const s=O.saveList().objects.filter(o=>o.visible), b=new THREE.Box3(), v=new THREE.Vector3(); for(const o of s) for(let i=0;i<o.P.length;i+=3) b.expandByPoint(v.fromArray(o.P,i)); if(b.isEmpty()) return null;
     const keep=new Set([O.group,E.mesh,R.skin?.root]), hid=scene.children.filter(o=>o.visible&&!o.isLight&&o!==camera&&!keep.has(o)), dim=O.group.children.map(m=>[m.material.color,m.material.color.getHex()]), solid=[E.mesh.material,...(R.skin?.parts||[]).map(k=>k.mesh.material)].map(m=>[m,m.visible]);
     const q=b.getBoundingSphere(new THREE.Sphere()), at=target.clone(), r=sph.radius, el2=renderer.domElement, c=document.createElement('canvas'); c.width=c.height=THUMB;
-    try{ for(const o of hid) o.visible=false; for(const [k] of dim) k.set(0xffffff); for(const [m] of solid) m.visible=true;
+    try{ for(const o of hid) o.visible=false; for(const [k] of dim) k.set(0xffffff); for(const [m] of solid) m.visible=true; O.dressAll(true);
       target.copy(q.center); sph.radius=q.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.05; placeCam(); renderer.render(scene,camera);
       const n=Math.min(el2.width,el2.height); c.getContext('2d').drawImage(el2,(el2.width-n)/2,(el2.height-n)/2,n,n,0,0,THUMB,THUMB); }
-    finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); }
+    finally{ for(const o of hid) o.visible=true; for(const [k,h] of dim) k.setHex(h); for(const [m,x] of solid) m.visible=x; target.copy(at); sph.radius=r; placeCam(); O.dressAll(); }
     return c.toDataURL('image/jpeg',.82); }catch(e){ console.warn('thumb',e); return undefined; } }
 const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
   busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the build to finish first.'; endOp(true); pts.clear(); return ''; },
@@ -355,5 +379,5 @@ const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Promise.r
 await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; setInterval(autosave,4000);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ endOp(true); pts.clear(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
-renderer.setAnimationLoop(()=>{ if(Proj.open) return; step(); R.tick(); wireTick(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
+renderer.setAnimationLoop(()=>{ if(Proj.open) return; step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); if(!popping) Chibi.render(); });
 window.__app={scene,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

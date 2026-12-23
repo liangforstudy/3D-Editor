@@ -189,6 +189,8 @@ function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); o
 /* ---------- recipe ---------- */
 // For tools/kit.mjs: the same solid the mesher uses, so tools can find its surface.
 export {field,shapeList};
+// A part's opacity, shine and metal (0-1). Missing ones keep the plain look.
+function finishFor(part,where){ const f={}; for(const k of ['opacity','shine','metal']) if(part[k]!==undefined){ const v=num(part[k],where+' '+k); if(v<0||v>1) throw Error(`${where}: ${k} must be between 0 and 1.`); f[k]=v; } return Object.keys(f).length?f:null; }
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 export function build(recipe,{maxCells=6e6}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
@@ -224,11 +226,12 @@ export function build(recipe,{maxCells=6e6}={}){
         const q=v*4, a0=L[q+3]; for(let a=0;a<3;a++) L[q+a]=a0<1e-3?c[a]:lerp(L[q+a],c[a],t); L[q+3]=a0+(1-a0)*t; } });
     const name=String(part.name||'Part '+(pi+1)).slice(0,40);
     const skin=rigid!==undefined?{follow:rigid}:J.length===n*4?{skin:{P:P.slice(),j:J,w:WT}}:{};
-    if(!named.size){ out.push({name,P,C,F,...skin}); return; }
+    const finish=finishFor(part,where), wear=finish?{finish}:{};
+    if(!named.size){ out.push({name,P,C,F,...skin,...wear}); return; }
     const ls=[{name:'Base',visible:true,opacity:1},...[...named.keys()].map(nm=>({name:nm,visible:true,opacity:1}))], lays=[...named.values()], pk=3+4*lays.length, D=new Array(n*pk), K=[];
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
-    out.push({name,P,C:K,F,D,layers:ls,...skin}); });
+    out.push({name,P,C:K,F,D,layers:ls,...skin,...wear}); });
   if(recipe.shapes) addShapes(recipe,out,sk); return out;
 }
 
@@ -236,7 +239,7 @@ export function build(recipe,{maxCells=6e6}={}){
 // {kind:'sphere'|'ellipsoid'|'capsule'|'box'|'tube', ...the shape} and feathers as
 // {kind:'mesh', P, F}. Cut shapes are left out. Each carries its part's colour.
 export function pieces(recipe){ const out=[];
-  for(const part of recipe.parts){ const c=colour(part.color);
-    for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c}); }
-    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,color:c}); } }
+  for(const part of recipe.parts){ const c=colour(part.color), finish=finishFor(part,part.name||'part');
+    for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c,finish}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c,finish}); }
+    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,color:c,finish}); } }
   return out; }

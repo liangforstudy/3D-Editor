@@ -30,8 +30,13 @@ This page is written so an AI (or you) can write recipes. See [examples/dalmatia
 | `smooth` | smoothing passes after meshing (default 3) |
 | `feathers` | thin cards: feathers, leaves, hair strands, fins |
 | `paint` | colour layers, applied in order |
+| `opacity` | how solid it looks, 0 to 1 (default 1). Glass is about 0.2 |
+| `shine` | 0 matte to 1 mirror-sharp (default 0.35). Glass 0.95, wet skin 0.5 |
+| `metal` | 0 to 1 (default 0.05). Brass is about 0.85 with shine 0.66 |
 
 A part can have shapes, feathers or both.
+
+**See-through parts** show whatever is inside, so model that too: close the ends of anything that meets the glass by cutting it (`"cut": true`) with the glass's own shapes or with a big sphere standing in for a flat plane. `tools/examples/dolphin.mjs` does both. One clear shell inside another won't sort properly; keep to one.
 
 ## Layers
 For colour markings, prefer paint layers (see Paint). A part with `"layerOf": "Body"` is a thin skin over an earlier part, kept only where its shapes are: stripes, spots, markings, clothes. It becomes its own object, so it can be hidden or sculpted apart from the body. Its shapes only mark the area, so they should cross the surface of the part underneath.

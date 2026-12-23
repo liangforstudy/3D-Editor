@@ -21,6 +21,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
 - `js/projects.js` saving, opening and the gallery
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
+- `js/finish.js` surfaces: see-through, shiny, metal
 - `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)
 - `examples/` sample recipes; `index.json` lists the ones shown in File > Examples (name, recipe, picture), so adding one needs no code
@@ -30,6 +31,8 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 All geometry edits go through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync. All canvas input is routed in `main.js`.
 
 ## Paint layers
+Texture > Surface sets how see-through, shiny and metallic the active object is (Matte, Glass, Brass, Glossy, or your own mix). It covers the whole object. Double-tap picks through glass, so pick the glass itself from Objects. Solid glass shows it solid while you sculpt. OBJ files can't keep surfaces.
+
 Texture > Layers opens the layer list, top layer first. Tap a layer to paint on it, Hide or Show it, set its opacity, rename, move, merge down, clear or delete it. Eraser takes paint off the active layer (on Base it goes back to clay). Layers are paint on the mesh, so they follow sculpting and modelling even while hidden. Hidden layers are left out of exports; projects and autosave keep every layer.
 
 ## Projects and the gallery

@@ -2,6 +2,7 @@
 // nothing, before the finished mesh takes their place. View only: never picked, saved or
 // exported. Tapping the model skips to the end.
 import * as THREE from 'three';
+import {dress,cleanFinish} from './finish.js';
 
 function pieceMesh(p,mat){ const at=v=>new THREE.Vector3(...v);
   const capsule=(a,b,r)=>{ const A=at(a),B=at(b),len=A.distanceTo(B), g=new THREE.CapsuleGeometry(r,len,6,16), m=new THREE.Mesh(g,mat);
@@ -16,7 +17,7 @@ function pieceMesh(p,mat){ const at=v=>new THREE.Vector3(...v);
 // fit: {c,k} from IO.fitOf, so the pieces land exactly where the built objects will.
 export function popIn(scene,pieces,fit,{total=2600}={}){
   const root=new THREE.Group(); root.scale.setScalar(fit.k); root.position.copy(fit.c).multiplyScalar(-fit.k); scene.add(root);
-  const mats=new Map(), items=pieces.map(p=>{ const key=p.color.join(); if(!mats.has(key)) mats.set(key,new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...p.color),roughness:.7}));
+  const mats=new Map(), items=pieces.map(p=>{ const key=JSON.stringify([p.color,p.finish]); if(!mats.has(key)){ const m=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...p.color)}); dress(m,cleanFinish(p.finish),{rough:.7}); mats.set(key,m); }
     const m=pieceMesh(p,mats.get(key)), wrap=new THREE.Group(), c=new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
     wrap.position.copy(c); m.position.sub(c); wrap.add(m); wrap.scale.setScalar(1e-4); root.add(wrap); return wrap; });
   const gap=Math.min(160,total/Math.max(1,items.length)), grow=320, t0=performance.now(); let done=false, skipped=false, raf=0;

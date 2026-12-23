@@ -17,6 +17,12 @@
 - [x] Overlay another model, see-through, with Front and Side views (2026-12-23)
 - [x] Bones for the macaws and the tree frog (2026-12-23)
 
+## Surfaces (2026-12-23)
+- [x] Surface panel for each object: Opacity, Shine and Metal, with Matte, Glass, Brass and Glossy presets
+- [x] Works in every mode, the chibi twin, gallery pictures, projects, undo, maths recipes and GLB export
+- [x] Double-tap picks through glass; Solid glass shows it solid while you sculpt
+- [x] Dolphin example: glass belly, brass fittings and bones
+
 ## Character tools (2026-12-22)
 - [x] Measure a reference sheet, place details on the surface, and score a recipe against the sheet in the real app ([tools/README.md](tools/README.md))
 - [x] `CLAUDE.md`, so Claude sessions find those steps by themselves

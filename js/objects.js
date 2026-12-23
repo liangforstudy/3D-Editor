@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import {toCharacters,cleanSkin,cleanJoints} from './rig.js';
 import {cleanMorph,cleanShapes,movesFor,packMorph,amount,MAX_SHAPES} from './morph.js';
+import {cleanFinish,dress,seeThrough} from './finish.js';
 export const SCENE_LIMIT=480000;
 
 // Live vertices only, as plain arrays. Cached, because snapshots never change.
@@ -24,7 +25,7 @@ export function compact(d){ let m=packed.get(d); if(m) return m;
   m=lay?{P,C,F,D,layers:d.layers.map(l=>({...l})),activeLayer:d.activeL}:{P,C,F}; packed.set(d,m); return m; }
 
 export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
-  let list=[{id:1,name:'Sphere',visible:true,data:null,ch:1,follow:'auto'}], chars=[{id:1,name:'Character 1',joints:[],shapes:[]}], held=null, active=1, nextId=2, look=0, veiled=null, lit=false;
+  let list=[{id:1,name:'Sphere',visible:true,data:null,ch:1,follow:'auto'}], chars=[{id:1,name:'Character 1',joints:[],shapes:[]}], held=null, active=1, nextId=2, look=0, veiled=null, lit=false, solid=false;
   const grp=new THREE.Group(), shown=new Map(); scene.add(grp);
   const find=id=>list.find(o=>o.id===id), cur=()=>find(active), chOf=o=>o&&chars.find(c=>c.id===o.ch);
   const clone=j=>JSON.parse(JSON.stringify(j));
@@ -43,10 +44,12 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   }
   // Nearest inactive object under a screen point, or null.
   const rc=new THREE.Raycaster();
-  function pick(x,y){ rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera); grp.updateMatrixWorld(true); const h=rc.intersectObjects(grp.children,false)[0]; return h?{id:h.object.userData.id,t:h.distance}:null; }
+  // Taps go through glass: a see-through object only counts when nothing solid is behind it.
+  const clear=o=>!solid&&seeThrough(o?.finish);
+  function pick(x,y){ rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera); grp.updateMatrixWorld(true); const all=rc.intersectObjects(grp.children,false), h=all.find(h=>!clear(find(h.object.userData.id)))||all[0]; return h?{id:h.object.userData.id,t:h.distance}:null; }
   // The inactive object in front of the active one at this point, or null. A drag there orbits.
   // wholeCh: the rest of the active character counts as active too (Rig mode).
-  function covering(x,y,wholeCh){ if(!grp.children.length) return null; const p=pick(x,y); if(!p||wholeCh&&own(find(p.id))) return null; return E.raycastMesh(x,y)&&E.hit.t<=p.t?null:p.id; }
+  function covering(x,y,wholeCh){ if(!grp.children.length) return null; const p=pick(x,y); if(!p||wholeCh&&own(find(p.id))) return null; return E.raycastMesh(x,y)&&(E.hit.t<=p.t||clear(find(p.id)))?null:p.id; }
 
   const capture=()=>{ stash(); return {active,list:list.map(o=>({...o})),chars:clone(chars)}; };
   function load(s){ list=s.list.map(o=>({...o})); chars=clone(s.chars); active=s.active; loadActive(); }
@@ -60,7 +63,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
     const c={id:1+Math.max(0,...chars.map(c=>c.id)),name:n,joints:[],shapes:[]}; chars.push(c); return c.id; }
   // parts: [{name,P,C,F}]. Returns usable parts as objects; throws if none fit.
   function make(parts,replace){ const out=[]; let n=replace?0:total();
-    for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),at:p.character||0}); }
+    for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),finish:cleanFinish(p.finish),at:p.character||0}); }
     if(!out.length) throw Error('Nothing in there can be edited.'); if(n>SCENE_LIMIT) throw Error(`Too big: that makes ${n.toLocaleString()} triangles (limit ${SCENE_LIMIT.toLocaleString()} for the whole scene).`); return out; }
   // Imports and maths builds are a new character, called `as`. Shapes join the active one.
   function insert(parts,as){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes)}); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
@@ -72,7 +75,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
     edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)}}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
-  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes)}))}; };
+  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes)}))}; };
   // Opening a project: a clean slate with no undo. Throws before touching anything if it can't be used.
   function boot(s){ held=null; s=toCharacters(s); const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; chars=s.characters.map((c,i)=>({id:nextId+i,name:c.name,joints:clone(c.joints),shapes:clone(c.shapes||[])})); nextId+=chars.length; for(const o of l) o.ch=chars[o.at].id; chars=chars.filter(c=>l.some(o=>o.ch===c.id)); active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
   /* ---- characters ---- */
@@ -84,9 +87,17 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   const mates=()=>list.filter(o=>o.visible&&own(o));
   // The active mesh is only copied again after it changed: every change bumps a GPU buffer's version.
   let live={}; function mesh(){ const g=E.mesh.geometry, v=[active,g.index.version,g.attributes.position.version,g.attributes.color.version].join(); if(live.v!==v) live={v,m:E.getMesh()}; return live.m; }
-  function parts(){ return mates().map(o=>({id:o.id,name:o.name,follow:o.follow,skin:o.skin,morph:o.morph,m:o.id===active?mesh():compact(o.data)})); }
+  function parts(){ return mates().map(o=>({id:o.id,name:o.name,follow:o.follow,skin:o.skin,morph:o.morph,finish:o.finish,m:o.id===active?mesh():compact(o.data)})); }
   function veil(ids){ veiled=ids; E.mesh.visible=!ids?.has(active); for(const [id,s] of shown) s.mesh.visible=!ids?.has(id); }
   function light(on){ lit=on; for(const [id,s] of shown) s.mesh.material.color.setHex(tint(find(id))); }
+  /* ---- surface ---- see finish.js. Read every frame, so every way a mesh can be rebuilt ends
+     up in the right finish. real: ignore the Solid glass switch (pictures of the model). */
+  const worn=new WeakMap();
+  function dressAll(real){ const s=solid&&!real, put=(m,o,rough)=>{ const w=worn.get(m), f=o?.finish||null; if(w&&w.f===f&&w.s===s) return; worn.set(m,{f,s}); dress(m,f,{rough,solid:s}); };
+    put(E.mesh.material,cur(),.65); for(const [id,q] of shown) put(q.mesh.material,find(id),.8); for(const k of R.skin?.parts||[]) put(k.mesh.material,find(k.id),.65); }
+  // A slider being dragged: no undo step until pushFinish.
+  function setFinish(f){ const o=cur(); if(o) o.finish=cleanFinish(f); }
+  function pushFinish(from){ const id=active, to=cur()?.finish||null; from=from||null; if(!cur()||JSON.stringify(from)===JSON.stringify(to)) return; const put=f=>{ const o=find(id); if(o) o.finish=f; }; E.pushUndo({bytes:200,apply(u){ put(u?from:to); }}); onChange(); }
   function middle(){ let a=1e9,b=-1e9; for(const {m} of parts()) for(let i=0;i<m.P.length;i+=3){ a=Math.min(a,m.P[i]); b=Math.max(b,m.P[i]); } return b>a?{x:(a+b)/2,w:b-a}:{x:0,w:1}; }
   // Mid-way through the thickest part at a screen point, so a joint tapped through feathers
   // lands in the arm. Parts well behind the nearest one don't count.
@@ -121,7 +132,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
     if(keep) edit(()=>{ find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
-  return {shapes,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
+  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
     get list(){return list}, get active(){return active}, get current(){return cur()}, group:grp};
