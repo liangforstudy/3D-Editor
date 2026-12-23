@@ -1,6 +1,6 @@
 # Plan: Dalmatian on all fours
 
-Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body, paws, poses), waiting for the user to approve the look. Moves not started.
+Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body, paws, poses) and merged into the live app on 2026-12-23. The user stopped the work there: don't start the moves (steps 3 to 5) unless asked.
 
 ## Decided 2026-12-23
 - The anthro "All fours" pose (no morph) is the user's favourite and stays as its own pose.
