@@ -338,7 +338,8 @@ for(const b of document.querySelectorAll('[data-a]')) b.onclick=()=>{ sheet(fals
 // Maths recipe: build the mesh in the background (building.js), then add the parts as objects and
 // play the pop-in. Everything keeps working meanwhile, other projects included: the model waits
 // for its own project to be open and for a moment when nobody is touching the screen.
-let popping=false, job=null;
+// skipFrom: taps made before the pop-in was on screen (while the page was busy) must not skip it.
+let popping=false, job=null, skipFrom=0;
 const stillBuilding=()=>`Still building ${job.name}. Wait for it, or tap Cancel at the top.`;
 async function buildMaths(f){ if(popping) return; if(job) throw Error(stillBuilding()); let r; try{ r=JSON.parse(await f.text()); }catch{ throw Error("That file isn't JSON, so it can't be a maths recipe."); }
   if(!Maths.isRecipe(r)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").'); if(job) throw Error(stillBuilding());
@@ -347,11 +348,11 @@ function buildBar(t){ $('build').hidden=!t; document.body.classList.toggle('buil
 async function runBuild(r,name,again){ const j=job={name}; let noted=false;
   try{ buildBar(`Building ${name}...`);
     if(!again&&!Proj.current.id){ Proj.changed(); await Proj.save().catch(()=>{}); }              // it needs a card to come back to
-    j.of=again?again.of:Proj.current.id; j.u=E.undoStack.at(-1); noted=!!again||!!j.of&&await claim(); if(noted&&!again) note({of:j.of,name,recipe:r,tries:1});
+    j.of=again?again.of:Proj.current.id; noted=!!again||!!j.of&&await claim(); if(noted&&!again) note({of:j.of,name,recipe:r,tries:1});
     if(j.off) return; const b=buildAside(r,(at,of)=>buildBar(`Building ${name}: part ${at} of ${of}`)); j.stop=b.stop;
     let raw; try{ raw=await b.done; }catch(e){ if(j.off) return; throw e; }
     if(!await rightMoment(j)) return;
-    const showing=addBuilt(r,raw,name,j); if(noted){ note(null); letGo(); noted=false; } buildBar(''); job=null; await showing;
+    const showing=addBuilt(r,raw,name); if(noted){ note(null); letGo(); noted=false; } buildBar(''); job=null; await showing;
   } finally{ if(noted){ if(job===j) note(null); letGo(); } if(job===j){ job=null; buildBar(''); } } }
 // Resolves true when the model can go in, false if the build was cancelled or its project deleted.
 function rightMoment(j){ return new Promise(ok=>{ let n=0; const look=async()=>{ if(j.off) return ok(false);
@@ -359,14 +360,14 @@ function rightMoment(j){ return new Promise(ok=>{ let n=0; const look=async()=>{
     else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&!Play.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
     setTimeout(look,150); }; look(); }); }
 $('buildStop').onclick=()=>{ if(!job) return; const j=job; j.off=true; j.stop?.(); toast('Stopped building '+j.name+'.'); };
-async function addBuilt(r,raw,name,j){ const fit=IO.fitOf(raw), parts=IO.normalise(raw), drawing=E.undoStack.at(-1)!==j.u;   // changed something meanwhile: don't take the screen or the view away
+async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise(raw);
   if(O.total()+parts.reduce((n,p)=>n+p.F.length/3,0)>480000) throw Error('Too big for the scene: lower the recipe detail, or delete some objects first.');
   openPanel(false); endOp(true); popping=true;
   // Frame where the model will land, so the pop-in plays in view.
-  if(!drawing){ const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam(); }
+  const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
   // The objects go in first, so the pop-in can blend into them. Rig mode draws its own copy of a model, so it waits.
-  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); if(!drawing){ toast(name+': tap to skip'); await Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); } }
-  finally{ popping=false; if(mode!==back) setMode(back); } if(!drawing) fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in${drawing?'':' again'}: Settings, Pop-in.`); }
+  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
+  finally{ popping=false; if(mode!==back) setMode(back); } fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
 // A build the last page had to leave when iOS closed it: start it again.
 async function resumeBuild(){ if(!await claim()) return; const n=unfinished(); if(!n) return letGo(); if(n.gaveUp){ letGo(); return toast(`Building ${n.name} closed the app more than once, so it was stopped. Try it again from File.`); } await runBuild(n.recipe,n.name,n); }
 // Play a character's pop-in again: the one asked for, else the one being edited, else the first that has one.
@@ -378,7 +379,7 @@ const Play=createPlayer({scene,camera,renderer,O,E,
   // Centre the model in the space the controls leave free.
   frame(box){ const q=box.getBoundingSphere(new THREE.Sphere()), h=innerWidth<760?$('player').offsetHeight:0; target.copy(q.center); sph.radius=q.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect,(innerHeight-h)/innerHeight)*1.08; placeCam(); if(h) pan(0,-h/2); },
   onClose(){ const b=before; before=null; if(!b) return; pts.clear(); op=null; target.copy(b.t); sph.copy(b.s); placeCam(); setMode(b.mode); }});
-el.addEventListener('pointerdown',e=>{ if(Play.auto){ e.stopImmediatePropagation(); Play.stop(); } },true);
+el.addEventListener('pointerdown',e=>{ if(Play.auto){ e.stopImmediatePropagation(); if(e.timeStamp>=skipFrom) Play.stop(); } },true);
 $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(async()=>{ let n; await refStepAsync(async()=>{ n=await Refs.add(f); }); ui(true); toast(n===1?'Reference added behind the model, square to this view. Orbit to another side to add the next one.':'Reference '+n+' added.'); }); };
 // Examples: the list is examples/index.json, so adding one needs no code. Each opens in its own project.
 let exList=null;
