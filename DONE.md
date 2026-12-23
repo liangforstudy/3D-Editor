@@ -1,5 +1,10 @@
 # Done
 
+## Undo gaps (2026-12-23)
+- [x] Selecting faces is undoable, and undoing an edit brings its selection back; selections survive switching tabs
+- [x] Paint layer Hide, Opacity and Rename are undo steps, and undoing something older no longer resets them
+- [x] Cancel on a pose fix puts the pose back
+
 ## Objects and Melt
 
 **1a, stage 1: multiple objects** (2026-12-09)

@@ -5,6 +5,7 @@
 //    its slot and loads the other, so old undo steps stay valid
 //  - every object belongs to a character (`ch`), and each character has one skeleton that all
 //    its objects follow. The active character's joints live in the rig until it is stashed
+//  - each object remembers its selected faces (`picked`) along with its snapshot
 //  - undoing an edit made on another object switches to that object first
 //  - add, import, rename, duplicate, delete are scene edits: one undo step restoring the
 //    whole list. Snapshots are shared between steps, so never modify one in place
@@ -24,12 +25,12 @@ export function compact(d){ let m=packed.get(d); if(m) return m;
   for(let f=0;f<d.nF;f++){ if(!d.alive[f]) continue; for(let k=0;k<3;k++){ const v=d.idx[f*3+k]; if(map[v]<0){ map[v]=n++; for(let a=0;a<3;a++){ P.push(d.pos[v*3+a]); C.push(d.col[v*3+a]); } if(lay) for(let a=0;a<pk;a++) D.push(d.pd[v*pk+a]); } F.push(map[v]); } }
   m=lay?{P,C,F,D,layers:d.layers.map(l=>({...l})),activeLayer:d.activeL}:{P,C,F}; packed.set(d,m); return m; }
 
-export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
+export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=()=>null}){
   let list=[{id:1,name:'Sphere',visible:true,data:null,ch:1,follow:'auto'}], chars=[{id:1,name:'Character 1',joints:[],shapes:[]}], held=null, active=1, nextId=2, look=0, veiled=null, lit=false, solid=false;
   const grp=new THREE.Group(), shown=new Map(); scene.add(grp);
   const find=id=>list.find(o=>o.id===id), cur=()=>find(active), chOf=o=>o&&chars.find(c=>c.id===o.ch);
   const clone=j=>JSON.parse(JSON.stringify(j));
-  function stash(){ const o=held?null:cur(); if(o){ o.data=E.snapshot(); chOf(o).joints=R.get(); } }
+  function stash(){ const o=held?null:cur(); if(o){ o.data=E.snapshot(); o.picked=picked(); chOf(o).joints=R.get(); } }
   const EMPTY={nV:0,nF:0,pos:[],col:[],idx:[],alive:[],pd:[],pk:3,layers:[{name:'Base',visible:true,opacity:1}],activeL:0};
   function loadActive(){ const o=cur(); E.restore(o?o.data:EMPTY); onSwitch(); sync(); R.set(o?clone(chOf(o).joints):[],o?o.ch:null); onChange(); }
   function activate(id,quiet){ if(id===active||!find(id)) return; stash(); active=id; loadActive(); if(!quiet) toast('Editing '+cur().name); }
@@ -72,7 +73,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   function addShape(m,name){ if(list.length){ const x=bounds().max.x; let mn=1e9; for(let i=0;i<m.P.length;i+=3) mn=Math.min(mn,m.P[i]*.5); m={...m,P:m.P.map((v,i)=>v*.5+(i%3?0:x-mn+.1))}; } insert([{...m,name}]); }
   function duplicate(){ const o=cur(); if(!o) return; if(total()+trisOf(o)>SCENE_LIMIT) throw Error('Not enough room: the scene limit is '+SCENE_LIMIT.toLocaleString()+' triangles.');
     stash(); const d=o.data, b=new THREE.Box3().setFromArray(compact(d).P), w=b.max.x-b.min.x+.1, pos=d.pos.slice(); for(let i=0;i<pos.length;i+=3) pos[i]+=w;   // paint layers are shared: snapshots never change
-    edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)}}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
+    edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},picked:null,skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)}}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
   const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes)}))}; };
@@ -118,18 +119,18 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch}){
   function setShape(id,v){ const s=shapes().find(s=>s.id===id); if(s) s.value=v; R.blend(); }
   function pushShape(id,from){ const ch=cur().ch, to=shapes().find(s=>s.id===id).value; if(to===from) return; const put=v=>{ const s=chars.find(c=>c.id===ch)?.shapes.find(s=>s.id===id); if(s) s.value=v; R.blend(); }; E.pushUndo({bytes:200,apply(u){ put(u?from:to); }}); onChange(); }
   function startShape(id){ const o=cur(), s=shapes().find(s=>s.id===id); if(!o||!s||held) return;
-    if(s.joint!==undefined){ const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
+    let was=null; if(s.joint!==undefined){ was=R.get(); const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
     stash(); const d=o.data, P=d.pos, pose=R.poseFor(o,P), M=movesFor(P,o.morph), old=M.get(id)||new Float32Array(P.length), J=R.joints, at=P.slice(), out=[0,0,0];
     for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
     const pos=new Float32Array(P.length); for(let v=0;v<d.nV;v++){ pose.point(at,v,out); pos.set(out,v*3); }
-    held={id,o:o.id,d,start:pos,pose,M,old,undo:[...E.undoStack],redo:[...E.redoStack]}; E.undoStack.length=E.redoStack.length=0; E.restore({...d,pos}); onSwitch(); R.hold(o.id); onChange(); }
+    held={id,o:o.id,was,fix:R.get(),d,start:pos,pose,M,old,undo:[...E.undoStack],redo:[...E.redoStack]}; E.undoStack.length=E.redoStack.length=0; E.restore({...d,pos}); onSwitch(); R.hold(o.id); onChange(); }
   // The object's shapes with what has been sculpted so far.
   function sculpted(){ const {d,start,pose,M,old,id}=held, n=E.snapshot(); if(n.nV!==d.nV||n.nF!==d.nF) throw Error('The mesh itself changed, so this shape can\'t be kept.');
     const m=old.slice(), live=new Set(); for(let v=0;v<d.nV;v++){ const e=[0,1,2].map(a=>n.pos[v*3+a]-start[v*3+a]); if(e[0]||e[1]||e[2]){ const b=pose.back(v,e); for(let a=0;a<3;a++) m[v*3+a]+=b[a]; } }
     for(let f=0;f<d.nF;f++) if(d.alive[f]) for(let k=0;k<3;k++) live.add(d.idx[f*3+k]); const vs=[...live], take=x=>{ const r=new Float32Array(vs.length*3); vs.forEach((v,i)=>{ for(let a=0;a<3;a++) r[i*3+a]=x[v*3+a]; }); return r; };
     const all=new Map([...M].map(([k,x])=>[k,take(x)])); all.set(id,take(m)); return packMorph(take(d.pos),all); }
-  function endShape(keep){ const h=held; if(!h) return; let morph; if(keep) morph=sculpted(); held=null; E.undoStack.length=E.redoStack.length=0; E.undoStack.push(...h.undo); E.redoStack.push(...h.redo); E.restore(h.d); onSwitch(); R.hold(null);
-    if(keep) edit(()=>{ find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
+  function endShape(keep){ const h=held; if(!h) return; let morph; if(keep) morph=sculpted(); held=null; E.undoStack.length=E.redoStack.length=0; E.undoStack.push(...h.undo); E.redoStack.push(...h.redo); E.restore(h.d); onSwitch(); if(h.was) R.set(h.was); R.hold(null);   // back to the pose from before a pose fix was opened
+    if(keep) edit(()=>{ if(h.was) chOf(cur()).joints=h.fix; find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
   return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
