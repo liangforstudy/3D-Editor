@@ -60,3 +60,7 @@
 - [x] Fixed: a line round his neck, on both dalmatians. Head, neck and body are now one object
 - [x] Maths recipes: `fine` gives one region of a part more detail
 - [x] Building from maths is nearly twice as fast
+
+## Stroke recording
+- [x] Pop-in player: play again, scrub, step shape by shape, length, loop, and a blend into the finished model; the recipe is kept in the project (2026-12-23, `recording` branch)
+- [x] Test versions in a folder beside the live app, with their own gallery (2026-12-23, `recording` branch)

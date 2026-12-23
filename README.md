@@ -20,7 +20,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
 - `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
 - `js/projects.js` saving, opening and the gallery
-- `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in; `js/refs.js` reference images
+- `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in and `js/player.js` playing them; `js/site.js` tells the live app from a test version (`tools/make-copy.mjs`); `js/refs.js` reference images
 - `js/finish.js` surfaces: see-through, shiny, metal
 - `js/chibi.js` the live chibi twin
 - `js/haptics.js` the tick on button taps (iPhone and Android)

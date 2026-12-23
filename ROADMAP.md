@@ -73,7 +73,10 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 ## 8. Stroke recording
 Like Mixmo and the realistic horse: every brush stroke is recorded, so the model can be rewound and played back like a video.
 - [ ] Record each stroke (tool, settings, path, pressure) as it is made
-- [ ] Timeline scrubber to rewind and replay, including a maths build's pop-in as the first steps
+- [ ] Pop-in video: made frame by frame from the player (js/player.js)
+- [ ] Undone strokes are recorded too; Show strokes draws the paths, which blend into the exact result
+- [ ] Timeline scrubber to rewind and replay, starting with a maths build's pop-in (it already plays and scrubs on its own)
+- [ ] Camera paths
 - [ ] Branch from any point: sculpting after rewinding starts a new take
 - [ ] Save recordings in project files; export a playback video
 

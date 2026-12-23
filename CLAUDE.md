@@ -17,3 +17,4 @@ The recipe format is in MATHS.md. How the app and its reference images work is i
 - Run `npm test` before pushing (`CHROMIUM=/path` uses an installed browser). `main` is the live site.
 - Fetch first: other sessions push here too.
 - The user is an artist, not a coder. Explain in plain steps with the exact button names.
+- Test versions sit in a folder on `main` named after their branch, e.g. `recording/` at liangforstudy.github.io/3D-Editor/recording/, with their own gallery. Never edit the folder: change the branch, then run `node tools/make-copy.mjs <branch> <checkout of main>`. New storage names must go through `key()` in js/site.js, or the test version would touch the user's real projects.
