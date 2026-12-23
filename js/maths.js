@@ -233,7 +233,7 @@ function spotsFor(list,sk,where){ if(!sk) throw Error(where+': spots need joints
   list.forEach((e,i)=>{ const w=`${where}, spots ${i+1}`, c=colour(e.color), q=quat(vec(e.turn,w+' turn')), soft=num(e.soft,w+' soft',.006), from=num(e.from,w+' from',0), to=num(e.to,w+' to',1), id=n=>sk.joints.find(j=>j.name===n)?.id, both=[id(e.joint+' L'),id(e.joint+' R')], one=id(e.joint); if(one===undefined&&both[0]===undefined) throw Error(`${w}: there is no joint called "${e.joint}"`); if(!(from>=0&&to<=1&&from<to)) throw Error(w+' needs from below to, both 0 to 1');
     if(!Array.isArray(e.shapes)) throw Error(w+' needs a list of shapes'); for(const s0 of e.shapes) for(const s of s0.mirror?[s0,flipShape(s0)]:[s0]){ if(!['sphere','capsule'].includes(s.type)) throw Error(w+': use sphere or capsule'); const a=vec(s.type==='sphere'?s.at:s.from,w), b=vec(s.type==='sphere'?s.at:s.to,w), x=(a[0]+b[0])/2;
       out.push({a:[...a],b:[...b],r:num(s.r,w+' r'),soft,c,j:one!==undefined?[one]:Math.abs(x)<num(e.middle,w+' middle',.03)?both:[both[x>0?0:1]],q,from,to}); } });
-  if(out.length>32) throw Error(where+': up to 32 growing spots.'); return out; }
+  if(out.length>64) throw Error(where+': up to 64 growing spots.'); return out; }
 // Paint marked "grow": true comes in spot by spot at the end of the pop-in: [{layer, shapes}].
 export function growing(recipe){ const by=new Map(); for(const p of recipe.parts) for(const e of p.paint||[]) if(e.grow&&e.layer!==undefined){ const n=String(e.layer).trim().slice(0,40)||'Layer'; if(!by.has(n)) by.set(n,[]); for(const s of e.shapes) by.get(n).push(s,...(s.mirror?[flipShape(s)]:[])); } return [...by].map(([layer,shapes])=>({layer,shapes})); }
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
