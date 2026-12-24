@@ -9,6 +9,8 @@
  {"name": "Firefighter cat", "file": "firefighter-cat.json", "picture": "firefighter-cat.jpg"},
  {"name": "Hunched cat", "file": "hunched-cat.json", "picture": "hunched-cat.jpg"},
  {"name": "Hunched cat, open mouth", "file": "hunched-cat-open.json", "picture": "hunched-cat-open.jpg"},
+ {"name": "Hunched cat, bald", "file": "hunched-cat-bald.json", "picture": "hunched-cat-bald.jpg"},
+ {"name": "Hunched cat, open mouth, bald", "file": "hunched-cat-open-bald.json", "picture": "hunched-cat-open-bald.jpg"},
  {"name": "Firefighter bobcat", "file": "bobcat.json", "picture": "bobcat.jpg"},
  {"name": "Firefighter bobcat, bald", "file": "bobcat-bald.json", "picture": "bobcat-bald.jpg"},
  {"name": "Snow leopard", "file": "snow-leopard.json", "picture": "snow-leopard.jpg"},

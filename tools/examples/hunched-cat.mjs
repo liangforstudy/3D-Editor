@@ -1,5 +1,6 @@
-// Hunched green-masked cat, bare skin (no fur, tufts or whiskers yet), with bones.
-//   node tools/examples/hunched-cat.mjs out.json [--open]      --open: the version with a mouth (hunched-cat-mouth.mjs)
+// Hunched green-masked cat with bones, a short coat and whiskers.
+//   node tools/examples/hunched-cat.mjs out.json [--open] [--bald]
+// --open: the version with a mouth (hunched-cat-mouth.mjs). --bald: without his fur (hunched-cat-fur.mjs)
 // Measured from a front / side / back sheet, with hands and feet from a close-up sheet. All tables are in sheet pixels: y runs down, `x` is the
 // distance from the middle line, `z` is the side view's own x (small = forward, he faces left there).
 // hunched-cat.marks.json holds the brown patches and the green mask as circles, also in sheet pixels.
@@ -183,5 +184,6 @@ const swing=k=>({'Tail 1':[0,0,10*k],'Tail 2':[0,0,14*k],'Tail 3':[0,-62*k,10*k]
 const about=(ax,deg)=>{ const t=-deg*Math.PI/360; return [...ax.map(v=>v*Math.sin(t)),Math.cos(t)].map(v=>+v.toFixed(5)); }, hands=(k,m,th)=>Object.fromEntries([...FN.map(q=>q[0]),'Thumb'].flatMap(n=>[[n,n==='Thumb'?th:k],[n+' mid',n==='Thumb'?th:m]]).flatMap(([n,g])=>{ const [x,y,z,w]=about(HU,g); return [[n+' L',[x,y,z,w]],[n+' R',[x,-y,-z,w]]]; }));
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:swing(1)},{name:'Tail to his right',joints:swing(-1)},{name:'Hands open',joints:hands(-9,-34,-14)},{name:'Hands hooked',joints:hands(20,34,12)},{name:'Ears up',joints:{'Ear L':[0,12,62],'Ear R':[0,-12,-62]}}];
 const recipe={name:'Hunched cat',poses,detail:.0052,joints,parts,ground:{front:'Wrist',back:'Hock'}};
-if(process.argv.includes('--open')) (await import('./hunched-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM});
+const OPEN=process.argv.includes('--open'), BALD=process.argv.includes('--bald'), low=OPEN?(await import('./hunched-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM}):null;
+if(!BALD) (await import('./hunched-cat-fur.mjs')).growFur(recipe,{P,X,S,M,add,norm,cross,skull,face,ear,tC,low,EAR,earN}); else recipe.name+=', bald';
 save(process.argv[2]||'hunched-cat.json',recipe);
