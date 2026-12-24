@@ -107,12 +107,15 @@ function smooth(P,F,passes,most){ if(!passes) return; const n=P.length/3, nb=Arr
 
 /* ---------- feathers ---------- */
 // A feather card: a thin, pointed leaf from `from` along `dir`. twist (degrees) turns it
-// about its own length; curl bends the tip towards its flat face.
+// about its own length; curl bends the tip towards its flat face. `rows` and `sides` (10 each)
+// make it lighter: 5 and 4 is 32 triangles in place of 180, for coats of many small locks.
+// `lock` makes it a lock of hair: widest at the root, narrowing to a sharp tip. `sway` curves it sideways.
 function feather(o,P,F){ const L=o.length, W=o.width, T=Math.abs(o.thick??Math.max(.004,W*.2)), Y=V.norm(o.dir);
   const ref=Math.abs(Y[1])<.9?[0,1,0]:[0,0,1]; let X=V.norm(V.cross(ref,Y)), Z=V.cross(X,Y); const a=(o.twist||0)*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
   [X,Z]=[V.add(V.mul(X,c),V.mul(Z,s)),V.sub(V.mul(Z,c),V.mul(X,s))];
-  const rows=10, ring=10, base=P.length/3, curl=o.curl||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
-  pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0);
+  const rows=clamp(Math.round(o.rows??10),3,10), ring=clamp(Math.round(o.sides??10),3,10), base=P.length/3, curl=o.curl||0, sway=o.sway||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w+sway*L*u*u)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
+  if(o.lock){ pt(0,0,0); for(let r=1;r<rows;r++){ const u=(r-.9)/(rows-.9), k=(1-u)**.62; for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*k,Math.sin(g)*T*k); } } pt(1,0,0); }
+  else { pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0); }
   const tip=base+1+(rows-1)*ring, v=(r,j)=>base+1+(r-1)*ring+(j%ring);
   for(let j=0;j<ring;j++){ F.push(base,v(1,j),v(1,j+1)); F.push(tip,v(rows-1,j+1),v(rows-1,j)); for(let r=1;r<rows-1;r++) F.push(v(r,j),v(r+1,j+1),v(r,j+1),v(r,j),v(r+1,j),v(r+1,j+1)); } }
 // A row spreads `count` feathers along a path, easing each setting from its first to its
@@ -123,10 +126,10 @@ function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Arr
       const seg=path.slice(1).map((p,k)=>V.len(V.sub(p,path[k]))), tot=seg.reduce((a,b)=>a+b,0);
       items=Array.from({length:n},(_,k)=>{ const t=n===1?0:k/(n-1); let dd=t*tot, s=0; while(s<seg.length-1&&dd>seg[s]){ dd-=seg[s]; s++; } const p=path.length<2?path[0]:V.add(path[s],V.mul(V.sub(path[s+1],path[s]),seg[s]?dd/seg[s]:0));
         const dir=r.dirEnd?V.add(V.mul(vec(r.dir,w+' dir'),1-t),V.mul(vec(r.dirEnd,w+' dirEnd'),t)):r.dir;
-        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror,joint:r.joint}; }); }
+        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror,joint:r.joint,rows:r.rows,sides:r.sides,lock:r.lock,sway:at(r.sway,t)}; }); }
     else items=[f];
     for(const it of items){ vec(it.from,w+' from'); vec(it.dir,w+' dir'); num(it.length,w+' length'); num(it.width,w+' width'); out.push(it);
-      if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0)}); } });
+      if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0),...(it.sway?{sway:-it.sway}:{})}); } });
   return out; }
 
 /* ---------- skeleton and hand-set weights ----------
