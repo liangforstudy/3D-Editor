@@ -6,5 +6,5 @@ export const TEST=COPY!=='';
 export const key=n=>TEST?COPY+'-'+n:n;
 // Big files a test version borrows from the live app, unless the live one doesn't have them yet
 // or has different ones: make-copy.mjs brings those along and lists them in OWN.
-export const OWN=["examples/dalmatian-dog.json","examples/dolphin.jpg","examples/dolphin.json"];
+export const OWN=["examples/dalmatian-dog.json"];
 export const asset=p=>TEST&&!OWN.includes(p)?'../'+p:p;
