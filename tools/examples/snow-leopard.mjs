@@ -37,7 +37,7 @@ const tp=curve(TP,4), tail=[tube(tp.map(p=>p.slice(0,3)),tp.map(p=>p[3]),{blend:
 const arms=!LIMBS?[cap([.06,1.488,-.055],[.17,1.418,-.055],.05,.06,{...M,blend:.05}),cap([.174,1.368,-.052],[.196,1.262,-.05],.074,.03,{...M,blend:.028})]:[cap([.06,1.492,-.055],[.215,1.4,-.055],.05,.068,{...M,blend:.05}),ell([.236,1.35,-.055],[.086,.088,.098],{...M,blend:.045}),cap([.24,1.33,-.06],[.261,1.186,-.068],.073,.056,{...M,blend:.035}),ell([.257,1.22,-.07],[.058,.08,.07],{...M,blend:.03})];
 const muscle=[ell([.083,1.28,.138],[.1,.072,.079],{...M,blend:.014}),ell([.14,1.32,.075],[.08,.07,.09],{...M,blend:.035}),ell([.075,1.345,.11],[.095,.07,.075],{...M,blend:.04}),   // chest
   ...[[1.105,.05,.062],[1.0,.047,.05]].map(([y,x,h])=>ell([x,y,.153],[.052,h,.062],{...M,blend:.022})), ell([.052,.925,.15],[.055,.06,.062],{...M,blend:.04}),   // belly
-  ell([.118,1.36,-.118],[.075,.085,.052],{...M,blend:.035}),LIMBS?ell([.125,1.24,-.1],[.075,.12,.056],{...M,blend:.045}):ell([.112,1.2,-.078],[.08,.19,.052],{...M,blend:.07}),ell([.05,1.08,-.06],[.042,.14,.052],{...M,blend:.035}),   // back
+  ell([.118,1.36,-.118],[.075,.085,.052],{...M,blend:.035}),ell([.112,1.2,-.078],[.08,.19,.052],{...M,blend:.07}),ell([.05,1.08,-.06],[.042,.14,.052],{...M,blend:.035}),   // back
   cap([.022,1.432,.112],[.19,1.425,.0],.014,.016,{...M,blend:.03})];                                                          // collar bones
 const cat=[ell([.148,.7,-.075],[.086,.15,.115],{...M,blend:.05}),ell([.144,.7,-.79],[.096,.15,.14],{...M,blend:.05}),ell([.08,.6,.055],[.09,.1,.09],{...M,blend:.06})];
 if(!LIMBS) cat.push(ell([.112,.59,-.07],[.09,.125,.115],{...M,blend:.09}),ell([.11,.635,-.76],[.095,.13,.14],{...M,blend:.09}));   // where legs would start
@@ -164,4 +164,8 @@ console.log('spots',tone[0].length,tone[1].length,tone[2].length,'fills',fills.l
 // The tail is straight in the model, so mirrored sculpting works; the sheet's sideways swing is a saved pose.
 const poses=[{name:'Standing',joints:{}},{name:'Tail as drawn',joints:{'Tail 1':[0,0,-7],'Tail 2':[0,0,-6],'Tail 3':[0,12,-4],'Tail 4':[0,26,0],'Tail 5':[0,24,0],'Tail 6':[0,14,0]}}];
 for(const l of paint) if(l.soft>.04) for(const q of l.shapes) q.blend=l.soft*.6;   // keeps the wide fades free of steps
-save(process.argv[2]||'snow-leopard.json',{name:ARMS?'Snow leopard, arms':'Snow leopard',detail:.0068,joints,parts,poses});
+// Two sliders take the form with arms and legs to the floating one: its body, read from its own recipe, is what they close onto.
+const shapes2=[]; if(ARMS){ const body=JSON.parse(fs.readFileSync(new URL('../../examples/snow-leopard.json',import.meta.url))).parts.find(p=>p.name==='Body'), solid=body.shapes.filter(q=>String(q.joint)!=='Head,Ear'&&!(q.cut&&q.type==='capsule')).map(({joint,...q})=>q), into=(o)=>({part:'Body',shapes:solid,blend:body.blend,soft:.12,...o});
+  shapes2.push({name:'Arms away',value:0,into:into({limbs:[[.35,.87,-.035]],within:[{type:'box',at:[0,1.32,0],size:[.6,.32,.5]}],hide:['Hands','Hand pads','Claws']})},{name:'Legs away',value:0,into:into({limbs:[[.14,.05,-.03],[.16,.05,-.87]],within:[{type:'box',at:[0,.45,-.45],size:[.6,.52,.52]}],hide:['Paw pads']})});
+  poses.push({name:'Floating',joints:{},shapes:{'Arms away':1,'Legs away':1}}); poses[0].shapes=poses[1].shapes={'Arms away':0,'Legs away':0}; }
+save(process.argv[2]||'snow-leopard.json',{name:ARMS?'Snow leopard, arms':'Snow leopard',detail:.0068,joints,parts,...(shapes2.length?{shapes:shapes2}:{}),poses});
