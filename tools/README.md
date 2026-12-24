@@ -65,7 +65,7 @@ node dalmatian-skin.mjs rig.json ../../examples/dalmatian-open.json
 node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmatian-dog.json
 ```
 
-`hunched-cat.mjs` is a character in his own hunched pose: markings taken from the sheet by colour (`hunched-cat.marks.json`), bands wrapped round limbs with `ring`, and hands and feet from close-ups with bones in every finger.
+`hunched-cat.mjs` is a character in his own hunched pose: markings taken from the sheet by colour (`hunched-cat.marks.json`), bands wrapped round limbs with `ring`, and hands and feet from close-ups with bones in every finger. `--open` adds a mouth (`hunched-cat-mouth.mjs`): the jaw is written shut and turned open about its hinge, so turning it back lands on the closed face.
 
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
