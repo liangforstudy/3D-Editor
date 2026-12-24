@@ -1,11 +1,12 @@
-// Firefighter bobcat, bald: the body under the fur, measured from a front / side / back sheet.
-//   node tools/examples/bobcat.mjs out.json
-// No mane, ear tufts, whiskers, cheek ruff or tail fluff: the drawn outline was trimmed by the
-// depth of its fur (about .04 down the back, .01 elsewhere). Hair goes on top later as its own parts.
+// Firefighter bobcat, measured from a front / side / back sheet.
+//   node tools/examples/bobcat.mjs out.json [bald]      bald: the body under the fur, with no hair
+// The body is the drawn outline trimmed by the depth of its fur (about .04 down the back, .01
+// elsewhere). The hair goes on top as its own parts, so any of it can be hidden or removed.
 // Hands and feet come from their own close-up sheets, where 1 px is .00068 (hands) and .00077 (feet).
 // The views disagree about which side the tail swings to, so it hangs straight back; its bones swing it.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
-import {field,shapeList} from '../../js/maths.js';
+import {field,shapeList,build} from '../../js/maths.js';
+const BALD=process.argv[3]==='bald';
 const M={mirror:true}, add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); }, mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const C={gold:'#cf9a35',goldHi:'#dcae48',goldDk:'#a87a30',belly:'#c9ad78',cream:'#e2cda0',taupe:'#7d6a50',grey:'#8d7a60',dark:'#41342a',ink:'#241a14',paw:'#594b3e', pawLt:'#75634f', pawDk:'#40352d',pad:'#51463f', palm:'#80604f',pink:'#b46f5e',earPink:'#c08d7c',lime:'#e2f04a',silver:'#b9b7a4',iris:'#d8d0aa',claw:'#37312e'};
@@ -166,7 +167,95 @@ const parts=[
   {name:'Paw pads',color:C.pad,layerOf:'Feet',thick:.0046,lift:.001,detail:.004,reach:.02,blend:.005,shapes:on(['Knee','Hock','Toes'],FP)},
   {name:'Claws',color:C.claw,detail:.0033,shine:.42,blend:.002,shapes:[...handClaws.map(({n,s})=>({...s,joint:n+' mid'})),...on(['Hock','Toes'],footClaws)]},
 ];
+/* ---- hair ---- locks are light feather cards, rooted on the skin and combed along the body.
+   Roots are scattered over a rough build of the skin, never closer than `gap`; the scatter is
+   seeded, so every run gives the same coat. The coat is mirrored; the mane and tail are not. */
+if(!BALD){
+  let seed=20261225; const rnd=()=>{ seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }, spread=k=>(rnd()+rnd()-1)*k;
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]), cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), ramp=(v,a,b)=>cl((v-a)/(b-a)), D2R=Math.PI/180;
+  const rough=n=>{ const p=parts.find(q=>q.name===n), {fine,...rest}=p, m=build({format:'3d-editor-maths',version:1,name:'rough',detail:.012,joints,parts:[{...rest,detail:n==='Body'?.013:.008}]})[0]; const tris=[]; let A=0;
+    for(let i=0;i<m.F.length;i+=3){ const [a,b,c]=[0,1,2].map(k=>m.P.slice(m.F[i+k]*3,m.F[i+k]*3+3)), x=cross(add(b,a,-1),add(c,a,-1)), l=Math.hypot(...x); if(l<1e-12) continue; A+=l; tris.push({a,b,c,n:x.map(v=>v/l),A,col:m.C.slice(m.F[i]*3,m.F[i]*3+3)}); }
+    return ()=>{ const v=rnd()*A; let lo=0,hi=tris.length-1; while(lo<hi){ const k=lo+hi>>1; tris[k].A<v?lo=k+1:hi=k; } const t=tris[lo]; let u=rnd(),w=rnd(); if(u+w>1){ u=1-u; w=1-w; } return {p:t.a.map((q,i)=>q+(t.b[i]-q)*u+(t.c[i]-q)*w),n:t.n,col:t.col}; }; };
+  // Scatter roots: `style` gives each spot its lock, or nothing where no hair grows.
+  const scatter=(pick,tries,style)=>{ const out=[]; for(let i=0;i<tries;i++){ const h=pick(), s=style(h.p,h.n,h.col); if(!s||out.some(o=>dist(o.p,h.p)<Math.min(s.gap,o.gap))) continue; out.push({...h,...s}); } return out; };
+  // A lock lies along `flow`, lifted off the skin by `lift` degrees, its flat face to the skin. curl + flicks the tip up, - lays it down.
+  const lock=(o,extra)=>{ const {p,n,flow,len,wid,lift,curl=-.05,yaw=17,sway=.42,sink=.0085*Math.min(1,lift/19),ridge=.42}=o; let t=norm(add(flow,n,-dot(flow,n))); const side=cross(n,t), y=spread(yaw)*D2R; t=norm(add(t.map(v=>v*Math.cos(y)),side,Math.sin(y)));
+    const L=len*(.86+rnd()*.5), a=(lift+spread(6))*D2R, dir=norm(add(t.map(v=>v*Math.cos(a)),n,Math.sin(a))), Z=norm(add(n,dir,-dot(n,dir))), ref=Math.abs(dir[1])<.9?[0,1,0]:[0,0,1], X0=norm(cross(ref,dir)), Z0=cross(X0,dir);
+    const sw=spread(sway), X=add(X0.map(v=>v*dot(Z,Z0)),Z0,-dot(Z,X0)), from=add(add(p,n,-sink),dir,-L*.1), f={from,dir,length:L,width:wid*(.85+rnd()*.3),thick:wid*ridge,twist:Math.atan2(-dot(Z,X0),dot(Z,Z0))/D2R,curl,sway:sw,lock:true,rows:5,sides:4,...extra};
+    return {f,mid:u=>add(add(add(from,dir,L*u),Z,curl*L*u*u),X,sw*L*u*u),w:f.width,col:o.col,p}; };
+  // Colour single locks: a streak along each one, as the drawing's darker and lighter strokes.
+  const streak=(L,k,r=.95,o=M)=>L.map(l=>tube([l.mid(.12),l.mid(.5),l.mid(.95)],[l.w*r,l.w*r*.8,l.w*r*.5],o));
+
+  // Which way the coat lies: down each limb, back from the nose.
+  const ELB=[.403,1.015,-.068], KN=[.226,.41,-.01], HK=[.183,.212,-.13], FLOW=[[[0,1.5,.12],[0,1.45,-.02],[0,-.45,-1],.17],[[.05,1.42,-.1],[.05,1.3,-.16],[0,-1,-.45],.15],[[0,1.3,-.03],[0,.9,-.1],[0,-1,-.05],.2],[[0,1.36,.12],[0,1.2,.12],[0,-1,-.1],.12],[[.08,.85,-.12],[.14,.68,-.12],[.12,-1,-.12],.15],
+    [[.16,.68,-.12],KN,[.1,-1,-.12],.12],[KN,HK,[-.04,-.8,-.45],.075],[HK,[.234,.05,-.02],[.15,-1,.35],.06],[[.2,1.46,-.02],[.32,1.36,-.02],[.6,-.85,-.15],.12],[[.32,1.34,-.02],ELB,[.14,-1,-.22],.085],[ELB,WR,[0,-.8,.42],.065]];
+  const near=(p,a,b)=>{ const d=add(b,a,-1), t=cl(dot(add(p,a,-1),d)/dot(d,d)); return dist(p,add(a,d,t)); };
+  const flow=p=>{ let g=[0,0,0]; for(const [a,b,d,R] of FLOW) g=add(g,norm(d),Math.exp(-((near(p,a,b)/R)**2))); const h=ramp(p[2],.14,.26)*ramp(p[1],1.3,1.38); if(h){ const q=norm(add(add(p,[0,1.46,.6],-1),[0,-.09,0])); g=add(norm(g).map(v=>v*(1-h)),q,h); } return norm(g); };
+  const solidOf=(name,b)=>field(shapeList(parts.find(p=>p.name===name).shapes,name),b), handF=solidOf('Hands',.02), feetF=solidOf('Feet',.03), bandNear=p=>Math.min(...bands.flatMap(b=>b.p.map(q=>dist(p,q))));
+  // Half width of the mane at a spot on the back, by how far down the spine it is.
+  const maneW=([x,y,z])=>z>.4?.034:z>.1?lookup([[.1,.098],[.2,.082],[.3,.07],[.4,.048]],z)[0]:lookup([[.76,.016],[1.1,.02],[1.26,.03],[1.36,.062],[1.46,.105],[1.56,.108],[1.62,.1]],y)[0];
+  const isBack=(p,n)=>p[2]>.02?n[1]>.3&&p[1]>1.55&&p[2]<.47:(p[1]>1.5?n[1]>.1:n[2]<-.35)&&p[2]<-.0&&(p[1]>1.2||p[2]<-.24);
+
+  const tailGap=p=>Math.min(...TAIL.slice(1).map((q,i)=>near(p,TAIL[i],q)-tailR[i]));
+  const coat=scatter(rough('Body'),46000,(p,n,col)=>{ const [x,y,z]=p; if(x<.004||y<.72&&tailGap(p)<.012) return; if(handF(p)<.001||feetF(p)<.0015&&y<.2) return;
+    if(isBack(p,n)&&x<maneW(p)*.75) return; if(y<.64&&x<.02&&z>-.2) return; let f=flow(p); const S=(len,lift,gap,wid=gap*.62,curl)=>{ const b=bandNear(p)<.047; if(b&&rnd()<.45) return; return {flow:f,len:b?len*.72:len,lift:b?9:lift,gap:b?.034:gap,wid,curl}; };
+    if(y>1.32&&z>.14){ if(dist(p,EB)<.045||z>.372) return; const t=ramp(z,.375,.26), cheek=ramp(x,.1,.15)*ramp(y,1.34,1.39)*ramp(y,1.57,1.5); f=norm(add(f,[1.1,-.45,.1],cheek)); return S(.042+.032*t+.055*cheek*t,10+8*t+15*cheek*t,.0175+.007*t,undefined,.08*cheek); }        // head: short by the face, long in the ruff
+    if(z>.02&&n[2]>.25&&x<.2&&y>.62) return y>1.17?S(.088,15,.028):S(.062,10,.028);                                    // chest, belly
+    const arm=Math.min(near(p,[.32,1.34,-.02],ELB),near(p,ELB,WR)); if(x>.25&&y>.72&&arm<.13){ if(dist(p,[.403,1.0,-.12])<.06) return S(.1,30,.027); return y>1.2?S(.092,21,.029):y>.88?S(.08,19,.027):S(.062,16,.0235); }
+    if(y>1.3) return S(.095,20,.029); if(y>.84) return S(.085,16,.03); if(y>.5) return z<-.12?S(.098,22,.029):S(.08,15,.029); return z<-.09?S(.078,24,.0245):S(.064,16,.0245); }).map(o=>lock(o));
+  // Wrists and ankles: the coat runs on over the join and breaks up on the hands and feet.
+  const cuffs=[...scatter(rough('Hands'),9000,(p,n)=>{ const d=dot(add(p,WR,-1),HD), b=dot(n,back); if(p[0]<0||d>.052||d<-.075||(b<-.2&&d>-.005)) return; return {flow:add(HD,HW,dot(add(p,WR,-1),HW)*2),len:.052,lift:15,gap:.0195,wid:.012,j:['Elbow','Wrist']}; }),
+    ...scatter(rough('Feet'),9000,(p,n)=>{ if(p[0]<0||p[1]>.235||p[1]<.105||n[1]<-.3) return; return {flow:[.12,-1,n[2]>0?.35:-.05],len:.048,lift:15,gap:.0205,wid:.0125,j:['Knee','Hock','Toes']}; })].map(o=>lock(o,{joint:o.j}));
+  const chin=[-3,-2,-1,0,1,2,3].flatMap(i=>[0,1].map(k=>({p:[i*.0105+.002,1.327+Math.abs(i)*.0028-k*.002,.482-k*.022-Math.abs(i)*.004],n:norm([i*.12,-.5,.7-k*.6]),flow:[i*.03,-1,-.25],len:.031-Math.abs(i)*.003,lift:16,wid:.0085,sink:.004,col:[.8,.7,.5]}))).map(o=>lock(o,{joint:'Head'}));
+
+  const mane=scatter(rough('Body'),60000,(p,n)=>{ const [x,y,z]=p; if(!isBack(p,n)||Math.abs(x)>maneW(p)||y<.8) return; const head=ramp(z,.08,.26), low=ramp(y,1.4,1.16)*(z<0?1:0), out=x/.09; if(z>.435) return;
+    const len=.155+.002*head-.045*low, lift=13+7*head; return {flow:add([out*(.5+.3*head),-.05,-.2],flow(p)),len,lift,gap:.0205-.002*low,wid:.0235-.007*low,curl:.05+.17*rnd(),yaw:26,sway:.5,sink:.0095,ridge:.3}; }).map(o=>lock(o,{rows:7,sides:6}));
+  // Placed by hand: the tall tufts of the crest, and the forelock that flops forward over his right eye.
+  const topY=z=>S.hit('top',0,z)?.p?.[1]??1.66, tuft=(x,z,dir,len,wid,curl)=>{ const p=[x,topY(z)-.012-Math.abs(x)*.12,z], d=norm(dir); return lock({p,n:norm([x*2,1,.1]),flow:d,len,wid,lift:Math.asin(cl(d[1],-1,1))/D2R,curl,yaw:4,sway:.5,col:[0,0,0]},{rows:8,sides:6}); };
+  const crest=[tuft(-.012,.32,[-.22,1,-.75],.125,.027,.16),tuft(.022,.35,[.1,1,-.95],.13,.024,.18),tuft(-.03,.385,[-.45,1,-.6],.14,.021,.2),tuft(.04,.38,[.45,1,-.8],.125,.02,.2),tuft(.004,.41,[-.15,1,-.35],.14,.021,.2),tuft(-.05,.27,[-.6,1,-1.1],.13,.021,.2),tuft(.055,.26,[.6,1,-1.1],.125,.021,.2),tuft(.01,.21,[.05,1,-1.3],.125,.024,.18)];
+  // `face` is the way its flat side looks, `fall` the way it bends over.
+  const fore=(x,z,dir,face,fall,length,width,bend)=>{ const p=[x,topY(z)-.014,z], d=norm(dir), Z=norm(add(face,d,-dot(face,d))), ref=[0,1,0], X0=norm(cross(ref,d)), Z0=cross(X0,d), X=add(X0.map(v=>v*dot(Z,Z0)),Z0,-dot(Z,X0)), sw=bend*Math.sign(dot(X,fall));
+    return {f:{from:p,dir:d,length,width,thick:width*.25,twist:Math.atan2(-dot(Z,X0),dot(Z,Z0))/D2R,curl:.12,sway:sw,lock:true,rows:9,sides:6},mid:u=>add(add(add(p,d,length*u),Z,.12*length*u*u),X,sw*length*u*u),w:width,col:[0,0,0],p}; };
+  crest.push(fore(-.002,.435,[-.75,.62,.62],[-.1,.45,1],[-.2,-1,.2],.15,.021,1.15),fore(.012,.428,[-.45,.9,.55],[-.1,.4,1],[-.6,-1,.2],.16,.019,.9),fore(-.024,.425,[-.95,.5,.45],[-.2,.5,1],[0,-1,.2],.12,.017,.95),fore(.03,.42,[.5,.95,.1],[.2,.3,1],[1,-.6,0],.12,.018,.3),fore(-.03,.415,[-.6,1,.05],[-.2,.3,1],[-1,-.6,0],.13,.018,.3));
+  const allMane=[...mane,...crest];
+
+  const tailT=p=>{ let b=0,m=9; TAIL.forEach((q,i)=>{ const d=dist(p,q); if(d<m){ m=d; b=i; } }); return b; }, TN=TAIL.length-1;
+  const fluff=scatter(rough('Body'),60000,(p,n)=>{ const i=tailT(p), t=i/TN; if(t<.13||near(p,TAIL[Math.max(0,i-1)],TAIL[Math.min(TN,i+1)])>tailR[i]+.012) return; const a=add(TAIL[Math.min(TN,i+1)],TAIL[Math.max(0,i-1)],-1), end=ramp(t,.85,1);
+    return {flow:a,len:.088+.022*ramp(t,.2,.6)-.015*end,lift:19+8*ramp(t,.2,.6)-9*end,gap:.0215,wid:.0205,curl:.02+.12*rnd(),yaw:20,sway:.45,t}; });
+  const fluffL=fluff.map(o=>Object.assign(lock(o),{t:o.t})), ring=(t,at)=>at.some(([c,h])=>Math.abs(t-c)<h);
+
+  // Ears: black tips, and cream hair fanning out from the inside edge.
+  const inEar=(u,w,k=0)=>{ const [W,d]=lookup(EAR,u); return add(add(add(EB,EU,u*EL),EW,w*W),EF,FR*(-d*(1-w*w)*.95+.006+k)); }, lk=(from,dir,length,width,curl,nn,extra)=>{ const d=norm(dir), Z=norm(add(nn,d,-dot(nn,d))), ref=Math.abs(d[1])<.9?[0,1,0]:[0,0,1], X0=norm(cross(ref,d)), Z0=cross(X0,d); return {from,dir:d,length,width,thick:width*.2,twist:Math.atan2(-dot(Z,X0),dot(Z,Z0))/D2R,curl,lock:true,rows:7,sides:4,mirror:true,joint:'Ear',...extra}; }, front=EF.map(v=>v*FR);
+  const earTips=[[0,0,.066,-.1],[.42,.05,.05,.2],[-.4,-.05,.052,-.2],[.12,-.35,.05,.1],[-.12,.3,.05,0]].map(([w,f,L,sw])=>lk(add(add(ET,EU,-.036),front,-.004),add(add(EU,EW,w*.7),front,f),L+.006,.0095,.1,front,{sway:sw}));
+  const earFluff=[[.0,-.55,.115,-.12,.5,.009],[.02,-.7,.13,.06,.62,.0105],[.045,-.78,.138,.22,.7,.0115],[.07,-.8,.12,.34,.74,.010],[.09,-.84,.128,.55,.66,.0115],[.12,-.85,.105,.75,.6,.010],[.15,-.88,.112,1.1,.5,.0105],[.19,-.88,.09,1.6,.4,.009],[.23,-.9,.092,2.4,.3,.009],[.03,-.5,.08,.3,.6,.009],[.07,-.6,.08,.9,.5,.009],[.0,-.35,.07,.05,.5,.008]].map(([u,w,L,a,sw,W],i)=>lk(inEar(u,w,-.004),add(add(EW,EU,a),front,.34+.05*(i%3)),L,W,-.14,front,{sway:-sw}));
+
+  const wh=[[.05,1.408,[1,.02,.1],.2],[.062,1.409,[1,.14,-.1],.185],[.074,1.407,[1,-.1,-.25],.2],[.047,1.395,[.95,-.32,.25],.205],[.059,1.394,[1,-.42,-.05],.2],[.071,1.394,[1,-.24,-.3],.19],[.052,1.381,[.75,-.75,.25],.17],[.065,1.382,[.85,-.62,-.1],.175]], whisker=(p,dir,length,curl,w=.00125)=>({from:p,dir:norm(dir),length,width:w,thick:w,curl,rows:9,sides:3,mirror:true});
+  const whiskers=[...wh.map(([x,y,d,L])=>whisker(add(S.hit('front',x,y).p,[0,0,-.002]),d,L,-.1)),...[[.07,1.535,[.35,.8,.55],.1],[.084,1.533,[.6,.7,.5],.11],[.096,1.531,[.8,.55,.4],.095]].map(([x,y,d,L])=>whisker(add(S.hit('front',x,y).p,[0,0,-.002]),d,L,.1,.0011))];
+
+  // Twigs caught in the tail, read off the side view: [z, y] points, a sideways lean, then forks.
+  const TW=[[[[-.345,.47],[-.41,.462]],.03,[[-.437,.479],[-.462,.453]],'Tail 2'],[[[-.548,.31],[-.58,.408]],.02,[[-.583,.449],[-.627,.445]],'Tail 4'],[[[-.49,.3],[-.505,.36],[-.522,.408]],-.03,[],'Tail 3'],[[[-.593,.3],[-.625,.355],[-.655,.4]],-.025,[[-.645,.345]],'Tail 4'],[[[-.31,.32],[-.286,.2375]],.02,[[-.277,.206],[-.303,.183]],'Tail 3'],[[[-.47,.23],[-.548,.149]],-.035,[[-.58,.1365],[-.57,.108]],'Tail 3'],[[[-.573,.21],[-.653,.178]],.035,[],'Tail 4']];
+  const twigs=TW.flatMap(([P,x,F,joint],i)=>{ const at3=([z,y],k)=>[x*(.4+.6*k)+.012*Math.sin(i*2+k*3),y,z], A=P.map((q,k)=>at3(q,k)), e=A[A.length-1]; return [{...tube(A,A.map((_,k)=>.0068-.0022*k/(A.length-1)),{blend:.003}),joint},...F.map((q,k)=>({...cap(e,add(at3(q,1.5),[k?.014:-.01,0,0]),.0046,.003,{blend:.003}),joint}))]; });
+
+  const pickSome=(L,k,test)=>L.filter(l=>test(l)&&rnd()<k), gold=l=>l.col[0]>.3&&l.col[2]<.09, pale=l=>l.col[2]>=.13, both=[...coat,...cuffs];
+  const wide=b=>({...b,r:Array.isArray(b.r)?b.r.map(v=>Math.hypot(v,.006)):Math.hypot(b.r,.006)});
+  const raised=p=>[C.belly,C.cream,C.grey].includes(p.color)&&p.soft>=.045?{...p,shapes:p.shapes.map(q=>q.type==='ellipsoid'?{...q,size:q.size.map((v,i)=>v+(i===2?.03:.008))}:q)}:p;
+  const chinPaint={color:C.cream,soft:.008,shapes:[ell([0,1.32,.465],[.05,.035,.05])]};
+  const furPaint=[...paint.filter(p=>!p.layer).map(raised),{color:'#b98630',soft:.01,shapes:streak(pickSome(both,.16,gold))},{color:'#d9a740',soft:.01,shapes:streak(pickSome(both,.14,gold))},{color:'#b0966a',soft:.008,shapes:streak(pickSome(both,.2,pale))},chinPaint,
+    ...[[1,C.lime],[.33,C.silver]].map(([k,color])=>({color,layer:'Reflective stripes',soft:.006,shapes:bands.map(wide).map(b=>tube(b.p,Array.isArray(b.r)?b.r.map(v=>v*k):b.r*k+(k<1?.004:0),b.m))}))];
+  // hand[0] and the leg paint fade gold into the dark paws, so the cuffs match both.
+  Object.assign(parts.find(p=>p.name==='Ears'),{color:C.dark}); for(const [n,d] of [['Claws',.0039],['Eyes',.0046],['Hand pads',.0041],['Paw pads',.0046]]) parts.find(p=>p.name===n).detail=d;
+  Object.assign(parts[0],{detail:.0105,fine:{...parts[0].fine,detail:.0041}});
+  parts.push({name:'Fur',color:C.gold,attach:'Body',feathers:[...coat,...cuffs].map(l=>({...l.f,mirror:true})).concat(chin.map(l=>l.f)),paint:furPaint},
+    {name:'Mane',color:'#473b32',attach:'Body',feathers:allMane.map(l=>l.f),paint:[{color:'#2e251f',soft:.005,shapes:streak(pickSome(allMane,.3,()=>true),0,.95,{})},{color:'#6d5a48',soft:.005,shapes:streak(pickSome(allMane,.22,()=>true),0,.9,{})}]},
+    {name:'Tail fur',color:C.dark,attach:'Body',feathers:fluffL.map(l=>l.f),paint:[{color:C.gold,soft:.012,shapes:streak(fluffL.filter(l=>l.t<.2),0,1.2,{})},{color:'#7b5f3c',soft:.008,shapes:streak(fluffL.filter(l=>ring(l.t,[[.29,.035]])),0,1.1,{})},{color:'#ab987e',soft:.006,shapes:streak(fluffL.filter(l=>ring(l.t,[[.42,.03],[.59,.032],[.76,.03]])),0,1.1,{})},{color:'#2c231d',soft:.005,shapes:streak(pickSome(fluffL,.35,l=>!ring(l.t,[[.29,.05],[.43,.06],[.6,.06],[.77,.055]])),0,.9,{})}]},
+    {name:'Ear tufts',color:'#d8c6a8',joint:'Ear',feathers:[...earTips,...earFluff],paint:[{color:'#a08a70',soft:.03,shapes:[ball(inEar(.05,-.7),.035,M)]},{color:'#2f2620',soft:.012,shapes:[cap(add(ET,EU,-.03),add(ET,EU,.05),.036,.06,M)]}]},
+    {name:'Twigs',color:'#5a4436',detail:.005,blend:.003,smooth:2,shapes:twigs});
+  // First in the list, so they are what is selected when he opens. Sculpt dims every other object,
+  // and with the body or the fur selected, bright and dim patches show through each other.
+  parts.unshift({name:'Whiskers',color:'#efe7d6',joint:'Head',feathers:whiskers});
+  console.log('locks:',parts.filter(p=>p.feathers).map(p=>p.name+' '+p.feathers.reduce((n,f)=>n+(f.mirror?2:1),0)).join(', '));
+}
 // Saved poses, in Rig > Model poses. The tail turns round the upright axis, to match either drawn side.
 const tailTo=s=>({'Tail 2':[0,-14*s,0],'Tail 3':[0,-38*s,0],'Tail 4':[0,-26*s,0]});
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:tailTo(1)},{name:'Tail to his right',joints:tailTo(-1)}];
-save(process.argv[2]||'bobcat.json',{name:'Firefighter bobcat',detail:.0052,joints,parts,poses});
+save(process.argv[2]||'bobcat.json',{name:'Firefighter bobcat'+(BALD?', bald':''),detail:.0052,joints,parts,poses});

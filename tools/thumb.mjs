@@ -9,7 +9,7 @@ const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24
   'hunched-cat':{theta:.6,phi:1.42,radius:4.45,target:[0,.03,.05],fov:26,shift:0},
   bobcat:{theta:.55,phi:1.36,radius:5.2,target:[-.02,0,0],fov:23.5,shift:0,even:true},
   'snow-leopard':{theta:.8,phi:1.33,radius:5.2,target:[0,.02,-.02],fov:23.5,shift:0,even:true}};
-CAMS['snow-leopard-arms']=CAMS['snow-leopard'];
+CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['bobcat-bald']=CAMS.bobcat;
 const [,,name,out]=process.argv, cam=CAMS[name]; if(!cam) throw Error('No saved camera for '+name+'. Saved: '+Object.keys(CAMS).join(', '));
 const W=320, a=await open({width:W,height:W}), p=a.page;
 try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>__app.O.clear());
