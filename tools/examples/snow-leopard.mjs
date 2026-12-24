@@ -181,9 +181,10 @@ const shapes2=[]; if(ARMS){ const body=JSON.parse(fs.readFileSync(new URL('../..
    Headings are worked out in the room (left-right, up-down, roll) and then turned into each joint's own turn. */
 const animations=[]; if(ARMS){ const N=24, W={}, rad=Math.PI/180, mulq=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]], ax=(k,d)=>{ const q=[0,0,0,Math.cos(d*rad/2)]; q[k]=Math.sin(d*rad/2); return q; };
   // joint: [parent, swing in degrees, how late in the wave (turns), lift, roll]
-  // She lies on the floor like a snake: limbs in, no ghost paws, belly and tail down.
+  // She lies on the floor like a snake: limbs in, no ghost paws, belly and tail down,
+  // leaning forward from the waist with her head level.
   const plan={Front:[null,12,.0,0,2],Back:['Front',27,.17,-6,2],Hips:['Back',36,.36,-7,1],'Tail 1':['Hips',40,.5,23,0],'Tail 2':['Tail 1',43,.62,44,0],'Tail 3':['Tail 2',46,.74,60,0],'Tail 4':['Tail 3',49,.86,42,0],'Tail 5':['Tail 4',52,.97,0,0],'Tail 6':['Tail 5',55,1.08,-30,0],
-    Waist:['Front',7,.55,7,-4],Chest:['Waist',9,.62,3,-5],Neck:['Chest',4,.6,-3,-2],Head:['Neck',2,.5,-4,0]};
+    Waist:['Front',7,.55,20,-4],Chest:['Waist',9,.62,30,-5],Neck:['Chest',4,.6,14,-2],Head:['Neck',2,.5,2,0]};
   const out={}, move=[]; for(let i=0;i<N;i++){ const t=i/N, world={}; for(const [n,[up,sw,late,lift,roll]] of Object.entries(plan)){ const s=Math.sin((t-late)*2*Math.PI), c=Math.cos((t-late)*2*Math.PI); world[n]=mulq(ax(1,sw*s),mulq(ax(0,lift),ax(2,roll*c))); const P=up?world[up]:[0,0,0,1]; (out[n]||=[]).push(mulq([-P[0],-P[1],-P[2],P[3]],world[n]).map(v=>+v.toFixed(5))); }
     move.push([.045*Math.cos(t*2*Math.PI),-.427,0].map(v=>+v.toFixed(4)));
     const g=(n,late,a,b,c)=>(out[n]||=[]).push([a*Math.sin((t-late)*2*Math.PI),b*Math.sin((t-late-.2)*2*Math.PI),c*Math.sin((t-late)*2*Math.PI)].map(v=>+v.toFixed(3)));   // ghost hands drift behind the wave
