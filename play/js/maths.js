@@ -220,6 +220,11 @@ function addPoses(recipe,out,sk){ if(!sk) throw Error('poses need joints.'); if(
     for(const [n,t] of Object.entries(p.joints||{})){ const j=sk.joints.find(j=>j.name===n); if(!j) throw Error(`${w}: there is no joint called "${n}"`); if(!Array.isArray(t)||![3,4].includes(t.length)||!t.every(Number.isFinite)) throw Error(`${w}: ${n} needs 3 angles or 4 turn numbers`); q[j.id]=t.length===4?[...t]:quat(t); }
     for(const [n,x] of Object.entries(p.shapes||{})){ const s=out.shapes?.find(s=>s.name===n); if(!s) throw Error(`${w}: there is no shape called "${n}"`); shapes[s.id]=clamp(num(x,w),0,1); }
     return {name:String(p.name||'Pose '+(k+1)).slice(0,40),q,...(p.move?{o:[...vec(p.move,w+' move')]}:{}),shapes}; }); }
+// recipe.animations: [{name, length: seconds, joints:{"Hips": [turns, evenly spaced, round and round]}, move:[[x,y,z],...], shapes:{"Legs away":1}, travel: units a second}]
+function addAnims(recipe,out,sk){ if(!sk) throw Error('animations need joints.'); if(!Array.isArray(recipe.animations)) throw Error('animations must be a list'); out.anims=recipe.animations.map((p,k)=>{ const w=`Animation ${k+1} (${p.name||'unnamed'})`, q={}, shapes={}, turn=t=>{ if(!Array.isArray(t)||![3,4].includes(t.length)||!t.every(Number.isFinite)) throw Error(w+': a turn is 3 angles or 4 turn numbers'); return t.length===4?[...t]:quat(t); };
+    for(const [n,l] of Object.entries(p.joints||{})){ const j=sk.joints.find(j=>j.name===n); if(!j) throw Error(`${w}: there is no joint called "${n}"`); if(!Array.isArray(l)||l.length<2) throw Error(`${w}: ${n} needs a list of turns`); q[j.id]=l.map(turn); }
+    for(const [n,x] of Object.entries(p.shapes||{})){ const s=out.shapes?.find(s=>s.name===n); if(!s) throw Error(`${w}: there is no shape called "${n}"`); shapes[s.id]=clamp(num(x,w),0,1); }
+    return {name:String(p.name||'Animation '+(k+1)).slice(0,40),len:num(p.length,w+' length',2),q,...(p.move?{o:p.move.map(m=>[...vec(m,w+' move')])}:{}),shapes,...(p.travel?{go:num(p.travel,w+' travel')}:{})}; }); }
 // `into`: limbs draw into the body until its surface is the solid made by `shapes`. A limb is the skin sticking out
 // further than `over` (and inside `limbsWithin`, if given), joined to the point named in `limbs`. Its ring stays put and every point inside takes the
 // average of its neighbours (a Tutte map), which cannot fold over however long the limb is; then it goes onto the
@@ -250,18 +255,42 @@ function drawIn(z,out,sk,where){ const o=out.find(p=>p.name===z.part); if(!o) th
   for(let t=0;t<60;t++){ const N=soft.map(v=>{ const c=[0,0,0], m=first[v+1]-first[v]; for(let j=first[v];j<first[v+1];j++) for(let a=0;a<3;a++) c[a]+=Q[nb[j]*3+a]/m; return [0,1,2].map(a=>(Q[v*3+a]+c[a])/2); }); soft.forEach((v,i)=>{ const x=t%3===2?settle(N[i],.02):N[i]; for(let a=0;a<3;a++) Q[v*3+a]=x[a]; }); }
   for(let i=0;i<M.length;i++) M[i]=Q[i]-P[i]; const moves=new Map([[o,M]]), under=(l,deep)=>V.sub(l.end,V.mul(l.dir,deep)), near=p=>limbs.reduce((a,b)=>V.len(V.sub(p,b.tip))<V.len(V.sub(p,a.tip))?b:a);
   for(const name of z.hide||[]){ const h=out.find(p=>p.name===name); if(!h) throw Error(`${where}: there is no part called "${name}"`); const m=new Float64Array(h.P.length); for(let v=0;v<m.length;v+=3){ const p=[h.P[v],h.P[v+1],h.P[v+2]], l=near(p), t=V.add(under(l,.012),V.mul(V.sub(p,l.tip),.01)); for(let a=0;a<3;a++) m[v+a]=t[a]-p[a]; } moves.set(h,m); }
+  // `ends`: solids around what the limb ends in (a wrist, a paw). First the limb shortens until its end, full size, is
+  // at the body; only then does the end go in too. This is the step in between: the skin of the limb is
+  // pulled taut from the body to the end, like a soap film, which can't roll up on itself; then it is lifted onto the solid.
+  let half=null; if(z.ends){ const e=field(shapeList(z.ends,where+' ends'),0), A=new Float64Array(M); half=new Map([[o,A]]);
+    limbs.forEach(l=>{ const L=l.L, id=new Map(L.map((v,i)=>[v,i])), end=L.map(v=>e(at(v))<0), c=[0,0,0]; let k=0; L.forEach((v,i)=>{ if(end[i]){ k++; const p=at(v); for(let a=0;a<3;a++) c[a]+=p[a]; } }); if(!k) throw Error(where+': no limb skin inside ends'); for(let a=0;a<3;a++) c[a]/=k; l.c=c;
+      l.go=V.sub(V.add(l.end,V.mul(l.dir,num(z.gap,where+' gap',.03))),c);
+      const G=L.map(v=>first[v+1]-first[v]); for(let a=0;a<3;a++){ const N=L.length, x=new Float64Array(N), b=new Float64Array(N), y=new Float64Array(N), to=u=>P[u*3+a]+l.go[a]-l.end[a], nbr=(i,f)=>{ const v=L[i]; for(let j=first[v];j<first[v+1];j++) f(nb[j]); };
+        L.forEach((v,i)=>{ if(end[i]) x[i]=to(v); else nbr(i,u=>{ const q=id.get(u); if(q===undefined) b[i]+=Q[u*3+a]-l.end[a]; else if(end[q]) b[i]+=to(u); }); });
+        const J=L.map((v,i)=>{ const r=[]; if(!end[i]) nbr(i,u=>{ const q=id.get(u); if(q!==undefined&&!end[q]) r.push(q); }); return r; }), r=b.slice(), p=r.map((q,i)=>end[i]?0:q/G[i]); let rz=0; for(let i=0;i<N;i++) rz+=end[i]?0:r[i]*p[i]; const stop=rz*1e-14;
+        for(let t=0;t<4000&&rz>stop;t++){ let d=0; for(let i=0;i<N;i++){ if(end[i]) continue; let s=G[i]*p[i]; for(const j of J[i]) s-=p[j]; y[i]=s; d+=p[i]*s; } const g=rz/d; let q=0; for(let i=0;i<N;i++){ if(end[i]) continue; x[i]+=g*p[i]; r[i]-=g*y[i]; q+=r[i]*r[i]/G[i]; } const h=q/rz; rz=q; for(let i=0;i<N;i++) if(!end[i]) p[i]=r[i]/G[i]+h*p[i]; }
+        L.forEach((v,i)=>{ A[v*3+a]=x[i]+l.end[a]; }); }
+      const get=v=>id.has(v)?[A[v*3],A[v*3+1],A[v*3+2]]:[Q[v*3],Q[v*3+1],Q[v*3+2]]; const held=L.map((v,i)=>end[i]&&e(at(v))<-.012); for(let t=0;t<31;t++){ const X=L.map((v,i)=>{ let p=get(v); if(held[i]) return p; if(t){ const c=[0,0,0]; for(let j=first[v];j<first[v+1];j++){ const u=get(nb[j]); for(let a=0;a<3;a++) c[a]+=u[a]/G[i]; } p=[0,1,2].map(a=>(p[a]+c[a])/2); } return t%3===0&&!end[i]&&f(p)<0?settle(p,.05):p; }); L.forEach((v,i)=>A.set(X[i],v*3)); }
+      L.forEach((v,i)=>{ for(let a=0;a<3;a++) A[v*3+a]-=P[v*3+a]; }); });
+    // What a hidden part has up inside the limb (the stump a hand sits on) is tucked down to the wrist, or it would show.
+    limbs.forEach(l=>{ const s=[0,0,0]; let k=0; for(const [h] of moves) if(h!==o) for(let v=0;v<h.P.length;v+=3){ const p=[h.P[v],h.P[v+1],h.P[v+2]]; if(near(p)===l){ k++; for(let a=0;a<3;a++) s[a]+=p[a]; } } if(k){ l.mid=l.c; l.down=V.norm(V.sub(V.mul(s,1/k),l.c)); } });
+    for(const [h,m] of moves) if(h!==o){ const q=new Float64Array(m.length); for(let v=0;v<q.length;v+=3){ const p=[h.P[v],h.P[v+1],h.P[v+2]], l=near(p); let x=p; if(l.mid){ const d=V.sub(p,l.mid), up=-V.dot(d,l.down); if(up>0){ const side=V.add(d,V.mul(l.down,up)); x=V.add(l.mid,V.add(V.mul(l.down,-up*.12),V.mul(side,.9/(1+up/.12)))); } } for(let a=0;a<3;a++) q[v+a]=x[a]-p[a]+l.go[a]; } half.set(h,q); } }
   // Joints out in a limb go in with it, so posing it later can't pull the closed skin about.
   const J=sk.joints, went=J.map(j=>f(j.p)>0?limbs.find(l=>l.L.some(v=>V.len(V.sub(at(v),j.p))<.075)):undefined); J.forEach((j,i)=>{ if(!went[i]&&j.parent>=0&&f(j.p)>0) went[i]=went[j.parent]; });
   const joints=J.map((j,i)=>({id:j.id,d:went[i]?V.sub(under(went[i],.02),j.p):[0,0,0]}));
-  return {moves,joints}; }
-function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); out.shapes=[];
+  const jHalf=half&&J.map((j,i)=>{ if(!went[i]) return {id:j.id,d:[0,0,0]}; const l=went[i], v=l.L.reduce((b,v)=>V.len(V.sub(at(v),j.p))<V.len(V.sub(at(b),j.p))?v:b), A=half.get(o); return {id:j.id,d:[A[v*3],A[v*3+1],A[v*3+2]]}; });
+  return {moves,joints,half,jHalf}; }
+// `grow`: parts that aren't there until the slider brings them in, such as ghost hands. At 0 each lies tiny inside the
+// body, at the nearest of `hide`; it slips out to its place while still tiny, then grows. `from`: the middle of each one.
+function growIn(z,out,where){ const K=.01, moves=new Map(), half=new Map(), twin=l=>l.flatMap(p=>z.mirror===false?[p]:[p,mirrorX(p)]), from=twin(z.from), hide=twin(z.hide); if(from.length!==hide.length) throw Error(where+' needs as many hide as from');
+  for(const name of z.parts){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${where}: there is no part called "${name}"`); const n=o.P.length, M=new Float64Array(n), H=new Float64Array(n), S=new Float64Array(n);
+    for(let v=0;v<n;v+=3){ const p=[o.P[v],o.P[v+1],o.P[v+2]], k=from.reduce((b,q,i)=>V.len(V.sub(q,p))<V.len(V.sub(from[b],p))?i:b,0); for(let a=0;a<3;a++){ const d=(p[a]-from[k][a])*K; S[v+a]=hide[k][a]+d; M[v+a]=p[a]-S[v+a]; H[v+a]=from[k][a]-hide[k][a]; } }
+    if(o.skin) o.skin={...o.skin,P:Array.from(S)}; o.P=S; moves.set(o,M); half.set(o,H); } return {moves,half}; }
+function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); out.shapes=[]; const between=[], store=(moved,id)=>{ let any=0; for(const [o,M] of moved){ const i=[], d=[]; for(let v=0;v<o.P.length/3;v++) if(V.len([M[v*3],M[v*3+1],M[v*3+2]])>1e-5){ i.push(v); d.push(M[v*3],M[v*3+1],M[v*3+2]); } if(i.length){ any++; (o.morph||={P:o.P.slice(),keys:[]}).keys.push({id,i,d}); } } return any; };
   recipe.shapes.forEach((s,k)=>{ const id=k+1, w=`Shape ${id} (${s.name||'unnamed'})`, ji=s.joint===undefined?-1:sk.joints.findIndex(j=>j.name===s.joint), q=s.turn?quat(vec(s.turn,w+' turn')):[0,0,0,1]; if(s.joint!==undefined&&(ji<0||!s.turn)) throw Error(w+(ji<0?`: there is no joint called "${s.joint}"`:' needs a turn')); out.shapes.push({id,name:String(s.name||'Shape '+id).slice(0,40),value:num(s.value,w+' value',0),...(ji>=0?{joint:sk.joints[ji].id,q}:{})});
     // `joints`: {"Elbow": {at, scale}} moves joints, and all skin goes along by its weights. Each bone
     // stretches to reach the next joint; `scale` sizes what is around the bone.
     const moved=new Map(), form=s.joints&&reform(s.joints,sk,w); if(form){ out.shapes[k].joints=form.moves; for(const o of out){ const M=new Float64Array(o.P.length), only=sk.joints.findIndex(j=>j.id===o.follow); if(!o.skin&&only<0) continue;
         for(let v=0;v<o.P.length/3;v++){ const p=[o.P[v*3],o.P[v*3+1],o.P[v*3+2]]; if(o.skin) for(let c=v*4;c<v*4+4;c++){ if(o.skin.w[c]){ const t=form.go(o.skin.j[c]-1,p); for(let a=0;a<3;a++) M[v*3+a]+=o.skin.w[c]*(t[a]-p[a]); } } else { const t=form.go(only,p); for(let a=0;a<3;a++) M[v*3+a]=t[a]-p[a]; } }
         moved.set(o,M); } }
-    if(s.into){ const r=drawIn(s.into,out,sk,w+' into'); out.shapes[k].joints=r.joints; for(const [o,m] of r.moves) moved.set(o,m); }
+    if(s.into){ const r=drawIn(s.into,out,sk,w+' into'); out.shapes[k].joints=r.joints; for(const [o,m] of r.moves) moved.set(o,m); if(r.half){ out.shapes[k].mid=num(s.mid,w+' mid',.6); between.push({of:id,joints:r.jHalf,moved:r.half}); } }
+    if(s.grow){ const r=growIn(s.grow,out,w+' grow'); for(const [o,m] of r.moves) moved.set(o,m); out.shapes[k].mid=num(s.mid,w+' mid',.04); between.push({of:id,moved:r.half}); } if(s.after) out.shapes[k].after=true;
     for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), was=moved.get(o); if(was) for(let v=0;v<M.length;v++) M[v]+=was[v]; moved.set(o,M); }
     // `relax`: {times, within} evens out how far neighbouring skin moves, so a big change of shape doesn't crease.
     // Neighbours count by the shape of the triangles between them (cotangents), or uneven triangles would show as ripples.
@@ -270,7 +299,8 @@ function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); o
       for(const [a,b,k] of E){ c[a]+=k; c[b]+=k; }
       for(let t=0;t<num(s.relax.times,w+' relax times',30);t++){ sum.fill(0); for(const [a,b,k] of E) for(let x=0;x<3;x++){ sum[a*3+x]+=M[b*3+x]*k; sum[b*3+x]+=M[a*3+x]*k; } for(let v=0;v<n;v++) if(near[v]&&c[v]) for(let x=0;x<3;x++) M[v*3+x]+=(sum[v*3+x]/c[v]-M[v*3+x])*.7*near[v]; } }
     for(const [o,M] of moved){ const name=o.name, i=[], d=[]; for(let v=0;v<o.P.length/3;v++) if(V.len([M[v*3],M[v*3+1],M[v*3+2]])>1e-5){ i.push(v); d.push(M[v*3],M[v*3+1],M[v*3+2]); }
-      if(!i.length){ if(form) continue; throw Error(`${w}: nothing in "${name}" moves.`); } (o.morph||={P:o.P.slice(),keys:[]}).keys.push({id,i,d}); } }); }
+      if(!i.length){ if(form) continue; throw Error(`${w}: nothing in "${name}" moves.`); } (o.morph||={P:o.P.slice(),keys:[]}).keys.push({id,i,d}); } });
+  for(const b of between){ const id=out.shapes.length+1; store(b.moved,id); out.shapes.push({id,name:(out.shapes[b.of-1].name+' (halfway)').slice(0,40),value:0,of:b.of,...(b.joints?{joints:b.joints}:{})}); } }
 
 /* ---------- recipe ---------- */
 // For tools/kit.mjs: the same solid the mesher uses, so tools can find its surface.
@@ -325,15 +355,15 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
     out.push({name,P,C:K,F,D,layers:ls,...skin,...wear}); });
-  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk);
+  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk); if(recipe.animations) addAnims(recipe,out,sk);
   if(recipe.ground){ if(!sk) throw Error('ground needs joints.'); const ids=n=>{ if(n===undefined) return []; const l=sk.joints.filter(j=>j.name===n||j.name===n+' L'||j.name===n+' R').map(j=>j.id); if(!l.length) throw Error(`ground: there is no joint called "${n}"`); return l; }; out.ground={front:ids(recipe.ground.front),back:ids(recipe.ground.back)}; } return out;
 }
 
 // The recipe's building blocks in order, for the pop-in animation: solid shapes as
 // {kind:'sphere'|'ellipsoid'|'capsule'|'box'|'tube', ...the shape} and feathers as
 // {kind:'mesh', P, F}. Cut shapes are left out. Each carries its part's colour.
-export function pieces(recipe){ const out=[];
-  for(const part of recipe.parts){ const c=colour(part.color), finish=finishFor(part,part.name||'part');
+export function pieces(recipe){ const out=[], later=new Set((recipe.shapes||[]).flatMap(s=>s.grow?.parts||[]));   // not there until a slider brings them in
+  for(const part of recipe.parts){ if(later.has(part.name)) continue; const c=colour(part.color), finish=finishFor(part,part.name||'part');
     for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c,finish}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c,finish}); }
     for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,root:[...f.from],color:c,finish}); } }
   return out; }

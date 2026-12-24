@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import {toCharacters,cleanSkin,cleanJoints} from './rig.js';
 import {cleanGround,createFloor} from './floor.js';
-import {cleanMorph,cleanShapes,movesFor,packMorph,amount,MAX_SHAPES,MAX_POSES,cleanPoses} from './morph.js';
+import {cleanMorph,cleanShapes,movesFor,packMorph,amount,MAX_SHAPES,MAX_POSES,cleanPoses,cleanAnims} from './morph.js';
 import {cleanFinish,dress,seeThrough} from './finish.js';
 export const SCENE_LIMIT=480000;
 
@@ -71,7 +71,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),finish:cleanFinish(p.finish),at:p.character||0}); }
     if(!out.length) throw Error('Nothing in there can be edited.'); if(n>SCENE_LIMIT) throw Error(`Too big: that makes ${n.toLocaleString()} triangles (limit ${SCENE_LIMIT.toLocaleString()} for the whole scene).`); return out; }
   // Imports and maths builds are a new character, called `as`. Shapes join the active one.
-  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
+  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.anims?{anims:cleanAnims(parts.anims)}:{}),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
   function bounds(){ const b=new THREE.Box3(),v=new THREE.Vector3(); stash(); for(const o of list){ const P=compact(o.data).P; for(let i=0;i<P.length;i+=3) b.expandByPoint(v.fromArray(P,i)); } return b; }
   // New shapes land half size to the right of everything, so they are never hidden inside.
   function addShape(m,name){ if(list.length){ const x=bounds().max.x; let mn=1e9; for(let i=0;i<m.P.length;i+=3) mn=Math.min(mn,m.P[i]*.5); m={...m,P:m.P.map((v,i)=>v*.5+(i%3?0:x-mn+.1))}; } insert([{...m,name}]); }
@@ -80,9 +80,9 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},picked:null,skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)}}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
-  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes),poses:clone(c.poses||[]),...(c.ground?{ground:clone(c.ground)}:{}),...(pops.has(c.pop)?{pop:pops.get(c.pop)}:{})}))}; };
+  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes),poses:clone(c.poses||[]),...(c.anims?.length?{anims:clone(c.anims)}:{}),...(c.ground?{ground:clone(c.ground)}:{}),...(pops.has(c.pop)?{pop:pops.get(c.pop)}:{})}))}; };
   // Opening a project: a clean slate with no undo. Throws before touching anything if it can't be used.
-  function boot(s){ held=null; s=toCharacters(s); const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; pops.clear(); chars=s.characters.map((c,i)=>({id:nextId+i,name:c.name,joints:clone(c.joints),shapes:clone(c.shapes||[]),poses:clone(c.poses||[]),...(c.ground?{ground:clone(c.ground)}:{}),...keepPop(c.pop)})); nextId+=chars.length; for(const o of l) o.ch=chars[o.at].id; chars=chars.filter(c=>l.some(o=>o.ch===c.id)); active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
+  function boot(s){ held=null; s=toCharacters(s); const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; pops.clear(); chars=s.characters.map((c,i)=>({id:nextId+i,name:c.name,joints:clone(c.joints),shapes:clone(c.shapes||[]),poses:clone(c.poses||[]),...(c.anims?.length?{anims:clone(c.anims)}:{}),...(c.ground?{ground:clone(c.ground)}:{}),...keepPop(c.pop)})); nextId+=chars.length; for(const o of l) o.ch=chars[o.at].id; chars=chars.filter(c=>l.some(o=>o.ch===c.id)); active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
   /* ---- characters ---- */
   // ch: a character's id, or 0 for a new one.
   function setCharacter(ch){ const o=cur(); if(!o||o.ch===ch) return; edit(()=>{ o.ch=ch||newChar(o.name); o.follow='auto'; }); }
@@ -118,7 +118,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function addShapeKey(name,auto){ const c=chOf(cur()); if(c.shapes.length>=MAX_SHAPES) throw Error('Up to '+MAX_SHAPES+' shapes for each character.'); const id=1+Math.max(0,...c.shapes.map(s=>s.id)); let n=String(name||'').trim().slice(0,40)||'Shape '+id, k=2; const b=n; while(c.shapes.some(s=>s.name===n)) n=b+' '+k++;
     edit(()=>{ chOf(cur()).shapes.push({id,name:n,value:0,...auto}); }); return id; }
   function changeShape(id,fn){ edit(()=>{ fn(shapes().find(s=>s.id===id)); }); }
-  function removeShape(id){ edit(()=>{ const c=chOf(cur()); c.shapes=c.shapes.filter(s=>s.id!==id); for(const o of list) if(o.ch===c.id&&o.morph){ const keys=o.morph.keys.filter(k=>k.id!==id); o.morph=keys.length?{...o.morph,keys}:null; } }); }
+  function removeShape(id){ edit(()=>{ const c=chOf(cur()); const gone=c.shapes.filter(s=>s.id===id||s.of===id).map(s=>s.id); c.shapes=c.shapes.filter(s=>!gone.includes(s.id)); for(const o of list) if(o.ch===c.id&&o.morph){ const keys=o.morph.keys.filter(k=>!gone.includes(k.id)); o.morph=keys.length?{...o.morph,keys}:null; } }); }
   // A slider being dragged: no undo step until it is let go.
   // Whatever he stands on stays on the floor (floor.js). The starting pose is kept for as long as
   // nothing else moves him, so a slider dragged there and back again ends exactly where it began.
@@ -137,11 +137,11 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function startShape(id){ const o=cur(), s=shapes().find(s=>s.id===id); if(!o||!s||held) return;
     let was=null; if(s.joint!==undefined){ was=R.get(); const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
     stash(); const d=o.data, P=d.pos, pose=R.poseFor(o,P,id), M=movesFor(P,o.morph), old=M.get(id)||new Float32Array(P.length), J=R.joints, at=P.slice(), out=[0,0,0];
-    for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
+    for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J,shapes()); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
     const pos=new Float32Array(P.length); for(let v=0;v<d.nV;v++){ pose.point(at,v,out); pos.set(out,v*3); }
     held={id,o:o.id,was,fix:R.get(),d,start:pos,pose,M,old,undo:[...E.undoStack],redo:[...E.redoStack]}; E.undoStack.length=E.redoStack.length=0; E.restore({...d,pos}); onSwitch(); R.hold(o.id); onChange(); }
   /* ---- saved poses ---- a pose sets every joint and slider of its character, as one undo step */
-  const poses=()=>chOf(cur())?.poses||[];
+  const poses=()=>chOf(cur())?.poses||[], anims=()=>chOf(cur())?.anims||[];
   function addPose(name){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
     edit(()=>{ const c=chOf(cur()), J=c.joints, o=J.find(j=>j.parent<0)?.o; c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined).map(s=>[s.id,s.value]))}]; }); return n; }
   function usePose(name){ const p=poses().find(p=>p.name===name); if(!p) return; edit(()=>{ const c=chOf(cur()); c.joints.forEach(j=>{ j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; }); }
@@ -155,7 +155,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     if(keep) edit(()=>{ if(h.was) chOf(cur()).joints=h.fix; find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
-  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
+  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,anims,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
     bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
