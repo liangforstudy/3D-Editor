@@ -1,5 +1,7 @@
 :root{--bg:#394249;--panel:#20262b;--key:#2e363d;--line:#46515a;--ink:#edf1f3;--dim:#a9b5bd;--on:#35c9b4;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;position:fixed;inset:0;background:var(--bg);color:var(--ink);font:15px/1.3 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+/* js/fit.js sets --appH. The transform pins every fixed panel to the body, so they all follow it. */
+html,body{height:var(--appH,100%)}body{transform:translateZ(0);overflow:clip}
 [hidden]{display:none!important}canvas{display:block;touch-action:none}
 button,.grid a{font:inherit;color:var(--ink);background:var(--key);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 13px;white-space:nowrap;touch-action:manipulation;cursor:pointer}
 button:active{background:var(--line)}button[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#08211d;font-weight:600}button:disabled{opacity:.38}
