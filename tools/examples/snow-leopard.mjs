@@ -1,13 +1,15 @@
 // Snow leopard taur: an upright torso on a snow leopard's four-legged body, one skin from nose to tail tip.
-//   node tools/examples/snow-leopard.mjs out.json          her amputee form
-//   node tools/examples/snow-leopard.mjs out.json arms     her form with arms
+//   node tools/examples/snow-leopard.mjs out.json          the amputee form
+//   node tools/examples/snow-leopard.mjs out.json arms     the form with arms and legs
 // Measured from three sheets (body: front, side, back; body: top, bottom; head close-up). Every spot was traced off them by
 // machine: snow-leopard.marks.json holds circles as [across, height, radius] for each view.
-// She has two forms, both by design. As an amputee her arms end, rounded, at mid upper arm, as on the sheet.
+// Two forms, both by design. The amputee form floats: the arms are drawn in to rounded shoulders and there are
+// no legs, just soft swells where they would start. Don't add limbs to it. Every sheet shows the legs.
 // Her form with arms is the same body with forearms and hands added; no sheet shows those, so they are made up,
 // with fingers taken from the dalmatian's (which came from close-ups).
 // The coat is smooth on purpose: a fur layer can go on top.
 import fs from 'fs'; import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
+const ARMS=process.argv[3]==='arms', LIMBS=ARMS;
 const M={mirror:true}, on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint}), add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const GREY='#beb6a9', DARK='#a59c8e', WARM='#c9bda8', CREAM='#e4ded1', WHITE='#f1eee6', SPOTS=['#322b25','#4d443b','#776e62'], FILL='#948a7b', SOLE='#6c6358', INK='#1d1815';
 const TORSO=['Front','Waist','Chest','Neck','Head'], BARREL=['Front','Back','Hips'], FORE=['Front','Front leg','Front elbow','Front wrist'], HIND=['Hips','Hip','Knee','Hock'], TAIL=['Hips','Tail 1','Tail 2','Tail 3','Tail 4','Tail 5','Tail 6'], ARM=['Chest','Shoulder'];
@@ -32,12 +34,13 @@ const hindPaw=paw(.166,-.885,.076,[toe(.122,-.82,.023,.042,.08,-.1),toe(.158,-.8
 const TP=[[0,.8,-.88,.078],[0,.73,-.94,.074],[0,.645,-.973,.067],[0,.56,-.997,.0615],[0,.48,-1.014,.061],[0,.4,-1.038,.062],[0,.32,-1.082,.0645],[0,.25,-1.155,.0655],[0,.221,-1.24,.0675],[0,.238,-1.31,.0735],[0,.27,-1.345,.066]];
 const tp=curve(TP,4), tail=[tube(tp.map(p=>p.slice(0,3)),tp.map(p=>p[3]),{blend:.05}),ell([0,.272,-1.343],[.066,.066,.063],{blend:.03})];
 /* ---- shoulders, upper arms and muscles ---- */
-const arms=[cap([.06,1.492,-.055],[.215,1.4,-.055],.05,.068,{...M,blend:.05}),ell([.236,1.35,-.055],[.086,.088,.098],{...M,blend:.045}),cap([.24,1.33,-.06],[.261,1.186,-.068],.073,.056,{...M,blend:.035}),ell([.257,1.22,-.07],[.058,.08,.07],{...M,blend:.03})];
+const arms=!LIMBS?[cap([.06,1.488,-.055],[.17,1.418,-.055],.05,.06,{...M,blend:.05}),cap([.174,1.368,-.052],[.196,1.262,-.05],.074,.03,{...M,blend:.028})]:[cap([.06,1.492,-.055],[.215,1.4,-.055],.05,.068,{...M,blend:.05}),ell([.236,1.35,-.055],[.086,.088,.098],{...M,blend:.045}),cap([.24,1.33,-.06],[.261,1.186,-.068],.073,.056,{...M,blend:.035}),ell([.257,1.22,-.07],[.058,.08,.07],{...M,blend:.03})];
 const muscle=[ell([.083,1.28,.138],[.1,.072,.079],{...M,blend:.014}),ell([.14,1.32,.075],[.08,.07,.09],{...M,blend:.035}),ell([.075,1.345,.11],[.095,.07,.075],{...M,blend:.04}),   // chest
   ...[[1.105,.05,.062],[1.0,.047,.05]].map(([y,x,h])=>ell([x,y,.153],[.052,h,.062],{...M,blend:.022})), ell([.052,.925,.15],[.055,.06,.062],{...M,blend:.04}),   // belly
-  ell([.118,1.36,-.118],[.075,.085,.052],{...M,blend:.035}),ell([.125,1.24,-.1],[.075,.12,.056],{...M,blend:.045}),ell([.05,1.08,-.06],[.042,.14,.052],{...M,blend:.035}),   // back
+  ell([.118,1.36,-.118],[.075,.085,.052],{...M,blend:.035}),LIMBS?ell([.125,1.24,-.1],[.075,.12,.056],{...M,blend:.045}):ell([.112,1.2,-.078],[.08,.19,.052],{...M,blend:.07}),ell([.05,1.08,-.06],[.042,.14,.052],{...M,blend:.035}),   // back
   cap([.022,1.432,.112],[.19,1.425,.0],.014,.016,{...M,blend:.03})];                                                          // collar bones
 const cat=[ell([.148,.7,-.075],[.086,.15,.115],{...M,blend:.05}),ell([.144,.7,-.79],[.096,.15,.14],{...M,blend:.05}),ell([.08,.6,.055],[.09,.1,.09],{...M,blend:.06})];
+if(!LIMBS) cat.push(ell([.112,.59,-.07],[.09,.125,.115],{...M,blend:.09}),ell([.11,.635,-.76],[.095,.13,.14],{...M,blend:.09}));   // where legs would start
 const grooves=[tube([[0,1.42,-.178],[0,1.3,-.186],[0,1.18,-.162],[0,1.07,-.126],[0,.99,-.122]],.017,{cut:true,blend:.03}),tube([[0,1.36,.212],[0,1.25,.232],[0,1.21,.238]],.012,{cut:true,blend:.02}),tube([[0,1.2,.236],[0,1.1,.236],[0,.985,.232]],.0135,{cut:true,blend:.018}),ell([0,.952,.21],[.007,.0085,.012],{cut:true,blend:.006})];
 
 /* ---- head ---- from the close-up */
@@ -57,7 +60,7 @@ const earP=(i,k)=>{ const t=i/(RIM.length-1), base=add(BA,add(BZ,BA,-1),t), sag=
 const earI=RIM.map((_,i)=>i), ears=[...earI.map(i=>tube([0,.3,.6,.85,1].map(k=>earP(i,k)),[.013,.011,.0092,.0078,.0066],{...M,blend:.007})),tube(RIM,.007,{...M,blend:.005})];
 const mouthL=[[0,1.551],[.012,1.5455],[.026,1.5385],[.04,1.5375],[.052,1.5395]], lipZ=[[.225,1.5405],[.2,1.5385],[.176,1.541],[.152,1.546]];
 
-const skin0=[...on(TORSO,torso),...on(BARREL,barrel),...on(FORE,fore),...on(HIND,hind),...on('Front wrist',forePaw),...on('Hock',hindPaw),...on(TAIL,tail),...on(ARM,arms.slice(0,1)),...on('Shoulder',arms.slice(1)),...on(TORSO,muscle),...on(BARREL,cat),...on('Head',[...skull,...lids]),...on(['Head','Ear'],ears)];
+const skin0=[...on(TORSO,torso),...on(BARREL,barrel),...(LIMBS?[...on(FORE,fore),...on(HIND,hind),...on('Front wrist',forePaw),...on('Hock',hindPaw)]:[]),...on(TAIL,tail),...on(ARM,arms.slice(0,1)),...on('Shoulder',arms.slice(1)),...on(TORSO,muscle),...on(BARREL,cat),...on('Head',[...skull,...lids]),...on(['Head','Ear'],ears)];
 const S0=solid({Body:{shapes:skin0,blend:.04}}), front=(P,l=0)=>S0.on('front',P,{lift:l}), side=(P,l=0)=>S0.on('side',P,{lift:l});
 const mouth=[...front(curve(mouthL,4)),...side(lipZ.slice(1),0)], cutMouth=[tube(front(curve(mouthL,4)),.0034,{...M,cut:true,blend:.005}),tube([front([[0,1.57]])[0],front([[0,1.551]])[0]],.003,{cut:true,blend:.005})];
 const shapes=[...skin0,...grooves,...eyeCuts,...cutMouth], S=solid({Body:{shapes,blend:.04}});
@@ -83,7 +86,7 @@ const onTail=(f,a)=>{ const [x,y,z,rad]=lookup(long.map((l,i)=>[l/long.at(-1),..
 for(const [f,w] of [[.17,.4],[.27,.42],[.37,.42],[.48,.45],[.595,.48],[.71,.5]]){ const L=.021+.006*f; for(let i=0;i<5;i++){ const t=(i+.5)/5*2*Math.PI; tone[0].push(tube([t-.45,t,t+.45].map(q=>onTail(f+Math.cos(q)*L/long.at(-1),Math.sin(q)*w)),.0098)); } fills.push(ball(onTail(f,0),.02)); }
 
 /* ---- her form with arms ---- built after the traced spots, so those land the same in both forms */
-const ARMS=process.argv[3]==='arms', armParts=[], armShapes=[], armCream=[];
+const armParts=[], armShapes=[], armCream=[];
 if(ARMS){ const AX=[[.243,1.3,-.06,.066],[.262,1.19,-.068,.0575],[.283,1.1,-.07,.0505],[.305,1.02,-.061,.0535],[.331,.935,-.046,.0435],[.35,.87,-.035,.0355],[.356,.848,-.0315,.028]], ax=curve(AX,4), LIMB=['Shoulder','Elbow','Wrist'];
   armShapes.push(...on(LIMB,[tube(ax.map(p=>p.slice(0,3)),ax.map(p=>p[3]),{...M,blend:.035}),ell([.301,1.035,-.047],[.045,.075,.046],{...M,blend:.035})]));
   // The dalmatian's hand lies along +x, palm down. Hers hangs: along the forearm, palm to her side, thumb forward.
@@ -112,7 +115,7 @@ const paint=[
   {color:DARK,soft:.12,shapes:[tube([[0,1.74,-.13],[0,1.5,-.2],[0,1.25,-.23],[0,1.03,-.17],[0,.99,-.3],[0,.99,-.6],[0,.95,-.86],[0,.8,-1.04],[0,.6,-1.09],[0,.42,-1.12]],[.07,.09,.11,.09,.1,.1,.1,.06,.05,.04])]},
   {color:WARM,soft:.1,shapes:[tube([[.25,.6,-.2],[.25,.57,-.45],[.24,.56,-.66]],.08,M),tube([[.2,1.02,.12],[.23,.9,.12],[.25,.78,.12]],.05,M),tube([[.24,.4,-.06],[.22,.2,-.05]],.07,M),tube([[.25,.4,-.8],[.23,.2,-.92]],.07,M)]},
   {color:CREAM,soft:.09,shapes:[tube([[0,1.5,.17],[0,1.38,.2],[0,1.25,.22],[0,1.1,.22],[0,.95,.22],[0,.8,.22],[0,.66,.2],[0,.54,.12]],[.06,.13,.165,.15,.13,.135,.14,.13]),tube([[0,.47,.05],[0,.42,-.2],[0,.41,-.45],[0,.46,-.66]],[.15,.17,.165,.13]),
-    tube([[.045,.52,-.02],[.045,.3,-.07],[.05,.13,-.07]],[.05,.045,.03],M),tube([[.03,.6,-.86],[.05,.46,-.85],[.075,.32,-.87]],[.09,.06,.035],M),...(ARMS?[]:[tube([[.235,1.2,.02],[.255,1.12,.0]],[.05,.075],M),ball([.262,1.1,-.07],.05,M)]),tube([[.2,.45,-.2],[.2,.45,-.4],[.2,.48,-.62]],.075,M),tube([[.05,.72,-.95],[.075,.58,-.95],[.09,.45,-.94]],[.05,.06,.04],M),tube([[0,.57,-.925],[0,.44,-.96],[0,.3,-1.0],[0,.2,-1.08],[0,.14,-1.2],[0,.15,-1.32]],[.035,.035,.042,.045,.045,.04])]},
+    tube([[.045,.52,-.02],[.045,.3,-.07],[.05,.13,-.07]],[.05,.045,.03],M),tube([[.03,.6,-.86],[.05,.46,-.85],[.075,.32,-.87]],[.09,.06,.035],M),tube([[.2,.45,-.2],[.2,.45,-.4],[.2,.48,-.62]],.075,M),tube([[.05,.72,-.95],[.075,.58,-.95],[.09,.45,-.94]],[.05,.06,.04],M),tube([[0,.57,-.925],[0,.44,-.96],[0,.3,-1.0],[0,.2,-1.08],[0,.14,-1.2],[0,.15,-1.32]],[.035,.035,.042,.045,.045,.04])]},
   ...(ARMS?[{color:CREAM,soft:.03,shapes:armCream}]:[]),
   {color:WHITE,soft:.07,shapes:[tube([[0,1.33,.24],[0,1.22,.26]],[.09,.1]),tube([[0,1.0,.24],[0,.62,.2]],[.06,.09])]},
   {color:CREAM,soft:.05,shapes:[ell([.115,1.585,.07],[.08,.07,.1],M),ell([.14,1.665,.015],[.05,.075,.05],M),ell([.07,1.555,.13],[.05,.04,.06],M)]},
@@ -132,29 +135,29 @@ const paint=[
   {color:INK,soft:.004,shapes:[tube(front(curve(mouthL,4)),.0056,M),tube([front([[0,1.572]])[0],front([[0,1.549]])[0]],.0046),tube(side([[.2,1.539],[.18,1.539],[.162,1.542],[.152,1.5455]]),[.0045,.0085,.0095,.004],M)]},
   {color:INK,soft:.004,shapes:[...almond.map(([u,v],i)=>through(u,v,i<upL.length?.005:.0034)),...[[-.0225,-.0085],[-.026,-.012],[-.0285,-.017],[-.03,-.0225]].map(([u,v],i)=>through(u,v,.0045-i*.0004)),through(.0255,.0035,.0036),through(.0285,.0045,.003)]},
   {color:'#b09a8c',soft:.004,shapes:[ell(front([[.119,1.238]])[0],[.0105,.0085,.012],M)]},{color:'#4a4037',soft:.005,shapes:[ell(front([[0,.952]])[0],[.0065,.008,.02])]},
-  {color:SOLE,soft:.014,shapes:[tube([[.138,.225,-1.0],[.141,.14,-.985],[.148,.05,-.965]],[.026,.027,.03],M)]},
+  ...(LIMBS?[{color:SOLE,soft:.014,shapes:[tube([[.138,.225,-1.0],[.141,.14,-.985],[.148,.05,-.965]],[.026,.027,.03],M)]}]:[]),
 ];
-const claws=[[.066,.03,.0265],[.112,.05,.0285],[.162,.048,.0285],[.205,.022,.026],[.122,-.822,.023],[.158,-.803,.025],[.198,-.808,.0245],[.229,-.835,.0215]].map(([x,z,r],i)=>tube(S.on('front',[[x,.045],[x,.03],[x,.016]].map(p=>p)).map(p=>i<4?p:[p[0],p[1],p[2]]),.003,M));
+if(LIMBS){ const claws=[[.066,.03,.0265],[.112,.05,.0285],[.162,.048,.0285],[.205,.022,.026],[.122,-.822,.023],[.158,-.803,.025],[.198,-.808,.0245],[.229,-.835,.0215]].map(([x,z,r],i)=>tube(S.on('front',[[x,.045],[x,.03],[x,.016]].map(p=>p)).map(p=>i<4?p:[p[0],p[1],p[2]]),.003,M));
 paint.push({color:'#3a322b',soft:.003,shapes:claws.slice(0,4)});
-{ const hz=(x,y,z)=>{ let q=[x,y,z+.12]; for(let i=0;i<300;i++){ const d=S.distance(q); if(d<3e-4) break; q=[x,y,q[2]-Math.max(d*.6,2e-4)]; } return q; }; paint.push({color:'#3a322b',soft:.003,shapes:[[.122,-.822],[.158,-.803],[.198,-.808],[.229,-.835]].map(([x,z])=>tube([.043,.029,.016].map(y=>hz(x,y,z)),.0028,M))}); }
+{ const hz=(x,y,z)=>{ let q=[x,y,z+.12]; for(let i=0;i<300;i++){ const d=S.distance(q); if(d<3e-4) break; q=[x,y,q[2]-Math.max(d*.6,2e-4)]; } return q; }; paint.push({color:'#3a322b',soft:.003,shapes:[[.122,-.822],[.158,-.803],[.198,-.808],[.229,-.835]].map(([x,z])=>tube([.043,.029,.016].map(y=>hz(x,y,z)),.0028,M))}); } }
 
 /* ---- eyes, nose, whiskers ---- */
 const disc=(r)=>[[0,0],...steps(0,11,1).map(i=>[Math.cos(i*Math.PI/6)*r*.55,Math.sin(i*Math.PI/6)*r*.55])], irisC=[-.0045,-.0002], dot=(u,v,r)=>ball(eye(u,v),r,M);
 const eyes={name:'Eyes',color:'#d9d5ca',detail:.0019,shine:.85,joint:'Head',shapes:[ball(EC,ER,M)],paint:[{color:'#26221e',shapes:[dot(...irisC,.0156)],soft:.001},{color:'#8b9a88',shapes:[dot(...irisC,.0138)],soft:.0015},{color:'#aab7a3',shapes:[dot(irisC[0],irisC[1]-.006,.007)],soft:.006},{color:'#0b0a09',shapes:[dot(...irisC,.0052)],soft:.001},{color:'#ffffff',shapes:[ball(eye(-.0065,.006),.0024),ball(((p)=>[-p[0],p[1],p[2]])(eye(-.0025,.006)),.0024)],soft:.0008}]};
 const pad=(x,z,a,b,h=.009)=>ell([x,.005,z],[a,h,b],{...M,blend:.004}), PAD=(x,z,k)=>[pad(x,z,.036*k,.021*k),pad(x-.021*k,z-.014*k,.017*k,.017*k),pad(x+.021*k,z-.014*k,.017*k,.017*k),pad(x,z+.012*k,.021*k,.016*k)];
-const pads={name:'Paw pads',color:'#4c423b',shine:.3,detail:.0042,blend:.006,shapes:[...on('Front wrist',[pad(.071,.03,.0125,.018),pad(.112,.05,.0135,.02),pad(.16,.05,.0135,.02),pad(.2,.024,.0125,.018),...PAD(.134,-.018,1.05),ell([.118,.135,-.137],[.012,.013,.012],M)]),...on('Hock',[pad(.125,-.823,.0105,.016),pad(.158,-.803,.0115,.018),pad(.196,-.807,.0115,.018),pad(.225,-.834,.0105,.016),...PAD(.17,-.862,.9)])]};
+const pads=LIMBS&&{name:'Paw pads',color:'#4c423b',shine:.3,detail:.0042,blend:.006,shapes:[...on('Front wrist',[pad(.071,.03,.0125,.018),pad(.112,.05,.0135,.02),pad(.16,.05,.0135,.02),pad(.2,.024,.0125,.018),...PAD(.134,-.018,1.05),ell([.118,.135,-.137],[.012,.013,.012],M)]),...on('Hock',[pad(.125,-.823,.0105,.016),pad(.158,-.803,.0115,.018),pad(.196,-.807,.0115,.018),pad(.225,-.834,.0105,.016),...PAD(.17,-.862,.9)])]};
 const nz=S0.hit('front',0,1.587).p[2];
 const nose={name:'Nose',color:'#8a5d52',detail:.0024,shine:.45,joint:'Head',blend:.008,shapes:[ell([0,1.5925,nz-.0095],[.024,.0095,.0145]),ell([.0135,1.587,nz-.0105],[.0115,.0095,.0125],M),ell([0,1.5805,nz-.0085],[.0125,.0125,.013])],
   paint:[{color:'#1f1815',soft:.004,shapes:[ell([.0215,1.5845,nz-.001],[.0085,.0055,.012],M),tube([[0,1.584,nz+.008],[0,1.565,nz+.006]],.0032)]},{color:'#5c3d36',soft:.006,shapes:[tube([[-.026,1.6005,nz],[0,1.603,nz+.004],[.026,1.6005,nz]],.0035)]}]};
 const wh=[[.045,1.573,8,.1],[.051,1.569,2,.115],[.044,1.563,-6,.12],[.052,1.559,-14,.115],[.043,1.553,-24,.1],[.05,1.55,-32,.085]].map(([x,y,a,l],i)=>{ const p=S.hit('front',x,y).p; return {from:add(p,[0,0,-.002]),dir:[Math.cos(a*Math.PI/180)*.92,Math.sin(a*Math.PI/180),-.28+i*.02],length:l,width:.0012,thick:.0009,curl:-.12,mirror:true}; });
 const J=(name,at,parent,bend,m)=>({name,at,...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})});
 const joints=[J('Front',[0,.72,-.03]),J('Waist',[0,.98,.05],'Front',.2),J('Chest',[0,1.15,.04],'Waist',.18),J('Neck',[0,1.45,-.01],'Chest',.13),J('Head',[0,1.565,.0],'Neck',.09),J('Head top',[0,1.79,.05],'Head'),
-  J('Ear',[.1,1.728,.02],'Head',.03,1),J('Ear tip',[.133,1.795,.02],'Ear',0,1),J('Shoulder',[.232,1.36,-.058],'Chest',.11,1),...(ARMS?[J('Elbow',[.279,1.1,-.07],'Shoulder',.11,1),J('Wrist',armParts.hand.W,'Elbow',.06,1),J('Knuckles',armParts.hand.H([.655,1.24,-.017]),'Wrist',.035,1),J('Finger tips',armParts.hand.H([.77,1.225,-.018],.36),'Knuckles',0,1),J('Thumb',armParts.hand.H([.628,1.22,.03]),'Wrist',.03,1),J('Thumb tip',armParts.hand.H([.685,1.2,.055]),'Thumb',0,1)]:[J('Arm end',[.266,1.13,-.068],'Shoulder',0,1)]),
-  J('Front leg',[.14,.62,-.06],'Front',.14,1),J('Front elbow',[.133,.43,-.115],'Front leg',.12,1),J('Front wrist',[.118,.15,-.078],'Front elbow',.07,1),J('Front toes',[.14,.03,.06],'Front wrist',0,1),
+  J('Ear',[.1,1.728,.02],'Head',.03,1),J('Ear tip',[.133,1.795,.02],'Ear',0,1),LIMBS?J('Shoulder',[.232,1.36,-.058],'Chest',.11,1):J('Shoulder',[.13,1.38,-.054],'Chest',.09,1),...(ARMS?[J('Elbow',[.279,1.1,-.07],'Shoulder',.11,1),J('Wrist',armParts.hand.W,'Elbow',.06,1),J('Knuckles',armParts.hand.H([.655,1.24,-.017]),'Wrist',.035,1),J('Finger tips',armParts.hand.H([.77,1.225,-.018],.36),'Knuckles',0,1),J('Thumb',armParts.hand.H([.628,1.22,.03]),'Wrist',.03,1),J('Thumb tip',armParts.hand.H([.685,1.2,.055]),'Thumb',0,1)]:[J('Shoulder tip',[.235,1.35,-.052],'Shoulder',0,1)]),
+  ...(LIMBS?[J('Front leg',[.14,.62,-.06],'Front',.14,1),J('Front elbow',[.133,.43,-.115],'Front leg',.12,1),J('Front wrist',[.118,.15,-.078],'Front elbow',.07,1),J('Front toes',[.14,.03,.06],'Front wrist',0,1)]:[]),
   J('Back',[0,.7,-.38],'Front',.26),J('Hips',[0,.72,-.72],'Back',.22),
-  J('Hip',[.13,.68,-.79],'Hips',.16,1),J('Knee',[.142,.46,-.75],'Hip',.13,1),J('Hock',[.137,.24,-.94],'Knee',.09,1),J('Back toes',[.175,.03,-.8],'Hock',0,1),
+  ...(LIMBS?[J('Hip',[.13,.68,-.79],'Hips',.16,1),J('Knee',[.142,.46,-.75],'Hip',.13,1),J('Hock',[.137,.24,-.94],'Knee',.09,1),J('Back toes',[.175,.03,-.8],'Hock',0,1)]:[]),
   J('Tail 1',[0,.78,-.905],'Hips',.09),J('Tail 2',[0,.63,-.977],'Tail 1',.12),J('Tail 3',[0,.48,-1.014],'Tail 2',.12),J('Tail 4',[0,.33,-1.075],'Tail 3',.12),J('Tail 5',[0,.235,-1.18],'Tail 4',.1),J('Tail 6',[0,.23,-1.29],'Tail 5',.09),J('Tail tip',[0,.3,-1.37],'Tail 6')];
-const parts=[{name:'Body',color:GREY,shine:.12,blend:.04,detail:+(process.env.DETAIL||.0068),fine:{detail:.0037,smooth:3,from:[-.158,1.49,-.03],to:[.158,1.81,.285]},smooth:4,reach:.05,soften:4,softenNear:{times:40,soft:.06,within:[ell([.2,1.33,-.05],[.09,.15,.13],M)]},shapes:[...shapes,...armShapes],paint},eyes,nose,pads,
+const parts=[{name:'Body',color:GREY,shine:.12,blend:.04,detail:LIMBS?.0068:.0062,fine:{detail:.0037,smooth:3,from:[-.158,1.49,-.03],to:[.158,1.81,.285]},smooth:4,reach:.05,soften:4,softenNear:{times:40,soft:.06,within:[ell([.2,1.33,-.05],[.09,.15,.13],M)]},shapes:[...shapes,...armShapes],paint},eyes,nose,...(LIMBS?[pads]:[]),
   {name:'Whiskers',color:'#f3f0e8',joint:'Head',feathers:wh}];
 for(const p of armParts){ if(p.handPaint){ const [c,k]=p.handPaint; delete p.handPaint; p.paint=[{color:CREAM,soft:.03,shapes:c},{color:SPOTS[0],soft:.005,shapes:[...k,...tone[0].slice(-32)]}]; } parts.push(p); }
 console.log('spots',tone[0].length,tone[1].length,tone[2].length,'fills',fills.length,'unused',['top','side','bottom','front','back'].map(v=>marks[v].spots.filter(m=>!m.used).length).join(' '));
