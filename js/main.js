@@ -8,7 +8,7 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
-import {createChange} from './change.js';
+import {createChange} from './change.js'; import {createAnimate} from './animate.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
@@ -56,8 +56,8 @@ const Over=createOverlay({scene});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
 const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
-function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig'||mode==='animate') R.refresh(); changed(); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); const was=mode; if(was==='animate'&&m!==was) Anim.leave(); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'||m==='animate'); if(m==='animate'){ shut(''); Anim.enter(); } if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -97,7 +97,7 @@ const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 // Double-tap an object that isn't active to edit it. Its taps land as orbits, so the first
 // tap never leaves a mark.
 let tap0={t:0,x:0,y:0}, downAt=null;
-function tapped(x,y,t){ if(mode==='shape'||Play.on||Change.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
+function tapped(x,y,t){ if(mode==='shape'||mode==='animate'||Play.on||Change.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
 const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
@@ -109,7 +109,7 @@ el.addEventListener('pointerdown',e=>{
   const p={x:e.clientX,y:e.clientY}; pts.set(e.pointerId,p); downAt=pts.size===1?{...p}:null;
   if(pts.size===2){ endOp(true); op='pinch'; pinched=true; last=pair(); E.ring.visible=false; return; }
   if(e.pointerType==='mouse'&&e.button){ op=e.button===1?'pan':'orbit'; return; }
-  if(orbitLock){ op='orbit'; return; }
+  if(orbitLock||mode==='animate'){ op='orbit'; return; }
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
   if(mode!=='shape'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
   E.state.pressure=press(e);
@@ -127,7 +127,7 @@ el.addEventListener('wheel',e=>{ e.preventDefault(); sph.radius*=Math.exp(e.delt
 el.addEventListener('contextmenu',e=>e.preventDefault()); for(const t of ['gesturestart','dblclick']) document.addEventListener(t,e=>e.preventDefault());
 
 /* ---- toolbars ---- */
-const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',settings:'Settings'};
+const MODES={sculpt:'Sculpt',model:'Model',texture:'Texture',rig:'Rig',animate:'Animate',settings:'Settings'};
 for(const [k,n] of Object.entries(MODES)){ const b=document.createElement('button'); b.textContent=n; b.dataset.mode=k; b.onclick=()=>setMode(k); $('modes').append(b); }
 const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 // [label, action, isOn?]; null is a divider
@@ -142,13 +142,14 @@ const BARS={
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Surface',()=>openSurf(!surfOpen),()=>surfOpen],SOLID,['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
   rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length],null,['Hide joints',()=>R.st.hide=!R.st.hide,()=>R.st.hide,()=>!R.joints.length],['Model poses',()=>openShapes(!shapesOpen),()=>shapesOpen],['Overlay',()=>openOver(!overOpen),()=>overOpen]],
+  animate:()=>[...O.anims().map(a=>[a.name,()=>Anim.start(a.name),()=>Anim.name===a.name]),...(O.anims().length?[null]:[]),['Move along',()=>Anim.along=!Anim.along,()=>Anim.along,()=>!O.anims().some(a=>a.go)],['Floor grid',toggleGrid,()=>grid.visible],['Front view',()=>face(0)],['Side view',()=>face(1)]],
   shape:()=>[['Done',()=>endShape(true)],['Cancel',()=>endShape(false)],null,...[['Move','move'],['Smooth','smooth'],['Clay','clay'],['Standard','standard'],['Move Topo','topo']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo'].includes(S.tool)],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)]],
   settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Pop-in',()=>replay()],SOLID,['Chibi twin',toggleChibi,()=>Chibi.st.on],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Pick reference',()=>{ Refs.pick(); ui(true); toast(Refs.picked<0?'No reference picked.':'Reference '+(Refs.picked+1)+' of '+Refs.count+' picked (shown solid). Tap again for the next one.'); },()=>Refs.picked>=0,()=>!Refs.count],['Delete reference',()=>{ refStep(()=>Refs.removeOne()); ui(true); toast('Reference deleted. Undo brings it back.'); },null,()=>Refs.picked<0],['Remove all references',()=>{ refStep(()=>Refs.clear()); ui(true); toast('References removed. Undo brings them back.'); },null,()=>!Refs.count]]};
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
+const TOGGLES=['Move along','Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
@@ -171,13 +172,13 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); if(mode==='animate'){ Anim.label(); $('anim').style.bottom=$('dock').offsetHeight+'px'; } for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
-addEventListener('keydown',e=>{ if(Change.on){ if(e.key==='Escape') Change.close(); else if(e.key===' '&&!['BUTTON','INPUT'].includes(e.target.tagName)){ e.preventDefault(); Change.play(); } return; } if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
+addEventListener('keydown',e=>{ if(Change.on){ if(e.key==='Escape') Change.close(); else if(e.key===' '&&!['BUTTON','INPUT'].includes(e.target.tagName)){ e.preventDefault(); Change.play(); } return; } if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; if(mode==='animate'&&Anim.on&&(e.key==='Escape'||e.key===' '&&e.target.tagName!=='BUTTON')){ e.preventDefault(); e.key===' '?Anim.play():Anim.stop(); return; } const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
-  if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
+  if('123456'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES)[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&(mode==='sculpt'||mode==='shape'&&t!=='snake')) sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
 
@@ -300,12 +301,12 @@ $('moClose').onclick=()=>openShapes(false);
 $('moAdd').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); ask('Name this slider','Smile',v=>tryDo(()=>beginShape(O.addShapeKey(v)))); };
 const autoOf=()=>{ const j=R.turnedJoint(turned); return j&&{joint:j.id,q:[...j.q]}; }, NOPOSE='Pose a joint first, and leave it selected. The fix will come in whenever that joint turns that way.';
 $('moFix').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); const a=autoOf(); if(!a) return toast(NOPOSE); ask('Name this fix',R.joints.find(j=>j.id===a.joint).name+' fix',v=>tryDo(()=>beginShape(O.addShapeKey(v,a)))); };
-function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const list=O.shapes(), J=R.joints, sig=JSON.stringify([shapeSel,poseSel,O.poses().map(p=>p.name),O.active,list,list.map(s=>amount(s,J))]); if(sig===shapeSig) return; shapeSig=sig;
+function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const every=O.shapes(), list=every.filter(s=>s.of===undefined), J=R.joints, sig=JSON.stringify([shapeSel,poseSel,O.poses().map(p=>p.name),O.active,list,list.map(s=>amount(s,J,every))]); if(sig===shapeSig) return; shapeSig=sig;
   const box=$('moList'), at=box.scrollTop; box.replaceChildren(); const P=O.poses(); { const g=document.createElement('div'); g.className='poses'; for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; O.usePose(p.name); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },'Pose: '+p.name); g.append(b); } g.append(mk('+ Save pose',savePose));
     if(P.some(p=>p.name===poseSel)){ const c=document.createElement('div'); c.className='edit'; c.append(mk('Rename '+poseSel,()=>ask('Name this pose',poseSel,v=>{ v=v.trim().slice(0,40); if(!v||v===poseSel) return; if(O.poses().some(p=>p.name===v)) return toast('Another pose has that name.'); O.changePose(poseSel,v); poseSel=v; ui(); })),mk('Delete '+poseSel,()=>{ const n=poseSel; O.changePose(n,null); poseSel=''; toast('Deleted the pose '+n+'. Tap Undo to bring it back.'); ui(); })); g.append(c); } box.append(g); } if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
   { const n=list.filter(s=>s.joint===undefined).length; if(n){ const b=mk(n>1?'Play all sliders':'Play slider',()=>Change.open()); b.className='playall'; box.append(b); } }
   for(const s of list){ const on=s.id===shapeSel, r=document.createElement('div'), b=mk('',()=>{ shapeSel=on?0:s.id; ui(); }); r.className='obj shp'+(on?' on':''); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on);
-    const n=document.createElement('span'), t=document.createElement('small'), a=amount(s,J), auto=s.joint!==undefined; n.textContent=s.name; t.textContent=auto?'auto '+Math.round(a*100)+'%':''; b.append(n,t); r.append(b);
+    const n=document.createElement('span'), t=document.createElement('small'), a=amount(s,J,every), auto=s.joint!==undefined; n.textContent=s.name; t.textContent=auto?'auto '+Math.round(a*100)+'%':''; b.append(n,t); r.append(b);
     if(auto){ if(on) r.append(say('Comes in as '+(J.find(j=>j.id===s.joint||j.was?.includes(s.joint))?.name||'a deleted joint')+' turns.','note')); } else { let from=s.value; r.append(slide(s.name,s.value,v=>O.setShape(s.id,v),()=>{ const f=from; from=O.shapes().find(q=>q.id===s.id)?.value; O.pushShape(s.id,f); })); }
     if(on){ const c=document.createElement('div'); c.className='acts'; if(!auto) c.append(mk('Play',()=>Change.open([s.id]),'Play '+s.name)); c.append(mk('Sculpt',()=>tryDo(()=>beginShape(s.id)),'Sculpt '+s.name+' on '+(O.current?.name||''),!O.current),mk('Rename',()=>ask(s.joint===undefined?'Name this slider':'Name this fix',s.name,v=>{ if(v.trim()) O.changeShape(s.id,q=>{ q.name=v.trim().slice(0,40); }); })),mk('Delete',()=>{ O.removeShape(s.id); toast('Deleted '+s.name+'. Tap Undo to bring it back.'); ui(); }),
         auto?mk('Make a slider',()=>{ O.changeShape(s.id,q=>{ delete q.joint; delete q.q; q.value=1; }); ui(); }):mk('Make automatic',()=>{ const a=autoOf(); if(!a) return toast(NOPOSE); O.changeShape(s.id,q=>{ Object.assign(q,a,{value:0}); }); ui(); })); r.append(c); if(O.current) r.append(say('Sculpt works on the picked object: '+O.current.name+'.','note')); }
@@ -368,7 +369,7 @@ async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise
   // Frame where the model will land, so the pop-in plays in view.
   const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
   // The objects go in first, so the pop-in can blend into them. Rig mode draws its own copy of a model, so it waits.
-  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
+  const back=mode; let n; try{ if(back==='rig'||back==='animate') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
   finally{ popping=false; if(mode!==back) setMode(back); } fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
 // A build the last page had to leave when iOS closed it: start it again.
 async function resumeBuild(){ if(!await claim()) return; const n=unfinished(); if(!n) return letGo(); if(n.gaveUp){ letGo(); return toast(`Building ${n.name} closed the app more than once, so it was stopped. Try it again from File.`); } await runBuild(n.recipe,n.name,n); }
@@ -377,14 +378,18 @@ let before=null;
 function replay(c){ c||=O.popOf(O.character)?O.character:O.characters.find(c=>O.popOf(c)); const p=O.popOf(c); if(!p) return toast(O.characters.length?'No pop-in saved here. It is kept when a model is built from maths or opened from Examples, so build this one again once.':'Build a model from maths first (File).');
   let pieces; try{ const r=JSON.parse(p.json); if(!Maths.isRecipe(r)) throw 0; pieces=Maths.pieces(r); if(!pieces.length) throw 0; }catch(e){ console.warn('pop-in',e); return toast("This model's saved pop-in can't be read."); }
   endOp(true); shut(''); sheet(false); $('toast').style.display='none'; before={mode,t:target.clone(),s:sph.clone(),orbit:orbitLock}; setMode('settings'); Play.start({pieces,fit:{c:new THREE.Vector3(...p.c),k:p.k},ch:c.id,name:c.name,keep:[grid],from:p.start||'belly',onFrom(v){ O.setPopStart(c,v); Proj.changed(); }}); }
+// As big as fits above controls h pixels high, seen from the angle he is seen from now.
+function fitSkin(h,room=1.03,low=0){ const b=new THREE.Box3(), v=new THREE.Vector3(); for(const {mesh:m} of R.skin.parts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i+=7) b.expandByPoint(v.fromBufferAttribute(a,i)); }
+  if(low) b.min.z-=low*(b.max.z-b.min.z); const free=(innerHeight-h)/innerHeight, half=Math.tan(camera.fov*Math.PI/360), seen=new THREE.Vector3(); b.getCenter(target); let need=0; placeCam(); camera.updateMatrixWorld();
+  for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z); seen.copy(v).applyMatrix4(camera.matrixWorldInverse); need=Math.max(need,seen.z+sph.radius+Math.max(Math.abs(seen.x)/(half*camera.aspect),Math.abs(seen.y)/(half*free))); }
+  sph.radius=need*room; placeCam(); if(h) pan(0,-h/2); }
+// Animate tab (animate.js). The camera goes back when it stops.
+let heldA=null;
+const Anim=createAnimate({O,R,grid,onChange:()=>ui(),onStart(){ heldA={t:target.clone(),s:sph.clone()}; Anim.label(); fitSkin((innerWidth<760?$('anim').offsetHeight:0)+$('dock').offsetHeight,1.03,.15); },onStop(){ const b=heldA; heldA=null; if(!b) return; target.copy(b.t); sph.copy(b.s); placeCam(); }});
 // Rig > Model poses > Play: the sliders move by themselves (change.js).
 let held0=null;
 const Change=createChange({O,onOpen(){ endOp(true); held0={t:target.clone(),s:sph.clone(),orbit:orbitLock,hide:R.st.hide}; openShapes(false); $('toast').style.display='none'; orbitLock=true; R.st.hide=true;
-    // As big as fits above the controls, seen from the angle he is seen from now.
-    const b=new THREE.Box3(), v=new THREE.Vector3(); for(const {mesh:m} of R.skin.parts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i+=7) b.expandByPoint(v.fromBufferAttribute(a,i)); }
-    const h=innerWidth<760?$('change').offsetHeight:0, free=(innerHeight-h)/innerHeight, half=Math.tan(camera.fov*Math.PI/360), seen=new THREE.Vector3(); b.getCenter(target); let need=0; placeCam(); camera.updateMatrixWorld();
-    for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z); seen.copy(v).applyMatrix4(camera.matrixWorldInverse); need=Math.max(need,seen.z+sph.radius+Math.max(Math.abs(seen.x)/(half*camera.aspect),Math.abs(seen.y)/(half*free))); }
-    sph.radius=need*1.03; placeCam(); if(h) pan(0,-h/2); },
+    fitSkin(innerWidth<760?$('change').offsetHeight:0); },
   onClose(){ const b=held0; held0=null; pts.clear(); op=null; target.copy(b.t); sph.copy(b.s); placeCam(); orbitLock=b.orbit; R.st.hide=b.hide; if(mode==='rig') openShapes(true); ui(); }});
 const Play=createPlayer({scene,camera,renderer,O,E,
   // Centre the model in the space the controls leave free.
@@ -422,16 +427,16 @@ function thumb(){ if(Play.on) return undefined; try{ const s=O.saveList().object
 const Proj=createProjects({toast,deliver:IO.deliver,projectBlob:IO.projectBlob,app:{upgrade:IO.upgrade,thumb,blank:()=>starter('Sphere'),shown:()=>ui(true),
   busy(){ if(O.shaping) return 'Tap Done or Cancel to finish this shape first.'; if(popping) return 'Wait for the pop-in to finish first.'; endOp(true); pts.clear(); return ''; },
   capture:()=>({scene:O.saveNow(),refs:Refs.get(),chibi:{...Chibi.st},view:view()}),
-  apply(p){ picking=false; if(mode==='shape') mode='rig'; O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
+  apply(p){ picking=false; if(mode==='shape') mode='rig'; Anim.stop(); O.boot(p.scene); Refs.load(p.refs); setView(p.view); Chibi.load(p.chibi); if(!p.view&&Chibi.st.on) fitAll(); ui(true); }}});
 $('galBtn').onclick=()=>tryDo(Proj.openGallery);
 const autosave=()=>Proj.dirty&&!op&&!popping?Proj.save().catch(()=>{}):Proj.saved();   // done only when any save under way is
 await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.active; 
 // Saves by itself in a pause: no finger down, and none for a moment. Touching the screen while it copies the model puts it off.
 let touched=0; for(const t of ['pointerdown','pointermove','pointerup','wheel']) addEventListener(t,e=>{ if(t!=='pointermove'||e.buttons||e.pointerType!=='mouse') touched=performance.now(); },{capture:true,passive:true});
 let saving=false; setInterval(async()=>{ if(saving||!Proj.due||op||popping||pts.size||!Proj.late&&performance.now()-touched<600) return; const from=touched, late=Proj.late; saving=true; try{ await Proj.save(false,()=>!late&&touched!==from); }catch{} saving=false; },250);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); Change.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); Change.pause(); Anim.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
-renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); if(Change.on) Change.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
+renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); if(Change.on) Change.tick(now); Anim.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
-window.__app={scene,Play,Change,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={scene,Play,Change,Anim,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

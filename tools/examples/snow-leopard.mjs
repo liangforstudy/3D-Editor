@@ -166,6 +166,27 @@ const poses=[{name:'Standing',joints:{}},{name:'Tail as drawn',joints:{'Tail 1':
 for(const l of paint) if(l.soft>.04) for(const q of l.shapes) q.blend=l.soft*.6;   // keeps the wide fades free of steps
 // Two sliders take the form with arms and legs to the floating one: its body, read from its own recipe, is what they close onto.
 const shapes2=[]; if(ARMS){ const body=JSON.parse(fs.readFileSync(new URL('../../examples/snow-leopard.json',import.meta.url))).parts.find(p=>p.name==='Body'), solid=body.shapes.filter(q=>String(q.joint)!=='Head,Ear'&&!(q.cut&&q.type==='capsule')).map(({joint,...q})=>q), into=(o)=>({part:'Body',shapes:solid,blend:body.blend,soft:.12,...o});
-  shapes2.push({name:'Legs away',value:0,into:into({limbs:[[.14,.05,-.03],[.16,.05,-.87]],within:[{type:'box',at:[0,.45,-.45],size:[.6,.52,.52]}],hide:['Paw pads']})},{name:'Arms away',value:0,into:into({limbs:[[.35,.87,-.035]],within:[{type:'box',at:[0,1.32,0],size:[.6,.32,.5]}],hide:['Hands','Hand pads','Claws']})});
-  poses.push({name:'Floating',joints:{},shapes:{'Arms away':1,'Legs away':1}}); poses[0].shapes=poses[1].shapes={'Arms away':0,'Legs away':0}; }
-save(process.argv[2]||'snow-leopard.json',{name:ARMS?'Snow leopard, arms':'Snow leopard',detail:.0068,joints,parts,...(shapes2.length?{shapes:shapes2}:{}),poses});
+  shapes2.push({name:'Legs away',value:0,into:into({limbs:[[.14,.05,-.03],[.16,.05,-.87]],within:[{type:'box',at:[0,.45,-.45],size:[.6,.52,.52]}],ends:[{type:'box',at:[.137,.05,-.03],size:[.13,.075,.16],mirror:true},{type:'box',at:[.166,.05,-.88],size:[.12,.075,.16],mirror:true}],hide:['Paw pads']})},{name:'Arms away',value:0,into:into({limbs:[[.35,.87,-.035]],within:[{type:'box',at:[0,1.32,0],size:[.6,.32,.5]}],ends:[ball([.354,.858,-.032],.052,M)],gap:.012,hide:['Hands','Hand pads','Claws']})});
+  // Magic hands and paws: see-through copies that take the places of the real ones once those are inside, each
+  // trailing off into a wisp. Their joints sit in the body, so turning one swings it about on nothing.
+  const bare=l=>l.map(({joint,...q})=>q), GH=[.2,1.27,-.055], GF=[.112,.53,-.07], GB=[.11,.57,-.76], see={shine:.9,opacity:.42,metal:0,color:'#7fe3ff',blend:.014,smooth:4}, faint=(t)=>({color:'#c9a6ff',soft:.12,shapes:t});
+  parts.push({name:'Ghost hands',detail:.0052,...see,shapes:on('Ghost hand',[...bare(armParts[0].shapes.slice(1)),tube(curve([[.357,.83,-.028],[.35,.89,-.04],[.335,.95,-.075],[.338,1.01,-.1],[.36,1.055,-.095]],4),curve([[.034,0],[.031,0],[.022,0],[.012,0],[.003,0]],4).map(p=>p[0]),{...M,blend:.02})]),paint:[faint([ball([.35,1.02,-.09],.1,M)])]},
+    {name:'Ghost paws',detail:.0062,...see,shapes:[...on('Ghost front paw',[...forePaw,tube(curve([[.13,.07,-.045],[.122,.13,-.075],[.122,.2,-.06],[.112,.26,-.085],[.125,.31,-.075]],4),curve([[.056,0],[.044,0],[.03,0],[.015,0],[.003,0]],4).map(p=>p[0]),{...M,blend:.03})]),
+      ...on('Ghost back paw',[...hindPaw,tube(curve([[.155,.07,-.905],[.14,.13,-.93],[.138,.2,-.925],[.128,.26,-.95],[.14,.31,-.93]],4),curve([[.052,0],[.042,0],[.029,0],[.015,0],[.003,0]],4).map(p=>p[0]),{...M,blend:.03})])],paint:[faint([ball([.12,.26,-.08],.1,M),ball([.135,.26,-.94],.1,M)])]});
+  joints.push(J('Ghost hand',GH,'Chest',0,1),J('Ghost front paw',GF,'Front',0,1),J('Ghost back paw',GB,'Hips',0,1));
+  shapes2.push({name:'Ghost hands',value:0,after:true,grow:{parts:['Ghost hands'],from:[[.36,.78,-.03]],hide:[GH]}},{name:'Ghost paws',value:0,after:true,grow:{parts:['Ghost paws'],from:[[.137,.06,-.02],[.166,.06,-.87]],hide:[GF,GB]}});
+  const all={'Legs away':1,'Arms away':1,'Ghost hands':1,'Ghost paws':1}, none={'Legs away':0,'Arms away':0,'Ghost hands':0,'Ghost paws':0}; poses.push({name:'Floating',joints:{},shapes:all}); poses[0].shapes=poses[1].shapes=none; }
+
+/* ---- slither ---- one wave runs from her front to the tip of her tail, growing as it goes, like a snake's.
+   Headings are worked out in the room (left-right, up-down, roll) and then turned into each joint's own turn. */
+const animations=[]; if(ARMS){ const N=24, W={}, rad=Math.PI/180, mulq=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]], ax=(k,d)=>{ const q=[0,0,0,Math.cos(d*rad/2)]; q[k]=Math.sin(d*rad/2); return q; };
+  // joint: [parent, swing in degrees, how late in the wave (turns), lift, roll]
+  // She lies on the floor like a snake: limbs in, no ghost paws, belly and tail down.
+  const plan={Front:[null,12,.0,0,2],Back:['Front',27,.17,-6,2],Hips:['Back',36,.36,-7,1],'Tail 1':['Hips',40,.5,23,0],'Tail 2':['Tail 1',43,.62,44,0],'Tail 3':['Tail 2',46,.74,60,0],'Tail 4':['Tail 3',49,.86,42,0],'Tail 5':['Tail 4',52,.97,0,0],'Tail 6':['Tail 5',55,1.08,-30,0],
+    Waist:['Front',7,.55,7,-4],Chest:['Waist',9,.62,3,-5],Neck:['Chest',4,.6,-3,-2],Head:['Neck',2,.5,-4,0]};
+  const out={}, move=[]; for(let i=0;i<N;i++){ const t=i/N, world={}; for(const [n,[up,sw,late,lift,roll]] of Object.entries(plan)){ const s=Math.sin((t-late)*2*Math.PI), c=Math.cos((t-late)*2*Math.PI); world[n]=mulq(ax(1,sw*s),mulq(ax(0,lift),ax(2,roll*c))); const P=up?world[up]:[0,0,0,1]; (out[n]||=[]).push(mulq([-P[0],-P[1],-P[2],P[3]],world[n]).map(v=>+v.toFixed(5))); }
+    move.push([.045*Math.cos(t*2*Math.PI),-.427,0].map(v=>+v.toFixed(4)));
+    const g=(n,late,a,b,c)=>(out[n]||=[]).push([a*Math.sin((t-late)*2*Math.PI),b*Math.sin((t-late-.2)*2*Math.PI),c*Math.sin((t-late)*2*Math.PI)].map(v=>+v.toFixed(3)));   // ghost hands drift behind the wave
+    g('Ghost hand L',.1,-9,5,4); g('Ghost hand R',.6,-9,5,-4); }   // if they are out
+  animations.push({name:'Slither',length:2.4,joints:out,move,shapes:{'Legs away':1,'Arms away':1,'Ghost hands':0,'Ghost paws':0},travel:.55}); }
+save(process.argv[2]||'snow-leopard.json',{name:ARMS?'Snow leopard, arms':'Snow leopard',detail:.0068,joints,parts,...(shapes2.length?{shapes:shapes2}:{}),poses,...(animations.length?{animations}:{})});

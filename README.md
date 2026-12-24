@@ -18,7 +18,7 @@ PC keys: `1`-`5` workspaces, `[` `]` size, `Shift` smooth, `Alt` invert, `W` wir
 
 ## Layout
 - `js/engine.js` mesh engine ported from sculpt-phase3g: half-edges, BVH, dyntopo, brushes, undo
-- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/change.js` (plays sliders), `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
+- `js/objects.js` the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (shapes), `js/overlay.js`, `js/change.js` (plays sliders), `js/animate.js` (Animate tab), `js/io.js` workspaces and files; `js/main.js` gestures and toolbars
 - `js/projects.js` saving, opening and the gallery
 - `js/building.js` runs a maths build in a worker (`js/maths-worker.js`), and picks it up again if iOS closed the page
 - `js/maths.js` builds maths recipes (see [MATHS.md](MATHS.md)); `js/popin.js` the shapes popping in, `js/grow.js` how they branch from the belly, feet or head, and `js/player.js` playing them; `js/site.js` tells the live app from a test version (`tools/make-copy.mjs`); `js/refs.js` reference images
