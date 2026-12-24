@@ -7,5 +7,6 @@
  {"name": "Dalmatian, dog body", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
  {"name": "Dolphin", "file": "dolphin.json", "picture": "dolphin.jpg"},
  {"name": "Firefighter cat", "file": "firefighter-cat.json", "picture": "firefighter-cat.jpg"},
- {"name": "Hunched cat", "file": "hunched-cat.json", "picture": "hunched-cat.jpg"}
+ {"name": "Hunched cat", "file": "hunched-cat.json", "picture": "hunched-cat.jpg"},
+ {"name": "Firefighter bobcat", "file": "bobcat.json", "picture": "bobcat.jpg"}
 ]
