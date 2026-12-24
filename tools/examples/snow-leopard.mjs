@@ -1,8 +1,12 @@
 // Snow leopard taur: an upright torso on a snow leopard's four-legged body, one skin from nose to tail tip.
-//   node tools/examples/snow-leopard.mjs out.json
+//   node tools/examples/snow-leopard.mjs out.json          her amputee form
+//   node tools/examples/snow-leopard.mjs out.json arms     her form with arms
 // Measured from three sheets (body: front, side, back; body: top, bottom; head close-up). Every spot was traced off them by
 // machine: snow-leopard.marks.json holds circles as [across, height, radius] for each view.
-// She is an amputee: her arms end, rounded, at mid upper arm. That is her design, so don't add forearms or hands. The coat is smooth on purpose: a fur layer can go on top.
+// She has two forms, both by design. As an amputee her arms end, rounded, at mid upper arm, as on the sheet.
+// Her form with arms is the same body with forearms and hands added; no sheet shows those, so they are made up,
+// with fingers taken from the dalmatian's (which came from close-ups).
+// The coat is smooth on purpose: a fur layer can go on top.
 import fs from 'fs'; import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
 const M={mirror:true}, on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint}), add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const GREY='#beb6a9', DARK='#a59c8e', WARM='#c9bda8', CREAM='#e4ded1', WHITE='#f1eee6', SPOTS=['#322b25','#4d443b','#776e62'], FILL='#948a7b', SOLE='#6c6358', INK='#1d1815';
@@ -78,13 +82,38 @@ const long=[0]; for(let i=1;i<tp.length;i++) long.push(long[i-1]+Math.hypot(...t
 const onTail=(f,a)=>{ const [x,y,z,rad]=lookup(long.map((l,i)=>[l/long.at(-1),...tp[i]]),f), P=lookup(long.map((l,i)=>[l/long.at(-1),...tp[i]]),f+.02), t=norm([0,P[1]-y,P[2]-z]), n=[0,-t[2],t[1]]; return add(add([x,y,z],n,Math.cos(a)*rad),[1,0,0],Math.sin(a)*rad); };
 for(const [f,w] of [[.17,.4],[.27,.42],[.37,.42],[.48,.45],[.595,.48],[.71,.5]]){ const L=.021+.006*f; for(let i=0;i<5;i++){ const t=(i+.5)/5*2*Math.PI; tone[0].push(tube([t-.45,t,t+.45].map(q=>onTail(f+Math.cos(q)*L/long.at(-1),Math.sin(q)*w)),.0098)); } fills.push(ball(onTail(f,0),.02)); }
 
+/* ---- her form with arms ---- built after the traced spots, so those land the same in both forms */
+const ARMS=process.argv[3]==='arms', armParts=[], armShapes=[], armCream=[];
+if(ARMS){ const AX=[[.243,1.3,-.06,.066],[.262,1.19,-.068,.0575],[.283,1.1,-.07,.0505],[.305,1.02,-.061,.0535],[.331,.935,-.046,.0435],[.35,.87,-.035,.0355],[.356,.848,-.0315,.028]], ax=curve(AX,4), LIMB=['Shoulder','Elbow','Wrist'];
+  armShapes.push(...on(LIMB,[tube(ax.map(p=>p.slice(0,3)),ax.map(p=>p[3]),{...M,blend:.035}),ell([.301,1.035,-.047],[.045,.075,.046],{...M,blend:.035})]));
+  // The dalmatian's hand lies along +x, palm down. Hers hangs: along the forearm, palm to her side, thumb forward.
+  const A=norm([.2,-1,.14]), Bk=norm(add([1,0,0],A,-A[0])), C=cross(A,Bk), W=[.353,.858,-.033], K=1.02;
+  const H=(p,curl=0)=>{ let a=(p[0]-.6)*K, b=(p[1]-1.234)*K; const z=(p[2]+.0143)*K; if(a>.045){ const e=a-.045, t=curl*e/.12; a=.045+e*Math.cos(t); b-=e*Math.sin(t); } return add(add(add(W,A,a),Bk,b),C,z); };
+  const dal=JSON.parse(fs.readFileSync(new URL('../../examples/dalmatian-open.json',import.meta.url))).parts, of=n=>dal.find(p=>p.name===n).shapes, move=(q,o={},k=1)=>({type:'tube',points:q.points.map(p=>H(p,.36).map(v=>+v.toFixed(4))),r:[q.r].flat().map(v=>+(v*K*k).toFixed(4)),...M,...o});
+  const F5=of('Hands').filter(q=>q.type==='tube'), knuckle=i=>H(F5[i].points[0]);
+  const palm=[tube([ax[14],ax[17],ax[20],W,H([.622,1.234,-.014])].map(p=>p.slice(0,3)),[.029,.0335,.0372,.037,.034],{...M,blend:.016}),...[0,1,2,3].map(i=>cap(H([.612,1.234,-.034+i*.0135]),knuckle(i),.0225,.0185,{...M,blend:.014})),
+    cap(H([.607,1.222,.004]),H([.632,1.219,.022]),.0215,.018,{...M,blend:.014}),cap(H([.606,1.22,-.036]),H([.64,1.222,-.042]),.0175,.0145,{...M,blend:.014})];
+  const cream=[tube(ax.slice(3).map(p=>[p[0]-p[3]*1.05,p[1],p[2]+.012]),ax.slice(3).map(p=>p[3]*.8),M),tube([H([.6,1.205,-.01]),H([.65,1.202,-.014]),H([.72,1.2,-.018],.36)],[.034,.044,.04],M)];
+  armCream.push(...cream);
+  // Spots: rosettes by the elbow, then plain spots that shrink towards the knuckles, as on her front legs. The inside stays pale.
+  const limb=solid({Arm:{shapes:[...arms,...armShapes],blend:.035}}).distance, at=(t,a)=>{ const i=Math.min(ax.length-1.001,t*(ax.length-1)), k=i|0, u=i-k, p=ax[k].map((v,n)=>v+(ax[k+1][n]-v)*u); const d=[Math.cos(a),0,Math.sin(a)]; let q=add(p.slice(0,3),d,.14); for(let n=0;n<200;n++){ const e=limb(q); if(e<3e-4) break; q=add(q,d,-Math.max(e*.7,2e-4)); } return q; };
+  let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  for(const [t,a] of [[.42,-.9],[.5,.35],[.56,-1.55]]){ for(let i=0;i<5;i++){ const q=(i+.5)/5*2*Math.PI; tone[0].push(tube([q-.42,q,q+.42].map(e=>at(t+Math.cos(e)*.045,a+Math.sin(e)*.4)),.0092,M)); } fills.push(ball(at(t,a),.019,M)); }
+  for(const [t,a,z] of [[.27,.55,1],[.28,-.5,1],[.3,-1.7,.9],[.34,.15,1.05],[.36,1.15,.95],[.35,-1.15,1],[.47,1.25,.95],[.44,-2.0,.9],[.585,-.55,1.1],[.6,1.0,1],[.63,.3,.95],[.64,-1.2,.95],[.66,-2.1,.8],[.695,.85,.85],[.7,-.25,.95],[.72,-1.6,.8],[.755,.35,.8],[.765,-.85,.8],[.77,1.3,.7],[.82,-.2,.72],[.83,.8,.68],[.835,-1.4,.66],[.885,.3,.62],[.89,-.75,.62]]){ const j=(rnd()-.5)*.5; tone[rnd()<.75?0:1].push(tube([at(t-.022*z,a-j*.4),at(t+.022*z,a+j*.4)],[.0115*z,.0096*z],M)); }
+  const backs=[[.625,-.034],[.632,-.002],[.648,-.022],[.655,.012]].map(([x,z],i)=>tube([H([x-.004,1.26,z]),H([x+.004,1.259,z+.002])],[.0082,.007],M)), onFinger=[0,1,2,3].map(i=>{ const q=F5[i].points, m=q[Math.round(q.length*.42)]; return ball(H([m[0],m[1]+.017,m[2]],.36),.0065,M); });
+  armParts.push({name:'Hands',color:GREY,shine:.12,detail:.0038,blend:.014,smooth:4,reach:.03,shapes:[...on(['Elbow','Wrist'],palm.slice(0,1)),...on('Wrist',palm.slice(1)),...F5.slice(0,4).flatMap(q=>on(['Wrist','Knuckles'],[move(q,{blend:.0045},1.06)])),...on(['Wrist','Thumb'],[move(F5[4],{blend:.012},1.06)])],handPaint:[cream,[...backs,...onFinger]]},
+    {name:'Hand pads',color:'#4c423b',shine:.3,detail:.0042,blend:.006,shapes:[...on('Wrist',[[.652,-.041,.0165],[.667,-.017,.02],[.659,.009,.0155],[.609,-.036,.0155],[.612,.009,.018]].map(([x,z,k])=>ball(H([x,1.2165+k*.42,z]),k,M))),...of('Hand pads').filter(q=>q.type==='tube').flatMap((q,i)=>on(i<4?'Knuckles':'Thumb',[move(q,{blend:.001})]))]},
+    {name:'Claws',color:'#5d5047',shine:.5,detail:.0022,blend:.002,shapes:of('Claws').slice(0,5).flatMap((q,i)=>on(i<4?'Knuckles':'Thumb',[move(q)]))});
+  armParts.hand={H,W}; }
+
 /* ---- colours ---- */
 const box=(a,b)=>({type:'box',at:a.map((v,i)=>+((v+b[i])/2).toFixed(4)),size:a.map((v,i)=>+(Math.abs(v-b[i])/2).toFixed(4))});
 const paint=[
   {color:DARK,soft:.12,shapes:[tube([[0,1.74,-.13],[0,1.5,-.2],[0,1.25,-.23],[0,1.03,-.17],[0,.99,-.3],[0,.99,-.6],[0,.95,-.86],[0,.8,-1.04],[0,.6,-1.09],[0,.42,-1.12]],[.07,.09,.11,.09,.1,.1,.1,.06,.05,.04])]},
   {color:WARM,soft:.1,shapes:[tube([[.25,.6,-.2],[.25,.57,-.45],[.24,.56,-.66]],.08,M),tube([[.2,1.02,.12],[.23,.9,.12],[.25,.78,.12]],.05,M),tube([[.24,.4,-.06],[.22,.2,-.05]],.07,M),tube([[.25,.4,-.8],[.23,.2,-.92]],.07,M)]},
   {color:CREAM,soft:.09,shapes:[tube([[0,1.5,.17],[0,1.38,.2],[0,1.25,.22],[0,1.1,.22],[0,.95,.22],[0,.8,.22],[0,.66,.2],[0,.54,.12]],[.06,.13,.165,.15,.13,.135,.14,.13]),tube([[0,.47,.05],[0,.42,-.2],[0,.41,-.45],[0,.46,-.66]],[.15,.17,.165,.13]),
-    tube([[.045,.52,-.02],[.045,.3,-.07],[.05,.13,-.07]],[.05,.045,.03],M),tube([[.03,.6,-.86],[.05,.46,-.85],[.075,.32,-.87]],[.09,.06,.035],M),tube([[.235,1.2,.02],[.255,1.12,.0]],[.05,.075],M),ball([.262,1.1,-.07],.05,M),tube([[.2,.45,-.2],[.2,.45,-.4],[.2,.48,-.62]],.075,M),tube([[.05,.72,-.95],[.075,.58,-.95],[.09,.45,-.94]],[.05,.06,.04],M),tube([[0,.57,-.925],[0,.44,-.96],[0,.3,-1.0],[0,.2,-1.08],[0,.14,-1.2],[0,.15,-1.32]],[.035,.035,.042,.045,.045,.04])]},
+    tube([[.045,.52,-.02],[.045,.3,-.07],[.05,.13,-.07]],[.05,.045,.03],M),tube([[.03,.6,-.86],[.05,.46,-.85],[.075,.32,-.87]],[.09,.06,.035],M),...(ARMS?[]:[tube([[.235,1.2,.02],[.255,1.12,.0]],[.05,.075],M),ball([.262,1.1,-.07],.05,M)]),tube([[.2,.45,-.2],[.2,.45,-.4],[.2,.48,-.62]],.075,M),tube([[.05,.72,-.95],[.075,.58,-.95],[.09,.45,-.94]],[.05,.06,.04],M),tube([[0,.57,-.925],[0,.44,-.96],[0,.3,-1.0],[0,.2,-1.08],[0,.14,-1.2],[0,.15,-1.32]],[.035,.035,.042,.045,.045,.04])]},
+  ...(ARMS?[{color:CREAM,soft:.03,shapes:armCream}]:[]),
   {color:WHITE,soft:.07,shapes:[tube([[0,1.33,.24],[0,1.22,.26]],[.09,.1]),tube([[0,1.0,.24],[0,.62,.2]],[.06,.09])]},
   {color:CREAM,soft:.05,shapes:[ell([.115,1.585,.07],[.08,.07,.1],M),ell([.14,1.665,.015],[.05,.075,.05],M),ell([.07,1.555,.13],[.05,.04,.06],M)]},
   {color:'#8d8477',soft:.05,shapes:[tube([[0,1.505,.1],[0,1.49,.13]],.05)]},                                             // shade under the chin
@@ -120,15 +149,16 @@ const nose={name:'Nose',color:'#8a5d52',detail:.0024,shine:.45,joint:'Head',blen
 const wh=[[.045,1.573,8,.1],[.051,1.569,2,.115],[.044,1.563,-6,.12],[.052,1.559,-14,.115],[.043,1.553,-24,.1],[.05,1.55,-32,.085]].map(([x,y,a,l],i)=>{ const p=S.hit('front',x,y).p; return {from:add(p,[0,0,-.002]),dir:[Math.cos(a*Math.PI/180)*.92,Math.sin(a*Math.PI/180),-.28+i*.02],length:l,width:.0012,thick:.0009,curl:-.12,mirror:true}; });
 const J=(name,at,parent,bend,m)=>({name,at,...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})});
 const joints=[J('Front',[0,.72,-.03]),J('Waist',[0,.98,.05],'Front',.2),J('Chest',[0,1.15,.04],'Waist',.18),J('Neck',[0,1.45,-.01],'Chest',.13),J('Head',[0,1.565,.0],'Neck',.09),J('Head top',[0,1.79,.05],'Head'),
-  J('Ear',[.1,1.728,.02],'Head',.03,1),J('Ear tip',[.133,1.795,.02],'Ear',0,1),J('Shoulder',[.232,1.36,-.058],'Chest',.11,1),J('Arm end',[.266,1.13,-.068],'Shoulder',0,1),
+  J('Ear',[.1,1.728,.02],'Head',.03,1),J('Ear tip',[.133,1.795,.02],'Ear',0,1),J('Shoulder',[.232,1.36,-.058],'Chest',.11,1),...(ARMS?[J('Elbow',[.279,1.1,-.07],'Shoulder',.11,1),J('Wrist',armParts.hand.W,'Elbow',.06,1),J('Knuckles',armParts.hand.H([.655,1.24,-.017]),'Wrist',.035,1),J('Finger tips',armParts.hand.H([.77,1.225,-.018],.36),'Knuckles',0,1),J('Thumb',armParts.hand.H([.628,1.22,.03]),'Wrist',.03,1),J('Thumb tip',armParts.hand.H([.685,1.2,.055]),'Thumb',0,1)]:[J('Arm end',[.266,1.13,-.068],'Shoulder',0,1)]),
   J('Front leg',[.14,.62,-.06],'Front',.14,1),J('Front elbow',[.133,.43,-.115],'Front leg',.12,1),J('Front wrist',[.118,.15,-.078],'Front elbow',.07,1),J('Front toes',[.14,.03,.06],'Front wrist',0,1),
   J('Back',[0,.7,-.38],'Front',.26),J('Hips',[0,.72,-.72],'Back',.22),
   J('Hip',[.13,.68,-.79],'Hips',.16,1),J('Knee',[.142,.46,-.75],'Hip',.13,1),J('Hock',[.137,.24,-.94],'Knee',.09,1),J('Back toes',[.175,.03,-.8],'Hock',0,1),
   J('Tail 1',[0,.78,-.905],'Hips',.09),J('Tail 2',[0,.63,-.977],'Tail 1',.12),J('Tail 3',[0,.48,-1.014],'Tail 2',.12),J('Tail 4',[0,.33,-1.075],'Tail 3',.12),J('Tail 5',[0,.235,-1.18],'Tail 4',.1),J('Tail 6',[0,.23,-1.29],'Tail 5',.09),J('Tail tip',[0,.3,-1.37],'Tail 6')];
-const parts=[{name:'Body',color:GREY,shine:.12,blend:.04,detail:+(process.env.DETAIL||.0068),fine:{detail:.0037,smooth:3,from:[-.158,1.49,-.03],to:[.158,1.81,.285]},smooth:4,reach:.05,soften:4,softenNear:{times:40,soft:.06,within:[ell([.2,1.33,-.05],[.09,.15,.13],M)]},shapes,paint},eyes,nose,pads,
+const parts=[{name:'Body',color:GREY,shine:.12,blend:.04,detail:+(process.env.DETAIL||.0068),fine:{detail:.0037,smooth:3,from:[-.158,1.49,-.03],to:[.158,1.81,.285]},smooth:4,reach:.05,soften:4,softenNear:{times:40,soft:.06,within:[ell([.2,1.33,-.05],[.09,.15,.13],M)]},shapes:[...shapes,...armShapes],paint},eyes,nose,pads,
   {name:'Whiskers',color:'#f3f0e8',joint:'Head',feathers:wh}];
+for(const p of armParts){ if(p.handPaint){ const [c,k]=p.handPaint; delete p.handPaint; p.paint=[{color:CREAM,soft:.03,shapes:c},{color:SPOTS[0],soft:.005,shapes:[...k,...tone[0].slice(-32)]}]; } parts.push(p); }
 console.log('spots',tone[0].length,tone[1].length,tone[2].length,'fills',fills.length,'unused',['top','side','bottom','front','back'].map(v=>marks[v].spots.filter(m=>!m.used).length).join(' '));
 // The tail is straight in the model, so mirrored sculpting works; the sheet's sideways swing is a saved pose.
 const poses=[{name:'Standing',joints:{}},{name:'Tail as drawn',joints:{'Tail 1':[0,0,-7],'Tail 2':[0,0,-6],'Tail 3':[0,12,-4],'Tail 4':[0,26,0],'Tail 5':[0,24,0],'Tail 6':[0,14,0]}}];
 for(const l of paint) if(l.soft>.04) for(const q of l.shapes) q.blend=l.soft*.6;   // keeps the wide fades free of steps
-save(process.argv[2]||'snow-leopard.json',{name:'Snow leopard',detail:.0068,joints,parts,poses});
+save(process.argv[2]||'snow-leopard.json',{name:ARMS?'Snow leopard, arms':'Snow leopard',detail:.0068,joints,parts,poses});

@@ -6,5 +6,6 @@
  {"name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},
  {"name": "Dalmatian, dog body", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
  {"name": "Dolphin", "file": "dolphin.json", "picture": "dolphin.jpg"},
- {"name": "Snow leopard", "file": "snow-leopard.json", "picture": "snow-leopard.jpg"}
+ {"name": "Snow leopard", "file": "snow-leopard.json", "picture": "snow-leopard.jpg"},
+ {"name": "Snow leopard, arms", "file": "snow-leopard-arms.json", "picture": "snow-leopard-arms.jpg"}
 ]
