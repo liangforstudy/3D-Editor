@@ -63,6 +63,8 @@ Shapes are blended in list order, so put the big ones first.
 ## Feathers
 One feather: `{"from": [x,y,z], "dir": [x,y,z], "length": 0.4, "width": 0.05}`, plus optional `thick`, `twist` (degrees around its length), `curl` (bends the tip), `mirror`.
 
+Each feather is 180 triangles. For fur, or anything with hundreds of small locks, add `"rows": 5, "sides": 4` to make it 32. `"lock": true` shapes it as a lock of hair, widest at the root with a sharp tip, and `sway` curves it sideways (0.2 is a gentle curve). The whole scene can hold 480,000. `tools/examples/bobcat.mjs` grows a coat this way.
+
 A row spreads feathers along a path:
 ```json
 {"row": {"path": [[0.23,1.4,-0.03],[0.31,0.95,0]], "count": 14,

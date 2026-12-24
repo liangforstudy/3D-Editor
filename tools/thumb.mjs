@@ -6,10 +6,11 @@
 // even: lights every object alike. In Sculpt the app dims the ones that aren't selected, which shows up where hands meet arms.
 import {open,ROOT} from './lib.mjs'; import path from 'path';
 const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24792,.01749],fov:22.4887,shift:.12871},'firefighter-cat':{theta:.55,phi:1.36,radius:5.26,target:[.12,0,0],fov:26,shift:0},
+  'hunched-cat-open':{theta:.6,phi:1.42,radius:4.45,target:[0,.03,.05],fov:26,shift:0},
   'hunched-cat':{theta:.6,phi:1.42,radius:4.45,target:[0,.03,.05],fov:26,shift:0},
   bobcat:{theta:.55,phi:1.36,radius:5.2,target:[-.02,0,0],fov:23.5,shift:0,even:true},
   'snow-leopard':{theta:.8,phi:1.33,radius:5.2,target:[0,.02,-.02],fov:23.5,shift:0,even:true}};
-CAMS['snow-leopard-arms']=CAMS['snow-leopard'];
+CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['bobcat-bald']=CAMS.bobcat;
 const [,,name,out]=process.argv, cam=CAMS[name]; if(!cam) throw Error('No saved camera for '+name+'. Saved: '+Object.keys(CAMS).join(', '));
 const W=320, a=await open({width:W,height:W}), p=a.page;
 try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>__app.O.clear());
