@@ -151,8 +151,20 @@ function skeleton(list){ if(!Array.isArray(list)) throw Error('joints must be a 
 function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.joints.length), D=shapes.map(s=>boxDist2(p,s.lo,s.hi)<.01?s.d(p):Math.sqrt(boxDist2(p,s.lo,s.hi))), m=Math.min(...D);
   shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/(s.reach??reach),0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
 // Even weights out between neighbours, so skin that folds or stretches doesn't pleat.
-function softer(ws,F,times,near){ if(!times) return ws; const J=ws[0].length, nb=ws.map(()=>[]); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[F[i+k]].push(F[i+(k+1)%3]);
-  ws=ws.map(w=>{ const s=w.reduce((a,b)=>a+b,0)||1; return w.map(x=>x/s); }); for(let t=0;t<times;t++) ws=ws.map((w,v)=>{ if(near&&!near[v]) return w; const r=Float64Array.from(w); for(const u of nb[v]) for(let j=0;j<J;j++) r[j]+=ws[u][j]; const n=nb[v].length+1; for(let j=0;j<J;j++) r[j]/=n; if(near) for(let j=0;j<J;j++) r[j]=lerp(w[j],r[j],near[v]); return r; }); return ws; }
+// `near` (0-1 per point) keeps it to one region. Only points in it, and bones that reach it, are
+// worked on: a long run (300 passes on the dog) over everything took most of a build.
+function softer(ws,F,times,near){ if(!times) return ws; const J=ws[0].length, n=ws.length;
+  let A=new Float64Array(n*J); ws.forEach((w,v)=>{ const s=w.reduce((a,b)=>a+b,0)||1; for(let j=0;j<J;j++) A[v*J+j]=w[j]/s; });
+  // Neighbours in one flat list: point v's are nb[at[v]] up to nb[at[v+1]].
+  const at=new Uint32Array(n+1), nb=new Uint32Array(F.length); for(const v of F) at[v+1]++; for(let v=0;v<n;v++) at[v+1]+=at[v];
+  const fill=at.slice(); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[fill[F[i+k]]++]=F[i+(k+1)%3];
+  const pts=[]; for(let v=0;v<n;v++) if(!near||near[v]) pts.push(v);
+  const used=new Uint8Array(J), see=v=>{ for(let j=0;j<J;j++) if(A[v*J+j]) used[j]=1; }; for(const v of pts){ see(v); for(let i=at[v];i<at[v+1];i++) see(nb[i]); }
+  const bones=[...used.keys()].filter(j=>used[j]); let B=A.slice();
+  for(let t=0;t<times;t++){ for(const v of pts){ const o=v*J, a=at[v], b=at[v+1], m=b-a+1, k=near?near[v]:1;
+      for(const j of bones){ const w=A[o+j]; let r=w; for(let i=a;i<b;i++) r+=A[nb[i]*J+j]; r/=m; B[o+j]=near?lerp(w,r,k):r; } }
+    [A,B]=[B,A]; }
+  return ws.map((_,v)=>A.subarray(v*J,v*J+J)); }
 // How far inside a region (a list of shapes) each point is, 0 to 1. Points fade in over `soft`.
 function region(P,z,where){ const f=field(shapeList(z.within,where),0), soft=num(z.soft,where+' soft',.04), out=new Float32Array(P.length/3); for(let v=0;v<out.length;v++) out[v]=clamp(.5-f([P[v*3],P[v*3+1],P[v*3+2]])/soft,0,1); return out; }
 function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.reduce((q,i)=>q+W[i],0)||1; while(o.length<4) o.push(0); return [o.map(i=>i+1),o.map((i,k)=>o.indexOf(i)===k?W[i]/s:0)]; }
