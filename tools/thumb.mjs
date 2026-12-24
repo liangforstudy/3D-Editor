@@ -3,7 +3,7 @@
 // The dolphin's camera is the angle and place in the frame the user chose (2026-12-23). Don't change it unless asked.
 // theta, phi, radius, target: the app's own camera. fov: narrower than the app's 45, as the picture is a crop. shift: moves the frame down, as a share of its height.
 import {open,ROOT} from './lib.mjs'; import path from 'path';
-const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24792,.01749],fov:22.4887,shift:.12871}};
+const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24792,.01749],fov:22.4887,shift:.12871},'firefighter-cat':{theta:.55,phi:1.36,radius:5.26,target:[.12,0,0],fov:26,shift:0}};
 const [,,name,out]=process.argv, cam=CAMS[name]; if(!cam) throw Error('No saved camera for '+name+'. Saved: '+Object.keys(CAMS).join(', '));
 const W=320, a=await open({width:W,height:W}), p=a.page;
 try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>__app.O.clear());
