@@ -129,6 +129,11 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     s.value=v; if(stand.floor) R.put(stand.floor.pose(shapes())); else R.blend(); stand.now=stance(); }
   function pushShape(id,from){ const ch=cur().ch, to=shapes().find(s=>s.id===id).value, was=dragged?.id===id&&dragged.ch===ch?dragged.joints:R.get(), now=R.get(); dragged=null; if(to===from) return;
     const put=(v,j)=>{ const c=chars.find(c=>c.id===ch), s=c?.shapes.find(s=>s.id===id); if(s) s.value=v; if(cur()?.ch===ch) R.put(clone(j)); else if(c) c.joints=clone(j); }; E.pushUndo({bytes:9000,apply(u){ put(u?from:to,u?was:now); }}); onChange(); }
+  // For the slider player: everything it moves is one undo step.
+  const markShapes=()=>({ch:cur().ch,v:shapes().map(s=>[s.id,s.value]),j:R.get()});
+  function backTo(a){ for(const [id,v] of a.v){ const s=shapes().find(s=>s.id===id); if(s) s.value=v; } R.put(clone(a.j)); }
+  function pushShapes(a){ const c=chars.find(c=>c.id===a.ch); dragged=null; if(!c||cur()?.ch!==a.ch) return; const b=markShapes(); if(JSON.stringify(a.v)===JSON.stringify(b.v)) return;
+    E.pushUndo({bytes:9000,apply(u){ const t=u?a:b, c=chars.find(c=>c.id===a.ch); if(!c) return; for(const [id,v] of t.v){ const s=c.shapes.find(s=>s.id===id); if(s) s.value=v; } if(cur()?.ch===a.ch) R.put(clone(t.j)); else c.joints=clone(t.j); }}); onChange(); }
   function startShape(id){ const o=cur(), s=shapes().find(s=>s.id===id); if(!o||!s||held) return;
     let was=null; if(s.joint!==undefined){ was=R.get(); const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
     stash(); const d=o.data, P=d.pos, pose=R.poseFor(o,P,id), M=movesFor(P,o.morph), old=M.get(id)||new Float32Array(P.length), J=R.joints, at=P.slice(), out=[0,0,0];
@@ -150,7 +155,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     if(keep) edit(()=>{ if(h.was) chOf(cur()).joints=h.fix; find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
-  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
+  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
     bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },

@@ -8,6 +8,7 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
+import {createChange} from './change.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
@@ -96,7 +97,7 @@ const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 // Double-tap an object that isn't active to edit it. Its taps land as orbits, so the first
 // tap never leaves a mark.
 let tap0={t:0,x:0,y:0}, downAt=null;
-function tapped(x,y,t){ if(mode==='shape'||Play.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
+function tapped(x,y,t){ if(mode==='shape'||Play.on||Change.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
 const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
@@ -172,7 +173,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
   $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
-addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
+addEventListener('keydown',e=>{ if(Change.on){ if(e.key==='Escape') Change.close(); else if(e.key===' '&&!['BUTTON','INPUT'].includes(e.target.tagName)){ e.preventDefault(); Change.play(); } return; } if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
   if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
@@ -302,10 +303,11 @@ $('moFix').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); c
 function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const list=O.shapes(), J=R.joints, sig=JSON.stringify([shapeSel,poseSel,O.poses().map(p=>p.name),O.active,list,list.map(s=>amount(s,J))]); if(sig===shapeSig) return; shapeSig=sig;
   const box=$('moList'), at=box.scrollTop; box.replaceChildren(); const P=O.poses(); { const g=document.createElement('div'); g.className='poses'; for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; O.usePose(p.name); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },'Pose: '+p.name); g.append(b); } g.append(mk('+ Save pose',savePose));
     if(P.some(p=>p.name===poseSel)){ const c=document.createElement('div'); c.className='edit'; c.append(mk('Rename '+poseSel,()=>ask('Name this pose',poseSel,v=>{ v=v.trim().slice(0,40); if(!v||v===poseSel) return; if(O.poses().some(p=>p.name===v)) return toast('Another pose has that name.'); O.changePose(poseSel,v); poseSel=v; ui(); })),mk('Delete '+poseSel,()=>{ const n=poseSel; O.changePose(n,null); poseSel=''; toast('Deleted the pose '+n+'. Tap Undo to bring it back.'); ui(); })); g.append(c); } box.append(g); } if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
+  { const n=list.filter(s=>s.joint===undefined).length; if(n){ const b=mk(n>1?'Play all sliders':'Play slider',()=>Change.open()); b.className='playall'; box.append(b); } }
   for(const s of list){ const on=s.id===shapeSel, r=document.createElement('div'), b=mk('',()=>{ shapeSel=on?0:s.id; ui(); }); r.className='obj shp'+(on?' on':''); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on);
     const n=document.createElement('span'), t=document.createElement('small'), a=amount(s,J), auto=s.joint!==undefined; n.textContent=s.name; t.textContent=auto?'auto '+Math.round(a*100)+'%':''; b.append(n,t); r.append(b);
     if(auto){ if(on) r.append(say('Comes in as '+(J.find(j=>j.id===s.joint||j.was?.includes(s.joint))?.name||'a deleted joint')+' turns.','note')); } else { let from=s.value; r.append(slide(s.name,s.value,v=>O.setShape(s.id,v),()=>{ const f=from; from=O.shapes().find(q=>q.id===s.id)?.value; O.pushShape(s.id,f); })); }
-    if(on){ const c=document.createElement('div'); c.className='acts'; c.append(mk('Sculpt',()=>tryDo(()=>beginShape(s.id)),'Sculpt '+s.name+' on '+(O.current?.name||''),!O.current),mk('Rename',()=>ask(s.joint===undefined?'Name this slider':'Name this fix',s.name,v=>{ if(v.trim()) O.changeShape(s.id,q=>{ q.name=v.trim().slice(0,40); }); })),mk('Delete',()=>{ O.removeShape(s.id); toast('Deleted '+s.name+'. Tap Undo to bring it back.'); ui(); }),
+    if(on){ const c=document.createElement('div'); c.className='acts'; if(!auto) c.append(mk('Play',()=>Change.open([s.id]),'Play '+s.name)); c.append(mk('Sculpt',()=>tryDo(()=>beginShape(s.id)),'Sculpt '+s.name+' on '+(O.current?.name||''),!O.current),mk('Rename',()=>ask(s.joint===undefined?'Name this slider':'Name this fix',s.name,v=>{ if(v.trim()) O.changeShape(s.id,q=>{ q.name=v.trim().slice(0,40); }); })),mk('Delete',()=>{ O.removeShape(s.id); toast('Deleted '+s.name+'. Tap Undo to bring it back.'); ui(); }),
         auto?mk('Make a slider',()=>{ O.changeShape(s.id,q=>{ delete q.joint; delete q.q; q.value=1; }); ui(); }):mk('Make automatic',()=>{ const a=autoOf(); if(!a) return toast(NOPOSE); O.changeShape(s.id,q=>{ Object.assign(q,a,{value:0}); }); ui(); })); r.append(c); if(O.current) r.append(say('Sculpt works on the picked object: '+O.current.name+'.','note')); }
     box.append(r); }
   box.scrollTop=at; }
@@ -357,7 +359,7 @@ async function runBuild(r,name,again){ const j=job={name}; let noted=false;
 // Resolves true when the model can go in, false if the build was cancelled or its project deleted.
 function rightMoment(j){ return new Promise(ok=>{ let n=0; const look=async()=>{ if(j.off) return ok(false);
     if(Proj.current.id!==j.of){ buildBar(j.name+' is ready. Open its project to see it.'); if(n++%20===19){ const l=await Proj.cards().catch(()=>null); if(l&&Proj.current.id!==j.of&&!l.some(m=>m.id===j.of)) return ok(false); } }
-    else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&!Play.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
+    else if(!Proj.open&&!document.hidden&&!op&&!pts.size&&!O.shaping&&!Play.on&&!Change.on&&!renaming&&$('ask').hidden&&$('sheet').hidden&&performance.now()-touched>600) return ok(true); else buildBar(j.name+' is ready');
     setTimeout(look,150); }; look(); }); }
 $('buildStop').onclick=()=>{ if(!job) return; const j=job; j.off=true; j.stop?.(); toast('Stopped building '+j.name+'.'); };
 async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise(raw);
@@ -375,6 +377,15 @@ let before=null;
 function replay(c){ c||=O.popOf(O.character)?O.character:O.characters.find(c=>O.popOf(c)); const p=O.popOf(c); if(!p) return toast(O.characters.length?'No pop-in saved here. It is kept when a model is built from maths or opened from Examples, so build this one again once.':'Build a model from maths first (File).');
   let pieces; try{ const r=JSON.parse(p.json); if(!Maths.isRecipe(r)) throw 0; pieces=Maths.pieces(r); if(!pieces.length) throw 0; }catch(e){ console.warn('pop-in',e); return toast("This model's saved pop-in can't be read."); }
   endOp(true); shut(''); sheet(false); $('toast').style.display='none'; before={mode,t:target.clone(),s:sph.clone(),orbit:orbitLock}; setMode('settings'); Play.start({pieces,fit:{c:new THREE.Vector3(...p.c),k:p.k},ch:c.id,name:c.name,keep:[grid],from:p.start||'belly',onFrom(v){ O.setPopStart(c,v); Proj.changed(); }}); }
+// Rig > Model poses > Play: the sliders move by themselves (change.js).
+let held0=null;
+const Change=createChange({O,onOpen(){ endOp(true); held0={t:target.clone(),s:sph.clone(),orbit:orbitLock,hide:R.st.hide}; openShapes(false); $('toast').style.display='none'; orbitLock=true; R.st.hide=true;
+    // As big as fits above the controls, seen from the angle he is seen from now.
+    const b=new THREE.Box3(), v=new THREE.Vector3(); for(const {mesh:m} of R.skin.parts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i+=7) b.expandByPoint(v.fromBufferAttribute(a,i)); }
+    const h=innerWidth<760?$('change').offsetHeight:0, free=(innerHeight-h)/innerHeight, half=Math.tan(camera.fov*Math.PI/360), seen=new THREE.Vector3(); b.getCenter(target); let need=0; placeCam(); camera.updateMatrixWorld();
+    for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z); seen.copy(v).applyMatrix4(camera.matrixWorldInverse); need=Math.max(need,seen.z+sph.radius+Math.max(Math.abs(seen.x)/(half*camera.aspect),Math.abs(seen.y)/(half*free))); }
+    sph.radius=need*1.03; placeCam(); if(h) pan(0,-h/2); },
+  onClose(){ const b=held0; held0=null; pts.clear(); op=null; target.copy(b.t); sph.copy(b.s); placeCam(); orbitLock=b.orbit; R.st.hide=b.hide; if(mode==='rig') openShapes(true); ui(); }});
 const Play=createPlayer({scene,camera,renderer,O,E,
   // Centre the model in the space the controls leave free.
   frame(box){ const q=box.getBoundingSphere(new THREE.Sphere()), h=innerWidth<760?$('player').offsetHeight:0; target.copy(q.center); sph.radius=q.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect,(innerHeight-h)/innerHeight)*1.08; placeCam(); if(h) pan(0,-h/2); },
@@ -418,9 +429,9 @@ await Proj.boot(); ready=true; lastL=JSON.stringify(E.layers.list); lastO=O.acti
 // Saves by itself in a pause: no finger down, and none for a moment. Touching the screen while it copies the model puts it off.
 let touched=0; for(const t of ['pointerdown','pointermove','pointerup','wheel']) addEventListener(t,e=>{ if(t!=='pointermove'||e.buttons||e.pointerType!=='mouse') touched=performance.now(); },{capture:true,passive:true});
 let saving=false; setInterval(async()=>{ if(saving||!Proj.due||op||popping||pts.size||!Proj.late&&performance.now()-touched<600) return; const from=touched, late=Proj.late; saving=true; try{ await Proj.save(false,()=>!late&&touched!==from); }catch{} saving=false; },250);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); Change.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
-renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
+renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); if(Change.on) Change.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
-window.__app={scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={scene,Play,Change,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
