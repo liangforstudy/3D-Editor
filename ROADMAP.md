@@ -88,7 +88,7 @@ Like Mixmo and the realistic horse: every brush stroke is recorded, so the model
 ## 10. References and maths
 - [ ] Crop one area from a reference sheet (front, side and back on one image)
 - [x] Maths mode (branch `maths`, test page /maths/): Grab the recipe's shapes, rough skin, Done, undo, JSON export
-- [ ] Maths mode: Inflate, Clay and Smooth brushes, and handles to move, size, tilt, copy, cut or delete one shape
+- [x] Maths mode (test page): Inflate, Clay and Smooth brushes, handles to move, size, tilt, copy, cut or delete one shape, and live glass and gloss
 - [ ] Maths mode: change one side only
 
 ## 11. Video editing
