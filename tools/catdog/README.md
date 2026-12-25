@@ -1,6 +1,6 @@
 # The cat and dog page
 
-**The one place for the merged Thin cat and Dalmatian** (the user, 2026-12-25: "it looks like this cat dog is now in 3 different places"). On the user's site: liangforstudy.github.io/3D-Editor/cat-dog/, the folder `cat-dog/` on `main`. It replaced `/merging/` and `/twins/`, whose addresses now lead there. Not part of the app.
+**The one place for the merged characters: Thin cat with the Dalmatian, or with the Medium sized cat** (the buttons at the top). (the user, 2026-12-25: "it looks like this cat dog is now in 3 different places"). On the user's site: liangforstudy.github.io/3D-Editor/cat-dog/, the folder `cat-dog/` on `main`. It replaced `/merging/` and `/twins/`, whose addresses now lead there. Not part of the app.
 
 - **Slide:** the whole creature, Standing or in either sitting pose. **Move the line** towards the dog or the cat and a twin of him comes out.
 - **Merge:** the busts on the board, 1st / 3rd / 10th time, with the keyframed squash and stretch and skin waves. **The user wants this scene kept as busts; only the model in it was updated.** Its controls are `merge.js`, the scene is `tools/squish/film.mjs` with `gpu.mjs`.
@@ -8,13 +8,15 @@
 
 ```
 export NODE_OPTIONS=--max-old-space-size=5500
+# for each pair; put `export PAIR=two-cats` first for the two cats (out/twocats, out/squish-cats)
 node tools/catdog/prep.mjs          # both halves in all poses -> out/catdog/Cat.json, Dog.json
 node tools/catdog/slide.mjs         # partners, packed small   -> out/catdog/slide.json
 node tools/squish/prep.mjs 1.5      # the busts                -> out/squish/data.json
 node tools/squish/grid.mjs          #                          -> out/squish/grid.json
-node tools/catdog/page.mjs          # everything in one file   -> out/catdog/index.html
+# then once
+node tools/catdog/page.mjs          # -> out/page/: index.html, and two .json files of models for each pair
 ```
-Then copy `out/catdog/index.html` to `cat-dog/index.html` on `main`.
+Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads only the pair that is picked. `#cats`, `#dog`, `#cats-merge` and `#dog-merge` at the end of the address open a pair and a scene.
 
 ## How it works
 - **The dog has the cat's chest, belly and hips** (the user, 2026-12-25), with his own white, spotted, smooth skin and his own head, arm, leg and tail: `catTrunk` in `tools/examples/merge.mjs`, used by the posed pair, the twins and the busts.
@@ -24,5 +26,10 @@ Then copy `out/catdog/index.html` to `cat-dog/index.html` on `main`.
 - **Eyes and nose** also mix their colours. **Whiskers, fur, claws and glasses** sink into the skin and grow out of it.
 - **Room for two heads:** `APART` in `prep.mjs`; the ear turns were found by `rest-ear.mjs`.
 - **Busts:** the two bodies are now the same shape, so once merged both skins lie in the same place. The hidden one is tucked 5 mm under, or the spots flicker.
-- **For the second cat** ("We will do 2nd cat later": the Medium sized cat): add his half to `prep.mjs` and check that `marks` in `match.mjs` finds his eyes, nose, ears and claws. He needs a `fit` in `merge.mjs`, and partners on the dog and on the Thin cat.
+- **The two cats** (2026-12-25). Who is who is in `pairs.mjs`; in the code the one on the viewer's left is always Cat and the other one Dog. What this pair needs that the dog didn't:
+  - Both keep their own bodies and their own hunch (`FITS` in `merge.mjs`). Medium's face hangs lower than his shoulders, so the cut slopes down in front (`slope`, MATHS.md), and the bones say what is head, not the height (`byBone`).
+  - Merge scene: Medium is much broader, so Thin does most of the walking and they touch at the line (`odd`, `far` in `film.mjs`), and each body draws back to the line as they join (`cut`), or Medium's far shoulder would stick out of Thin's side.
+  - Medium has no opening mouth, so only his head, ears and eyes act.
+  - Soft divide: no spots, and no extra colour in the middle, which turned two oranges into neon.
+- **Another pair:** a `fit` and a `half` in `merge.mjs`, an entry in `PAIRS` there and in `pairs.mjs`, the same half in `squish/bust.mjs`, and a line in `WHO` in `page.html`. Check that `marks` in `match.mjs` finds the eyes, nose, ears and claws.
 - Rough spot: a few crumbs at the fork of the necks in the first few percent, seen only close up.

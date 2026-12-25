@@ -68,11 +68,13 @@ function field(shapes,blend,exact){ const n=shapes.length, near=new Float64Array
    colours change on a straight line. Above `top` (fading over `fade`) nothing is cut: necks and heads may cross the middle.
    Where only one of them has anything (a tail, a jaw), it stays as it is.
    The skin at the middle follows only the `joint` chain, so the halves can't come apart in a pose.
-   `free` names joints whose skin is left alone even there: a tail that hangs right beside the middle. */
+   `free` names joints whose skin is left alone even there: a tail that hangs right beside the middle.
+   `slope`: [z, k] lowers `top` by k for every unit in front of z, for someone whose chin hangs lower than his shoulders. */
+export const splitTop=s=>{ const [z,k]=s.slope||[0,0], t=s.top??1e3; return p=>t-k*Math.max(0,p[2]-z); };
 export function splitBody(recipe,part,where){ const s=part.split, mate=recipe.parts.find(p=>p.name===s.with&&p!==part); if(!mate?.shapes) throw Error(`${where}: split "with" must name another part with shapes`); if(s.side!=='L'&&s.side!=='R') throw Error(where+': split "side" must be "L" (+x) or "R"');
-  const side=s.side==='L'?1:-1, ease=num(s.ease,where+' split ease',.1), over=num(s.over,where+' split over',.012), top=num(s.top,where+' split top',1e3), fade=num(s.fade,where+' split fade',.1), S=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
-  const fld=(p,exact)=>field(shapeList(p.shapes,p.name),num(p.blend,p.name+' blend',.03),exact), a=fld(part,true), quick=fld(part), b=fld(mate,true), near=p=>S(1-Math.abs(p[0])/ease)*S((top-p[1])/fade);
-  return {near,joint:s.joint,at(p){ const x=p[0]*side, room=over+Math.max(0,p[1]-top)*1.5; if(x<-room-.05) return Math.max(quick(p),-x-room); const k=near(p); let d=k?a(p):quick(p); if(k){ const e=b(p); d=lerp(d,(d+e)/2,k*S((.24-Math.abs(d-e))/.1)); } if(x<0&&p[1]<top+fade) d+=(-x*.25+40*x*x)*S((top+fade-p[1])/fade); return Math.max(d,-x-room); }}; }
+  const side=s.side==='L'?1:-1, ease=num(s.ease,where+' split ease',.1), over=num(s.over,where+' split over',.012), top=(num(s.top,where+' split top',1e3),splitTop(s)), fade=num(s.fade,where+' split fade',.1), S=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
+  const fld=(p,exact)=>field(shapeList(p.shapes,p.name),num(p.blend,p.name+' blend',.03),exact), a=fld(part,true), quick=fld(part), b=fld(mate,true), near=p=>S(1-Math.abs(p[0])/ease)*S((top(p)-p[1])/fade);
+  return {near,joint:s.joint,at(p){ const x=p[0]*side, tp=top(p), room=over+Math.max(0,p[1]-tp)*1.5; if(x<-room-.05) return Math.max(quick(p),-x-room); const k=near(p); let d=k?a(p):quick(p); if(k){ const e=b(p); d=lerp(d,(d+e)/2,k*S((.24-Math.abs(d-e))/.1)); } if(x<0&&p[1]<tp+fade) d+=(-x*.25+40*x*x)*S((tp+fade-p[1])/fade); return Math.max(d,-x-room); }}; }
 
 /* ---------- surface nets ---------- */
 // Grid lines along one axis: `h` apart, closing up to `fine.h` between fine.lo and fine.hi, easing over a short stretch.
@@ -276,7 +278,7 @@ function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); o
         for(let v=0;v<o.P.length/3;v++){ const p=[o.P[v*3],o.P[v*3+1],o.P[v*3+2]]; if(o.skin) for(let c=v*4;c<v*4+4;c++){ if(o.skin.w[c]){ const t=form.go(o.skin.j[c]-1,p); for(let a=0;a<3;a++) M[v*3+a]+=o.skin.w[c]*(t[a]-p[a]); } } else { const t=form.go(only,p); for(let a=0;a<3;a++) M[v*3+a]=t[a]-p[a]; } }
         moved.set(o,M); } }
     if(s.into){ const r=drawIn(s.into,out,sk,w+' into'); out.shapes[k].joints=r.joints; for(const [o,m] of r.moves) moved.set(o,m); }
-    for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), was=moved.get(o), half=recipe.parts.find(q=>q.split&&q.name===name); if(half){ const {near}=splitBody(recipe,half,w); for(let v=0;v<M.length;v++) M[v]*=1-near([o.P[v-v%3]*2,o.P[v-v%3+1],0]); }   // the line between two halves stays put
+    for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), was=moved.get(o), half=recipe.parts.find(q=>q.split&&q.name===name); if(half){ const {near}=splitBody(recipe,half,w); for(let v=0;v<M.length;v++) M[v]*=1-near([o.P[v-v%3]*2,o.P[v-v%3+1],o.P[v-v%3+2]]); }   // the line between two halves stays put
       if(was) for(let v=0;v<M.length;v++) M[v]+=was[v]; moved.set(o,M); }
     // `relax`: {times, within} evens out how far neighbouring skin moves, so a big change of shape doesn't crease.
     // Neighbours count by the shape of the triangles between them (cotangents), or uneven triangles would show as ripples.

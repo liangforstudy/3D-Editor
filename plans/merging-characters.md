@@ -7,6 +7,12 @@ Written 2026-12-25. Status: both sitting poses are built and shown, waiting for 
 - `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 64 bones, 405,348 triangles, 6 standing poses and 2 sitting ones. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
+## Thin cat and Medium sized cat (asked for by the user, 2026-12-25)
+Built the same day, waiting for the user's verdict. `node tools/examples/merge.mjs out.json two-cats`: 64 bones, about 426,000 triangles, 8 poses (Standing, Mouth open, Cheek to cheek, Look apart, Bow, Lean and twist, and both sitting poses). On the cat and dog page he is the second choice at the top, in both scenes: `tools/catdog/README.md`. The recipe needs `slope` in `split` (js/maths.js), which is on this branch only: `main` has `split` without it, and would cut into Medium's chin.
+- Claude's choices, not confirmed: Thin on the viewer's left; both keep their own body and hunch (the dog borrowed the cat's trunk, Medium doesn't); Medium's mouth stays shut, because his model has no opening mouth; two tails.
+- Hands: `tools/examples/merge-hands-cats.json`, made with `HANDS=merge-hands-cats.json` in front of `rest-hands.mjs`.
+- **Bug found here that the cat and dog still has:** close to the middle the shared spine holds on to the cat's shin and heel, so in "Sit, legs out" a pointed cone sticks out under his heel. The two cats use `loose` in `sideBySide` for it. The same setting fixes the cat and dog, but then the page has to be built again for them.
+
 ## Cat centaur (the taur)
 Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. Chonk cat's half has a slimmer chest and narrower shoulders, but his front legs and paws keep their size (both asked for by the user, 2026-12-25): `SLIM` in the script sets how much. 62 bones, about 363,000 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Live in Examples since 2026-12-25 as Cat centaur v1 (first build), v2 (whole front smaller) and v3 (slim chest and shoulders, first legs), for the user to compare; the pick is open. Not tried on an iPhone.
 

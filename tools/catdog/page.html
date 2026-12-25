@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Cat and dog</title>
-<meta name="claude:search" content="A live 3D scene of a two-headed creature, half cat and half dalmatian. One scene slides the line between them, so either side turns into a twin of the other, standing or in two sitting poses. The other scene shows them merging and pulling apart as busts on a turntable, with keyframed sliders for squash and stretch and skin waves. One slider goes from a hard divide to a soft one with clay fingers, spots and tufts of fur.">
+<meta name="claude:search" content="A live 3D scene of a two-headed creature: a thin cat joined with a dalmatian, or with a second, stockier cat. One scene slides the line between them, so either side turns into a twin of the other, standing or in two sitting poses. The other scene shows them merging and pulling apart as busts on a turntable, with keyframed sliders for squash and stretch and skin waves. One slider goes from a hard divide to a soft one with clay fingers, spots and tufts of fur.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#59636b;--ink:#fff;--dim:#c9d1d6;--acc:#d6e24a;--panel:#262c31}
@@ -16,6 +16,7 @@ main{height:100svh;display:flex;flex-direction:column}
 .bar{display:flex;gap:8px;align-items:center}
 button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #58636b;background:transparent;color:var(--ink);touch-action:manipulation}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d2226}
+.who{margin-bottom:8px}.who span{flex:none;color:var(--dim);font-size:15px}.who button{flex:1 1 auto;padding:0 8px;font-size:15px;white-space:nowrap}
 .tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}#play{width:78px;flex:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 p{margin:0 0 8px;color:var(--dim);font-size:15px}
@@ -41,9 +42,9 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 @media(min-width:900px),(orientation:landscape) and (max-height:520px){.scene{flex-direction:row}.scene>.stage,#merge>#stage{flex:1.25;height:auto}.scene>.pad{flex:1;padding:12px 16px;padding-right:max(16px,env(safe-area-inset-right));margin:0;max-width:460px;overflow-y:auto}#top{max-width:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
-<div class="pad" id="top"><div class="bar tabs" role="group" aria-label="Scene"><button id="g0" aria-pressed="true">Slide</button><button id="g1" aria-pressed="false">Merge</button></div></div>
+<div class="pad" id="top"><div class="bar who" role="group" aria-label="Who Thin cat is joined with"><span>Thin cat with</span><button id="w-dog">Dalmatian</button><button id="w-cats">Medium sized cat</button></div><div class="bar tabs" role="group" aria-label="Scene"><button id="g0" aria-pressed="true">Slide</button><button id="g1" aria-pressed="false">Merge</button></div></div>
 <section class="scene" id="slide">
-<div class="stage" id="s-stage"><canvas id="s-cv" tabindex="0" role="img" aria-label="The cat and the dog as one creature. Drag or use the arrow keys to turn it."></canvas><button class="front" id="s-front" hidden>Front</button><div class="msg" id="s-msg" role="status">Loading the cat and the dog…</div></div>
+<div class="stage" id="s-stage"><canvas id="s-cv" tabindex="0" role="img" aria-label="The cat and the dog as one creature. Drag or use the arrow keys to turn it."></canvas><button class="front" id="s-front" hidden>Front</button><div class="msg" id="s-msg" role="status">Loading…</div></div>
 <div class="pad" id="s-ui"><div class="bar even" id="s-poses" role="group" aria-label="Pose"><button id="s-p0" aria-pressed="true">Standing</button><button id="s-p1" aria-pressed="false">Sit, legs out</button><button id="s-p2" aria-pressed="false">Sit, knees out</button></div>
 <div class="sl one" id="s-row"><label for="mix">Move the line</label><span class="val" id="s-val"></span><button class="rs" id="s-rs" aria-label="Reset the line to the middle" title="Reset to the middle">↺</button><input type="range" id="mix" min="-100" max="100" step="0.5" value="0"></div>
 <div class="bar even"><button id="s-b0">Two dogs</button><button id="s-b1">Cat and dog</button><button id="s-b2">Two cats</button><button id="s-play" aria-pressed="false">Play</button></div>
@@ -62,13 +63,20 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 </div>
 </section>
 </main>
-<script type="application/json" id="halves">/*HALVES*/</script>
-<script type="application/json" id="busts">/*BUSTS*/</script>
 <script type="module">
 const $=i=>document.getElementById(i), SOFTU={value:0};
+/* ================= who ================= */
+// The two pairs share everything below. In the code the one on the viewer's left is always Cat (Thin cat) and the one on the right Dog. Each pair's models are in two files beside this page.
+const WHO={dog:{files:'cat-dog',title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],one:['dog','cat'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true},
+ cats:{files:'two-cats',title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],one:['Medium','Thin'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true}};
+const LAST='cat-and-dog-who', here=()=>location.hash.slice(1).split('-'), who=(()=>{ const h=here().find(k=>WHO[k]); if(h) return h; try{ const k=localStorage.getItem(LAST); if(WHO[k]) return k; }catch{} return 'dog'; })(), P=WHO[who];
+document.title=P.title; [-1,0,1].forEach((_,i)=>{ $('s-b'+i).textContent=P.set[i]; }); $('mix').style.setProperty('--t',`linear-gradient(90deg,${P.line[0]} 0 49.6%,#262c31 49.6% 50.4%,${P.line[1]} 50.4%)`);
+for(const k in WHO){ $('w-'+k).setAttribute('aria-pressed',k===who); $('w-'+k).onclick=()=>{ if(k===who) return; try{ localStorage.setItem(LAST,k); }catch{} history.replaceState(null,'','#'+k+(here().includes('merge')?'-merge':'')); location.reload(); }; }
 const gunzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const unzip=async id=>{ const t=JSON.parse($(id).textContent); $(id).remove(); return typeof t==='string'?JSON.parse(new TextDecoder().decode(await gunzip(t))):t; };
+const unzip=async id=>{ const f=await fetch(`${P.files}-${id}.json`).catch(()=>null); if(!f?.ok) throw Error("The models couldn't be downloaded. Check the connection, then reload the page."); const t=await f.json(); return typeof t==='string'?JSON.parse(new TextDecoder().decode(await gunzip(t))):t; };
 /*SOFT*/
+// Two cats: no dog spots, and no extra richness in the middle, which turned gold and orange into neon.
+const SOFTP=P.spots?SOFT:SOFT.replace('float s=0.;','return 0.; float s=0.;').replace('float m=.55*a','float m=0.*a');
 /*SCENE*/
 /* ================= Slide ================= */
 const startSlide=async()=>{ const mix=$('mix'), cv=$('s-cv'); let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }catch{ $('s-msg').textContent="Can't download three.js, the 3D library.\nCheck the connection, then reload the page."; return; }
@@ -101,9 +109,9 @@ vec3 place(vec3 p){ float r=own(), k=ss(r), past=way.x*SGN-LINE; vOwn=way.z>1.5&
   if(way.z>2.5&&uSoft>0.&&way.y<.4){ float beyond=past*ME; if(beyond<=0.) g=max(g,ss(uSoft*2.)); else { g=ss((uSoft*1.25*(1.-beyond/.21)-way.w)*5.)*(1.-beyond*2.2); vOwn=g>.02?1.:0.; } }
   if(way.z<.5) vOwn-=step(rest.x,-.008)*step(rest.y,1.5)*MID; return q-stem*(1.-g); }
 `;
-const FRAG=SOFT+`uniform vec3 CUT,CUTTOP; uniform float ME; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest;
+const FRAG=SOFTP+`uniform vec3 CUT,CUTTOP; uniform float ME; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest;
 `;
-const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(cat?'#94702b':'#b9b4ae')},CUTTOP:{value:new T.Color(cat?'#263731':'#b9b4ae')}};
+const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(P.cut[cat?0:1])},CUTTOP:{value:new T.Color(P.top[cat?0:1])}};
   const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mix(normal2,normal,ss(own())); objectNormal.x*=1.-(1.-ss(abs(rest.x)/.03))*ss((1.56-rest.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);').replace('#include <color_vertex>','#include <color_vertex>\nif(way.z>.5&&way.z<1.5) vColor=mix(color2,color,ss(own()));');
     s.fragmentShader=FRAG+s.fragmentShader.replace('void main() {','void main() { if(vOwn<(uSoft>0.&&vHead<.5?.47:.5)) discard;'); if(!m.isMeshDepthMaterial) s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  if(uSoft>0.&&vHead<.99&&(vKind<.5||vKind>2.5)){ float a=uSoft*(1.-vHead); vec3 c=ME>0.?vColor:vC2, d=ME>0.?vC2:vColor; float t=softLine(vPast,vRest,a,.002); vec3 z=blendSkin(c,d,t,a); if(vKind<.5) z=mix(z,vec3(.012,.011,.012),strays(vPast,vRest,a)*(1.-t)); diffuseColor.rgb=mix(diffuseColor.rgb,z,smoothstep(0.,.12,a)); }`).replace('#include <opaque_fragment>','if(!gl_FrontFacing) outgoingLight=(vY>1.5?CUTTOP:CUT);\n#include <opaque_fragment>'); }; return m; };
@@ -117,7 +125,7 @@ const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, H
 // The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
 const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, room=smooth(s/.1);
   for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=room; }
-  W.cat2.m.visible=v>0||(SOFTU.value>0&&v>-100); W.dog2.m.visible=v<0; W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
+  W.cat2.m.visible=v>0||(SOFTU.value>0&&v>-100); W.dog2.m.visible=v<0||(!!P.furry&&SOFTU.value>0&&v<100); W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
 /* ---------- looking round ---------- */
 const HOMES=[{a:0,t:.12,d:4.5,y:.95},{a:0,t:.14,d:3.6,y:.46},{a:0,t:.14,d:3.4,y:.5}]; let HOME=HOMES[0]; const eye={...HOME}; let dirty=true; const draw=()=>{ dirty=true; };
@@ -131,7 +139,7 @@ cv.addEventListener('keydown',e=>{ const k={ArrowLeft:['a',-.12],ArrowRight:['a'
 $('s-front').onclick=()=>{ Object.assign(eye,HOME); draw(); }; new ResizeObserver(draw).observe(cv);
 
 /* ---------- the slider ---------- */
-let go=null, playing=false, clock=0; const show=()=>{ const v=+mix.value, a=Math.abs(v); set(v); $('s-row').classList.toggle('changed',v!==0); $('s-val').textContent=v===0?'Cat and dog':a===100?(v>0?'Two cats':'Two dogs'):Math.round(a)+'% of being a '+(v>0?'cat':'dog'); [-100,0,100].forEach((x,i)=>$('s-b'+i).setAttribute('aria-pressed',v===x)); mix.setAttribute('aria-valuetext',$('s-val').textContent); draw(); };
+let go=null, playing=false, clock=0; const show=()=>{ const v=+mix.value, a=Math.abs(v); set(v); $('s-row').classList.toggle('changed',v!==0); $('s-val').textContent=v===0?P.set[1]:a===100?P.set[v>0?2:0]:Math.round(a)+(who==='dog'?'% of being a ':'% towards ')+P.one[v>0?1:0]; [-100,0,100].forEach((x,i)=>$('s-b'+i).setAttribute('aria-pressed',v===x)); mix.setAttribute('aria-valuetext',$('s-val').textContent); draw(); };
 const stop=()=>{ go=null; playing=false; $('s-play').textContent='Play'; $('s-play').setAttribute('aria-pressed','false'); };
 mix.addEventListener('input',()=>{ stop(); if(Math.abs(+mix.value)<3) mix.value=0; show(); });
 const slide=to=>{ stop(); go={from:+mix.value,to,t:0,len:.35+Math.abs(to-mix.value)/100*1.1}; }; [-100,0,100].forEach((x,i)=>$('s-b'+i).onclick=()=>slide(x)); $('s-rs').onclick=()=>{ if(+mix.value) slide(0); };
@@ -139,7 +147,7 @@ $('s-play').onclick=()=>{ if(playing){ stop(); return; } go=null; playing=true; 
 let last=0; const tick=now=>{ if($('slide').hidden){ last=now; requestAnimationFrame(tick); return; } const dt=Math.min(.25,(now-last)/1000||0); last=now; if(go){ go.t+=dt/go.len; const k=smooth(go.t); mix.value=go.from+(go.to-go.from)*k; if(go.t>=1){ mix.value=go.to; go=null; } show(); } else if(playing){ clock+=dt; mix.value=100*Math.max(-1,Math.min(1,1.12*Math.sin(clock*Math.PI/5))); show(); } if(dirty){ dirty=false; look(); rd.render(sc,cam); } requestAnimationFrame(tick); };
 const pose=q=>{ strike(q); HOME=HOMES[q]; Object.assign(eye,{d:HOME.d,y:HOME.y}); POSES.forEach((_,i)=>$('s-p'+i).setAttribute('aria-pressed',i===q)); draw(); }; POSES.forEach((_,i)=>$('s-p'+i).onclick=()=>pose(i)); pose(0);
 globalThis.redrawSlide=()=>show(); globalThis.__twin={set:v=>{ stop(); mix.value=v; show(); },pose,eye,draw}; show(); $('s-msg').textContent=''; requestAnimationFrame(tick);
-}catch(e){ console.error(e); $('s-msg').textContent='This browser could not show the 3D scene.\n'+(e?.message||''); } };
+}catch(e){ console.error(e); $('s-msg').textContent=/downloaded/.test(e?.message)?e.message:'This browser could not show the 3D scene.\n'+(e?.message||''); } };
 /* ================= Merge ================= */
 const startMerge=async()=>{
 /*MERGE*/
@@ -148,7 +156,7 @@ const startMerge=async()=>{
 const KEEP='cat-and-dog', kept=(()=>{ try{ return JSON.parse(localStorage.getItem(KEEP))||{}; }catch{ return {}; } })(), keep=()=>{ try{ localStorage.setItem(KEEP,JSON.stringify({soft:+$('soft').value})); }catch{} };
 const divide=()=>{ const v=+$('soft').value; SOFTU.value=v/100; $('d-val').textContent=v===0?'Hard':v===100?'Soft':v+'% soft'; $('soft').setAttribute('aria-valuetext',$('d-val').textContent); $('d-row').classList.toggle('changed',v>0); globalThis.redrawSlide?.(); globalThis.redrawMerge?.(); };
 $('soft').addEventListener('input',()=>{ divide(); keep(); }); $('d-rs').onclick=()=>{ $('soft').value=0; divide(); keep(); }; if(kept.soft>0&&kept.soft<=100) $('soft').value=kept.soft; divide();
-let begun=false; const scene=k=>{ $('slide').hidden=k!==0; $('merge').hidden=k!==1; [0,1].forEach(i=>$('g'+i).setAttribute('aria-pressed',i===k)); (k?$('dslot'):$('uslot')).append($('d-row')); if(k===1&&!begun){ begun=true; startMerge(); } (k?globalThis.redrawMerge:globalThis.redrawSlide)?.(); if(k!==(location.hash==='#merge'?1:0)) history.replaceState(null,'',k?'#merge':location.pathname+location.search); };
-$('g0').onclick=()=>scene(0); $('g1').onclick=()=>scene(1); addEventListener('hashchange',()=>scene(location.hash==='#merge'?1:0));
-startSlide(); if(location.hash==='#merge') scene(1);
+let begun=false; const scene=k=>{ $('slide').hidden=k!==0; $('merge').hidden=k!==1; [0,1].forEach(i=>$('g'+i).setAttribute('aria-pressed',i===k)); (k?$('dslot'):$('uslot')).append($('d-row')); if(k===1&&!begun){ begun=true; startMerge(); } (k?globalThis.redrawMerge:globalThis.redrawSlide)?.(); if(k!==(here().includes('merge')?1:0)) history.replaceState(null,'','#'+who+(k?'-merge':'')); };
+$('g0').onclick=()=>scene(0); $('g1').onclick=()=>scene(1); addEventListener('hashchange',()=>{ const h=here().find(k=>WHO[k]); if(h&&h!==who) location.reload(); else scene(here().includes('merge')?1:0); });
+startSlide(); if(here().includes('merge')) scene(1);
 </script></body></html>

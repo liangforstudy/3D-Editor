@@ -1,4 +1,4 @@
-// Where can the inner ear of two dogs side by side go? node --max-old-space-size=5500 tools/catdog/rest-ear.mjs  prints turns for APART in prep.mjs.
+// Where can the inner ear of two dogs side by side go? node --max-old-space-size=5500 tools/catdog/rest-ear.mjs  prints turns for `twin` in pairs.mjs.
 // It hangs between the two heads: not into his own head, not over the middle (his twin's ear is there), and turned no further than needed.
 import {half,eul} from './prep.mjs'; import {finder,normals} from './mesh.mjs'; import * as THREE from 'three';
 const {pose,parts,me}=half('DOG','L'), ear=parts.find(p=>p.name===me+' ears'), J=parts.joints, id=n=>J.findIndex(j=>j.name===me+' '+n), H=id('head'), E=id('ear R'), T=id('ear tip R'), S=ear.skin;

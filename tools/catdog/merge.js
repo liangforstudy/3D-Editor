@@ -72,8 +72,8 @@ const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.mi
 cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
-try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=await unzip('busts'); globalThis.SOFTG=SOFT; globalThis.SOFTU=SOFTU; grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu; globalThis.redrawMerge=()=>{ dirty=true; };
+try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=await unzip('busts'); globalThis.SOFTG=SOFTP; globalThis.SOFTU=SOFTU; grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu; globalThis.redrawMerge=()=>{ dirty=true; };
   globalThis.LIVE=true; globalThis.__merge={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; globalThis.ORBIT=O; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:F.s.map(()=>0),WAVES0:F.w.map(()=>0),WAVEDIR0:[...F.d]},$('cv'));
   for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
-catch(e){ console.error(e); msg.textContent="The 3D library couldn't load.\nCheck your connection, then reload the page."; }
+catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);

@@ -1,0 +1,9 @@
+// Who is on the page. PAIR=two-cats in front of node makes the second pair's files; without it, the Thin cat and the Dalmatian.
+// `left` stands on the -x side (the viewer's left). In the page's own code he is always called Cat and the other one Dog, whoever they are.
+import {CATS} from '../examples/merge.mjs';
+export const WHO=process.env.PAIR||'cat-dalmatian';
+const ALL={
+ 'cat-dalmatian':{left:{kind:'CAT',name:'Cat',mouth:[-34,0,0],twin:{neck:[0,0,3],head:[0,0,2]}},right:{kind:'DOG',name:'Dog',mouth:[-31,0,0],hangs:true,twin:{neck:[0,0,-6],head:[0,0,-4],'ear R':[-1,-23,-2],'ear tip R':[6,0,13]}},join:{top:1.56},dir:'catdog',file:'cat-dog'},
+ // Medium sized cat has no jaw to move: `jaw` says where it would be, for finding his face. Heads: how low a face hangs doesn't matter here, the bones say what is head.
+ 'two-cats':{left:{kind:'THIN',name:'Thin',mouth:[-34,0,0],twin:{neck:[0,0,3],head:[0,0,2]}},right:{kind:'MEDIUM',name:'Medium',jaw:[0,-.1,.14],twin:{neck:[0,0,-5],head:[0,0,-4]}},join:CATS,dir:'twocats',file:'two-cats',byBone:true}};
+export const PAIR=ALL[WHO]; if(!PAIR) throw Error('PAIR must be one of '+Object.keys(ALL)); export const OUT=new URL(`../../out/${PAIR.dir}/`,import.meta.url), SIDE={Cat:PAIR.left,Dog:PAIR.right};
