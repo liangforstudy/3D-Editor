@@ -18,16 +18,17 @@ const chonk=load('chonk-cat'), thin=load('thin-cat-open'), part=(R,n)=>R.parts.f
 const YC=.665, LONG=1.14, MID=1.33, ZF=-.064, along=y=>(y-MID)*LONG+ZF;                        // height of his middle; how much longer he is; which height of his goes under Thin cat's waist
 const tip=s=>{ const o=move(s,([x,y,z])=>[x,YC-z,along(y)]); if(o.size) o.size=[o.size[0],o.size[2],o.size[1]*LONG]; return o; };
 const F_=along(1.285), H_=along(.6), hind=by([0,0,H_]);
-// The front of him is smaller than the back (asked for by the user): the trunk narrows and tucks up towards the chest with his back still level, on slimmer front legs and smaller paws.
-const SLIM={wide:.76,deep:.8,leg:.86,paw:.88,foot:.185}, ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); }, slim=(s,y)=>{ const t=ease((y-.86)/.36), k=1+(SLIM.deep-1)*t, h=s.size[1]; return {...s,at:[s.at[0],s.at[1]+h*(1-k),s.at[2]],size:[s.size[0]*(1+(SLIM.wide-1)*t),h*k,s.size[2]]}; };
-const foreFoot=s=>{ const k=SLIM.paw, o=move(s,([x,y,z])=>[SLIM.foot+(x-.216)*k,y*k,F_+z*k]); if(o.size) o.size=o.size.map(v=>v*k); for(const n of ['r','r2']) if(o[n]!==undefined) o[n]=Array.isArray(o[n])?o[n].map(v=>v*k):o[n]*k; return o; };
+// A slimmer chest and narrower shoulders than his own (asked for by the user): the trunk narrows and tucks up towards the chest with his back still level.
+// The front legs and paws keep their size and place (also asked for): only their tops, up inside the shoulders, lean in.
+const SLIM={wide:.76,deep:.8,shoulder:.8}, ease=x=>{ x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); }, slim=(s,y)=>{ const t=ease((y-.86)/.36), k=1+(SLIM.deep-1)*t, h=s.size[1]; return {...s,at:[s.at[0],s.at[1]+h*(1-k),s.at[2]],size:[s.size[0]*(1+(SLIM.wide-1)*t),h*k,s.size[2]]}; };
+const foreFoot=by([.02,0,F_]);
 const CB=part(chonk,'Body').shapes, solidPart=l=>l.filter(s=>!s.cut), is=(...n)=>s=>s.joint&&n.includes(JSON.stringify(s.joint));
 const TRUNK=['Front','Back','Hips'], LEGF=['Front leg','Front elbow','Front wrist'], LEGH=['Hip','Knee','Hock'], on=(joint,l,o={})=>l.map(s=>s.cut?s:{...strip(s),joint,...o});
 const trunk=CB.filter(is('["Hips","Spine","Chest","Neck"]')).filter(s=>s.at[1]<1.38), butt=CB.filter(is('["Hips","Hip"]')), leg=CB.filter(is('["Hip","Knee","Ankle"]')), sleeve=CB.filter(is('["Shoulder","Elbow","Wrist"]')), tailShape=CB.find(s=>first(s)==='Hips'&&s.type==='tube');
 const cuff=CB.find(s=>s.cut&&s.r===1.5), folds=CB.filter(s=>s.cut&&s.type==='tube'&&POINTS(s)[0][1]<.45), onLeg=q=>s=>s.type!=='sphere'||s.r<1?q(s):{...move(s,p=>[p[0],p[1],p[2]+(q===hind?H_:F_)])};
 // A sleeve slice, moved under the shoulder: straight down, with the elbow a little back.
-const down=y=>.118+(y-.68)*(.7-.118)/(1.275-.68), foreX=y=>lookup([[.1,.188],[.4,.193],[.72,.2]],y)[0], foreZ=y=>F_+lookup([[.1,.004],[.25,-.004],[.42,-.022],[.6,-.004],[.75,0]],y)[0];
-const fore=sleeve.map(s=>{ const y=down(s.at[1]), low=lookup([[.1,1.16],[.2,1.12],[.4,1.08],[.7,1.08]],y)[0]; return {...s,at:[foreX(y),y,foreZ(y)],size:[s.size[0]*low*SLIM.leg,s.size[1],s.size[2]*SLIM.leg]}; });
+const down=y=>.118+(y-.68)*(.7-.118)/(1.275-.68), foreX=y=>lookup([[.1,.24],[.4,.25],[.44,.249],[.52,.232],[.62,.202],[.72,.19]],y)[0], foreZ=y=>F_+lookup([[.1,.004],[.25,-.004],[.42,-.022],[.6,-.004],[.75,0]],y)[0];
+const fore=sleeve.map(s=>{ const y=down(s.at[1]), low=lookup([[.1,1.16],[.2,1.12],[.4,1.08],[.7,1.08]],y)[0]; return {...s,at:[foreX(y),y,foreZ(y)],size:[s.size[0]*low*(1+(SLIM.shoulder-1)*ease((y-.42)/.18)),s.size[1],s.size[2]*(y<.35?1.02:.98)]}; });
 const footer=(l,q,names)=>l.map(s=>s.cut?q(s):({...strip(q(s)),joint:[s.joint].flat().map(n=>names[n])})), HN={Knee:'Knee',Ankle:'Hock',Toes:'Back toes'}, FNm={Knee:'Front elbow',Ankle:'Front wrist',Toes:'Front toes'}, one=l=>l.map(s=>Array.isArray(s.joint)&&s.joint.length===1?{...s,joint:s.joint[0]}:s);
 // The tail stands out further from his rump than when he is upright, or lifting it would drag the skin under it along.
 const ROOT=[0,.65,-.24], TILT=36*rad, tailBy=s=>move(s,p=>{ const [x,y,z]=sub(p,ROOT); return add([x,y*Math.cos(TILT)-z*Math.sin(TILT),y*Math.sin(TILT)+z*Math.cos(TILT)],[0,.825,along(.5)+.01]); }), TAILJ=['Hips','Tail 1','Tail 2','Tail 3','Tail 4','Tail 5'];
@@ -68,7 +69,7 @@ const thinPaint=p=>(p.paint||[]).map(marks).filter(Boolean), catBase=thinPaint(T
 /* ---- Chonk cat's colours ---- */
 const CP=part(chonk,'Body').paint, plain=CP.filter(l=>!l.layer), find=c=>plain.find(l=>l.color===c), LOW=find('#cf9836').shapes[1], KNEE=find('#ecc05a').shapes[1], tailPaint=['#4b4037','#a89882'].map(find);
 const slab=(y,slope,h,x0,x1)=>steps(-.2,.2,.004).map(z=>({type:'box',at:[(x0+x1)/2,+(y+slope*z).toFixed(4),+(F_+z).toFixed(4)],size:[(x1-x0)/2,h,.0085],mirror:true}));
-const bandsOn=h=>[...slab(.4,-.08,h*.85,.07,.4),...slab(.232,.06,h*.75,.03,.4)];
+const bandsOn=h=>[...slab(.392,-.1,h*.9,.115,.5),...slab(.222,.08,h*.8,.05,.5)];
 const stripe=(color,h)=>({color,layer:'Bands',soft:.008,shapes:[...CP.find(l=>l.layer==='Reflective stripes'&&l.color===color).shapes.filter(s=>s.type==='box'&&!s.mirror).map(tip).map(by([0,0,-.055])),...bandsOn(h),notUpper]});
 // His mane runs down from where the two meet, to a point, like the wedge on his back.
 const SK=solid({Body:{shapes:lower.map(strip),blend:.05}}), ridge=steps(0,1,.05).map(t=>along(1.24-.52*t)), back=ridge.map(z=>SK.hit('top',0,z).p);
@@ -96,7 +97,7 @@ const J=(name,at,parent,bend,m)=>({name,at,...(parent?{parent}:{}),...(bend?{ben
 const catJoint=j=>{ const arm=/^(Shoulder|Elbow|Wrist|Index|Middle|Ring|Pinky|Thumb)/.test(j.name); return {...j,at:add(arm?armOut(j.at):j.at,[0,UP,0])}; }, keep=thin.joints.filter(j=>/^(Chest|Neck|Head|Jaw|Ear|Shoulder|Elbow|Wrist|Index|Middle|Ring|Pinky|Thumb)/.test(j.name)&&!/^(Index|Middle|Ring|Pinky|Thumb) tip$/.test(j.name)).map(catJoint);
 keep.find(j=>j.name==='Chest').parent='Waist';
 const joints=[J('Front',[0,YC+.03,F_]),J('Waist',[0,1.12,-.07],'Front',.22),...keep,
-  J('Front leg',[.205,.63,F_],'Front',.15,1),J('Front elbow',[foreX(.42),.42,F_-.02],'Front leg',.13,1),J('Front wrist',[.186,.105,F_-.01],'Front elbow',.08,1),J('Front toes',[.215,.04,F_+.105],'Front wrist',.06,1),
+  J('Front leg',[.215,.62,F_],'Front',.15,1),J('Front elbow',[foreX(.42),.42,F_-.02],'Front leg',.13,1),J('Front wrist',[.232,.115,F_-.01],'Front elbow',.08,1),J('Front toes',[.268,.045,F_+.12],'Front wrist',.06,1),
   J('Back',[0,YC+.05,along(.95)],'Front',.26),J('Hips',[0,YC+.03,along(.64)],'Back',.22),J('Hip',[.185,.6,H_],'Hips',.16,1),J('Knee',[.212,.36,H_+.06],'Hip',.13,1),J('Hock',[.212,.11,H_-.01],'Knee',.08,1),J('Back toes',[.248,.045,H_+.12],'Hock',.06,1),
   ...[1,2,3,4,5].map(n=>J('Tail '+n,cj('Tail '+n),n>1?'Tail '+(n-1):'Hips',n>1?.12:.1)),J('Tail tip',cj('Tail tip'),'Tail 5')];
 

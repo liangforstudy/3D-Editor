@@ -8,7 +8,7 @@ Written 2026-12-25. Status: both sitting poses are built and shown, waiting for 
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
 ## Cat centaur (the taur)
-Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. The front of Chonk cat's half is smaller than the back (asked for by the user, 2026-12-25): `SLIM` in the script sets how much. 62 bones, about 355,000 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Not in Examples yet, and not tried on an iPhone.
+Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. Chonk cat's half has a slimmer chest and narrower shoulders, but his front legs and paws keep their size (both asked for by the user, 2026-12-25): `SLIM` in the script sets how much. 62 bones, about 363,000 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Not in Examples yet, and not tried on an iPhone.
 
 ## Patterns where they meet
 - **A**: a clean straight line.
