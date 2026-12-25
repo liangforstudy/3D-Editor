@@ -1,10 +1,10 @@
 # Plan: merging characters
 
-Written 2026-12-25. Status: the user stopped here. The work is on the branch `merging-characters` and not on the live site. Ask before merging it into `main`.
+Written 2026-12-25. Status: both sitting poses are built and shown, waiting for the user's verdict. The work is on the branch `merging-characters` and not on the live site. Ask before merging it into `main`.
 
 ## Done
 - `split` in `js/maths.js`: two half bodies that share one skin (MATHS.md, "One body, two characters"). Test in `tests/rig.cjs`.
-- `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 62 bones, 405,348 triangles, 6 standing poses. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
+- `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 62 bones, 405,348 triangles, 6 standing poses and 2 sitting ones. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
 ## Patterns where they meet
@@ -15,9 +15,11 @@ The user keeps both.
 
 ## Left to do, in the user's order
 1. ~~The A variant.~~ Done 2026-12-25: `PATTERN=A` in `tools/squish/film.mjs`. The user prefers the realistic horse's squash and stretch to the clay motion: `STYLE=spring` (see `tools/squish/README.md`), filmed with A, waiting for the verdict.
-2. **Sitting poses for the merged pair.**
-   - **Pose A**: legs spread out, as in the Dalmatian dog's "Sit, legs out" (`tools/examples/dalmatian-dog.mjs`).
-   - **Pose B**: the user's sitting reference picture: knees out to the sides, soles forward, hands together in front between the feet, heads cheek to cheek and tilted together. Use the pose only. The picture is in the user's chat, not in the repo.
+2. ~~Sitting poses for the merged pair.~~ Done 2026-12-25, both in `tools/examples/merge.mjs`, written as bone directions with `tools/examples/aim.mjs`:
+   - **Pose A**, "Sit, legs out": like the Dalmatian dog's own.
+   - **Pose B**, "Sit, knees out": the user's drawing. Knees out, ankles together in front with the soles showing, a hand on each ankle, cheeks together with the tops of the heads tilted **apart**, the cat's tail curling up beside him.
+   - Found on the way: the skin of a tail hanging beside the line followed the shared spine and stretched like a fan. `split` now takes `free` (MATHS.md).
+3. The all-fours pose, then the taur, a head at each end, the frog and the macaw.
 
 ## For another agent
 **Face rigging and expressive faces for all characters.** The film fakes these, so it shows what is wanted:

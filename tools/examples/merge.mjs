@@ -71,6 +71,15 @@ const sitLegsOut=J=>{ const S={Hips:{turn:[-2,0,0]},Spine:{turn:[8,0,0]},Chest:{
   each((n,s,o)=>{ const m=lerp(at[n+' hip'],at[n+' knee'],o.along); S[n+' shoulder']={reach:[m[0]+s*.01,m[1]+o.over,m[2]-.05],pole:[s*.8,0,-1]}; S[n+' elbow']={twist:s*45}; S[n+' wrist']={to:[s*o.hand[0],o.hand[1],1],twist:s*45}; }); for(const f of ['index','middle','ring','pinky']) S[`Cat ${f} mid`]={to:[-.4,-.75,.8]};
   return {name:'Sit, legs out',joints:aim(J,S).joints,move:[0,-down,0]}; };
 
+// Sitting as in the user's drawing: knees out to the sides, ankles together in front with the soles showing, a hand on each ankle,
+// cheeks together with the tops of the heads tilted apart, and the cat's tail curling up beside him. Ankle heights measured like the ones above.
+const sitKneesOut=J=>{ const down=.692, S={Hips:{turn:[4,0,0]},Spine:{turn:[14,0,0]},Chest:{turn:[22,0,0]},'Cat neck':{turn:[8,0,-11]},'Cat head':{turn:[0,3,13]},'Dog neck':{turn:[10,0,11]},'Dog head':{turn:[2,-3,-13]},'Cat jaw':{turn:[-34,0,0]},'Dog jaw':{turn:[-31,0,0]},
+    'Cat tail 1':{to:[-.8,-.2,-.6]},'Cat tail 2':{to:[-1,.02,-.25]},'Cat tail 3':{to:[-1,.35,.05]},'Cat tail 4':{to:[-.45,1,.05]},'Cat tail 5':{to:[.45,1,.05]},'Dog tail 1':{to:[.45,-.3,-.9]},'Dog tail 2':{to:[.8,.35,-.6]},'Dog tail 3':{to:[.6,.8,-.2]},'Cat toes':{to:[-.12,-.35,.9],face:[[0,-1,0],[.2,.9,.4]]}};
+  const each=f=>{ f('Cat',-1,{ankle:[.1,.193,.235],foot:-.5,hand:[-.012,.125,.075]}); f('Dog',1,{ankle:[.1,.21,.225],foot:-.62,hand:[.01,.13,.04]}); };
+  each((n,s,o)=>{ S[n+' hip']={reach:[s*o.ankle[0],down+o.ankle[1],o.ankle[2]],pole:[s,.55,-.4],fold:true}; S[n+' hock']={to:[s*.2,o.foot,.78],face:[[0,-.4,-.9],[-s*.25,.6,.75]]}; }); const {at}=aim(J,S);
+  each((n,s,o)=>{ S[n+' shoulder']={reach:add(at[n+' hock'],o.hand),pole:[s*.45,0,-1]}; S[n+' wrist']={to:[-s*.05,-1,.35],face:[[-s,0,0],[-s*.25,-.3,-1]]}; });
+  return {name:'Sit, knees out',joints:aim(J,S).joints,move:[0,-down,0]}; };
+
 // Where each character's joints go, [outwards, up, forward]; joints left out go with the one above.
 const load=n=>JSON.parse(fs.readFileSync(new URL(`../../examples/${n}.json`,import.meta.url)));
 export const PAIRS={'cat-dalmatian':()=>sideBySide(
@@ -81,5 +90,5 @@ export const PAIRS={'cat-dalmatian':()=>sideBySide(
     {name:'Cheek to cheek',joints:{'Cat neck':[0,0,5],'Cat head':[4,0,-15],'Cat jaw':[-34,0,0],'Dog neck':[0,0,-5],'Dog head':[4,0,15],'Dog jaw':[-31,0,0]}},
     {name:'Look apart',joints:{'Cat neck':[0,-8,0],'Cat head':[0,-26,0],'Cat jaw':[-34,0,0],'Dog neck':[0,8,0],'Dog head':[0,26,0],'Dog jaw':[-31,0,0]}},
     {name:'Bow',joints:{Hips:[14,0,0],Spine:[20,0,0],Chest:[16,0,0],'Cat hip':[-14,0,0],'Dog hip':[-14,0,0],'Cat head':[-16,0,0],'Dog head':[-16,0,0],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},
-    {name:'Lean and twist',joints:{Hips:[0,0,-4],Spine:[0,16,10],Chest:[0,16,10],'Cat hip':[0,0,4],'Dog hip':[0,0,4],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},sitLegsOut(J)]})};
+    {name:'Lean and twist',joints:{Hips:[0,0,-4],Spine:[0,16,10],Chest:[0,16,10],'Cat hip':[0,0,4],'Dog hip':[0,0,4],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},sitLegsOut(J),sitKneesOut(J)]})};
 if(process.argv[1]?.endsWith('merge.mjs')) save(process.argv[2]||new URL('../../examples/cat-dalmatian.json',import.meta.url).pathname,PAIRS['cat-dalmatian']());
