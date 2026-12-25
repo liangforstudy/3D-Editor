@@ -27,13 +27,14 @@ html,body{height:var(--appH,100%);overflow:hidden;margin:0;background:var(--bg);
 #top{position:relative;flex:1 1 0;min-height:15%;overflow:hidden;background:#05070b}
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #fps{position:absolute;left:12px;top:8px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;pointer-events:none}
-#hint{position:absolute;left:16px;right:16px;top:30px;text-align:center;font-size:14px;color:var(--dim);pointer-events:none;transition:opacity .6s}
+#hint{position:absolute;left:84px;right:84px;top:30px;text-align:center;font-size:14px;color:var(--dim);pointer-events:none;transition:opacity .6s}
 #msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;color:var(--dim)}
 #msg[hidden]{display:none}
 #split{flex:none;height:44px;margin:0;background:#10151d;border:solid var(--line);border-width:1px 0;cursor:row-resize;touch-action:none;display:grid;place-items:center}
 #split::before{content:"";width:36px;height:4px;border-radius:2px;background:#77818f}#split.dragging::before{background:var(--acc)}
 #acts{position:absolute;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:420px;margin:auto}
 #acts button{background:#141b26cc;font-size:15px}
+#fog{position:absolute;right:10px;top:10px;width:64px;background:#141b26cc;font-size:15px}#fog[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:600}
 #panel{flex:0 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--panel);padding:10px 12px 12px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#looks button{min-height:48px}
 #tunes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
@@ -56,7 +57,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;bac
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="app">
-  <div id="top"><canvas id="cv" aria-label="The snow leopard with her spirit paws"></canvas><div id="fps"></div><div id="hint">Drag a paw to pull it about</div><div id="acts"><button id="show">Vanish</button><button id="move" aria-label="Change movement">Float</button><button id="view" aria-label="Change view">All of her</button><button id="coat" aria-label="Change coat">Leopard</button></div><div id="msg">Loading her and the simulation…</div></div>
+  <div id="top"><canvas id="cv" aria-label="The snow leopard with her spirit paws"></canvas><div id="fps"></div><div id="hint">Drag a paw to pull it about</div><button id="fog" aria-label="Fog that hides her as you zoom out">Fog</button><div id="acts"><button id="show">Vanish</button><button id="move" aria-label="Change movement">Float</button><button id="view" aria-label="Change view">All of her</button><button id="coat" aria-label="Change coat">Leopard</button></div><div id="msg">Loading her and the simulation…</div></div>
   <div id="split" role="separator" aria-orientation="horizontal" aria-label="Resize the view"></div>
   <div id="panel">
     <div class="row" id="looks"><button data-v="ghost">Blue ghost</button><button data-v="gold">Gold glow</button><button data-v="fire">Fire</button></div>

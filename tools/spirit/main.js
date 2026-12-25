@@ -1,6 +1,6 @@
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t, smooth=(a,b,x)=>{ x=clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
 const KEY='spirit-paws-2', saved=(()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } })();
-const S={look:'fire',move:'float',view:'all',qual:'mid',tune:'light',coat:'snow',...saved.S,on:true}, TEST=window.__TEST, LOOKS=['ghost','gold','fire'];
+const S={look:'fire',move:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,...saved.S,on:true}, TEST=window.__TEST, LOOKS=['ghost','gold','fire'];
 // Every setting belongs to one look, except those with `all`. def: blue, gold, fire
 const TUNE={light:{name:'Light',long:'Light on her and the floor',max:400,def:[100,100,250]},energy:{name:'Energy',min:20,max:180,def:[100,100,100]},smoke:{name:'Smoke',long:'Smoke and mist',max:250,def:[100,100,100]},shape:{name:'Shape',long:'Shape, clear to wild',max:100,def:[0,0,25]},
   glow:{name:'Glow',long:'Soft glow',max:250,def:[100,100,100]},speed:{name:'Speed',min:10,max:150,def:[100,100,100]},room:{name:'Room',long:'Room, hidden to lit (all looks)',max:100,all:15}};
@@ -15,12 +15,12 @@ const COATS=[['snow','Leopard'],['panther','Panther']], MOVES=[['float','Float']
 $('tunes').innerHTML=[...Object.entries(TUNE).map(([k,t])=>[k,t.name]),['quality','Quality']].map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('');
 function press(row,key,then){ for(const b of $(row).children) b.onclick=()=>{ S[key]=b.dataset.v; mark(); keep(); then?.(); }; }
 function mark(){ for(const [r,k] of [['looks','look'],['tunes','tune'],['quals','qual']]) for(const b of $(r).children) b.setAttribute('aria-pressed',b.dataset.v===S[k]);
-  document.documentElement.dataset.look=S.look; $('show').textContent=S.on?'Vanish':'Appear'; $('move').textContent=MOVES.find(m=>m[0]===S.move)[1]; $('coat').textContent=COATS.find(m=>m[0]===S.coat)[1]; $('view').textContent=VIEWS.find(m=>m[0]===S.view)[1];
+  document.documentElement.dataset.look=S.look; $('show').textContent=S.on?'Vanish':'Appear'; $('move').textContent=MOVES.find(m=>m[0]===S.move)[1]; $('fog').setAttribute('aria-pressed',S.fog); $('coat').textContent=COATS.find(m=>m[0]===S.coat)[1]; $('view').textContent=VIEWS.find(m=>m[0]===S.view)[1];
   for(const b of $('tunes').children){ const k=b.dataset.v; b.classList.toggle('changed',!!TUNE[k]&&V[home(k)][k]!==defOf(k)); }
   const k=S.tune, t=TUNE[k]; $('one').hidden=!t; $('quals').hidden=!!t; if(t){ const r=$('slide'), v=V[home(k)][k]; r.min=t.min||0; r.max=t.max; r.value=v; $('name').textContent=t.long||t.name; $('num').textContent=v+'%'; $('one').classList.toggle('changed',v!==defOf(k)); $('reset').title='Reset to default ('+defOf(k)+'%)'; $('reset').setAttribute('aria-label','Reset '+t.name); } }
 press('looks','look',()=>{ if(!S.on) api.show?.(true); }); press('tunes','tune'); press('quals','qual',()=>api.quality?.());
 const next=(list,key,then)=>()=>{ S[key]=list[(list.findIndex(m=>m[0]===S[key])+1)%list.length][0]; mark(); keep(); then(); };
-$('coat').onclick=next(COATS,'coat',()=>api.coat?.()); $('move').onclick=next(MOVES,'move',()=>api.move?.()); $('view').onclick=next(VIEWS,'view',()=>api.view?.()); $('show').onclick=()=>api.show?.(!S.on);
+$('fog').onclick=()=>{ S.fog=!S.fog; mark(); keep(); api.fog?.(); }; $('coat').onclick=next(COATS,'coat',()=>api.coat?.()); $('move').onclick=next(MOVES,'move',()=>api.move?.()); $('view').onclick=next(VIEWS,'view',()=>api.view?.()); $('show').onclick=()=>api.show?.(!S.on);
 $('slide').oninput=e=>{ V[home(S.tune)][S.tune]=+e.target.value; mark(); }; $('slide').onchange=keep; $('reset').onclick=()=>{ const k=S.tune; if(V[home(k)][k]===defOf(k)) return; V[home(k)][k]=defOf(k); mark(); keep(); };
 mark();
 { const h=$('split'), top=$('top'), app=$('app'), set=p=>{ top.style.height=p+'%'; top.style.flex='none'; }; if(saved.split>=15&&saved.split<=85) set(saved.split); let id=null;
@@ -45,6 +45,9 @@ const skin=D.body.map(b=>{ const g=geo(b), mat=new T.MeshStandardMaterial({verte
 // The black panther is her own coat repainted: near black, with her spots still faintly there, as on a real one
 function coat(){ const p=S.coat==='panther'; for(const {name,g,mat,rough,snow} of skin){ if(name==='Eyes') continue; const C=g.attributes.color.array; for(let i=0;i<C.length;i+=3){ const l=snow[i]*.3+snow[i+1]*.59+snow[i+2]*.11, fur=name==='Body'?mix(.0035,.020,smooth(.05,.4,l)):name==='Whiskers'?.12:.009; C[i]=p?fur:snow[i]; C[i+1]=p?fur*.94:snow[i+1]; C[i+2]=p?fur*1.08:snow[i+2]; } g.attributes.color.needsUpdate=true; mat.roughness=p&&name==='Body'?.52:rough; } }
 coat();
+// Fog: she fades into the night the further the camera is, as in the first version. Without it only the floor fades.
+function fogOn(){ for(const s of skin) if(s.mat.fog!==S.fog){ s.mat.fog=S.fog; s.mat.needsUpdate=true; } }
+fogOn();
 const FLOOR=-.05, floor=new T.Mesh(new T.CircleGeometry(12,96).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x5d6470,roughness:.72})); floor.position.set(0,FLOOR,-.45); scene.add(floor); scene.fog=new T.Fog(0x05070b,2.6,6.5);
 const sky=new T.HemisphereLight(0x9db8e8,0x1a1d28,1), moon=new T.DirectionalLight(0xa8c4ff,1); moon.position.set(-2,3.2,-1.6); const front=new T.DirectionalLight(0xffffff,1); front.position.set(1.5,2,3); scene.add(sky,moon,front);
 
@@ -178,7 +181,7 @@ function moveDots(dt){ const fire=U.w.value.z, gold=U.w.value.y, e=val('energy')
 /* ---------- light from each paw ---------- */
 const lamps=limbs.map(()=>{ const p=new T.PointLight(0xffffff,0,2.4,2); scene.add(p); return p; }), COL={x:new T.Color(.16,.6,1),y:new T.Color(1,.54,.17),z:new T.Color(1,.27,.045)};
 function shine(){ const w=U.w.value, k=val('light'), e=val('energy'); limbs.forEach((l,i)=>{ const p=lamps[i], live=Math.min(1,l.ig)*(1-l.bo), a=w.x*l.a*(l.k?.2:.11),b=w.y*l.a*(l.k?.24:.12),c=w.z*live*(l.k?.33:.18), s=(a+b+c)||1e-6; p.color.setRGB((COL.x.r*a+COL.y.r*b+COL.z.r*c)/s,(COL.x.g*a+COL.y.g*b+COL.z.g*c)/s,(COL.x.b*a+COL.y.b*b+COL.z.b*c)/s,T.LinearSRGBColorSpace); p.intensity=(s<1e-5?0:s)*k*e*l.fl; p.position.copy(l.x); p.position.y+=.05+.05*w.z; });
-  const r=val('room'), seen=smooth(-.04,.32,r)*(r>.005?1:.0); for(const s of skin) s.seen.value=s.name==='Eyes'?Math.max(.35,seen):seen; sky.intensity=.12+r*1.7; moon.intensity=.25+r*1.6; front.intensity=r*1.5; U.amb.value=.11+r*.25; }
+  const r=val('room'), seen=(S.fog?smooth(0,.15,r):smooth(-.04,.32,r))*(r>.005?1:0); for(const s of skin) s.seen.value=s.name==='Eyes'?Math.max(.35,seen):seen; sky.intensity=.12+r*1.7; moon.intensity=.25+r*1.6; front.intensity=r*1.5; U.amb.value=.11+r*.25; }
 
 /* ---------- moving the paws ---------- */
 let clock=0, moveT=0; const v3=new T.Vector3(), want=new T.Vector3(), eul=new T.Euler(), m4=new T.Matrix4();
@@ -199,7 +202,7 @@ function lives(dt){ const w=U.w.value; for(const l of limbs){ if((l.wait-=dt)<=0
 /* ---------- camera ---------- */
 const view={th:.62,ph:.13,r:4,c:new T.Vector3(0,.8,-.5)}, goal={...view,c:view.c.clone()};
 function setView(now){ const a=cam.aspect, wide=x=>x/Math.min(1,a*1.02); if(S.view==='all') Object.assign(goal,{th:.66,ph:.12,r:wide(3.95)}), goal.c.set(0,.77,-.5); else { const l=limbs[S.view==='hand'?0:2]; goal.follow=l; Object.assign(goal,{th:S.view==='hand'?.22:.5,ph:S.view==='hand'?.06:.24,r:wide(1.35)}); goal.c.copy(l.home); goal.c.y+=.06; } if(now){ Object.assign(view,{th:goal.th,ph:goal.ph,r:goal.r}); view.c.copy(goal.c); } }
-function camera(dt){ const g=1-Math.exp(-dt*9); for(const k of ['th','ph','r']) view[k]+=(goal[k]-view[k])*g; view.c.lerp(goal.c,g); cam.position.set(view.c.x+Math.sin(view.th)*Math.cos(view.ph)*view.r,Math.max(FLOOR+.04,view.c.y+Math.sin(view.ph)*view.r),view.c.z+Math.cos(view.th)*Math.cos(view.ph)*view.r); cam.lookAt(view.c); cam.updateMatrixWorld(); scene.fog.near=Math.max(.5,view.r-1); scene.fog.far=view.r+3; }
+function camera(dt){ const g=1-Math.exp(-dt*9); for(const k of ['th','ph','r']) view[k]+=(goal[k]-view[k])*g; view.c.lerp(goal.c,g); cam.position.set(view.c.x+Math.sin(view.th)*Math.cos(view.ph)*view.r,Math.max(FLOOR+.04,view.c.y+Math.sin(view.ph)*view.r),view.c.z+Math.cos(view.th)*Math.cos(view.ph)*view.r); cam.lookAt(view.c); cam.updateMatrixWorld(); scene.fog.near=S.fog?2.74:Math.max(.5,view.r-1); scene.fog.far=S.fog?6.85:view.r+3; }
 { const cv=$('cv'), F=new Map(); let held=null, pinch=null; const plane=new T.Plane(), ray=new T.Raycaster(), nd=new T.Vector2(), off=new T.Vector3();
   const aim=e=>{ const r=cv.getBoundingClientRect(); nd.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2); ray.setFromCamera(nd,cam); return r; };
   cv.onpointerdown=e=>{ if(F.size>=2) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); $('hint').style.opacity=0; const r=aim(e); F.set(e.pointerId,{x:e.clientX,y:e.clientY});      // a third finger is ignored, so it can't steal a pinch
@@ -236,7 +239,7 @@ function step(real){ const dt=real*val('speed'); clock+=dt; moveT+=dt; U.t.value
   // coming in from another look while already there: the fire still has to catch and climb
   if(S.look==='fire'&&S.was!=='fire'&&S.on){ limbs.forEach((l,i)=>{ l.ig=0; l.bo=0; l.lit=false; l.wait=i*.08+.15; l.kick=true; }); } S.was=S.look; limbs.forEach(l=>{ if(l.kick&&l.wait<=0&&l.lit){ l.strike=.4; l.hold=.3; l.kick=false; } });
   U.wild.value=val('shape'); U.energy.value=val('energy'); U.smoke.value=val('smoke'); lives(dt); moveLimbs(dt); her.position.y=.012*Math.sin(clock*.8); moveDots(dt); owed+=dt; if(owed>=1/31){ U.dt.value=Math.min(owed,1/20); owed=0; for(const l of limbs){ U.shift.value[l.i].subVectors(l.x,l.was).divideScalar(U.cell.value); l.was.copy(l.x); U.drift.value[l.i].set(0,0,0); } simulate(); } frame.value=(frame.value+1)%64; camera(real); shine(); }
-S.was=S.look; api={show,coat,move(){ moveT=0; },view(){ setView(); },quality(){ drs=1; size(); grid(); }};
+S.was=S.look; api={show,coat,fog:fogOn,move(){ moveT=0; },view(){ setView(); },quality(){ drs=1; size(); grid(); }};
 setTimeout(()=>$('hint').style.opacity=0,6000); size(); grid(); setView(true); show(true); $('msg').hidden=true;
 addEventListener('resize',()=>{ if(size()&&S.view==='all') setView(); }); new ResizeObserver(()=>{ size(); }).observe($('top'));
 if(TEST){ window.__fx={S,V,step,draw,limbs,view,goal,setView,show,api,mark,rd,U}; return; }
