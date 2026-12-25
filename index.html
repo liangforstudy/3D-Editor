@@ -22,6 +22,13 @@
 <div id="plBtns"><button id="plPrev" aria-label="Previous shape">‹ Shape</button><button id="plPlay">Play</button><button id="plNext" aria-label="Next shape">Shape ›</button><button id="plLoop" aria-pressed="false">Loop</button></div>
 <div id="plFromRow"><span id="plFromT">Start from</span><div id="plFrom" role="group" aria-labelledby="plFromT"><button data-from="bottom">Bottom</button><button data-from="belly">Belly</button><button data-from="head">Head</button><button data-from="original" aria-label="Original order">Original</button></div></div>
 <div class="srow" id="plLenRow"><label for="plLen">Length</label><span class="val" id="plLenV"></span><button class="rs" id="plLenR" aria-label="Reset length to default">↺</button><input id="plLen" type="range"></div></section>
+<section id="anim" class="panel" aria-label="Animation" hidden><div class="head"><h2 id="anTitle">Animate</h2><button id="anPlay">Pause</button><button id="anStop">Stop</button></div><p id="anNote"></p>
+<div id="anRows"><div class="srow"><label for="anBar">Position</label><span class="val" id="anAt"></span><input id="anBar" type="range" min="0" max="1000" value="0"></div>
+<div class="srow" id="anSpdRow"><label for="anSpd">Speed</label><span class="val" id="anSpdV"></span><button class="rs" id="anSpdR" aria-label="Reset speed to default">↺</button><input id="anSpd" type="range"></div></div></section>
+<section id="change" class="panel" aria-label="Slider player" hidden><div class="head"><h2 id="chTitle"></h2><button id="chClose">Close</button></div>
+<div class="srow"><label for="chBar">Position</label><span class="val" id="chAt"></span><input id="chBar" type="range" min="0" max="1000" value="0"></div>
+<div id="chBtns"><button id="chPlay">Play</button><button id="chLoop" aria-pressed="false">Loop</button></div>
+<div class="srow" id="chLenRow"><label for="chLen">Length</label><span class="val" id="chLenV"></span><button class="rs" id="chLenR" aria-label="Reset length to default">↺</button><input id="chLen" type="range"></div></section>
 <div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
 <h3>New project from</h3><div class="grid" id="shapes"></div>
 <p>Sphere is the one made for sculpting. The project you have open stays in the gallery.</p>

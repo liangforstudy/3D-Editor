@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import {dress} from './finish.js';
 import {wearSpots} from './spots.js';
 import {cleanGround} from './floor.js';
-import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses} from './morph.js';
+import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses,cleanAnims} from './morph.js';
 export const MAX_JOINTS=64;
 const copy=j=>JSON.parse(JSON.stringify(j)), num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 
@@ -31,7 +31,7 @@ export function cleanJoints(a){ if(!Array.isArray(a)) return []; a=a.slice(0,MAX
 // Saves from before characters kept joints on each object. Each rigged object becomes a
 // character; the rest join the nearest one. With one rig or none, everything is one character.
 export function toCharacters(s){
-  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints), pop=cleanPop(c?.pop); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(ground?{ground}:{}),...(pop?{pop}:{})}; }),
+  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints), pop=cleanPop(c?.pop); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(c?.anims?.length?{anims:cleanAnims(c.anims)}:{}),...(ground?{ground}:{}),...(pop?{pop}:{})}; }),
     objects:s.objects.map(o=>({...o,character:s.characters[o.character]?o.character:0,follow:Number.isInteger(o.follow)||['none','near'].includes(o.follow)?o.follow:'auto'}))};
   const mid=o=>{ const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<o.P.length;i++){ a[i%3]=Math.min(a[i%3],o.P[i]); b[i%3]=Math.max(b[i%3],o.P[i]); } return a.map((x,k)=>(x+b[k])/2); };
   const rigged=s.objects.filter(o=>o.joints?.length), at=rigged.map(mid), near=o=>{ const m=mid(o); let k=0,d=1e9; at.forEach((c,i)=>{ const q=Math.hypot(c[0]-m[0],c[1]-m[1],c[2]-m[2]); if(q<d){ d=q; k=i; } }); return k; };
@@ -104,7 +104,7 @@ function settle({bones,skeleton},joints,shapes,full){ if(!shapes?.some(s=>s.join
   joints.forEach((j,i)=>{ const p=R[j.parent]||[0,0,0], o=j.o||[0,0,0]; bones[i].position.set(R[i][0]-p[0]+o[0],R[i][1]-p[1]+o[1],R[i][2]-p[2]+o[2]); skeleton.boneInverses[i].makeTranslation(-R[i][0],-R[i][1],-R[i][2]); }); }
 
 // Show each part's shapes as far as the pose and sliders say.
-function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); for(const p of skin.parts) p.spot?.(joints); }
+function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(shapes.find(q=>q.id===s.id)||s,joints,shapes); }); for(const p of skin.parts) p.spot?.(joints); }
 
 // host: the object list. shapes() this character's shapes. parts() visible objects of this character, veil(ids) hides their
 // resting copies, light(on) shows the character undimmed, middle() {x,w} its centre and
@@ -130,6 +130,8 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function set(j,who=owner){ joints=j; if(who!==owner){ owner=who; sel=joints.length-1; } if(sel>=joints.length) sel=joints.length-1; refresh(); }
   // A new pose for the same skeleton, shown without building the skin again.
   function put(j){ joints=j; if(skin) joints.forEach((q,i)=>skin.bones[i].quaternion.fromArray(q.q)); blend(skin,joints,host().shapes()); draw(); }
+  // For animations: shows a pose and slider values without changing the real ones. null goes back.
+  function preview(j,shapes){ if(!skin) return; j||=joints; joints.forEach((_,i)=>{ const p=j[i].parent>=0?j[j[i].parent].p:[0,0,0], o=j[i].o||[0,0,0]; skin.bones[i].quaternion.fromArray(j[i].q); skin.bones[i].position.set(...[0,1,2].map(a=>j[i].p[a]-p[a]+o[a])); }); blend(skin,j,shapes||host().shapes()); }
   function push(before){ const after=get(); E.pushUndo({bytes:4000,apply(u){ set(copy(u?before:after)); }}); onChange(); }
   function dropSkin(){ if(!skin) return; scene.remove(skin.root); for(const {mesh:m} of skin.parts){ m.geometry.dispose(); m.material.dispose(); m.children.forEach(c=>c.material?.dispose()); } skin.skeleton.dispose(); skin=null; host().veil(null); }
   let active=false;
@@ -199,7 +201,7 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
   // Other growing spots on one part, without building the skin again.
   function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
-  return {wear,turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,down,move,up,cancel,del,resetPose,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
+  return {wear,turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,resetPose,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
     setTool(t){ if((t==='pose'||t==='twist'||t==='spot')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
     show(v){ active=v; grp.visible=v; host()?.light(v); refresh(); }};
 }

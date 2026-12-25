@@ -34,7 +34,7 @@ export function normalise(from){   // `joints` on the list (a recipe's skeleton)
       for(let j=0;j<3;j++){ const a=F[i+j],q=F[i+(j+1)%3],key=Math.min(a,q)*1e6+Math.max(a,q); E.set(key,(E.get(key)||0)+1); } }
     if(vol<0&&![...E.values()].includes(1)) for(let i=0;i<F.length;i+=3) [F[i+1],F[i+2]]=[F[i+2],F[i+1]];
     return {name:p.name,...m,...(p.finish?{finish:p.finish}:{}),...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{}),...(p.morph?{morph:{P:fit(p.morph.P),keys:p.morph.keys.map(q=>({...q,d:Array.from(q.d,x=>x*k)}))}}:{}),...(p.spots?{spots:moveSpots(p.spots,fit,k)}:{})}; });
-  if(joints){ out.joints=joints.map(j=>({...j,p:fit(j.p)})); out.shapes=from.shapes?.map(s=>s.joints?{...s,joints:s.joints.map(j=>({id:j.id,d:j.d.map(x=>x*k)}))}:s); out.poses=from.poses?.map(p=>p.o?{...p,o:p.o.map(x=>x*k)}:p); if(from.ground) out.ground=from.ground; } return out;
+  if(joints){ out.joints=joints.map(j=>({...j,p:fit(j.p)})); out.shapes=from.shapes?.map(s=>s.joints?{...s,joints:s.joints.map(j=>({id:j.id,d:j.d.map(x=>x*k)}))}:s); out.poses=from.poses?.map(p=>p.o?{...p,o:p.o.map(x=>x*k)}:p); if(from.anims) out.anims=from.anims.map(a=>({...a,...(a.o?{o:a.o.map(o=>o.map(x=>x*k))}:{}),...(a.go?{go:a.go*k}:{})})); if(from.ground) out.ground=from.ground; } return out;
 }
 function fromScene(root,base){
   const parts=[],v=new THREE.Vector3(); root.updateMatrixWorld(true);

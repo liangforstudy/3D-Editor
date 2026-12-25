@@ -56,7 +56,7 @@ Static files, no build step. three.js comes from the jsDelivr CDN.
 - `index.html`, `css/`: the page
 - `js/main.js`: gestures and toolbars. All canvas input goes through here
 - `js/engine.js`: the mesh engine (half-edges, BVH, dynamic detail, brushes, undo), ported from sculpt-phase3g
-- `js/objects.js`: the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (sliders and poses), `js/spots.js` (spots that grow with a pose or in the pop-in), `js/spot-tool.js` (adding them by hand), `js/overlay.js`
+- `js/objects.js`: the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (sliders and poses), `js/spots.js` (spots that grow with a pose or in the pop-in), `js/spot-tool.js` (adding them by hand), `js/overlay.js`; `js/change.js` (plays sliders), `js/animate.js` (Animate tab)
 - `js/io.js`: workspaces and files; `js/projects.js`: saving, opening and the gallery
 - `js/maths.js`: builds recipes; `js/building.js` runs a build in a worker (`js/maths-worker.js`) and picks it up again if iOS closed the page
 - `js/popin.js`, `js/grow.js`, `js/player.js`: shapes popping in, where they grow from, and playing them

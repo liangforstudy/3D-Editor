@@ -147,6 +147,7 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 **Rig › Model poses** holds:
 - **Saved poses:** buttons that set every joint and slider at once, as one undo step. **+ Save pose** keeps the current one. Try **All fours**, **Real dog** or **Puppy sit** on *Dalmatian, dog body*.
 - **+ Slider:** an expression or body change with a 0 to 100% slider, like a smile, a blink or the dalmatian's **Dog body**. Sculpt it with the brushes on the posed model, then tap **Done**.
+- **Play all sliders:** the sliders move by themselves, there and back, as one undo step.
 - **+ Fix pose:** a correction for the way the selected joint is turned now. It comes in by itself whenever that joint turns that way.
 
 The model itself never changes. GLB files carry sliders as morph targets (a pose fix becomes a plain slider there).
@@ -161,6 +162,15 @@ They only show on the posed model, and a GLB keeps them as posed.
 
 ### Overlay
 **Overlay** (in Rig, Settings, and while sculpting a slider) lays another character, gallery project or example over this one, see-through, with an opacity slider and **Front** and **Side** views. Its examples are in one folder per character, like **File › Examples**: tap a folder to see its versions (newest marked **Latest**), and **‹ Examples** to go back. A character with only one version is laid over straight away. It is lined up by height and floor. It is only for looking: never saved or exported.
+
+## Animate
+
+The **Animate** tab plays a character's saved animations. Try it: **File › Examples**, open the snow leopard with her arms, then **Animate › Slither**.
+- **Play / Pause**, **Stop**, **Position** and **Speed** are in its panel. **Move along** slides the floor back, so she seems to travel.
+- If she is in another form, her sliders get there first, then the movement starts.
+- It only shows a pose. Nothing in your model changes, and there is nothing to undo.
+
+Animations come with a model built from maths (see [MATHS.md](../MATHS.md)). They can't be made by hand in the app yet.
 
 ## Chibi twin
 

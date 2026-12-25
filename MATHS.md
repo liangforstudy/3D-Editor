@@ -115,6 +115,9 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
 
 - `into` on a slider shape draws limbs into the body, so one model can have two forms: `"into": {"part": "Body", "shapes": [the finished solid], "blend": 0.04, "limbs": [[0.35, 0.87, -0.03]], "within": [shapes], "soft": 0.12, "hide": ["Hands", "Claws"]}`. `limbs` names a point near each limb (`"mirror": false` for one side only). Skin sticking out further than `over` (default 0.012) from there closes smoothly over the solid without folding, however long the limb is. The rest of the skin in `within` settles onto the solid. Parts in `hide` shrink away inside. Joints in the limb go in with it. Keep the body the same in both forms apart from the limbs. `tools/examples/snow-leopard.mjs` uses it for arms and legs.
+- `ends` on `into` makes the slider go in two steps: the limb goes in first, then what it ends in. Give solids around the wrist or paw: `"ends": [{"type": "sphere", "at": [0.35,0.86,-0.03], "r": 0.05, "mirror": true}]`. They stay full size until the limb is in, `gap` (default 0.03) out from the body, then go in too. `mid` on the shape says when the second step starts (default 0.6).
+- `grow` on a slider shape brings in parts that aren't there at 0, such as ghost hands: `"grow": {"parts": ["Ghost hands"], "from": [[0.36,0.78,-0.03]], "hide": [[0.2,1.27,-0.06]]}`. `from` is the middle of each one, `hide` a point inside the body for each, where it waits, tiny. Both are mirrored unless `"mirror": false`. These parts are left out of the pop-in.
+- `"after": true` on a slider makes it wait for the others when all sliders play.
 
 
 ## Spots that grow
@@ -125,6 +128,9 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 `poses` are saved poses, shown as buttons in Rig > Model poses: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
 
 `"ground": {"front": "Wrist", "back": "Hock"}` names the joints of the hands and feet a character stands on. While a slider that moves joints is dragged, whatever is touching the floor stays on it.
+
+## Animations
+`animations` show in the Animate tab and go round and round: `{"name": "Slither", "length": 2.4, "joints": {"Back": [[0,20,0], [0,-20,0], ...]}, "move": [[0,-0.4,0], ...], "shapes": {"Legs away": 1}, "travel": 0.55}`. Each joint lists its turns, evenly spaced over the length, as degrees or quaternions; the way between them is smoothed, and the last leads back to the first. `move` shifts the whole character. `shapes` are the slider values it plays in: from another form the sliders get there first. `travel` is how far it goes forward (+z) each second, shown by the floor sliding back.
 
 ## Tips
 - Build in layers: body first, then add features as separate parts (eyes, beak, hair), so each stays its own object.
