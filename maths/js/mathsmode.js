@@ -116,6 +116,8 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   const noArea=n=>({on:new Uint8Array(n),w:new Float32Array(n),N:new Float32Array(n*3),room:new Float32Array(n)});
   // Puts the painted areas on the skin, and with Area the paint of the chosen one.
   function wearAreas(){ const k=m?.skin; if(!k) return; const g=k.mesh.geometry, P=g.attributes.position, C=g.attributes.color, L=m.recipe.areas||[]; P.array.set(k.rest); C.array.set(k.plain); L.forEach((a,i)=>{ if(k.areas[i]&&a.amount) A.push(a,k.areas[i],P.array); });
+    // While parts are being added, the ones in the area are tinted whole.
+    if(tool==='Area'&&joining&&L[chosenArea()]){ const on=A.partsOf(m.recipe,L[chosenArea()]); k.parts.forEach((p,i)=>{ const q=m.recipe.parts[p]; if(on.includes(q.layerOf===undefined?p:m.recipe.parts.findIndex(x=>x.name===q.layerOf))) for(let v=k.from[i];v<(k.from[i+1]??k.rest.length/3);v++) for(let x=0;x<3;x++) C.array[v*3+x]+=(GLOW[x]-C.array[v*3+x])*.85; }); }
     const R=tool==='Area'&&k.areas[chosenArea()]; if(R) for(let v=0;v<R.w.length;v++) if(R.on[v]&&R.w[v]) for(let x=0;x<3;x++) C.array[v*3+x]+=(PAINT[x]-C.array[v*3+x])*R.w[v]*.85; P.needsUpdate=C.needsUpdate=true; g.computeVertexNormals(); }
   // The skin as it is when a stroke starts. added: a shape got a new point, so it is counted differently
   // along its length from there on.
@@ -153,7 +155,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function drag(s,x,y){ aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),s.at); const p=ray.ray.intersectPlane(plane,V()); return p?p.sub(s.at).divideScalar(m.pop.k).toArray():null; }
   const paint=(s,all)=>s.g.on.forEach((v,i)=>{ if(v||all) put(i,s.g.W[i]); });
   function begin(o){ m.stroke={far:0,t:performance.now(),was:m.list,...o}; return true; }
-  function down(x,y,finger){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y,finger); if(tool==='Area') return brushArea(x,y); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
+  function down(x,y,finger){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y,finger); if(tool==='Area') return joining&&chosenArea()>=0?tapPart(x,y):brushArea(x,y); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
     const at=root.localToWorld(V().fromArray(hit.p)), R=S.radius/m.pop.k, list=m.list, turned=()=>{ const g=m.stroke.g; if(g.added){ buildShapes(); } m.stroke.skin=holdSkin(g.added,list); };
     if(tool==='Grab'){ begin({kind:tool,at,g:W.grab(m.recipe,hit,R)}); turned(); paint(m.stroke); }
     else if(tool==='Inflate'){ begin({kind:tool,hit,g:W.inflate(m.recipe,hit,R)}); turned(); work(.12); }
@@ -161,12 +163,12 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     else { begin({kind:tool,live:true,S:m.S,far:1,side:hit.side,g:W.clay(m.recipe,hit,R,S.intensity,invert)}); buildShapes(); ask(); } return true; }
   // Inflate and Smooth: dt seconds of work where the finger is.
   function work(dt){ const s=m.stroke; if(!s.hit) return; const n=dt*S.intensity*(s.kind==='Inflate'?.55:1.6)*(invert?-1:1), before=s.g.on.slice(), glow=s.lit||[]; s.g.step(s.hit,n); s.far=1; s.lit=s.g.W.map(w=>w.some(x=>x[0]>0)); s.g.on.forEach((v,i)=>{ if(v||before[i]||glow[i]) put(i,s.g.W[i]); }); if(s.live){ if(!busy&&!wish) ask(); } else bend(s); }
-  function move(x,y){ const s=m?.stroke; if(!s) return; if(s.dot||s.kind==='Handles') return pull(s,x,y); if(s.kind==='Area') return s.g.add(onSkin(x,y)); if(s.kind==='Panel') return;
+  function move(x,y){ const s=m?.stroke; if(!s) return; if(s.dot||s.kind==='Handles') return pull(s,x,y); if(s.kind==='Area') return s.g.add(onSkin(x,y)); if(s.kind==='Join'){ if(Math.hypot(x-s.x,y-s.y)>12) s.off=true; return; } if(s.kind==='Panel') return;
     if(s.kind==='Grab'){ const d=drag(s,x,y); if(!d) return; s.far=Math.max(s.far,Math.hypot(...d)); s.g.to(d); paint(s); bend(s); }
     else if(s.kind==='Clay'){ const h=under(x,y,s.S); if(h&&s.g.add(h)){ buildShapes(); if(!busy&&!wish) ask(); } }
     else s.hit=under(x,y,m.S)||null; }
   function tick(now){ if(!m) return; const s=m.stroke; if(s&&(s.kind==='Inflate'||s.kind==='Smooth')){ const dt=Math.min(.05,(now-s.t)/1000); if(dt>0){ s.t=now; work(dt); } } showDots(); }
-  function up(){ const s=m?.stroke; if(!s) return; if(!s.far){ if(s.kind!=='Handles') return cancel(); m.stroke=null; if(s.pile!==null&&s.pile!==undefined) m.sel.k=s.pile; const h=s.loose&&shapeAt(s.x,s.y); if(h&&h.i!==m.sel.i) take(h); else buildShapes(); return; }
+  function up(){ const s=m?.stroke; if(!s) return; if(s.kind==='Join'){ m.stroke=null; if(!s.off) joinPart(s.part); return; } if(!s.far){ if(s.kind!=='Handles') return cancel(); m.stroke=null; if(s.pile!==null&&s.pile!==undefined) m.sel.k=s.pile; const h=s.loose&&shapeAt(s.x,s.y); if(h&&h.i!==m.sel.i) take(h); else buildShapes(); return; }
     // A drawn tube gets a dot about every finger's width, more where it bends.
     if(s.kind==='Clay'&&s.g.s.points){ const Q=s.g.s.points.map(onScreen); s.g.thin(Math.max(3,Math.min(12,Math.round(Q.reduce((n,q,i)=>i?n+Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]):0,0)/GAP)+1))); }
     s.g.end(); m.stroke=null; buildShapes();
@@ -198,16 +200,20 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     const mine=[]; m.skin.parts.forEach((p,k)=>{ const q=m.recipe.parts[p], on=q.layerOf===undefined?p:m.recipe.parts.findIndex(x=>x.name===q.layerOf); if(parts.includes(on)&&q.shapes) for(let v=m.skin.from[k];v<(m.skin.from[k+1]??was.length);v++) mine.push(v); });
     const add=h=>{ if(!h||!parts.includes(h.part)) return; const l=st.points.at(-1); if(l&&Math.hypot(...h.p.map((v,x)=>v-l[x]))<r*.2) return; st.points.push(h.p); const n=st.points.length-1; for(const v of mine){ R.on[v]=1; const k=A.cover(st,a.soft,rest[v*3],rest[v*3+1],rest[v*3+2],()=>faces[v]||=G.normal(rest[v*3],rest[v*3+1],rest[v*3+2]),G,Math.max(0,n-1)); if(k>c[v]){ c[v]=k; R.w[v]=A.add(was[v],st,k); } } wearAreas(); };
     m.stroke.g={on:[],W:[],add,end(){ const P=st.points; while(P.length>60) for(let k=P.length-2;k>0;k-=2) P.splice(k,1); for(const p of P) for(let x=0;x<3;x++) p[x]=Math.round(p[x]*1e4)/1e4; st.r=Math.round(r*1e4)/1e4; }}; add(h); onChange(); return true; }
+  // Add parts: a tap takes a part into the chosen area or out of it.
+  let joining=false;
+  function tapPart(x,y){ const h=onSkin(x,y); return h?begin({kind:'Join',x,y,part:h.part,area:true,before:m.area,kept:m.skin.areas}):false; }
+  function joinPart(i){ const a=m.recipe.areas[chosenArea()], had=A.partsOf(m.recipe,a).includes(i), n=m.recipe.parts[i].name||'Part'; if(!A.togglePart(m.recipe,a,i)) return toast('An area needs at least one part.'); m.part=i; wearAreas(); keep(); ask(); toast(had?n+' left out.':n+' added. Where the paint reaches it, it changes too.'); onChange(); }
   const most=()=>W.extent(m.S).h*A.MOST;
-  const areaInfo=()=>{ const i=chosenArea(), a=m?.recipe.areas?.[i]; if(!a) return null; const n=A.partsOf(m.recipe,a).map(p=>m.recipe.parts[p].name||'Part'); return {id:m.ch+':'+i,n:i+1,of:m.recipe.areas.length,part:n.join(' and '),amount:a.amount/most(),soft:a.soft??A.SOFT,flip:!!a.flip,extrude:!!a.extrude}; };
+  const areaInfo=()=>{ const i=chosenArea(), a=m?.recipe.areas?.[i]; if(!a) return null; const n=A.partsOf(m.recipe,a).map(p=>m.recipe.parts[p].name||'Part'); return {id:m.ch+':'+i,n:i+1,of:m.recipe.areas.length,part:n[0]+(n.length>1?` + ${n.length-1} more`:''),amount:a.amount/most(),soft:a.soft??A.SOFT,flip:!!a.flip,extrude:!!a.extrude}; };
   // The sliders: one undo step each, made by done().
   function tuneArea(k,v){ const i=chosenArea(); if(i<0||m.stroke&&!(m.stroke.area&&m.stroke.kind==='Panel')) return; if(!m.stroke) areaStroke({kind:'Panel',far:1,g:{on:[],W:[],end(){}}}); const a=m.recipe.areas[i]; a[k]=k==='amount'?Math.round(v*most()*1e4)/1e4:v;
     if(k==='soft'&&m.skin?.areas[i]){ const R=m.skin.areas[i], P=m.skin.rest, st=m.stroke, G=st.gate||=A.gate(m.recipe,a), F=st.faces||=[]; for(let q=0;q<R.w.length;q++) if(R.on[q]) R.w[q]=A.painted(a,P[q*3],P[q*3+1],P[q*3+2],G,()=>F[q]||=G.normal(P[q*3],P[q*3+1],P[q*3+2])); } wearAreas(); }
   function switchArea(k){ const i=chosenArea(); if(i<0||m.stroke) return; const a=m.recipe.areas[i]; if(a[k]) delete a[k]; else a[k]=true; wearAreas(); keep(); ask(); }
   function dropArea(){ const i=chosenArea(); if(i<0||m.stroke) return; m.recipe.areas.splice(i,1); m.skin?.areas.splice(i,1); if(!m.recipe.areas.length) delete m.recipe.areas; m.area=undefined; wearAreas(); keep(); ask(); }
-  function newArea(){ if(m.stroke) return; m.area=null; wearAreas(); }
+  function newArea(){ if(m.stroke) return; m.area=null; joining=false; wearAreas(); }
   function nextArea(){ const n=m.recipe.areas?.length; if(!n||m.stroke) return; m.area=(chosenArea()+1)%n; wearAreas(); }
-  const area={get info(){return m?areaInfo():null},get count(){return m?.recipe.areas?.length||0},tune:tuneArea,flip:()=>switchArea('flip'),extrude:()=>switchArea('extrude'),drop:dropArea,fresh:newArea,next:nextArea};
+  const area={get info(){return m?areaInfo():null},get count(){return m?.recipe.areas?.length||0},tune:tuneArea,flip:()=>switchArea('flip'),extrude:()=>switchArea('extrude'),drop:dropArea,get joining(){return joining},join(){ joining=!joining; wearAreas(); },fresh:newArea,next:nextArea};
 
   /* ---- handles ---- dots on the chosen shape, always the same size on screen and on top of everything.
      White: moves a point of the shape. Teal: its size. Gold: turns it, the way it looks from here.
@@ -276,7 +282,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
 
   /* ---- surface ---- opacity, shine and metal of the part last touched */
   const surface={get id(){return 'maths'+m.ch+':'+m.part},get name(){return m.recipe.parts[m.part].name||'Part'},get finish(){return finishOf(m.recipe.parts[m.part])},set(f){ setFinishOf(m.recipe.parts[m.part],cleanFinish(f)); dressAll(); },push(){ keep(); }};
-  function setTool(t){ if(m) cancel(); tool=t; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
+  function setTool(t){ if(m) cancel(); tool=t; joining=false; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
   // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
   const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
   return {area,depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
