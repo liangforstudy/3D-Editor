@@ -146,7 +146,7 @@ export const HALF={CAT,DOG,THIN,MEDIUM};
 export const TAPER={Hips:0,Hip:0,Thigh:0,Knee:0,Hock:0,Toes:0,Spine:.3,Chest:.85};
 // How each pair is joined. The shins and feet are let go of, or a spike of skin stays under a heel when they sit.
 const LEGS=/ tail (?!tip)| (knee|hock|toes)$/;
-export const CATDOG={top:1.56,loose:LEGS};
+export const CATDOG={top:1.56,loose:/ tail (?!tip)| (thigh|knee|hock|toes)$/};   // the thigh too, or there is a fold under the dog's when he sits
 // The two cats: the cut slopes down in front, under Medium's low chin.
 export const CATS={top:1.56,slope:[.1,1.35],clear:.6,loose:LEGS};
 export const PAIRS={'cat-dalmatian':()=>sideBySide(

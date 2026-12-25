@@ -23,6 +23,7 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - **Width:** as wide as one character at the hips, flowing out to the shoulders (`TAPER` in `merge.mjs`). The busts stand straight when apart and take that shape as they merge (`slim` in `film.mjs`).
 - **Halves:** `prep.mjs` builds each character as a pair with himself. The twin is that half mirrored in the page.
 - **Morph, not wipe:** `match.mjs` lays eyes, nose, ears, claws and the outline of the head on each other, so every point has a partner, about 3 mm off on average. `way.x` is the place along the sweep, the same for both. Near the line each point moves over to its partner, so at the line both are one shape, and each is drawn on its own side. Down an arm, a tail or an ear the line runs as a ring, root to tip.
+- **Arms:** the two hold them differently, so the whole arm swings on shoulder, elbow, wrist and knuckles (`swing` in `page.html`), both characters' arms always in the same pose. Before, points went straight across and the arm was sheared near the line.
 - **Eyes and nose** also mix their colours. **Whiskers, fur, claws and glasses** sink into the skin and grow out of it.
 - **Room for two heads:** `APART` in `prep.mjs`; the ear turns were found by `rest-ear.mjs`.
 - **Busts:** the two bodies are now the same shape, so once merged both skins lie in the same place. The hidden one is tucked 5 mm under, or the spots flicker.
