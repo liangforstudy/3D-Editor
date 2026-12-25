@@ -10,6 +10,16 @@ Written 2026-12-25. Status: both sitting poses are built and shown, waiting for 
 ## Cat centaur (the taur)
 Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. Chonk cat's half has a slimmer chest and narrower shoulders, but his front legs and paws keep their size (both asked for by the user, 2026-12-25): `SLIM` in the script sets how much. 62 bones, about 363,000 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Live in Examples since 2026-12-25 as Cat centaur v1 (first build), v2 (whole front smaller) and v3 (slim chest and shoulders, first legs), for the user to compare; the pick is open. Not tried on an iPhone.
 
+## Medium sized cat + Dalmatian
+Built 2026-12-25, waiting for the user's verdict: `node tools/examples/merge-medium-dog.mjs out.json`. Same idea as Thin cat + Dalmatian (side by side, clean straight line, two tails, the dog has the cat's chest, belly and hips in his own spotted skin), with the same eight poses. 58 bones, 436,640 triangles. Medium sized cat + Thin cat is being done by another agent.
+- The pieces come from `merge.mjs`; where the joints go and the numbers in the poses are in `merge-medium-dog.mjs`. The cat's bones are called "Cat ...", so the pose and hand tools work on both pairs.
+- `face` in `half` moves a head that sits between the shoulders in one piece. Without it his eyes shut and his face was pulled out of shape.
+- The inner side of his neck is new skin, so `fillFur` grows locks there.
+- Hands: `HANDS=merge-medium-dog-hands.json POLISH=1 WRIST=85 node tools/examples/rest-hands.mjs recipe.json "Sit, legs out"`.
+- In "Sit, knees out" the dog's ear rests on the tips of the cat's hair.
+- He has no jaw bone: the Medium sized cat has only a shut mouth so far.
+- Found on the way: shutting the dog's mouth dented his chest, in Thin cat + Dalmatian too, because the skin was laid onto his old chest. Fixed in `catTrunk`. The cat and dog page on the site was made before the fix.
+
 ## Patterns where they meet
 - **A**: a clean straight line.
 - **F**: clay fingers, a fade with its own slider, spots shrinking into the cat, fur thinning out into the dog.
