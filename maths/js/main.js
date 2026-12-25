@@ -53,7 +53,7 @@ const Refs=createRefs({scene,camera,target,bounds:()=>O.bounds(),onChange:()=>{ 
 function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene',bytes:0,apply(undoing){ Refs.unpick(); Refs.set(undoing?before:after); }}); changed(); }
 function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
-const Over=createOverlay({scene}), Mth=createMathsMode({scene,camera,S:E.state,O,toast,pushUndo:e=>{ E.pushUndo(e); changed(); }});
+const Over=createOverlay({scene}), Mth=createMathsMode({scene,camera,S:E.state,O,toast,pushUndo:e=>{ E.pushUndo(e); changed(); },onChange:()=>ui()});
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
 const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack;
@@ -72,7 +72,7 @@ let mathsFrom='sculpt';      // the tab Maths was opened from
 const hideReal=()=>O.veil(new Set(O.list.map(o=>o.id)));
 function afterMaths(ch){ if(mode==='maths'){ Mth.sync(ch); hideReal(); } else setMode('maths',ch); layerSig=''; Proj.changed(); changed(); }
 // ch: the character for Maths. quiet: don't mention unbuilt changes.
-function setMode(m,ch,quiet){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m==='maths'){ if(mode==='maths') return; if(job?.maths) return toast(stillBuilding()); if(!Mth.open(ch)) return; mathsFrom=mode; shut(''); } else if(mode==='maths'){ if(Mth.edited&&!job?.maths&&!quiet) toast('Your maths changes are kept, but not built yet. Go back to Maths and tap Done to build them.'); Mth.close(); O.veil(null); } if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m==='maths') hideReal(); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
+function setMode(m,ch,quiet){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m==='maths'){ if(mode==='maths') return; if(job?.maths) return toast(stillBuilding()); if(!Mth.open(ch)) return; mathsFrom=mode; shut(''); } else if(mode==='maths'){ if(Mth.edited&&!job?.maths&&!quiet) toast('Your maths changes are kept, but not built yet. Go back to Maths and tap Done to build them.'); Mth.close(); openShape(false); if(surfOpen) openSurf(false); O.veil(null); } if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m==='maths') hideReal(); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -128,7 +128,7 @@ el.addEventListener('pointerdown',e=>{
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
   if(mode!=='shape'&&mode!=='maths'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
   E.state.pressure=press(e);
-  op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y))?'tool':'orbit';
+  op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y,e.pointerType==='touch'))?'tool':'orbit';
 });
 el.addEventListener('pointermove',e=>{
   const p=pts.get(e.pointerId); if(!p){ if(!pts.size&&e.pointerType==='mouse'&&brush()) E.hover(e.clientX,e.clientY); return; }
@@ -149,7 +149,7 @@ const S=E.state, sc=(t)=>()=>{ sculptTool=S.tool=t; };
 // Glass is hard to judge while sculpting, so it can be shown solid for a while. View only.
 const SOLID=['Solid glass',()=>O.solid=!O.solid,()=>O.solid,()=>!O.glassy];
 const BARS={
-  maths:()=>[['Done',mathsDone,null,()=>!Mth.edited],null,['Grab',()=>{},()=>true],null,...Mth.LOOK.map(n=>[n,()=>Mth.setLook(n),()=>Mth.look===n]),null,['Front view',()=>face(0)],['Side view',()=>face(1)],null,['Start over',()=>{ Mth.startOver(); toast('Back to the shapes it was built from. Undo brings your changes back.'); },null,()=>!Mth.edited],['Export JSON',exportMaths]],
+  maths:()=>[['Done',mathsDone,null,()=>!Mth.edited],null,...Mth.TOOLS.map(n=>[n,()=>{ Mth.setTool(n); openShape(n==='Area'); ui(true); },()=>Mth.tool===n]),null,...(Mth.tool==='Handles'?[['Add dot',Mth.addDot,null,()=>!Mth.line.n],['Extend',Mth.extend,null,()=>!Mth.line.end],['Delete dot',Mth.dropDot,null,()=>Mth.line.n<3],null,['Numbers',()=>openShape(!shapeOpen),()=>shapeOpen,()=>!Mth.chosen],['Copy',Mth.copy,null,()=>!Mth.chosen],['Cut out',Mth.cut,()=>!!Mth.info()?.cut,()=>!Mth.chosen],['Delete shape',Mth.drop,null,()=>!Mth.chosen]]:[['Invert',()=>Mth.invert=!Mth.invert,()=>Mth.invert,()=>Mth.tool==='Grab'],...(Mth.tool==='Area'?[['Flip area',Mth.area.flip,()=>!!Mth.area.info?.flip,()=>!Mth.area.info],['Extrude',Mth.area.extrude,()=>!!Mth.area.info?.extrude,()=>!Mth.area.info],['Amount',()=>openShape(!shapeOpen),()=>shapeOpen],null,['New area',()=>{ Mth.area.fresh(); toast('Paint the new area.'); },null,()=>!Mth.area.info],['Next area',Mth.area.next,null,()=>!Mth.area.count||Mth.area.count<2&&!!Mth.area.info],['Delete area',Mth.area.drop,null,()=>!Mth.area.info]]:[])]),null,...Mth.LOOK.map(n=>[n,()=>Mth.setLook(n),()=>Mth.look===n,()=>Mth.tool==='Area']),['Surface',()=>openSurf(!surfOpen),()=>surfOpen],['Solid glass',()=>{ O.solid=!O.solid; Mth.redress(); },()=>O.solid,()=>!Mth.glassy||Mth.tool==='Area'],null,['Front view',()=>face(0)],['Side view',()=>face(1)],null,['Start over',()=>{ Mth.startOver(); toast('Back to the shapes it was built from. Undo brings your changes back.'); },null,()=>!Mth.edited],['Export JSON',exportMaths]],
   sculpt:()=>[...[['Clay','clay'],['Standard','standard'],['Smooth','smooth'],['Move','move'],['Move Topo','topo'],['SnakeHook','snake']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,
     ['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo','snake'].includes(S.tool)],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo],SOLID],
   model:()=>[...['Select','Unselect','Extrude','Inset','Move','Rotate','Scale'].map(n=>[n,()=>M.st.tool=n.toLowerCase(),()=>M.st.tool===n.toLowerCase()]),null,
@@ -164,35 +164,41 @@ const BARS={
 // Rebuilding the bar must not move it: each mode keeps its own scroll position.
 let items=[], barMode=''; const barAt={};
 // For haptics.js: these switch on and off, every other lit button is a pick-one choice. Pickers give their own feedback.
-const TOGGLES=['Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo','Export JSON'];
+const TOGGLES=['Flip area','Amount','Numbers','Cut out','Solid glass','Surface','Hide joints','Model poses','Overlay','Layers','Eraser','Invert','Mirror','Add detail','Whole side','Pick colour','Floor grid','Chibi twin','References'], PICKERS=['Add reference','Project photo','Export JSON'];
 function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; barMode=mode; t.replaceChildren(); items=[];
   for(const d of BARS[mode]()){
     if(!d){ t.append(document.createElement('hr')); continue; }
     if(d==='color'){ const i=document.createElement('input'); i.type='color'; i.setAttribute('aria-label','Paint colour'); i.value='#'+S.paint.getHexString(); i.oninput=()=>S.paint.set(i.value); t.append(i); continue; }
     const b=document.createElement('button');
     if(d[0]==='swatch'){ b.style.background=d[1]; b.setAttribute('aria-label','Paint '+d[1]); b.onclick=()=>{ S.paint.set(d[1]); ui(true); }; t.append(b); continue; }
-    b.textContent=d[0]; if(d[2]&&!TOGGLES.includes(d[0])) b.dataset.choice=''; if(PICKERS.includes(d[0])) b.dataset.nohaptic=''; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
+    b.textContent=d[0]; if(d[2]&&!TOGGLES.includes(d[0])&&!(mode==='maths'&&d[0]==='Extrude')) b.dataset.choice=''; if(PICKERS.includes(d[0])) b.dataset.nohaptic=''; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
 const SL=[{n:'Size',get:()=>Math.sqrt((S.radius-.02)/.98),set:v=>S.radius=.02+.98*v*v,txt:()=>S.radius.toFixed(2)},{n:'Strength',get:()=>S.intensity,set:v=>S.intensity=Math.max(.05,v),txt:()=>Math.round(S.intensity*100)+'%'},{n:'Detail',get:()=>(S.detail-1)/9,set:v=>S.detail=1+Math.round(v*9),txt:()=>S.detail},
   ...[['Head','head',1,3],['Body','body',.3,1],['Neck','neck',.2,.95]].map(([n,k,a,b])=>({n,chibi:true,get:()=>((Chibi.st[k]??a)-a)/(b-a),set:v=>Chibi.set(k,a+(b-a)*v),txt:()=>Math.round((Chibi.st[k]??a)*100)+'%'}))];
+/* ---- size circle ---- how big the brush is, around the middle of the view (where a crosshair would
+   be), at the distance of what is there. Quick in while Size changes, slow out after. */
+let ringOff=0; const ringEl=$('sizeRing');
+function sizeRing(on){ clearTimeout(ringOff); if(!on){ ringEl.classList.remove('on'); return; } const maths=mode==='maths', far=maths?Mth.depth():E.mesh.visible&&E.raycastMesh(innerWidth/2,innerHeight/2)?E.hit.t:0;
+  const px=S.radius*(maths?Mth.wide:1)/((far||camera.position.distanceTo(target))*Math.tan(camera.fov*Math.PI/360))*innerHeight; ringEl.style.width=ringEl.style.height=px.toFixed(1)+'px'; ringEl.classList.add('on'); }
+const ringBlink=()=>{ sizeRing(true); ringOff=setTimeout(()=>sizeRing(false),500); };   // for keys, which have no release to wait for
 for(const s of SL){ const d=s.el=document.createElement('div'); d.className='sl'; d.tabIndex=0; d.setAttribute('role','slider'); d.setAttribute('aria-label',s.n); d.setAttribute('aria-valuemin',0); d.setAttribute('aria-valuemax',100); d.innerHTML=`<i></i><span>${s.n}</span><span></span>`;
   const put=v=>{ s.set(Math.min(1,Math.max(0,v))); ui(); }; let h=null;
-  d.onpointerdown=e=>{ if(h) return; d.setPointerCapture(e.pointerId); h={id:e.pointerId,y:e.clientY,v:s.get()}; };   // relative drag: touching never jumps the value
-  d.onpointermove=e=>{ if(h?.id===e.pointerId) put(h.v+(h.y-e.clientY)/d.clientHeight); }; d.onpointerup=d.onpointercancel=e=>{ if(h?.id===e.pointerId) h=null; };
-  d.onkeydown=e=>{ const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key]; if(k){ e.preventDefault(); const st=s.n==='Detail'?Math.sign(k)/9:k; put(s.get()+st); } }; $('sliders').append(d); }
+  d.onpointerdown=e=>{ if(h) return; d.setPointerCapture(e.pointerId); h={id:e.pointerId,y:e.clientY,v:s.get()}; if(s.n==='Size') sizeRing(true); };   // relative drag: touching never jumps the value
+  d.onpointermove=e=>{ if(h?.id===e.pointerId) { put(h.v+(h.y-e.clientY)/d.clientHeight); if(s.n==='Size') sizeRing(true); } }; d.onpointerup=d.onpointercancel=e=>{ if(h?.id===e.pointerId){ h=null; if(s.n==='Size') sizeRing(false); } };
+  d.onkeydown=e=>{ const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key]; if(k){ e.preventDefault(); const st=s.n==='Detail'?Math.sign(k)/9:k; put(s.get()+st); if(s.n==='Size') ringBlink(); } }; $('sliders').append(d); }
 let shown='';
 function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mode; bar(); }
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
   if(built) $('tools').scrollLeft=barAt[mode]||0;   // after the pressed styles: bold labels change the bar's width
   for(const b of $('modes').children) b.dataset.mode===mode?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes&&mode!=='maths'; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||(picksFaces||mode==='maths')&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
+  const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; const maths=mode==='maths'; $('sliders').hidden=!brush()&&!picksFaces&&!shapes&&(!maths||Mth.tool==='Handles'); for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||maths&&!(s.n==='Size'||s.n==='Strength'&&Mth.tool!=='Grab')||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+(mode==='maths'?Mth.count+' shapes':O.total().toLocaleString()+' tris'); panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'||mode==='maths'&&b!=='galBtn'; $('modes').hidden=mode==='shape'; }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+(mode==='maths'?Mth.count+' shapes':O.total().toLocaleString()+' tris'); panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); shapePanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'||mode==='maths'&&b!=='galBtn'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
-  if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
+  if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']'||k==='['){ E.setRadius(k===']'?S.radius*1.15:S.radius/1.15); if(!$('sliders').hidden) ringBlink(); }
   if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES).filter(m=>m!=='maths')[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&(mode==='sculpt'||mode==='shape'&&t!=='snake')) sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
@@ -281,31 +287,49 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
 // Only one panel is open at a time.
-function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); if(but!=='surface'&&surfOpen) openSurf(false); }
+function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); if(but!=='surface'&&surfOpen) openSurf(false); if(but!=='shape'&&shapeOpen) openShape(false); }
 const mk=(t,fn,label,off)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); b.disabled=!!off; return b; };
 const say=(t,cls)=>{ const p=document.createElement('p'); p.textContent=t; if(cls) p.className=cls; return p; };
 function slide(label,v,fn,done){ const l=document.createElement('label'), r=document.createElement('input'), o=document.createElement('span'); l.className='op'; r.type='range'; r.min=0; r.max=100; r.value=Math.round(v*100); r.setAttribute('aria-label',label); o.textContent=r.value+'%'; r.oninput=()=>{ o.textContent=r.value+'%'; fn(r.value/100); }; if(done) r.onchange=done; l.append(r,o); return l; }
 
 /* ---- surface panel ---- how see-through, shiny and metallic the active object is */
 let surfOpen=false, surfSig='', surfFrom=null;
-function openSurf(v){ if(v){ if(!O.current) return toast('Pick an object first.'); shut('surface'); } surfOpen=v; surfSig=''; surfFrom=null; $('surf').hidden=!v; ui(); lift(v); }
+function openSurf(v){ if(v){ if(!surfAt()) return toast('Pick an object first.'); shut('surface'); } surfOpen=v; surfSig=''; surfFrom=null; $('surf').hidden=!v; ui(); lift(v); }
 // On a phone the panel covers the lower half, so the model moves up while it is open.
-let lifted=null; function lift(v){ if(lifted){ target.sub(lifted); lifted=null; } if(v&&innerWidth<760){ const at=target.clone(); pan(0,-$('surf').offsetHeight/2); lifted=target.clone().sub(at); } placeCam(); }
+let lifted=null; function lift(v,id='surf'){ if(lifted){ target.sub(lifted); lifted=null; } if(v&&innerWidth<760){ const at=target.clone(); pan(0,-$(id).offsetHeight/2); lifted=target.clone().sub(at); } placeCam(); }
 $('suClose').onclick=()=>openSurf(false);
 // One slider row: label, value and a reset arrow on top, the slider alone below.
-function row(label,v,min,def,fn,done){ const d=document.createElement('div'), l=document.createElement('label'), o=document.createElement('span'), r=document.createElement('input'), b=document.createElement('button'), pc=x=>Math.round(x*100); d.className='srow'; l.textContent=label; l.htmlFor=r.id='su'+label; o.className='val';
-  r.type='range'; r.min=pc(min); r.max=100; b.className='rs'; b.textContent='\u21ba'; b.title='Reset to default ('+pc(def)+'%)'; b.setAttribute('aria-label','Reset '+label+' to default');
-  const mark=()=>{ o.textContent=r.value+'%'; const c=+r.value!==pc(def); d.classList.toggle('changed',c); b.setAttribute('aria-disabled',!c); if(c) delete b.dataset.nohaptic; else b.dataset.nohaptic=''; };
-  r.oninput=()=>{ mark(); fn(r.value/100); }; r.onchange=done; b.onclick=()=>{ if(!d.classList.contains('changed')) return; r.value=pc(def); r.oninput(); done(); }; d.put=x=>{ r.value=pc(x); mark(); }; d.put(v); d.append(l,o,b,r); return d; }
+// max, unit, scale: percent unless told otherwise. id keeps rows of different panels apart.
+function row(label,v,min,def,fn,done,{max=1,unit='%',scale=100,id='su'}={}){ const d=document.createElement('div'), l=document.createElement('label'), o=document.createElement('span'), r=document.createElement('input'), b=document.createElement('button'), pc=x=>Math.round(x*scale); d.className='srow'; l.textContent=label; l.htmlFor=r.id=id+label; o.className='val';
+  r.type='range'; r.min=pc(min); r.max=pc(max); b.className='rs'; b.textContent='\u21ba'; b.title='Reset to default ('+pc(def)+unit+')'; b.setAttribute('aria-label','Reset '+label+' to default');
+  const mark=()=>{ o.textContent=r.value+unit; const c=+r.value!==pc(def); d.classList.toggle('changed',c); b.setAttribute('aria-disabled',!c); if(c) delete b.dataset.nohaptic; else b.dataset.nohaptic=''; };
+  r.oninput=()=>{ mark(); fn(r.value/scale); }; r.onchange=done; b.onclick=()=>{ if(!d.classList.contains('changed')) return; r.value=pc(def); r.oninput(); done(); }; d.put=x=>{ r.value=pc(x); mark(); }; d.put(v); d.append(l,o,b,r); return d; }
 const sameFinish=(a,b)=>JSON.stringify(cleanFinish(a))===JSON.stringify(cleanFinish(b));
 let surfRows=null;
-function surfPanel(){ if(!surfOpen) return; if(!O.current) return openSurf(false); $('surf').style.bottom=$('dock').offsetHeight+'px'; const o=O.current, f=o.finish||PLAIN, sig=JSON.stringify([o.id,o.name,f]); if(sig===surfSig) return; const same=surfRows?.id===o.id; surfSig=sig;
-  $('suTitle').textContent='Surface: '+o.name; const sets=$('suSets'); if(!sets.children.length) for(const [n,p] of Object.entries(PRESETS)){ const b=mk(n,()=>{ const from=O.current.finish; O.setFinish(p); O.pushFinish(from); ui(); }); b.dataset.choice=''; b.preset=p; sets.append(b); }
+// What the Surface panel changes: the object being edited, or in Maths the part last touched.
+const surfAt=()=>mode==='maths'?Mth.surface:O.current&&{id:O.current.id,name:O.current.name,finish:O.current.finish,set:O.setFinish,push:O.pushFinish};
+function surfPanel(){ if(!surfOpen) return; if(!surfAt()) return openSurf(false); $('surf').style.bottom=$('dock').offsetHeight+'px'; const o=surfAt(), f=o.finish||PLAIN, sig=JSON.stringify([o.id,o.name,f]); if(sig===surfSig) return; const same=surfRows?.id===o.id; surfSig=sig;
+  $('suTitle').textContent='Surface: '+o.name; const sets=$('suSets'); if(!sets.children.length) for(const [n,p] of Object.entries(PRESETS)){ const b=mk(n,()=>{ const o=surfAt(), from=o.finish; o.set(p); o.push(from); ui(); }); b.dataset.choice=''; b.preset=p; sets.append(b); }
   for(const b of sets.children) b.setAttribute('aria-pressed',sameFinish(b.preset,o.finish));
-  if(!same){ const set=k=>v=>{ if(!surfFrom) surfFrom={f:O.current.finish}; O.setFinish({...PLAIN,...O.current.finish,[k]:v}); ui(); }, done=()=>{ if(surfFrom) O.pushFinish(surfFrom.f); surfFrom=null; ui(); };
+  if(!same){ const set=k=>v=>{ const o=surfAt(); if(!surfFrom) surfFrom={f:o.finish}; o.set({...PLAIN,...o.finish,[k]:v}); ui(); }, done=()=>{ if(surfFrom) surfAt().push(surfFrom.f); surfFrom=null; ui(); };
     surfRows={id:o.id,opacity:row('Opacity',f.opacity,MIN_OPACITY,PLAIN.opacity,set('opacity'),done),shine:row('Shine',f.shine,0,PLAIN.shine,set('shine'),done),metal:row('Metal',f.metal,0,PLAIN.metal,set('metal'),done)}; $('suRows').replaceChildren(surfRows.opacity,surfRows.shine,surfRows.metal); }
   else for(const k of ['opacity','shine','metal']) surfRows[k].put(f[k]);
-  $('suNote').textContent=seeThrough(o.finish)?'See-through: double-tap picks what is behind it. Pick this one from Objects. OBJ files can\'t keep surfaces; GLB and saved projects do.':'Applies to the whole object. Lower Opacity to see through it.'; }
+  $('suNote').textContent=mode==='maths'?'Applies to the part you touched last. Tap another part to change that one.':seeThrough(o.finish)?'See-through: double-tap picks what is behind it. Pick this one from Objects. OBJ files can\'t keep surfaces; GLB and saved projects do.':'Applies to the whole object. Lower Opacity to see through it.'; }
+
+/* ---- shape panel (Maths mode, Handles) ---- the chosen shape by numbers. Sizes are compared with
+   how the shape was when it was picked. */
+let shapeOpen=false, shpId='', shpRows=null;
+function openShape(v){ if(v===shapeOpen) return; if(v) shut('shape'); shapeOpen=v; $('shape').hidden=!v; shpId=''; ui(); lift(v,'shape'); }
+$('shClose').onclick=()=>openShape(false);
+// With Area the same panel holds the chosen area's sliders.
+function areaRows(){ const q=Mth.area.info; $('shape').style.bottom=$('dock').offsetHeight+'px'; $('shTitle').textContent=q?(q.of>1?`Area ${q.n} of ${q.of} on ${q.part}`:'Area on '+q.part):'Area'; const id='area'+(q?q.id:''); if(id!==shpId){ shpId=id; if(!q) return $('shRows').replaceChildren(say('Paint the spot you want to change. Then slide Amount to push it out or in.')); const done=()=>{ Mth.done(); ui(); };
+    $('shRows').replaceChildren(row('Amount',q.amount,-1,0,v=>Mth.area.tune('amount',v),done,{id:'ar'}),row('Soft edge',q.soft,0,.6,v=>Mth.area.tune('soft',v),done,{id:'ar'})); return; }
+  if(q&&!Mth.state.stroke){ const [a,b]=$('shRows').children; a.put(q.amount); b.put(q.soft); } }
+function shapePanel(){ if(!shapeOpen) return; if(mode==='maths'&&Mth.tool==='Area') return areaRows(); const q=Mth.info(); if(!q) return openShape(false); $('shape').style.bottom=$('dock').offsetHeight+'px'; const kind={sphere:'Ball',ellipsoid:'Ball',box:'Box',capsule:'Limb',tube:'Tube'}[q.type]; $('shTitle').textContent=kind+' in '+q.part+(q.cut?' (cut out)':'');
+  if(q.id+q.ball!==shpId){ shpId=q.id+q.ball; const z=q.size, R=q.R, base=Math.max(q.thin,1e-6), done=()=>{ Mth.done(); ui(); }, o={id:'sh',max:3}, deg={id:'sh',max:180,unit:'\u00b0',scale:1}, size=k=>v=>Mth.tune('size',Mth.info().size.map((x,i)=>i===k?z[k]*v:x)), turn=k=>v=>Mth.tune('turn',Mth.info().turn.map((x,i)=>i===k?v:x));
+    const soft=row('Softness',Math.min(2,q.blend/base),0,Math.min(2,q.blend/base),v=>Mth.tune('soft',v*base),done,{id:'sh',max:2}); shpRows=z?{Width:q=>q.size[0]/z[0],Height:q=>q.size[1]/z[1],Depth:q=>q.size[2]/z[2],Tilt:q=>q.turn[0],Turn:q=>q.turn[1],Lean:q=>q.turn[2]}:{Thickness:q=>q.R[0]/R[0]}; shpRows.Softness=q=>q.blend/base;
+    const l=z?[...['Width','Height','Depth'].map((n,k)=>row(n,1,.2,1,size(k),done,o)),...['Tilt','Turn','Lean'].map((n,k)=>row(n,q.turn[k],-180,0,turn(k),done,deg)),soft]:[row('Thickness',1,.2,1,v=>Mth.tune('thick',(r,k)=>R[k]*v),done,o),soft]; $('shRows').replaceChildren(...l); return; }
+  if(!Mth.state.stroke) for(const d of $('shRows').children){ const f=shpRows[d.querySelector('label').textContent]; if(f) d.put(f(q)); } }
 
 /* ---- shapes panel (Rig mode) ---- sliders for expressions, and automatic fixes that come in
    as a joint turns. Sculpt opens the picked object in its pose; Done keeps the difference. */
@@ -414,8 +438,14 @@ $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryD
 // Examples: the list is examples/index.json, so adding one needs no code. Each opens in its own project.
 let exList=null;
 async function getText(u){ let r; try{ r=await fetch(u); }catch{} if(!r?.ok) throw Error("That example can't be downloaded. Check your connection, then try again."); return r.text(); }
-async function showExamples(){ if($('examples').children.length) return; try{ exList=JSON.parse(await getText(asset('examples/index.json'))); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
-  $('examples').textContent=''; for(const x of exList){ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src=asset('examples/'+x.picture); i.alt=''; i.onerror=()=>i.remove(); s.textContent=x.name; b.append(i,s); b.onclick=()=>{ sheet(false); tryDo(()=>openExample(x)); }; $('examples').append(b); } }
+async function showExamples(){ if(exList&&$('examples').children.length) return exFolders(); try{ exList=JSON.parse(await getText(asset('examples/index.json'))); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
+exFolders(); }
+// One folder per character. index.json lists the newest version first, so the folder shows that one's picture.
+const exCard=(pic,name,note,go)=>{ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src=asset('examples/'+pic); i.alt=''; i.onerror=()=>i.remove(); s.textContent=name; if(note){ const n=document.createElement('small'); n.textContent=note; s.append(n); } b.append(i,s); b.onclick=go; return b; };
+function exFolders(from){ const box=$('examples'), f=new Map(); for(const x of exList){ const c=x.character||x.name; f.has(c)?f.get(c).push(x):f.set(c,[x]); }
+  box.className=''; box.replaceChildren(...[...f].map(([c,v])=>exCard(v[0].picture,c,v.length===1?'1 version':v.length+' versions',()=>exVersions(c,v)))); const k=[...f.keys()].indexOf(from); if(k>=0){ box.children[k].scrollIntoView({block:'nearest',inline:'center'}); box.children[k].focus({preventScroll:true}); } }
+function exVersions(c,v){ const box=$('examples'), h=document.createElement('div'), back=document.createElement('button'), t=document.createElement('b'); h.className='exHead'; back.textContent='‹ Examples'; back.onclick=()=>exFolders(c); t.textContent=c; h.append(back,t);
+  box.className='open'; box.replaceChildren(h,...v.map((x,i)=>exCard(x.picture,x.name,i||v.length===1?'':'Latest',()=>{ sheet(false); tryDo(()=>openExample(x)); }))); box.scrollLeft=0; back.focus({preventScroll:true}); }
 let fetching=false;
 async function openExample(x){ if(popping||fetching) return; if(job) throw Error(stillBuilding()); fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText(asset('examples/'+x.file))],x.file);
     if(await Proj.create({scene:{active:0,objects:[]}},x.name)){ fetching=false; await buildMaths(f); } } finally{ fetching=false; } }
@@ -450,7 +480,10 @@ let touched=0; for(const t of ['pointerdown','pointermove','pointerup','wheel'])
 let saving=false; setInterval(async()=>{ if(saving||!Proj.due||op||popping||pts.size||!Proj.late&&performance.now()-touched<600) return; const from=touched, late=Proj.late; saving=true; try{ await Proj.save(false,()=>!late&&touched!==from); }catch{} saving=false; },250);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
-renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
+// The save sign by the triangle count. A stroke still under the finger isn't saved either.
+const SAID={saved:'\u2713 Saved',saving:'Saving\u2026',bad:'! Not saved'}; let said=null;
+function saveSign(){ let s=Proj.state; if(op==='tool'&&s==='saved') s='saving'; if(s===said) return; said=s; const e=$('saved'); e.hidden=!s; e.dataset.s=s; e.textContent=SAID[s]||''; }
+renderer.setAnimationLoop(now=>{ saveSign(); if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); Mth.tick(performance.now()); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
 window.__app={Mth,scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

@@ -2,6 +2,7 @@
 // Intended behaviour:
 //  - tap the skin: a spot that is round as seen now, however the pose stretches the skin there. Drag: a longer one
 //  - tap a spot to pick it, drag it to move it. It keeps its look, not its size on the unposed skin
+//  - it looks like the spots painted on the mesh (Edge: Painted), or has a smooth edge (Edge: Smooth)
 //  - a new spot follows the bent joint nearest to it: full size as posed now, nothing when that joint is straight.
 //    On the middle line of a body bent on both sides it follows both
 //  - with Mirror on, whatever is done to a spot is done to its twin on the other side
@@ -17,7 +18,7 @@ const form=(long,short,[x,y])=>{ const L=1/long**2, S=1/short**2; return [S+(L-S
 const pull=([a,b,c],p,q)=>{ const f=(u,v)=>a*u[0]*v[0]+b*(u[0]*v[1]+u[1]*v[0])+c*u[1]*v[1]; return [f(p,p),f(p,q),f(q,q)]; };
 
 export function createSpotTool({R,O,E,camera,toast,onChange}){
-  let sel=null, drag=null; const st={size:.022,color:[.0123,.0110,.0116]};      // sel: {o: object id, i}
+  let sel=null, drag=null; const st={size:.022,paint:true,color:[.0123,.0110,.0116]};      // sel: {o: object id, i}
   /* ---- the posed skin, worked out once for each pose ---- */
   let posed=null;
   function skinNow(){ const s=R.skin; if(!s) return null; s.root.updateMatrixWorld(true); s.skeleton.update(); const key=JSON.stringify([R.joints.map(j=>[j.q,j.o]),s.parts.map(p=>p.mesh.morphTargetInfluences)]); if(posed?.skin===s&&posed.key===key) return posed;
@@ -36,7 +37,7 @@ export function createSpotTool({R,O,E,camera,toast,onChange}){
     for(let i=0;i<F.length;i+=3){ const a=F[i]*3,b=F[i+1]*3,q=F[i+2]*3, x=(P[a]+P[b]+P[q])/3-rest[0],y=(P[a+1]+P[b+1]+P[q+1])/3-rest[1],z=(P[a+2]+P[b+2]+P[q+2])/3-rest[2], d=x*x+y*y+z*z; if(d<R2) near.push(i); if(d<cd){ cd=d; c=i; } }
     const nrm=i=>{ const a=g(P,F[i]); return cross(sub(g(P,F[i+1]),a),sub(g(P,F[i+2]),a)); }, n0=unit(nrm(c)), use=near.filter(i=>dot(unit(nrm(i)),n0)>.3); if(!use.length) use.push(c); let n=[0,0,0]; for(const i of use) n=n.map((x,k)=>x+nrm(i)[k]); n=unit(n); const u=unit(cross(Math.abs(n[1])<.9?[0,1,0]:[1,0,0],n)), v=cross(n,u), ju=[0,0,0], jv=[0,0,0]; let W=0;
     for(const i of use){ const a=g(P,F[i]),e=sub(g(P,F[i+1]),a),f=sub(g(P,F[i+2]),a),a2=g(Q,F[i]),E1=sub(g(Q,F[i+1]),a2),F1=sub(g(Q,F[i+2]),a2), ex=dot(e,u),ey=dot(e,v),fx=dot(f,u),fy=dot(f,v),D=ex*fy-fx*ey; if(Math.abs(D)<1e-14) continue; const w=Math.abs(D); W+=w; for(let k=0;k<3;k++){ ju[k]+=(E1[k]*fy-F1[k]*ey)/D*w; jv[k]+=(F1[k]*ex-E1[k]*fx)/D*w; } }
-    for(let k=0;k<3;k++){ ju[k]/=W||1; jv[k]/=W||1; } const e1=unit(ju), e2=unit(jv.map((x,k)=>x-e1[k]*dot(jv,e1))), c1=[dot(ju,e1),0], c2=[dot(jv,e1),Math.max(1e-3,dot(jv,e2))]; if(!(c1[0]>1e-3)) c1[0]=1e-3; const a=g(P,F[c]); return {u,v,e1,e2,c1,c2,on:mix(mix(a,g(P,F[c+1]),.5),g(P,F[c+2]),1/3)}; }
+    for(let k=0;k<3;k++){ ju[k]/=W||1; jv[k]/=W||1; } const e1=unit(ju), e2=unit(jv.map((x,k)=>x-e1[k]*dot(jv,e1))), c1=[dot(ju,e1),0], c2=[dot(jv,e1),Math.max(1e-3,dot(jv,e2))]; if(!(c1[0]>1e-3)) c1[0]=1e-3; const a=g(P,F[c]); return {soft:.87*Math.sqrt(W/use.length/.866),u,v,e1,e2,c1,c2,on:mix(mix(a,g(P,F[c+1]),.5),g(P,F[c+2]),1/3)}; }
   // The rest shape of a spot that looks `long` by `short` along `way` where the pose puts it; and back.
   function shape(p,at,{long,short,way}){ let w=[dot(way,p.e1),dot(way,p.e2)]; const l=Math.hypot(...w); w=l>1e-6?w.map(x=>x/l):[1,0]; const s=axes(pull(form(long,short,w),p.c1,p.c2)), h=Math.max(0,s.long-s.short), d=p.u.map((x,k)=>x*s.dir[0]+p.v[k]*s.dir[1]); return {a:at.map((x,k)=>x-d[k]*h),b:at.map((x,k)=>x+d[k]*h),r:s.short}; }
   function looks(p,s){ const h=sub(s.b,s.a), H=len(h)/2; let d=[dot(h,p.u),dot(h,p.v)]; const l=Math.hypot(...d); d=l>1e-9?d.map(x=>x/l):[1,0]; const [a]=p.c1, [b,c]=p.c2, q=axes(pull(form(s.r+H,s.r,d),[1/a,0],[-b/(a*c),1/c])); return {long:q.long,short:q.short,way:p.e1.map((x,k)=>x*q.dir[0]+p.e2[k]*q.dir[1])}; }
@@ -66,7 +67,7 @@ export function createSpotTool({R,O,E,camera,toast,onChange}){
     const to=nearest(h); if(!to){ toast('Bend a joint near here first, with Pose or Model poses. The spot grows as that joint bends.'); return true; }
     const pair=R.st.mirror&&Math.abs(h.rest[0]-O.middle().x)>st.size&&to.j.length===1; if(l.length+(pair?2:1)>MAX_SPOTS){ toast(MAX_SPOTS+' growing spots is the limit for one object.'); return true; }
     drag={x,y,id:h.id,before:l,was:sel,i:l.length,fresh:true,from:h,to,pair,moved:false}; sel={o:h.id,i:l.length}; lay(h); onChange(); return true; }
-  function lay(h){ const {from,to,pair,before}=drag, w=st.size; let way=sub(h.at,from.at), far=Math.min(len(way)/2,w*3); if(!drag.moved||far<w*.15) far=0; const c=far?mix(from.rest,h.rest,.5*Math.min(1,w*6/len(way))):from.rest, p=patch(from.part,c,w), s={...shape(p,far?p.on:c,{long:w+far,short:w,way:far?way:[1,0,0]}),soft:0,c:[...st.color],j:to.j,q:to.q,from:.3,to:.75}; s.soft=s.r*.25; put(drag.id,[...before,s,...(pair?[flipped(s,O.middle().x)]:[])]); show(); }
+  function lay(h){ const {from,to,pair,before}=drag, w=st.size; let way=sub(h.at,from.at), far=Math.min(len(way)/2,w*3); if(!drag.moved||far<w*.15) far=0; const c=far?mix(from.rest,h.rest,.5*Math.min(1,w*6/len(way))):from.rest, p=patch(from.part,c,w), s={...shape(p,far?p.on:c,{long:w+far,short:w,way:far?way:[1,0,0]}),soft:0,c:[...st.color],j:to.j,q:to.q,from:.3,to:.75}; if(st.paint){ s.paint=true; s.soft=p.soft; } else s.soft=s.r*.25; put(drag.id,[...before,s,...(pair?[flipped(s,O.middle().x)]:[])]); show(); }
   function move(x,y){ const d=drag; if(!d) return; if(!d.moved&&Math.hypot(x-d.x,y-d.y)<8) return; d.moved=true; const h=hit(x,y,d.id); if(!h) return; if(d.fresh) return lay(h);
     const s=d.before[d.i], c={...s,...shape(patch(h.part,h.rest,s.r),h.rest,d.look)}; put(d.id,change(d.before,d.i,c,d.tw)); show(); }
   function up(){ const d=drag; drag=null; if(d&&(d.fresh||d.moved)) push(d.id,d.before); }
@@ -76,11 +77,15 @@ export function createSpotTool({R,O,E,camera,toast,onChange}){
   let from=null;
   function edit(fn){ const s=now(); if(!s) return; from||={id:sel.o,l:listOf(sel.o),tw:twinOf(listOf(sel.o),sel.i)}; put(sel.o,change(listOf(sel.o),sel.i,fn(s),from.tw)); show(); }
   function done(){ const f=from; from=null; if(f) push(f.id,f.l); }
+  const likePaint=s=>{ const p=skinNow()?.parts.find(p=>p.id===sel.o); return p?patch(p,mid(s),s.r).soft:s.r*.5; };
   const sizeOf=s=>Math.sqrt(s.r*(s.r+len(sub(s.b,s.a))/2));
   return {st,down,move,up,cancel,show,done,choices,
     get spot(){return now()}, get key(){return sel&&sel.o+':'+sel.i}, get size(){ const s=now(); return s?sizeOf(s):st.size; },
     leave(){ if(drag) cancel(); done(); sel=null; show(); },
-    setSize(v){ st.size=v; edit(s=>{ const k=v/sizeOf(s), c=mid(s); return {...s,a:mix(c,s.a,k),b:mix(c,s.b,k),r:s.r*k,soft:s.soft*k}; }); },
+    setSize(v){ st.size=v; edit(s=>{ const k=v/sizeOf(s), c=mid(s); return {...s,a:mix(c,s.a,k),b:mix(c,s.b,k),r:s.r*k,soft:s.paint?s.soft:s.soft*k}; }); },
+    // Painted: coloured like paint on the mesh. Otherwise a smooth edge.
+    get painted(){ const s=now(); return s?!!s.paint:st.paint; },
+    setPainted(v){ st.paint=v; edit(s=>{ const {paint,...q}=s; return v?{...q,paint:true,soft:likePaint(s)}:{...q,soft:s.r*.25}; }); done(); },
     setColor(c){ st.color=[...c]; edit(s=>({...s,c:[...c]})); },
     setJoint(c){ edit(s=>({...s,j:c.j,q:c.q,from:.3,to:.75})); done(); },
     // The picked spot as the pose shows it: {long, short} half sizes.

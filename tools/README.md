@@ -65,6 +65,8 @@ node dalmatian-skin.mjs rig.json ../../examples/dalmatian-open.json
 node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmatian-dog.json
 ```
 
+`thin-cat.mjs` is a character in his own hunched pose: markings taken from the sheet by colour (`thin-cat.marks.json`), bands wrapped round limbs with `ring`, and hands and feet from close-ups with bones in every finger. `--open` adds a mouth (`thin-cat-mouth.mjs`): the jaw is written shut and turned open about its hinge, so turning it back lands on the closed face. His coat is `thin-cat-fur.mjs` (`--bald` leaves it out): locks only where the sheet draws tufts, and brushed strokes painted on the skin between them, which keeps it light.
+
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
 - Ribs on a lofted torso: use a bigger `thick` and `blend`, not more smoothing.

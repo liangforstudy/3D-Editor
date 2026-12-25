@@ -1,6 +1,6 @@
 # 3D Editor
 
-A browser sculpting app, used mostly on an iPhone. Static files, no build step. See README.md for the layout.
+A browser sculpting app, used mostly on an iPhone. Static files, no build step. Where the files are: CONTRIBUTING.md. What every button does: docs/guide.md (keep it up to date when you add or change a feature).
 
 ## Making or fixing a character, or anything from a picture
 **If you are Claude Opus 4.8:** read tools/README.md now and follow every step. In short: `npm install`, measure the drawing with `tools/measure.mjs`, write the recipe with `tools/kit.mjs`, and repeat `tools/compare.mjs` until it passes. It runs the real app for you.
