@@ -200,15 +200,15 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function areaStroke(o){ const s={area:true,before:m.area,kept:(m.skin?.areas||[]).map(r=>({...r,w:r.w.slice(),on:r.on.slice()})),...o}; return begin(s); }
   function brushArea(x,y){ const h=onSkin(x,y); if(!h) return false; const has=i=>i>=0&&A.partsOf(m.recipe,m.recipe.areas[i]).includes(h.part), before=m.area; let i=chosenArea();
     // Painting on another part goes on with that part's last area, or starts one there.
-    if(m.area!==null&&!has(i)) i=(m.recipe.areas||[]).findLastIndex((_,k)=>has(k)); if(m.area===null&&!invert) i=-1; if(i<0&&invert){ toast('Nothing is painted here yet. Turn Invert off to paint.'); return false; }
+    if(m.area!==null&&!has(i)) i=(m.recipe.areas||[]).findLastIndex((_,k)=>has(k)); if(m.area===null&&!erasing) i=-1; if(i<0&&erasing){ toast('Nothing is painted here yet. Turn Eraser off to paint.'); return false; }
     areaStroke({kind:'Area',far:1,before}); m.part=h.part; const L=m.recipe.areas||=[]; if(i<0){ L.push(A.newArea(m.recipe,h.part)); i=L.length-1; m.skin.areas[i]=noArea(m.skin.rest.length/3); } m.area=i;
-    const a=L[i], parts=A.partsOf(m.recipe,a), R=m.skin.areas[i]||=noArea(m.skin.rest.length/3), r=S.radius/m.pop.k, st={points:[],r,strength:Math.round(S.intensity*100)/100,...(invert?{erase:true}:{})}, was=R.w.slice(), c=new Float32Array(was.length), rest=m.skin.rest, G=A.gate(m.recipe,a), faces=[]; a.strokes.push(st);
+    const a=L[i], parts=A.partsOf(m.recipe,a), R=m.skin.areas[i]||=noArea(m.skin.rest.length/3), r=S.radius/m.pop.k, st={points:[],r,strength:Math.round(S.intensity*100)/100,...(erasing?{erase:true}:{})}, was=R.w.slice(), c=new Float32Array(was.length), rest=m.skin.rest, G=A.gate(m.recipe,a), faces=[]; a.strokes.push(st);
     // The skin of this part: only there can the paint land.
     const mine=[]; m.skin.parts.forEach((p,k)=>{ const q=m.recipe.parts[p], on=q.layerOf===undefined?p:m.recipe.parts.findIndex(x=>x.name===q.layerOf); if(parts.includes(on)&&q.shapes) for(let v=m.skin.from[k];v<(m.skin.from[k+1]??was.length);v++) mine.push(v); });
     const add=h=>{ if(!h||!parts.includes(h.part)) return; const l=st.points.at(-1); if(l&&Math.hypot(...h.p.map((v,x)=>v-l[x]))<r*.2) return; st.points.push(h.p); const n=st.points.length-1; for(const v of mine){ R.on[v]=1; const k=A.cover(st,a.soft,rest[v*3],rest[v*3+1],rest[v*3+2],()=>faces[v]||=G.normal(rest[v*3],rest[v*3+1],rest[v*3+2]),G,Math.max(0,n-1)); if(k>c[v]){ c[v]=k; R.w[v]=A.add(was[v],st,k); } } wearAreas(); };
     m.stroke.g={on:[],W:[],add,end(){ const P=st.points; while(P.length>60) for(let k=P.length-2;k>0;k-=2) P.splice(k,1); for(const p of P) for(let x=0;x<3;x++) p[x]=Math.round(p[x]*1e4)/1e4; st.r=Math.round(r*1e4)/1e4; }}; add(h); onChange(); return true; }
   // Add parts: a tap takes a part into the chosen area or out of it.
-  let joining=false;
+  let joining=false, erasing=false;
   function tapPart(x,y){ const h=onSkin(x,y); return h?begin({kind:'Join',x,y,part:h.part,area:true,before:m.area,kept:m.skin.areas}):false; }
   function joinPart(i){ const a=m.recipe.areas[chosenArea()], had=A.partsOf(m.recipe,a).includes(i), n=m.recipe.parts[i].name||'Part'; if(!A.togglePart(m.recipe,a,i)) return toast('An area needs at least one part.'); m.part=i; wearAreas(); keep(); ask(); toast(had?n+' left out.':n+' added. Where the paint reaches it, it changes too.'); onChange(); }
   const most=()=>W.extent(m.S).h*A.MOST;
@@ -218,9 +218,9 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     if(k==='soft'&&m.skin?.areas[i]){ const R=m.skin.areas[i], P=m.skin.rest, st=m.stroke, G=st.gate||=A.gate(m.recipe,a), F=st.faces||=[]; for(let q=0;q<R.w.length;q++) if(R.on[q]) R.w[q]=A.painted(a,P[q*3],P[q*3+1],P[q*3+2],G,()=>F[q]||=G.normal(P[q*3],P[q*3+1],P[q*3+2])); } wearAreas(); }
   function switchArea(k){ const i=chosenArea(); if(i<0||m.stroke) return; const a=m.recipe.areas[i]; if(a[k]) delete a[k]; else a[k]=true; wearAreas(); keep(); ask(); }
   function dropArea(){ const i=chosenArea(); if(i<0||m.stroke) return; m.recipe.areas.splice(i,1); m.skin?.areas.splice(i,1); if(!m.recipe.areas.length) delete m.recipe.areas; m.area=undefined; wearAreas(); keep(); ask(); }
-  function newArea(){ if(m.stroke) return; m.area=null; joining=false; wearAreas(); }
+  function newArea(){ if(m.stroke) return; m.area=null; joining=erasing=false; wearAreas(); }
   function nextArea(){ const n=m.recipe.areas?.length; if(!n||m.stroke) return; m.area=(chosenArea()+1)%n; wearAreas(); }
-  const area={get info(){return m?areaInfo():null},get count(){return m?.recipe.areas?.length||0},tune:tuneArea,flip:()=>switchArea('flip'),extrude:()=>switchArea('extrude'),drop:dropArea,get joining(){return joining},join(){ joining=!joining; wearAreas(); },fresh:newArea,next:nextArea};
+  const area={get info(){return m?areaInfo():null},get count(){return m?.recipe.areas?.length||0},tune:tuneArea,flip:()=>switchArea('flip'),extrude:()=>switchArea('extrude'),drop:dropArea,get erasing(){return erasing},erase(){ erasing=!erasing; joining=false; wearAreas(); },get joining(){return joining},join(){ joining=!joining; erasing=false; wearAreas(); },fresh:newArea,next:nextArea};
 
   /* ---- handles ---- dots on the chosen shape, always the same size on screen and on top of everything.
      White: moves a point of the shape. Teal: its size. Gold: turns it, the way it looks from here.
@@ -291,7 +291,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
 
   /* ---- surface ---- opacity, shine and metal of the part last touched */
   const surface={get id(){return 'maths'+m.ch+':'+m.part},get name(){return m.recipe.parts[m.part].name||'Part'},get finish(){return finishOf(m.recipe.parts[m.part])},set(f){ setFinishOf(m.recipe.parts[m.part],cleanFinish(f)); dressAll(); },push(){ keep(); }};
-  function setTool(t){ if(m) cancel(); tool=t; joining=false; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
+  function setTool(t){ if(m) cancel(); tool=t; joining=erasing=false; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
   // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
   const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
   return {area,depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,seen,setShow,tapShow,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
