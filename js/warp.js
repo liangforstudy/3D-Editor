@@ -31,7 +31,7 @@ const mirTurn=t=>[t[0],-t[1]||0,-t[2]||0];
 // Gives shape t the numbers of s, on the other side. Its own joint stays.
 function mirrorTo(t,s){ for(const k of ['type','at','from','to','points','r','r2','size','round','turn','blend']) delete t[k]; const c=JSON.parse(JSON.stringify(s)); for(const k of ['type','at','from','to','points','r','r2','size','round','turn','blend']) if(c[k]!==undefined) t[k]=['at','from','to'].includes(k)?mir(c[k]):k==='points'?c[k].map(mir):k==='turn'?mirTurn(c[k]):c[k]; }
 // The part that is the other side of `part`, if most of its solid shapes have their twin there: else -1.
-function otherSide(S,T,part){ const n={}; let all=0; S.forEach((o,i)=>{ if(o.part!==part||o.a.cut) return; all++; const q=T[i]>=0?S[T[i]].part:part; if(q!==part) n[q]=(n[q]||0)+1; }); for(const q in n) if(n[q]>all/2) return +q; return -1; }
+export function otherSide(S,T,part){ const n={}; let all=0; S.forEach((o,i)=>{ if(o.part!==part||o.a.cut) return; all++; const q=T[i]>=0?S[T[i]].part:part; if(q!==part) n[q]=(n[q]||0)+1; }); for(const q in n) if(n[q]>all/2) return +q; return -1; }
 
 // How far along a shape's points q is: 1.25 is a quarter of the way from the second to the third.
 export function along(s,q){ const P=points(s); if(P.length<2) return 0; const R=radii(s); let best=1/0, at=0;
@@ -41,7 +41,7 @@ export function along(s,q){ const P=points(s); if(P.length<2) return 0; const R=
 // part: only shapes of that part count, if it has any. Skin and spots go with their own part, or glass
 // would tear where it meets a ring that moves another way.
 // Which shapes a point goes along with: up to 4 of [shape number, side (1 or -1), along, share].
-const boxAway=(f,q)=>{ let s=0; for(let k=0;k<3;k++){ const d=q[k]<f.lo[k]?f.lo[k]-q[k]:q[k]>f.hi[k]?q[k]-f.hi[k]:0; s+=d*d; } return Math.sqrt(s); };
+export const boxAway=(f,q)=>{ let s=0; for(let k=0;k<3;k++){ const d=q[k]<f.lo[k]?f.lo[k]-q[k]:q[k]>f.hi[k]?q[k]-f.hi[k]:0; s+=d*d; } return Math.sqrt(s); };
 export function follower(S,part){ const C=[], soft=extent(S).h*.012, far=soft*4, own=part!==undefined&&S.some(o=>o.part===part&&!o.a.cut); S.forEach((o,i)=>{ if(o.a.cut||own&&o.part!==part) return; C.push([i,1,o.a]); if(o.b) C.push([i,-1,o.b]); });
   return q=>{ let best=1/0; const near=[]; for(const c of C){ const b=boxAway(c[2],q); if(b>best+far) continue; const d=b>0?Math.max(b,c[2].d(q)):c[2].d(q); if(d>best+far) continue; if(d<best) best=d; near.push([c,d]); }
     const top=near.filter(n=>n[1]<=best+far).sort((a,b)=>a[1]-b[1]).slice(0,4).map(([c,d])=>[c[0],c[1],along(S[c[0]].s,c[1]<0?mir(q):q),Math.exp((best-d)/soft)]), sum=top.reduce((n,t)=>n+t[3],0)||1; for(const t of top) t[3]/=sum; return top; }; }
@@ -49,6 +49,8 @@ export function follower(S,part){ const C=[], soft=extent(S).h*.012, far=soft*4,
 // part it is on if that is known.
 function others(recipe,fn){ const shapes=(l,part)=>{ for(const s of l||[]) for(const p of points(s)) fn(p,part); }, zone=z=>{ if(z) shapes(z.within); };
   for(const [i,p] of recipe.parts.entries()){ const on=p.layerOf===undefined?i:recipe.parts.findIndex(q=>q.name===p.layerOf); if(p.layerOf!==undefined) shapes(p.shapes,on); for(const l of p.paint||[]) shapes(l.shapes,on); for(const f of p.feathers||[]){ if(f.row) f.row.path.forEach(fn); else fn(f.from); } zone(p.softenNear); }
+  // Painted areas (areas.js) stay on the skin they were painted on.
+  for(const a of recipe.areas||[]){ const on=typeof a.parts[0]==='number'?a.parts[0]:recipe.parts.findIndex(q=>q.name===a.parts[0]); for(const s of a.strokes) s.points.forEach(p=>fn(p,on)); }
   for(const j of recipe.joints||[]) fn(j.at);
   // `joints` on a pose shape are left alone: they say where the changed body's joints end up, not where they are.
   for(const s of recipe.shapes||[]){ zone(s.relax); for(const h of Object.values(s.parts||{})) for(const q of Array.isArray(h)?h:[h]){ if(q.at) fn(q.at); shapes(q.within); shapes(q.match); shapes(q.even); } } }
@@ -62,7 +64,7 @@ export function pick(S,o,dir,cuts){ const C=[]; S.forEach((q,i)=>{ if(q.skip||q.
 // on: the shapes it may sit on, all of bigger parts: a rivet goes with its cup, the cup with the arm.
 // Biggest first, so what a group sits on has moved before it.
 // middle: the group spans both sides of the body, like glasses, so it can't move sideways.
-function riders(S,main,h){ const size=[]; for(const {part,a} of S) if(!a.cut) size[part]=(size[part]||0)+(a.hi[0]-a.lo[0])*(a.hi[1]-a.lo[1])*(a.hi[2]-a.lo[2]);
+export function riders(S,main,h){ const size=[]; for(const {part,a} of S) if(!a.cut) size[part]=(size[part]||0)+(a.hi[0]-a.lo[0])*(a.hi[1]-a.lo[1])*(a.hi[2]-a.lo[2]);
   const thick=s=>s.size?Math.min(...s.size):0, left=new Set(S.map((o,i)=>i).filter(i=>S[i].part!==main&&(size[S[i].part]||0)<size[main])), out=[], tip=(o,f)=>points(o.s).some((p,k)=>f.d(p)-(o.s.size?thick(o.s):radii(o.s)[k])<h*.004), touch=(a,b)=>tip(a,b.a)||tip(b,a.a), over=o=>!o.b||tip(o,o.b);
   const sizeOf=i=>size[S[i].part]||0;
   while(left.size){ const ids=[left.values().next().value]; left.delete(ids[0]); for(const i of ids) for(const j of [...left]) if(S[j].part===S[i].part&&touch(S[i],S[j])){ ids.push(j); left.delete(j); } out.push({ids,size:sizeOf(ids[0]),middle:ids.some(i=>over(S[i]))}); } return out.sort((a,b)=>b.size-a.size).map(g=>({...g,on:S.map((o,i)=>i).filter(i=>!S[i].a.cut&&(S[i].part===main||sizeOf(i)>g.size))})); }

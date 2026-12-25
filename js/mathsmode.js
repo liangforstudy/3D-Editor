@@ -6,6 +6,8 @@
 //    dressed the same way as the real objects (finish.js). Surface changes the recipe's finish
 //  - Grab follows the finger. Inflate and Smooth keep working for as long as the finger is down.
 //    Clay lays a new shape along the stroke. Handles changes one shape, by its dots or by numbers
+//  - Area paints a spot of the skin, which Amount then swells or sinks (areas.js). It shows the skin alone
+//    and solid. The quick skin comes with what each area does to it, so all of that is live
 //  - the real objects are only hidden. Nothing about them changes until Done (main.js)
 //  - every stroke is kept with the character as a draft, so leaving the mode, another project or
 //    a closed page loses nothing
@@ -14,9 +16,10 @@
 import * as THREE from 'three';
 import * as Maths from './maths.js';
 import * as W from './warp.js';
+import * as A from './areas.js';
 import {cleanFinish,dress,seeThrough} from './finish.js';
 const {solids,points,radii,pick}=W;
-const GLOW=new THREE.Color(0x35c9b4).toArray(), CUT=new THREE.Color(0xe0574a).toArray();
+const GLOW=new THREE.Color(0x35c9b4).toArray(), PAINT=new THREE.Color(0xff3d9a).toArray(), CUT=new THREE.Color(0xe0574a).toArray();
 
 /* ---- the shapes as one mesh ---- a template for each kind: how many points, and which triangles */
 const SIDES=12, CAP=3, ball=new THREE.SphereGeometry(1,18,12), cube=new THREE.BoxGeometry(2,2,2);
@@ -42,8 +45,9 @@ function setFinishOf(p,f){ for(const k of ['opacity','shine','metal']) if(f) p[k
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
-  const LOOK=['Both','Shapes','Skin'], TOOLS=['Grab','Inflate','Clay','Smooth','Handles']; let m=null, look='Both', tool='Grab', invert=false, version=0;
+  const LOOK=['Both','Shapes','Skin'], TOOLS=['Grab','Inflate','Clay','Smooth','Area','Handles']; let m=null, look='Both', tool='Grab', invert=false, version=0;
   const root=new THREE.Group(); root.visible=false; scene.add(root);
+  const seen=()=>tool==='Area'?'Skin':look, allSolid=()=>O.solid||tool==='Area';
   const text=()=>JSON.stringify(m.recipe), tidy=t=>JSON.stringify(JSON.parse(t));
   // What kinds of shapes there are, in order. A skin's points only make sense for shapes with the same list.
   const listOf=S=>S.map(o=>o.part+(o.a.cut?'c':'')+points(o.s).length+(o.b?'m':'')).join();
@@ -54,10 +58,10 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   // Nothing but depth, drawn just before see-through shapes: only the nearest of them shows, not every
   // wall of every shape inside each other. What is behind the glass was drawn before and stays visible.
   const depthOnly=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true}), cutMat=new THREE.MeshBasicMaterial({color:new THREE.Color().fromArray(CUT),transparent:true,opacity:.4,depthWrite:false,depthTest:false});
-  function dressAll(){ if(!m) return; m.mats||=[]; m.recipe.parts.forEach((p,i)=>{ const f=finishOf(p), solid=O.solid; let q=m.mats[i]; const sig=JSON.stringify([f,solid,look]); if(q?.sig===sig) return;
+  function dressAll(){ if(!m) return; m.mats||=[]; m.recipe.parts.forEach((p,i)=>{ const f=finishOf(p), solid=allSolid(); let q=m.mats[i]; const sig=JSON.stringify([f,solid,seen()]); if(q?.sig===sig) return;
       if(!q||!f!==!q.f){ q?.shape.dispose(); q?.skin.dispose(); q=m.mats[i]={shape:plain({roughness:.7}),skin:plain({roughness:.65,side:THREE.DoubleSide})}; } q.sig=sig; q.f=f; const k=q.skin;
       if(f){ dress(q.shape,f,{solid}); dress(k,f,{solid}); } else if(k.transparent){ k.transparent=k.forceSinglePass=false; k.opacity=1; k.needsUpdate=true; }
-      if(look==='Both'&&k.opacity>.36){ if(!k.transparent) k.needsUpdate=true; k.transparent=k.forceSinglePass=true; k.depthWrite=true; k.opacity=.36; } });
+      if(seen()==='Both'&&k.opacity>.36){ if(!k.transparent) k.needsUpdate=true; k.transparent=k.forceSinglePass=true; k.depthWrite=true; k.opacity=.36; } });
     if(m.shapes) wearShapes(); if(m.skin) m.skin.mesh.material=m.skin.parts.map(i=>m.mats[i].skin); }
   // Parts in the shapes' mesh are groups. A see-through one is drawn twice: depth, then colour.
   function wearShapes(){ const g=m.shapes.geometry, mats=[]; g.clearGroups(); for(const [part,a,n] of m.runs){ const q=m.mats[part].shape; if(q.transparent){ g.addGroup(a,n,mats.length); mats.push(depthOnly); } g.addGroup(a,n,mats.length); mats.push(q); } m.shapes.material=mats; }
@@ -87,7 +91,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
      a recipe that had a skin a moment ago, so it shows at once instead of after a new one is made. Kept
      to about 40 MB, which on a phone is a few steps of a big character and many of a small one. */
   const kept=new Map(), KEEP=40e6; let keptBytes=0;
-  const bytesOf=parts=>parts.reduce((n,p)=>n+p.P.byteLength+p.C.byteLength+p.F.byteLength+p.who.byteLength+p.t.byteLength+p.w.byteLength,0);
+  const bytesOf=parts=>parts.reduce((n,p)=>n+p.P.byteLength+p.C.byteLength+p.F.byteLength+p.who.byteLength+p.t.byteLength+p.w.byteLength+(p.areas||[]).reduce((s,r)=>s+(r?r.w.length*21:0),0),0);
   function keepSkin(key,parts,list){ if(kept.has(key)){ keptBytes-=kept.get(key).bytes; kept.delete(key); } const bytes=bytesOf(parts); if(bytes>KEEP) return; kept.set(key,{parts,list,bytes}); keptBytes+=bytes;
     for(const [k,v] of kept){ if(keptBytes<=KEEP) break; kept.delete(k); keptBytes-=v.bytes; } }
   // Shows a kept skin for the recipe as it is now. False if there is none.
@@ -106,7 +110,13 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     // See-through parts go last, over what is inside them.
     const glass=p=>seeThrough(finishOf(m.recipe.parts[p.part])); parts=[...parts.filter(p=>!glass(p)),...parts.filter(glass)];
     const n=parts.reduce((s,p)=>s+p.P.length/3,0), P=new Float32Array(n*3), C=new Float32Array(n*3), who=new Int16Array(n*4), t=new Float32Array(n*4), w=new Float32Array(n*4), F=[], g=new THREE.BufferGeometry(); let o=0; parts.forEach((p,i)=>{ P.set(p.P,o*3); C.set(p.C,o*3); who.set(p.who,o*4); t.set(p.t,o*4); w.set(p.w,o*4); g.addGroup(F.length,p.F.length,i); for(const f of p.F) F.push(f+o); o+=p.P.length/3; });
-    g.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setIndex(F); g.computeVertexNormals(); const mesh=new THREE.Mesh(g,[]); mesh.frustumCulled=false; mesh.renderOrder=1; root.add(mesh); m.skin={mesh,who,t,w,list,parts:parts.map(p=>p.part)}; dressAll(); showLook(); }
+    g.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color',new THREE.BufferAttribute(C,3)); g.setIndex(F); g.computeVertexNormals(); const mesh=new THREE.Mesh(g,[]); mesh.frustumCulled=false; mesh.renderOrder=1; root.add(mesh); m.skin={mesh,who,t,w,list,parts:parts.map(p=>p.part),rest:P.slice(),plain:C.slice(),from:[]}; { let a=0; for(const p of parts){ m.skin.from.push(a); a+=p.P.length/3; } }
+    m.skin.areas=(parts[0]?.areas||[]).map((_,i)=>{ const R=noArea(n); parts.forEach((p,k)=>{ const r=p.areas[i], a=m.skin.from[k]; if(r){ R.on.set(r.on,a); R.w.set(r.w,a); R.N.set(r.N,a*3); R.room.set(r.room,a); } }); return R; });
+    wearAreas(); dressAll(); showLook(); }
+  const noArea=n=>({on:new Uint8Array(n),w:new Float32Array(n),N:new Float32Array(n*3),room:new Float32Array(n)});
+  // Puts the painted areas on the skin, and with Area the paint of the chosen one.
+  function wearAreas(){ const k=m?.skin; if(!k) return; const g=k.mesh.geometry, P=g.attributes.position, C=g.attributes.color, L=m.recipe.areas||[]; P.array.set(k.rest); C.array.set(k.plain); L.forEach((a,i)=>{ if(k.areas[i]&&a.amount) A.push(a,k.areas[i],P.array); });
+    const R=tool==='Area'&&k.areas[chosenArea()]; if(R) for(let v=0;v<R.w.length;v++) if(R.on[v]&&R.w[v]) for(let x=0;x<3;x++) C.array[v*3+x]+=(PAINT[x]-C.array[v*3+x])*R.w[v]*.85; P.needsUpdate=C.needsUpdate=true; g.computeVertexNormals(); }
   // The skin as it is when a stroke starts. added: a shape got a new point, so it is counted differently
   // along its length from there on.
   function holdSkin(added,list){ const k=m.skin; if(!k||k.list!==list) return null; if(added){ for(let c=0;c<k.who.length;c++) if(Math.abs(k.who[c])-1===added.i){ const s=Math.floor(added.at), f=added.at-s, x=k.t[c]; if(x>s) k.t[c]=x>=s+1?x+1:x-s<=f?s+(x-s)/(f||1):s+1+(x-s-f)/(1-f||1); } k.list=m.list; }
@@ -115,7 +125,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function bend(st){ if(!st.skin||!m.skin) return; const k=m.skin, g=k.mesh.geometry, P=g.attributes.position.array, B=st.skin, on=st.g.on, o=[0,0,0], q=[0,0,0];
     for(let v=0;v<P.length/3;v++){ let f=null; for(let c=v*4;c<v*4+4;c++) if(k.who[c]&&on[Math.abs(k.who[c])-1]){ f=[]; break; } if(!f) continue; for(let c=v*4;c<v*4+4;c++) if(k.who[c]) f.push([Math.abs(k.who[c])-1,Math.sign(k.who[c]),k.t[c],k.w[c]]); for(let x=0;x<3;x++) q[x]=B[v*3+x]; st.g.carry(f,q,o,st.since); for(let x=0;x<3;x++) P[v*3+x]=q[x]+o[x]; }
     g.attributes.position.needsUpdate=true; g.computeVertexNormals(); }
-  function showLook(){ if(!m) return; if(m.shapes) m.shapes.visible=look!=='Skin'; if(m.cuts) m.cuts.visible=look!=='Skin'&&(tool==='Handles'||tool==='Clay'&&invert); if(m.skin) m.skin.mesh.visible=look!=='Shapes'; }
+  function showLook(){ if(!m) return; const l=seen(); if(m.shapes) m.shapes.visible=l!=='Skin'; if(m.cuts) m.cuts.visible=l!=='Skin'&&(tool==='Handles'||tool==='Clay'&&invert); if(m.skin) m.skin.mesh.visible=l!=='Shapes'; }
   function setLook(n){ look=n; dressAll(); showLook(); }
 
   /* ---- open and close ---- */
@@ -143,7 +153,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function drag(s,x,y){ aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),s.at); const p=ray.ray.intersectPlane(plane,V()); return p?p.sub(s.at).divideScalar(m.pop.k).toArray():null; }
   const paint=(s,all)=>s.g.on.forEach((v,i)=>{ if(v||all) put(i,s.g.W[i]); });
   function begin(o){ m.stroke={far:0,t:performance.now(),was:m.list,...o}; return true; }
-  function down(x,y,finger){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y,finger); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
+  function down(x,y,finger){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y,finger); if(tool==='Area') return brushArea(x,y); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
     const at=root.localToWorld(V().fromArray(hit.p)), R=S.radius/m.pop.k, list=m.list, turned=()=>{ const g=m.stroke.g; if(g.added){ buildShapes(); } m.stroke.skin=holdSkin(g.added,list); };
     if(tool==='Grab'){ begin({kind:tool,at,g:W.grab(m.recipe,hit,R)}); turned(); paint(m.stroke); }
     else if(tool==='Inflate'){ begin({kind:tool,hit,g:W.inflate(m.recipe,hit,R)}); turned(); work(.12); }
@@ -151,7 +161,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     else { begin({kind:tool,live:true,S:m.S,far:1,side:hit.side,g:W.clay(m.recipe,hit,R,S.intensity,invert)}); buildShapes(); ask(); } return true; }
   // Inflate and Smooth: dt seconds of work where the finger is.
   function work(dt){ const s=m.stroke; if(!s.hit) return; const n=dt*S.intensity*(s.kind==='Inflate'?.55:1.6)*(invert?-1:1), before=s.g.on.slice(), glow=s.lit||[]; s.g.step(s.hit,n); s.far=1; s.lit=s.g.W.map(w=>w.some(x=>x[0]>0)); s.g.on.forEach((v,i)=>{ if(v||before[i]||glow[i]) put(i,s.g.W[i]); }); if(s.live){ if(!busy&&!wish) ask(); } else bend(s); }
-  function move(x,y){ const s=m?.stroke; if(!s) return; if(s.dot||s.kind==='Handles') return pull(s,x,y);
+  function move(x,y){ const s=m?.stroke; if(!s) return; if(s.dot||s.kind==='Handles') return pull(s,x,y); if(s.kind==='Area') return s.g.add(onSkin(x,y)); if(s.kind==='Panel') return;
     if(s.kind==='Grab'){ const d=drag(s,x,y); if(!d) return; s.far=Math.max(s.far,Math.hypot(...d)); s.g.to(d); paint(s); bend(s); }
     else if(s.kind==='Clay'){ const h=under(x,y,s.S); if(h&&s.g.add(h)){ buildShapes(); if(!busy&&!wish) ask(); } }
     else s.hit=under(x,y,m.S)||null; }
@@ -165,13 +175,39 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     keep(); ask(); }
   // Back to how it was before the finger went down.
   function cancel(){ const s=m?.stroke; if(!s) return; m.stroke=null; m.recipe=JSON.parse(m.now); if(s.skin&&!s.since&&m.skin&&m.skin.list===s.was&&!s.g.added){ const a=m.skin.mesh.geometry.attributes.position; a.array.set(s.skin); a.needsUpdate=true; m.skin.mesh.geometry.computeVertexNormals(); }
-    buildShapes(); if(s.live||s.g?.added||m.fresh!==version) ask(); }
+    if(s.area){ m.area=s.before; if(m.skin){ m.skin.areas=s.kept; wearAreas(); } } buildShapes(); if(s.live||s.g?.added||m.fresh!==version) ask(); }
   // One undo step: the whole recipe as text, before and after. It names the character, not its recipe
   // object, as Done and its undo change which recipe the character has.
   const step=(ch,was,now)=>({obj:'scene',maths:true,ch,was,now,bytes:was.length+now.length,apply(u){ setDraft(ch,u?was:now); }});
   function setDraft(ch,t){ const p=O.popOf(O.characters.find(c=>c.id===ch)); if(!p) return; if(t===tidy(p.json)) delete p.draft; else p.draft=t; }
   function keep(){ const t=text(); if(t===m.now) return; const was=m.now; m.now=t; setDraft(m.ch,t); pushUndo(step(m.ch,was,t)); }
   function startOver(){ if(!m||m.now===m.built) return; m.recipe=JSON.parse(m.built); m.sel=null; buildShapes(); keep(); ask(); }
+
+  /* ---- painted areas ---- m.area: the chosen one, or null for a new one at the next stroke. */
+  const chosenArea=()=>{ const n=m?.recipe.areas?.length||0; if(!n) return -1; if(m.area===null) return -1; return Math.min(m.area??n-1,n-1); };
+  // The spot of the skin under the finger, where it is without any area: {p, part}. Areas move the skin away from its shapes, so those can't be asked.
+  function onSkin(x,y){ const k=m.skin; if(!k) return null; aim(x,y); k.mesh.geometry.computeBoundingSphere(); for(const h of ray.intersectObject(k.mesh)){ let i=k.parts.length-1; while(i&&k.from[i]>h.face.a) i--; const q=m.recipe.parts[k.parts[i]], part=q.layerOf===undefined?k.parts[i]:m.recipe.parts.findIndex(p=>p.name===q.layerOf); if(!m.S.some(o=>o.part===part&&!o.a.cut)) continue;      // feathers: paint what is under them
+      const at=k.mesh.geometry.attributes.position, V3=v=>V().fromBufferAttribute(at,v), R=v=>V().fromArray(k.rest,v*3), f=h.face, b=THREE.Triangle.getBarycoord(root.worldToLocal(h.point.clone()),V3(f.a),V3(f.b),V3(f.c),V()); if(!b) continue; return {part,p:R(f.a).multiplyScalar(b.x).addScaledVector(R(f.b),b.y).addScaledVector(R(f.c),b.z).toArray()}; } return null; }
+  function areaStroke(o){ const s={area:true,before:m.area,kept:(m.skin?.areas||[]).map(r=>({...r,w:r.w.slice(),on:r.on.slice()})),...o}; return begin(s); }
+  function brushArea(x,y){ const h=onSkin(x,y); if(!h) return false; const has=i=>i>=0&&A.partsOf(m.recipe,m.recipe.areas[i]).includes(h.part), before=m.area; let i=chosenArea();
+    // Painting on another part goes on with that part's last area, or starts one there.
+    if(m.area!==null&&!has(i)) i=(m.recipe.areas||[]).findLastIndex((_,k)=>has(k)); if(m.area===null&&!invert) i=-1; if(i<0&&invert){ toast('Nothing is painted here yet. Turn Invert off to paint.'); return false; }
+    areaStroke({kind:'Area',far:1,before}); m.part=h.part; const L=m.recipe.areas||=[]; if(i<0){ L.push(A.newArea(m.recipe,h.part)); i=L.length-1; m.skin.areas[i]=noArea(m.skin.rest.length/3); } m.area=i;
+    const a=L[i], parts=A.partsOf(m.recipe,a), R=m.skin.areas[i]||=noArea(m.skin.rest.length/3), r=S.radius/m.pop.k, st={points:[],r,strength:Math.round(S.intensity*100)/100,...(invert?{erase:true}:{})}, was=R.w.slice(), c=new Float32Array(was.length), rest=m.skin.rest, G=A.gate(m.recipe,a), faces=[]; a.strokes.push(st);
+    // The skin of this part: only there can the paint land.
+    const mine=[]; m.skin.parts.forEach((p,k)=>{ const q=m.recipe.parts[p], on=q.layerOf===undefined?p:m.recipe.parts.findIndex(x=>x.name===q.layerOf); if(parts.includes(on)&&q.shapes) for(let v=m.skin.from[k];v<(m.skin.from[k+1]??was.length);v++) mine.push(v); });
+    const add=h=>{ if(!h||!parts.includes(h.part)) return; const l=st.points.at(-1); if(l&&Math.hypot(...h.p.map((v,x)=>v-l[x]))<r*.2) return; st.points.push(h.p); const n=st.points.length-1; for(const v of mine){ R.on[v]=1; const k=A.cover(st,a.soft,rest[v*3],rest[v*3+1],rest[v*3+2],()=>faces[v]||=G.normal(rest[v*3],rest[v*3+1],rest[v*3+2]),G,Math.max(0,n-1)); if(k>c[v]){ c[v]=k; R.w[v]=A.add(was[v],st,k); } } wearAreas(); };
+    m.stroke.g={on:[],W:[],add,end(){ const P=st.points; while(P.length>60) for(let k=P.length-2;k>0;k-=2) P.splice(k,1); for(const p of P) for(let x=0;x<3;x++) p[x]=Math.round(p[x]*1e4)/1e4; st.r=Math.round(r*1e4)/1e4; }}; add(h); onChange(); return true; }
+  const most=()=>W.extent(m.S).h*A.MOST;
+  const areaInfo=()=>{ const i=chosenArea(), a=m?.recipe.areas?.[i]; if(!a) return null; const n=A.partsOf(m.recipe,a).map(p=>m.recipe.parts[p].name||'Part'); return {id:m.ch+':'+i,n:i+1,of:m.recipe.areas.length,part:n.join(' and '),amount:a.amount/most(),soft:a.soft??A.SOFT,flip:!!a.flip,extrude:!!a.extrude}; };
+  // The sliders: one undo step each, made by done().
+  function tuneArea(k,v){ const i=chosenArea(); if(i<0||m.stroke&&!(m.stroke.area&&m.stroke.kind==='Panel')) return; if(!m.stroke) areaStroke({kind:'Panel',far:1,g:{on:[],W:[],end(){}}}); const a=m.recipe.areas[i]; a[k]=k==='amount'?Math.round(v*most()*1e4)/1e4:v;
+    if(k==='soft'&&m.skin?.areas[i]){ const R=m.skin.areas[i], P=m.skin.rest, st=m.stroke, G=st.gate||=A.gate(m.recipe,a), F=st.faces||=[]; for(let q=0;q<R.w.length;q++) if(R.on[q]) R.w[q]=A.painted(a,P[q*3],P[q*3+1],P[q*3+2],G,()=>F[q]||=G.normal(P[q*3],P[q*3+1],P[q*3+2])); } wearAreas(); }
+  function switchArea(k){ const i=chosenArea(); if(i<0||m.stroke) return; const a=m.recipe.areas[i]; if(a[k]) delete a[k]; else a[k]=true; wearAreas(); keep(); ask(); }
+  function dropArea(){ const i=chosenArea(); if(i<0||m.stroke) return; m.recipe.areas.splice(i,1); m.skin?.areas.splice(i,1); if(!m.recipe.areas.length) delete m.recipe.areas; m.area=undefined; wearAreas(); keep(); ask(); }
+  function newArea(){ if(m.stroke) return; m.area=null; wearAreas(); }
+  function nextArea(){ const n=m.recipe.areas?.length; if(!n||m.stroke) return; m.area=(chosenArea()+1)%n; wearAreas(); }
+  const area={get info(){return m?areaInfo():null},get count(){return m?.recipe.areas?.length||0},tune:tuneArea,flip:()=>switchArea('flip'),extrude:()=>switchArea('extrude'),drop:dropArea,fresh:newArea,next:nextArea};
 
   /* ---- handles ---- dots on the chosen shape, always the same size on screen and on top of everything.
      White: moves a point of the shape. Teal: its size. Gold: turns it, the way it looks from here.
@@ -240,9 +276,9 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
 
   /* ---- surface ---- opacity, shine and metal of the part last touched */
   const surface={get id(){return 'maths'+m.ch+':'+m.part},get name(){return m.recipe.parts[m.part].name||'Part'},get finish(){return finishOf(m.recipe.parts[m.part])},set(f){ setFinishOf(m.recipe.parts[m.part],cleanFinish(f)); dressAll(); },push(){ keep(); }};
-  function setTool(t){ if(m) cancel(); tool=t; if(m){ m.S.forEach((o,i)=>put(i)); showLook(); } }
+  function setTool(t){ if(m) cancel(); tool=t; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
   // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
   const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
-  return {depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
-    get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,cuts:m.cuts,skinMesh:m.skin?.mesh,skinParts:m.skin?.parts,sel:m.sel,dots:m.sel?dotList().map(d=>({kind:d.kind,k:d.k,p:d.p,at:onScreen(d.p)})):[]}}};
+  return {area,depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
+    get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,cuts:m.cuts,skinMesh:m.skin?.mesh,skinParts:m.skin?.parts,area:m.area,areaSkins:m.skin?.areas,rest:m.skin?.rest,sel:m.sel,dots:m.sel?dotList().map(d=>({kind:d.kind,k:d.k,p:d.p,at:onScreen(d.p)})):[]}}};
 }

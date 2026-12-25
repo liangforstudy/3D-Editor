@@ -48,6 +48,15 @@ For colour markings, prefer paint layers (see Paint). A part with `"layerOf": "B
 ```
 `thick` is half its thickness (default 0.004); `lift` raises it off the surface (default half of `thick`). Give it a fine `detail` (about the same as `thick`). Use paint instead when the colour should stay part of the body.
 
+## Areas
+`areas` (next to `parts`) push spots of finished skin out or in, after the shapes are blended. The app's **Area** tool makes them.
+```json
+"areas": [{"parts": ["Body"], "amount": 0.08, "soft": 0.6, "strokes": [{"points": [[0,0.9,0.2],[0,1,0.21]], "r": 0.15, "strength": 1}]}]
+```
+- `parts`: the part it is on, by name (or its number, counting from 0). Only a pair of limbs lists two. `amount`: how far it goes; below 0 sinks in.
+- `strokes`: brushed along `points` on the skin with radius `r` and `strength` 0 to 1. They add up; `"erase": true` rubs out. Both sides are always painted alike.
+- `soft`: 0 hard edge to 1 all slope (default 0.6). `"flip": true`: everything on the part but the painted spot. `"extrude": true`: all of it goes one way.
+
 ## One body, two characters
 `split` joins two body parts down the middle, for a two-headed creature with a clean colour split. Each half is a normal part with its own shapes, paint and joints, on its own side of x = 0; near the middle both ease to the average of the two, so they meet however different they are.
 ```json
