@@ -120,6 +120,10 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `"after": true` on a slider makes it wait for the others when all sliders play.
 
 
+## Spots that grow
+- `"grow": true` on a paint entry with a `layer` makes its spots grow in, one by one, at the end of the pop-in.
+- `spots` on a part grow as a joint turns, for skin that is bunched up in one pose and stretched in another: `"spots": [{"color": "#1d1b1c", "soft": 0.004, "joint": "Hip", "turn": [-90,0,0], "from": 0.3, "to": 0.75, "shapes": [...]}]`. Nothing shows until the joint is `from` of the way to `turn`; at `to` they are full size. Shapes are spheres or capsules (up to 64 for a part) placed in the rest pose. A mirrored joint is picked by the side each spot is on; within `middle` (0.03) of the centre it is the average of both. `"paint": true` colours them point by point like `paint` does, instead of with a smooth edge. They only show on the posed model, and a GLB keeps them as posed.
+
 ## Poses
 `poses` are saved poses, shown as buttons in Rig > Model poses: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
 

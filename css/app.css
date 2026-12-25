@@ -61,7 +61,7 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 
 #moList,#ovList{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-top:8px;min-height:0}#moList p,#ovList p{margin:4px 2px 10px;font-size:14px;color:var(--dim)}
 .obj .note{margin:8px 2px 2px;font-size:14px;color:var(--dim)}#ovNow:not(:empty){padding-top:8px}.poses{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 0}.poses .edit{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.poses button{min-height:44px}.shp .acts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}#ovNow .acts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}#ovNow .acts button{grid-column:span 2}#ovNow .acts button:nth-child(-n+2){grid-column:span 3}#ovList[hidden]{display:none}
-#ovList{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-content:start}#ovList p,#ovList h3{grid-column:1/-1;margin:2px}#ovList .ex span{font-size:14px;line-height:1.2}
+#ovList{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-content:start}#ovList p,#ovList h3{grid-column:1/-1;margin:2px}#ovList .ex span{font-size:14px;line-height:1.2}#ovList .exHead{grid-column:1/-1;min-height:44px}#ovList .exHead button{min-height:44px}
 
 /* Surface panel: Mixmo-style slider rows */
 #suTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#suBody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}#suSets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 0 4px}#suSets button{padding:0 4px}#suNote{margin:4px 2px;font-size:13px;color:var(--dim)}
@@ -83,3 +83,5 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 [data-copy]:not(.playing)::after{content:attr(data-copy);position:fixed;right:calc(8px + var(--sr));top:calc(80px + var(--st));background:#ffb84d;color:#2a1a00;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:7px;pointer-events:none}
 #gallery .head{gap:8px}#gallery .head h2{flex:1}
 #morphs .head h2{white-space:nowrap}#morphs .head button{padding:0 10px}
+/* Growing spot panel */
+#spBody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}#spBody .note{margin:8px 2px 2px;font-size:13px;color:var(--dim)}#spBody input[type=color]{width:64px;height:44px;padding:4px;margin-left:auto;background:var(--key);border:1px solid var(--line);border-radius:10px}

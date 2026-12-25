@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {weld} from './model.js';
 import {buildSkinned,toCharacters} from './rig.js';
 import {build as buildMaths,isRecipe} from './maths.js';
+import {bake,moveSpots} from './spots.js';
 import {dress,finishOf,cleanFinish} from './finish.js';
 
 // Every importer returns parts: [{name,P,C,F}], one per object in the file.
@@ -32,7 +33,7 @@ export function normalise(from){   // `joints` on the list (a recipe's skeleton)
     let vol=0; const E=new Map(); for(let i=0;i<F.length;i+=3){ const [A,B,D]=[F[i]*3,F[i+1]*3,F[i+2]*3]; vol+=P[A]*(P[B+1]*P[D+2]-P[B+2]*P[D+1])-P[A+1]*(P[B]*P[D+2]-P[B+2]*P[D])+P[A+2]*(P[B]*P[D+1]-P[B+1]*P[D]);
       for(let j=0;j<3;j++){ const a=F[i+j],q=F[i+(j+1)%3],key=Math.min(a,q)*1e6+Math.max(a,q); E.set(key,(E.get(key)||0)+1); } }
     if(vol<0&&![...E.values()].includes(1)) for(let i=0;i<F.length;i+=3) [F[i+1],F[i+2]]=[F[i+2],F[i+1]];
-    return {name:p.name,...m,...(p.finish?{finish:p.finish}:{}),...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{}),...(p.morph?{morph:{P:fit(p.morph.P),keys:p.morph.keys.map(q=>({...q,d:Array.from(q.d,x=>x*k)}))}}:{})}; });
+    return {name:p.name,...m,...(p.finish?{finish:p.finish}:{}),...(p.skin?{skin:{...p.skin,P:fit(p.skin.P)}}:{}),...(p.follow!==undefined?{follow:p.follow}:{}),...(p.morph?{morph:{P:fit(p.morph.P),keys:p.morph.keys.map(q=>({...q,d:Array.from(q.d,x=>x*k)}))}}:{}),...(p.spots?{spots:moveSpots(p.spots,fit,k)}:{})}; });
   if(joints){ out.joints=joints.map(j=>({...j,p:fit(j.p)})); out.shapes=from.shapes?.map(s=>s.joints?{...s,joints:s.joints.map(j=>({id:j.id,d:j.d.map(x=>x*k)}))}:s); out.poses=from.poses?.map(p=>p.o?{...p,o:p.o.map(x=>x*k)}:p); if(from.anims) out.anims=from.anims.map(a=>({...a,...(a.o?{o:a.o.map(o=>o.map(x=>x*k))}:{}),...(a.go?{go:a.go*k}:{})})); if(from.ground) out.ground=from.ground; } return out;
 }
 function fromScene(root,base){
@@ -63,7 +64,7 @@ export function toOBJ(objects){ const c=new THREE.Color(),L=['# 3D Editor']; let
 export async function toGLB(objects,characters=[]){
   const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js'); const s=new THREE.Scene(); s.name='3D Editor';
   characters.forEach((c,k)=>{ const mine=objects.filter(o=>o.character===k&&o.follow!=='none'); if(!c.joints.length||!mine.length) return;
-    const r=buildSkinned(mine.map(o=>({name:o.name,m:o,follow:o.follow,skin:o.skin,morph:o.morph,finish:o.finish})),c.joints,true,c.shapes).root; if(!objects.some(o=>o.name===c.name)) r.name=c.name; s.add(r); });
+    const r=buildSkinned(mine.map(o=>({name:o.name,m:o.spots?{...o,C:bake(o.spots,c.joints,o.P,o.C)}:o,follow:o.follow,skin:o.skin,morph:o.morph,finish:o.finish})),c.joints,true,c.shapes).root; if(!objects.some(o=>o.name===c.name)) r.name=c.name; s.add(r); });
   for(const m of objects){ if(characters[m.character]?.joints.length&&m.follow!=='none') continue; let mesh;
     { const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals(); mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide})); dress(mesh.material,m.finish); }
     mesh.name=m.name; s.add(mesh); }
