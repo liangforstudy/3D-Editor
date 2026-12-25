@@ -172,6 +172,7 @@ Unfinished features can be tried without touching the live app. Each test versio
 | [/play/](https://liangforstudy.github.io/3D-Editor/play/) | the animation player |
 | [/dalmatian/](https://liangforstudy.github.io/3D-Editor/dalmatian/) | the dalmatian's dog body |
 | [/growing-spots/](https://liangforstudy.github.io/3D-Editor/growing-spots/) | spots that grow in as he bends |
+| [/merging/](https://liangforstudy.github.io/3D-Editor/merging/) | the cat and the dalmatian merging and pulling apart, with keyframed sliders. A page of its own, without the app or a gallery |
 
 Each one's README says which branch it was made from.
 
