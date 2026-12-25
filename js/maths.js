@@ -111,12 +111,15 @@ function smooth(P,F,passes,most){ if(!passes) return; const n=P.length/3, nb=Arr
 
 /* ---------- feathers ---------- */
 // A feather card: a thin, pointed leaf from `from` along `dir`. twist (degrees) turns it
-// about its own length; curl bends the tip towards its flat face.
+// about its own length; curl bends the tip towards its flat face. `rows` and `sides` (10 each)
+// make it lighter: 5 and 4 is 32 triangles in place of 180, for coats of many small locks.
+// `lock` makes it a lock of hair: widest at the root, narrowing to a sharp tip. `sway` curves it sideways.
 function feather(o,P,F){ const L=o.length, W=o.width, T=Math.abs(o.thick??Math.max(.004,W*.2)), Y=V.norm(o.dir);
   const ref=Math.abs(Y[1])<.9?[0,1,0]:[0,0,1]; let X=V.norm(V.cross(ref,Y)), Z=V.cross(X,Y); const a=(o.twist||0)*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
   [X,Z]=[V.add(V.mul(X,c),V.mul(Z,s)),V.sub(V.mul(Z,c),V.mul(X,s))];
-  const rows=10, ring=10, base=P.length/3, curl=o.curl||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
-  pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0);
+  const rows=clamp(Math.round(o.rows??10),3,10), ring=clamp(Math.round(o.sides??10),3,10), base=P.length/3, curl=o.curl||0, sway=o.sway||0; const pt=(u,w,t)=>{ const q=V.add(V.add(V.add(o.from,V.mul(Y,u*L)),V.mul(X,w+sway*L*u*u)),V.mul(Z,t+curl*L*u*u)); P.push(...q); };
+  if(o.lock){ pt(0,0,0); for(let r=1;r<rows;r++){ const u=(r-.9)/(rows-.9), k=(1-u)**.62; for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*k,Math.sin(g)*T*k); } } pt(1,0,0); }
+  else { pt(0,0,0); for(let r=1;r<rows;r++){ const u=r/rows, prof=Math.sqrt(Math.sin(Math.PI*u**.7)); for(let j=0;j<ring;j++){ const g=j/ring*2*Math.PI; pt(u,Math.cos(g)*W*(.35+.65*prof),Math.sin(g)*T*prof); } } pt(1,0,0); }
   const tip=base+1+(rows-1)*ring, v=(r,j)=>base+1+(r-1)*ring+(j%ring);
   for(let j=0;j<ring;j++){ F.push(base,v(1,j),v(1,j+1)); F.push(tip,v(rows-1,j+1),v(rows-1,j)); for(let r=1;r<rows-1;r++) F.push(v(r,j),v(r+1,j+1),v(r,j+1),v(r,j),v(r+1,j),v(r+1,j+1)); } }
 // A row spreads `count` feathers along a path, easing each setting from its first to its
@@ -127,10 +130,10 @@ function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Arr
       const seg=path.slice(1).map((p,k)=>V.len(V.sub(p,path[k]))), tot=seg.reduce((a,b)=>a+b,0);
       items=Array.from({length:n},(_,k)=>{ const t=n===1?0:k/(n-1); let dd=t*tot, s=0; while(s<seg.length-1&&dd>seg[s]){ dd-=seg[s]; s++; } const p=path.length<2?path[0]:V.add(path[s],V.mul(V.sub(path[s+1],path[s]),seg[s]?dd/seg[s]:0));
         const dir=r.dirEnd?V.add(V.mul(vec(r.dir,w+' dir'),1-t),V.mul(vec(r.dirEnd,w+' dirEnd'),t)):r.dir;
-        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror,joint:r.joint}; }); }
+        return {from:p,dir,length:at(r.length,t),width:at(r.width,t),thick:at(r.thick,t),twist:at(r.twist,t),curl:at(r.curl,t),mirror:r.mirror,joint:r.joint,rows:r.rows,sides:r.sides,lock:r.lock,sway:at(r.sway,t)}; }); }
     else items=[f];
     for(const it of items){ vec(it.from,w+' from'); vec(it.dir,w+' dir'); num(it.length,w+' length'); num(it.width,w+' width'); out.push(it);
-      if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0)}); } });
+      if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0),...(it.sway?{sway:-it.sway}:{})}); } });
   return out; }
 
 /* ---------- skeleton and hand-set weights ----------
@@ -221,6 +224,40 @@ function addPoses(recipe,out,sk){ if(!sk) throw Error('poses need joints.'); if(
     for(const [n,t] of Object.entries(p.joints||{})){ const j=sk.joints.find(j=>j.name===n); if(!j) throw Error(`${w}: there is no joint called "${n}"`); if(!Array.isArray(t)||![3,4].includes(t.length)||!t.every(Number.isFinite)) throw Error(`${w}: ${n} needs 3 angles or 4 turn numbers`); q[j.id]=t.length===4?[...t]:quat(t); }
     for(const [n,x] of Object.entries(p.shapes||{})){ const s=out.shapes?.find(s=>s.name===n); if(!s) throw Error(`${w}: there is no shape called "${n}"`); shapes[s.id]=clamp(num(x,w),0,1); }
     return {name:String(p.name||'Pose '+(k+1)).slice(0,40),q,...(p.move?{o:[...vec(p.move,w+' move')]}:{}),shapes}; }); }
+// `into`: limbs draw into the body until its surface is the solid made by `shapes`. A limb is the skin sticking out
+// further than `over` (and inside `limbsWithin`, if given), joined to the point named in `limbs`. Its ring stays put and every point inside takes the
+// average of its neighbours (a Tutte map), which cannot fold over however long the limb is; then it goes onto the
+// solid. The rest of the skin in `within` settles onto the solid too. Parts in `hide` (hands, claws) go inside.
+function drawIn(z,out,sk,where){ const o=out.find(p=>p.name===z.part); if(!o) throw Error(`${where}: there is no part called "${z.part}"`); if(!Array.isArray(z.limbs)||!z.limbs.length) throw Error(where+' needs limbs');
+  const P=o.P, F=o.F, n=P.length/3, f=field(shapeList(z.shapes,where),num(z.blend,where+' blend',.03)), over=num(z.over,where+' over',.012), at=v=>[P[v*3],P[v*3+1],P[v*3+2]], M=new Float64Array(n*3);
+  const grad=p=>{ const e=.0015; return V.norm([0,1,2].map(a=>{ const u=[...p],w=[...p]; u[a]+=e; w[a]-=e; return f(u)-f(w); })); }, settle=(p,most)=>{ let x=p; for(let k=0;k<8;k++){ const d=f(x); if(Math.abs(d)<2e-5) break; x=V.sub(x,V.mul(grad(x),clamp(d,-.02,.02))); } const m=V.sub(x,p), l=V.len(m); return l>most?p:x; };
+  const first=new Uint32Array(n+1), nb=new Uint32Array(F.length); for(const v of F) first[v+1]++; for(let v=0;v<n;v++) first[v+1]+=first[v]; const fill=first.slice(); for(let i=0;i<F.length;i+=3) for(let k=0;k<3;k++) nb[fill[F[i+k]]++]=F[i+(k+1)%3];
+  const W=region(P,z,where), D=new Float32Array(n), Q=new Float64Array(P), own=new Int16Array(n).fill(-1); for(let v=0;v<n;v++) D[v]=f(at(v));
+  const edge=z.limbsWithin&&field(shapeList(z.limbsWithin,where),0), out_=v=>D[v]>over&&(!edge||edge(at(v))<0);
+  const seeds=z.limbs.flatMap(p=>{ vec(p,where+' limb'); return z.mirror===false?[p]:[p,mirrorX(p)]; }), limbs=seeds.map((s,k)=>{ let b=-1,m=1e9; for(let v=0;v<n;v++){ const d=V.len(V.sub(at(v),s)); if(d<m&&out_(v)){ m=d; b=v; } } if(b<0||m>.15||own[b]>=0) throw Error(`${where}: no limb near [${s}]`);
+    const L=[b]; own[b]=k; for(let i=0;i<L.length;i++) for(let j=first[L[i]];j<first[L[i]+1];j++){ const u=nb[j]; if(own[u]<0&&out_(u)){ own[u]=k; L.push(u); } } return {L}; });
+  for(let v=0;v<n;v++) if(own[v]<0&&W[v]&&D[v]<=over){ const p=at(v), x=settle(p,.09); for(let a=0;a<3;a++) Q[v*3+a]=p[a]+(x[a]-p[a])*W[v]; }
+  limbs.forEach((l,k)=>{ const L=l.L, N=L.length, id=new Map(L.map((v,i)=>[v,i])), ring=new Set(); for(const v of L) for(let j=first[v];j<first[v+1];j++) if(own[nb[j]]!==k) ring.add(nb[j]); if(!ring.size) throw Error(where+': that limb is not joined to anything');
+    const mid=[0,0,0]; for(const v of ring) for(let a=0;a<3;a++) mid[a]+=Q[v*3+a]/ring.size;
+    // Conjugate gradients, one axis at a time, measured from the middle of the ring.
+    const X=[0,1,2].map(a=>{ const b=new Float64Array(N), x=new Float64Array(N); L.forEach((v,i)=>{ for(let j=first[v];j<first[v+1];j++) if(!id.has(nb[j])) b[i]+=Q[nb[j]*3+a]-mid[a]; });
+      const J=l.J||=L.map(v=>{ const r=[]; for(let j=first[v];j<first[v+1];j++) if(id.has(nb[j])) r.push(id.get(nb[j])); return r; }), G=L.map(v=>first[v+1]-first[v]), mul=(p,y)=>{ for(let i=0;i<N;i++){ let s=G[i]*p[i]; for(const j of J[i]) s-=p[j]; y[i]=s; } };
+      const r=b.slice(), y=new Float64Array(N), p=r.map((q,i)=>q/G[i]); let rz=0; for(let i=0;i<N;i++) rz+=r[i]*p[i]; const stop=rz*1e-18; for(let t=0;t<3000&&rz>stop;t++){ mul(p,y); let d=0; for(let i=0;i<N;i++) d+=p[i]*y[i]; const g=rz/d; let q=0; for(let i=0;i<N;i++){ x[i]+=g*p[i]; r[i]-=g*y[i]; q+=r[i]*r[i]/G[i]; } const h=q/rz; rz=q; for(let i=0;i<N;i++) p[i]=r[i]/G[i]+h*p[i]; } return x; });
+    // The film across the ring then swells onto the solid like a dome, along lines from one point inside the body.
+    const far=[0,0,0]; for(const v of L) for(let a=0;a<3;a++) far[a]+=(P[v*3+a]-mid[a])/N; let wide=0; for(const v of ring) wide+=Math.hypot(Q[v*3]-mid[0],Q[v*3+1]-mid[1],Q[v*3+2]-mid[2])/ring.size;
+    let dir=V.norm(far); const n0=[0,0,0]; for(const v of ring) for(let a=0;a<3;a++) n0[a]+=grad([Q[v*3],Q[v*3+1],Q[v*3+2]])[a]; dir=V.norm(V.add(V.norm(n0),V.mul(dir,.5)));
+    const from=V.sub(mid,V.mul(dir,wide*num(z.dome,where+' dome',1.2))), lift=p=>{ const d=V.norm(V.sub(p,from)); let x=p; for(let t=0;t<60;t++){ const e=f(x); if(Math.abs(e)<2e-5) break; x=V.add(x,V.mul(d,clamp(-e/Math.max(.35,V.dot(grad(x),d)),-.01,.01))); } return x; };
+    L.forEach((v,i)=>{ const x=lift([0,1,2].map(a=>mid[a]+X[a][i])); for(let a=0;a<3;a++) Q[v*3+a]=x[a]; }); l.end=[0,1,2].map(a=>Q[l.L.reduce((b,v)=>V.len(V.sub(at(v),mid))>V.len(V.sub(at(b),mid))?v:b)*3+a]); l.dir=dir; let m=-1; for(const v of L){ const d=V.len(V.sub(at(v),l.end)); if(d>m){ m=d; l.tip=at(v); } } delete l.J; });
+  // Even out the skin either side of each ring, still on the solid, so no line shows where the limb began.
+  const span=new Uint8Array(n); let edgeV=[]; for(let v=0;v<n;v++) if(own[v]<0&&D[v]<=over) for(let j=first[v];j<first[v+1];j++) if(own[nb[j]]>=0){ span[v]=1; edgeV.push(v); break; }
+  const soft=[...edgeV]; for(let t=0;t<9;t++){ const more=[]; for(const v of edgeV) for(let j=first[v];j<first[v+1];j++){ const u=nb[j]; if(!span[u]&&(own[u]>=0||D[u]<=over)){ span[u]=1; more.push(u); } } soft.push(...more); edgeV=more; }
+  for(let t=0;t<60;t++){ const N=soft.map(v=>{ const c=[0,0,0], m=first[v+1]-first[v]; for(let j=first[v];j<first[v+1];j++) for(let a=0;a<3;a++) c[a]+=Q[nb[j]*3+a]/m; return [0,1,2].map(a=>(Q[v*3+a]+c[a])/2); }); soft.forEach((v,i)=>{ const x=t%3===2?settle(N[i],.02):N[i]; for(let a=0;a<3;a++) Q[v*3+a]=x[a]; }); }
+  for(let i=0;i<M.length;i++) M[i]=Q[i]-P[i]; const moves=new Map([[o,M]]), under=(l,deep)=>V.sub(l.end,V.mul(l.dir,deep)), near=p=>limbs.reduce((a,b)=>V.len(V.sub(p,b.tip))<V.len(V.sub(p,a.tip))?b:a);
+  for(const name of z.hide||[]){ const h=out.find(p=>p.name===name); if(!h) throw Error(`${where}: there is no part called "${name}"`); const m=new Float64Array(h.P.length); for(let v=0;v<m.length;v+=3){ const p=[h.P[v],h.P[v+1],h.P[v+2]], l=near(p), t=V.add(under(l,.012),V.mul(V.sub(p,l.tip),.01)); for(let a=0;a<3;a++) m[v+a]=t[a]-p[a]; } moves.set(h,m); }
+  // Joints out in a limb go in with it, so posing it later can't pull the closed skin about.
+  const J=sk.joints, went=J.map(j=>f(j.p)>0?limbs.find(l=>l.L.some(v=>V.len(V.sub(at(v),j.p))<.075)):undefined); J.forEach((j,i)=>{ if(!went[i]&&j.parent>=0&&f(j.p)>0) went[i]=went[j.parent]; });
+  const joints=J.map((j,i)=>({id:j.id,d:went[i]?V.sub(under(went[i],.02),j.p):[0,0,0]}));
+  return {moves,joints}; }
 function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); out.shapes=[];
   recipe.shapes.forEach((s,k)=>{ const id=k+1, w=`Shape ${id} (${s.name||'unnamed'})`, ji=s.joint===undefined?-1:sk.joints.findIndex(j=>j.name===s.joint), q=s.turn?quat(vec(s.turn,w+' turn')):[0,0,0,1]; if(s.joint!==undefined&&(ji<0||!s.turn)) throw Error(w+(ji<0?`: there is no joint called "${s.joint}"`:' needs a turn')); out.shapes.push({id,name:String(s.name||'Shape '+id).slice(0,40),value:num(s.value,w+' value',0),...(ji>=0?{joint:sk.joints[ji].id,q}:{})});
     // `joints`: {"Elbow": {at, scale}} moves joints, and all skin goes along by its weights. Each bone
@@ -228,6 +265,7 @@ function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); o
     const moved=new Map(), form=s.joints&&reform(s.joints,sk,w); if(form){ out.shapes[k].joints=form.moves; for(const o of out){ const M=new Float64Array(o.P.length), only=sk.joints.findIndex(j=>j.id===o.follow); if(!o.skin&&only<0) continue;
         for(let v=0;v<o.P.length/3;v++){ const p=[o.P[v*3],o.P[v*3+1],o.P[v*3+2]]; if(o.skin) for(let c=v*4;c<v*4+4;c++){ if(o.skin.w[c]){ const t=form.go(o.skin.j[c]-1,p); for(let a=0;a<3;a++) M[v*3+a]+=o.skin.w[c]*(t[a]-p[a]); } } else { const t=form.go(only,p); for(let a=0;a<3;a++) M[v*3+a]=t[a]-p[a]; } }
         moved.set(o,M); } }
+    if(s.into){ const r=drawIn(s.into,out,sk,w+' into'); out.shapes[k].joints=r.joints; for(const [o,m] of r.moves) moved.set(o,m); }
     for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), was=moved.get(o); if(was) for(let v=0;v<M.length;v++) M[v]+=was[v]; moved.set(o,M); }
     // `relax`: {times, within} evens out how far neighbouring skin moves, so a big change of shape doesn't crease.
     // Neighbours count by the shape of the triangles between them (cotangents), or uneven triangles would show as ripples.

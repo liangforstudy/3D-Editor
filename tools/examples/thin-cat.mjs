@@ -1,12 +1,13 @@
-// Hunched green-masked cat, bare skin (no fur, tufts or whiskers yet), with bones.
-//   node tools/examples/hunched-cat.mjs out.json
+// Thin cat: hunched and green-masked, with bones, a short coat and whiskers.
+//   node tools/examples/thin-cat.mjs out.json [--open] [--bald]
+// --open: the version with a mouth (thin-cat-mouth.mjs). --bald: without his fur (thin-cat-fur.mjs)
 // Measured from a front / side / back sheet, with hands and feet from a close-up sheet. All tables are in sheet pixels: y runs down, `x` is the
 // distance from the middle line, `z` is the side view's own x (small = forward, he faces left there).
-// hunched-cat.marks.json holds the brown patches and the green mask as circles, also in sheet pixels.
+// thin-cat.marks.json holds the brown patches and the green mask as circles, also in sheet pixels.
 import fs from 'fs'; import {fileURLToPath} from 'url';
 import {ell,ball,cap,tube,curve,steps,lookup,solid,save} from '../kit.mjs'; import {field,shapeList} from '../../js/maths.js';
 const S=1.8/648, M={mirror:true}, X=x=>x*S, Y=y=>(756-y)*S, Z=z=>(555-z)*S, P=(x,y,z)=>[X(x),Y(y),Z(z)];
-const MK=JSON.parse(fs.readFileSync(fileURLToPath(new URL('./hunched-cat.marks.json',import.meta.url))));
+const MK=JSON.parse(fs.readFileSync(fileURLToPath(new URL('./thin-cat.marks.json',import.meta.url))));
 const F=(sh,blend=.03)=>field(shapeList(sh.map(({joint,...s})=>s),'x'),blend), on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint});
 const add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(q=>q/l); }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -182,5 +183,7 @@ const swing=k=>({'Tail 1':[0,0,10*k],'Tail 2':[0,0,14*k],'Tail 3':[0,-62*k,10*k]
 // Turning a finger about the line across the palm: + curls it, - opens it. The right hand's turns are the mirror image.
 const about=(ax,deg)=>{ const t=-deg*Math.PI/360; return [...ax.map(v=>v*Math.sin(t)),Math.cos(t)].map(v=>+v.toFixed(5)); }, hands=(k,m,th)=>Object.fromEntries([...FN.map(q=>q[0]),'Thumb'].flatMap(n=>[[n,n==='Thumb'?th:k],[n+' mid',n==='Thumb'?th:m]]).flatMap(([n,g])=>{ const [x,y,z,w]=about(HU,g); return [[n+' L',[x,y,z,w]],[n+' R',[x,-y,-z,w]]]; }));
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:swing(1)},{name:'Tail to his right',joints:swing(-1)},{name:'Hands open',joints:hands(-9,-34,-14)},{name:'Hands hooked',joints:hands(20,34,12)},{name:'Ears up',joints:{'Ear L':[0,12,62],'Ear R':[0,-12,-62]}}];
-const recipe={name:'Hunched cat',poses,detail:.0052,joints,parts,ground:{front:'Wrist',back:'Hock'}};
-save(process.argv[2]||'hunched-cat.json',recipe);
+const recipe={name:'Thin cat',poses,detail:.0052,joints,parts,ground:{front:'Wrist',back:'Hock'}};
+const OPEN=process.argv.includes('--open'), BALD=process.argv.includes('--bald'), low=OPEN?(await import('./thin-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM}):null;
+if(!BALD) (await import('./thin-cat-fur.mjs')).growFur(recipe,{P,X,S,M,add,norm,cross,skull,face,ear,tC,low,EAR,earN}); else recipe.name+=', bald';
+save(process.argv[2]||'thin-cat.json',recipe);

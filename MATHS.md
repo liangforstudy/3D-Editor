@@ -65,6 +65,8 @@ Shapes are blended in list order, so put the big ones first.
 ## Feathers
 One feather: `{"from": [x,y,z], "dir": [x,y,z], "length": 0.4, "width": 0.05}`, plus optional `thick`, `twist` (degrees around its length), `curl` (bends the tip), `mirror`.
 
+Each feather is 180 triangles. For fur, or anything with hundreds of small locks, add `"rows": 5, "sides": 4` to make it 32. `"lock": true` shapes it as a lock of hair, widest at the root with a sharp tip, and `sway` curves it sideways (0.2 is a gentle curve). The whole scene can hold 480,000. `tools/examples/medium-sized-cat.mjs` grows a coat this way.
+
 A row spreads feathers along a path:
 ```json
 {"row": {"path": [[0.23,1.4,-0.03],[0.31,0.95,0]], "count": 14,
@@ -113,6 +115,8 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `relax` on a shape, `{"times": 100, "within": [shapes], "soft": 0.09}`, evens out a big change so skin there doesn't crease. `softenNear` on a part takes the same keys and evens out how its skin shares the bones, for spots that tear when a limb swings far round.
 - `match`: in the turned pose, skin near `within` lands on the solid those shapes make. Skin that faces inwards (the inside of a mouth) is tucked under it instead. `limit` and `outside` say how far skin may travel from inside and outside the solid (default 0.03), `soft` fades the edge of `within`, `tuck` is how deep, `round` is how far skin may bridge an inside corner (default 0.007). `even` marks a fold, where it is in the unposed model, whose skin should spread out together so it doesn't crease.
 - `match` with `along` (a direction) only fills hollows, sliding sunken skin that way to the surface.
+
+- `into` on a slider shape draws limbs into the body, so one model can have two forms: `"into": {"part": "Body", "shapes": [the finished solid], "blend": 0.04, "limbs": [[0.35, 0.87, -0.03]], "within": [shapes], "soft": 0.12, "hide": ["Hands", "Claws"]}`. `limbs` names a point near each limb (`"mirror": false` for one side only). Skin sticking out further than `over` (default 0.012) from there closes smoothly over the solid without folding, however long the limb is. The rest of the skin in `within` settles onto the solid. Parts in `hide` shrink away inside. Joints in the limb go in with it. Keep the body the same in both forms apart from the limbs. `tools/examples/snow-leopard.mjs` uses it for arms and legs.
 
 
 ## Poses
