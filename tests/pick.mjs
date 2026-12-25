@@ -25,7 +25,7 @@ const GROUPS={
   surface: ['surface.cjs',75,'see-through, shine, metal'],
   dog: ['dog.mjs',90,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
-  mathsmode: ['mathsmode.cjs',135,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
+  mathsmode: ['mathsmode.cjs',150,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
