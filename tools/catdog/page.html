@@ -67,8 +67,8 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 const $=i=>document.getElementById(i), SOFTU={value:0};
 /* ================= who ================= */
 // The two pairs share everything below. In the code the one on the viewer's left is always Cat (Thin cat) and the one on the right Dog. Each pair's models are in two files beside this page.
-const WHO={dog:{files:'cat-dog',title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],one:['dog','cat'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true,lift:[0,.06,.2]},
- cats:{files:'two-cats',title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],one:['Medium','Thin'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true,lift:[0,.03,.05]}};
+const WHO={dog:{files:'cat-dog',title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],one:['dog','cat'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true,lift:[0,.06,.2],when:[.06,.07,.12]},
+ cats:{files:'two-cats',title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],one:['Medium','Thin'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true,lift:[0,.03,.05],when:[.06,.07,.12]}};
 const LAST='cat-and-dog-who', here=()=>location.hash.slice(1).split('-'), who=(()=>{ const h=here().find(k=>WHO[k]); if(h) return h; try{ const k=localStorage.getItem(LAST); if(WHO[k]) return k; }catch{} return 'dog'; })(), P=WHO[who];
 document.title=P.title; [-1,0,1].forEach((_,i)=>{ $('s-b'+i).textContent=P.set[i]; }); $('mix').style.setProperty('--t',`linear-gradient(90deg,${P.line[0]} 0 49.6%,#262c31 49.6% 50.4%,${P.line[1]} 50.4%)`);
 for(const k in WHO){ $('w-'+k).setAttribute('aria-pressed',k===who); $('w-'+k).onclick=()=>{ if(k===who) return; try{ localStorage.setItem(LAST,k); }catch{} history.replaceState(null,'','#'+k+(here().includes('merge')?'-merge':'')); location.reload(); }; }
@@ -85,7 +85,7 @@ try{
 /* ---------- the characters ----------
    A file holds six sets of places: three poses, each on his own and next to a twin. Partners and normals are worked out here. */
 const unpack=async o=>{ const B=await gunzip(o.z), n=o.n; let at=0; const S=1/16000, i16=(k=3)=>{ const s=new Int16Array(B.slice(at,at+n*2*k)), f=new Float32Array(n*k); at+=n*2*k; for(let i=0;i<f.length;i++) f[i]=s[i]*S; return f; }, u32=c=>{ const a=new Uint32Array(B.slice(at,at+c*4)); at+=c*4; return a; };
-  const S6=[...Array(6)].map(()=>i16()), O=i16(), stem=i16(), way=i16(4).map(x=>x*2), limb=i16(4), leg=i16(2), C=Float32Array.from(new Uint8Array(B.slice(at,at+n*3)),x=>x/255); at+=n*3; at+=(4-at%4)%4; return {n,S6,O,stem,way,limb,leg,C,root:u32(n),hit:u32(n),F:u32(o.f)}; };
+  const S6=[...Array(6)].map(()=>i16()), O=i16(), stem=i16(), way=i16(4).map(x=>x*2), limb=i16(4), leg=i16(4), C=Float32Array.from(new Uint8Array(B.slice(at,at+n*3)),x=>x/255); at+=n*3; at+=(4-at%4)%4; return {n,S6,O,stem,way,limb,leg,C,root:u32(n),hit:u32(n),F:u32(o.f)}; };
 const plus=(a,b)=>{ const r=new Float32Array(a.length); for(let i=0;i<r.length;i++) r[i]=a[i]+b[i]; return r; };
 const norms=(P,F)=>{ const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P,3)); g.setIndex(new T.BufferAttribute(F,1)); g.computeVertexNormals(); return g.attributes.normal.array; };
 const raw=await unzip('halves'), geo={Cat:await unpack(raw.Cat),Dog:await unpack(raw.Dog)}; for(const k in geo){ const m=geo[k]; m.N=[0,2,4].map(j=>norms(m.S6[j],m.F)); }
@@ -93,16 +93,16 @@ for(const [me,you] of [['Cat','Dog'],['Dog','Cat']]){ const m=geo[me], o=geo[you
   for(let q=0;q<3;q++){ const X=m.S6[q*2], Y=pick(o.S6[q*2],m.hit), other=new Float32Array(n*3), P0=m.S6[0]; // the partner's place in this pose: its own move, on top of where it was standing. What grows out of the skin goes with its root
     for(let i=0;i<n;i++){ const g=m.way[i*4+2]>1.5, q0=g?m.root[i]:i; for(let k=0;k<3;k++){ const t=at0[q0*3+k]-(g?0:0), move=Y[i*3+k]-h0[i*3+k]; other[i*3+k]=g?t+move-X[q0*3+k]:t+move-X[i*3+k]; } }
     const N2=pick(o.N[q],m.hit); for(let i=0;i<n;i++) if(m.way[i*4+2]>1.5) for(let k=0;k<3;k++) N2[i*3+k]=m.N[q][i*3+k]; m.sets.push({position:X,apart:m.S6[q*2+1],other,apart2:pick(o.S6[q*2+1],m.hit),normal:m.N[q],normal2:N2}); }
-  const g=m.g=new T.BufferGeometry(); m.fixed={rest:m.S6[0],rest2:plus(m.S6[0],m.O),stem:m.stem,color:m.C,color2:pick(o.C,m.hit)}; for(const k in m.fixed) g.setAttribute(k,new T.BufferAttribute(m.fixed[k],3)); g.setAttribute('way',new T.BufferAttribute(m.way,4)); g.setAttribute('limb',new T.BufferAttribute(m.limb,4)); g.setAttribute('leg',new T.BufferAttribute(m.leg,2)); g.setIndex(new T.BufferAttribute(m.F,1)); }
-/* ---------- the arms ----------
-   The two hold their arms differently. If each point went straight from one arm to the other, an arm halfway would be sheared. So the whole arm swings first,
+  const g=m.g=new T.BufferGeometry(); m.fixed={rest:m.S6[0],rest2:plus(m.S6[0],m.O),stem:m.stem,color:m.C,color2:pick(o.C,m.hit)}; for(const k in m.fixed) g.setAttribute(k,new T.BufferAttribute(m.fixed[k],3)); g.setAttribute('way',new T.BufferAttribute(m.way,4)); g.setAttribute('limb',new T.BufferAttribute(m.limb,4)); g.setAttribute('leg',new T.BufferAttribute(m.leg,4)); g.setIndex(new T.BufferAttribute(m.F,1)); }
+/* ---------- the arms and legs ----------
+   The two hold their arms and legs differently. If each point went straight from one arm to the other, an arm halfway would be sheared. So the whole arm swings first,
    on its shoulder, elbow, wrist and knuckles, and both characters' arms are always in the same pose; near the line only the shape is left to change.
    For each pose: where the joints of both arms are (the middle of the ring of skin there) and how each piece has to turn from the cat's to the dog's. */
 const RINGS=[[.02,.1],[.34,.42],[.69,.75],[.83,.87]], PIECE=[[.08,.32],[.44,.68],[.74,.84],[.87,1]];
 const turnOf=(A,B)=>{ const mid=l=>l.reduce((s,p)=>s.add(p),new T.Vector3()).divideScalar(l.length), a=mid(A), b=mid(B), S=[0,1,2].map(()=>[0,0,0]); A.forEach((p,i)=>{ const u=p.clone().sub(a).toArray(), v=B[i].clone().sub(b).toArray(); for(let r=0;r<3;r++) for(let c=0;c<3;c++) S[r][c]+=u[r]*v[c]; });
   const [[xx,xy,xz],[yx,yy,yz],[zx,zy,zz]]=S, K=[[xx+yy+zz,yz-zy,zx-xz,xy-yx],[yz-zy,xx-yy-zz,xy+yx,zx+xz],[zx-xz,xy+yx,yy-xx-zz,yz+zy],[xy-yx,zx+xz,yz+zy,zz-xx-yy]], up=Math.max(...K.map(r=>r.reduce((s,v)=>s+Math.abs(v),0))); let q=[1,.01,.02,.03]; for(let t=0;t<4000;t++){ const n=K.map((r,i)=>r.reduce((s,v,j)=>s+v*q[j],0)+up*q[i]), l=Math.hypot(...n); q=n.map(v=>v/l); } if(q[0]<0) q=q.map(v=>-v); return new T.Quaternion(q[1],q[2],q[3],q[0]); };
-const ARMS=[0,1,2].map(q=>{ const m=geo.Cat, X=m.sets[q].position, O=m.sets[q].other, A=RINGS.map(()=>[]), B=RINGS.map(()=>[]), PA=PIECE.map(()=>[]), PB=PIECE.map(()=>[]); for(let i=0;i<m.n;i++){ if(m.way[i*4+2]>.5||m.limb[i*4+1]+m.limb[i*4+3]<1.8) continue; const l=(m.limb[i*4]+m.limb[i*4+2])/2, a=new T.Vector3().fromArray(X,i*3), b=a.clone().add(new T.Vector3().fromArray(O,i*3)); RINGS.forEach(([s,e],k)=>{ if(l>=s&&l<=e){ A[k].push(a); B[k].push(b); } }); PIECE.forEach(([s,e],k)=>{ if(l>=s&&l<=e){ PA[k].push(a); PB[k].push(b); } }); }
-  const mid=l=>l.reduce((s,p)=>s.add(p),new T.Vector3()).divideScalar(l.length); return {A:A.map(mid),B:B.map(mid),R:PA.map((l,k)=>turnOf(l,PB[k]))}; }); let ARM=ARMS[0];
+const joints=(limb,RINGS,PIECE)=>[0,1,2].map(q=>{ const m=geo.Cat, X=m.sets[q].position, O=m.sets[q].other, A=RINGS.map(()=>[]), B=RINGS.map(()=>[]), PA=PIECE.map(()=>[]), PB=PIECE.map(()=>[]); for(let i=0;i<m.n;i++){ if(m.way[i*4+2]>.5||m[limb][i*4+1]+m[limb][i*4+3]<1.8) continue; const l=(m[limb][i*4]+m[limb][i*4+2])/2, a=new T.Vector3().fromArray(X,i*3), b=a.clone().add(new T.Vector3().fromArray(O,i*3)); RINGS.forEach(([s,e],k)=>{ if(l>=s&&l<=e){ A[k].push(a); B[k].push(b); } }); PIECE.forEach(([s,e],k)=>{ if(l>=s&&l<=e){ PA[k].push(a); PB[k].push(b); } }); }
+  const mid=l=>l.reduce((s,p)=>s.add(p),new T.Vector3()).divideScalar(l.length); return {A:A.map(mid),B:B.map(mid),R:PA.map((l,k)=>turnOf(l,PB[k]))}; }), ARMS=joints('limb',RINGS,PIECE), LEGS=joints('leg',[[.02,.07],[.08,.16],[.27,.35],[.6,.68]],[[.01,.12],[.12,.29],[.36,.6],[.68,.98]]); let ARM=ARMS[0], LEG=LEGS[0];
 // Sitting, the two hold the leg from different sides, so on the way the hand lifts over it (`lift` in WHO, metres for each pose) and the elbow bends to let it.
 const lift=(M,turns,up)=>{ if(up<1e-5) return; const [S,E,H]=M.map(v=>v.clone()), l1=E.distanceTo(S), l2=H.distanceTo(E), h=H.clone(); h.y+=up; const n=h.clone().sub(S), far=Math.min(n.length(),(l1+l2)*.999); n.normalize(); h.copy(S).addScaledVector(n,far);
   const x=(l1*l1-l2*l2+far*far)/2/far, side=E.clone().sub(S); side.addScaledVector(n,-side.dot(n)).normalize(); const e=S.clone().addScaledVector(n,x).addScaledVector(side,Math.sqrt(Math.max(0,l1*l1-x*x)));
@@ -114,7 +114,9 @@ const fitted=(R,P,M)=>R.map((q,k)=>{ const m=new T.Matrix4(), at=new T.Matrix4()
   return m.copy(to).multiply(S).multiply(new T.Matrix4().makeRotationFromQuaternion(r)).multiply(at); });
 // Both arms in the pose that is `t` of the way from the cat's to the dog's: turns and joints for the cat's own points and for the dog's.
 const swing=t=>{ const I=new T.Quaternion(), RA=ARM.R.map(r=>I.clone().slerp(r,t)), RB=ARM.R.map((r,k)=>RA[k].clone().multiply(r.clone().invert())), M=[ARM.A[0].clone().lerp(ARM.B[0],t)]; for(let k=1;k<4;k++){ const a=ARM.A[k].clone().sub(ARM.A[k-1]).applyQuaternion(RA[k-1]), b=ARM.B[k].clone().sub(ARM.B[k-1]).applyQuaternion(RB[k-1]); M.push(M[k-1].clone().add(a.lerp(b,t))); } lift(M,[RA,RB],P.lift[ARMS.indexOf(ARM)]*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.7)); return {Cat:fitted(RA,ARM.A,M),Dog:fitted(RB,ARM.B,M)}; };
-const LEGSU={value:0}, strike=q=>{ ARM=ARMS[q]; LEGSU.value=q===1?1:0; for(const k in geo) for(const a in geo[k].sets[q]) geo[k].g.setAttribute(a,new T.BufferAttribute(geo[k].sets[q][a],3)); }; strike(0);
+// Both legs, the same way. Their joints go straight across, so the feet stay on the floor.
+const step=t=>{ const I=new T.Quaternion(), RA=LEG.R.map(r=>I.clone().slerp(r,t)), RB=LEG.R.map((r,k)=>RA[k].clone().multiply(r.clone().invert())), M=LEG.A.map((a,k)=>a.clone().lerp(LEG.B[k],t)); return {Cat:fitted(RA,LEG.A,M),Dog:fitted(RB,LEG.B,M)}; };
+const strike=q=>{ ARM=ARMS[q]; LEG=LEGS[q]; for(const k in geo) for(const a in geo[k].sets[q]) geo[k].g.setAttribute(a,new T.BufferAttribute(geo[k].sets[q][a],3)); }; strike(0);
 const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true}), sc=new T.Scene(), cam=new T.PerspectiveCamera(26,1,.05,30); rd.setClearColor(0x59636b); rd.shadowMap.enabled=true; rd.shadowMap.type=T.PCFShadowMap;
 
 /* ---------- the line ----------
@@ -122,24 +124,29 @@ const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:tru
    itself: 1 far on its own side of the line, 0 far on the other side. Every point moves towards its partner by that much, so at the line both skins are one
    and the same shape, and each is drawn only on its own side. Eyes and noses also mix their colours. way: along, head, kind (0 skin, 1 eyes and nose, 2 what the other hasn't got, 3 fur), chance.
    The soft divide only changes colours, and lets the cat's tufts carry on over the dog in the colour of his skin. */
-const VERT=`attribute vec3 rest,rest2,apart,other,apart2,stem,normal2,color2; attribute vec4 way; attribute vec4 limb; attribute vec2 leg; uniform float LEGS; uniform mat4 AQ[4],BQ[4]; uniform float LINE,HLINE,SGN,ME,APART,MID,uSoft; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
-// With the legs spread out (LEGS) the line runs up a leg from the toe paws. Both legs lie the same way there, so the change can be short.
-float along(){ return mix(way.x,leg.x,leg.y*LEGS); }
-float own(){ float x=along()*SGN, b=.5+(LINE-x)*ME/mix(.2,.07,leg.y*LEGS), h=.5+(HLINE-x)*ME/.28; return mix(clamp(b,0.,1.),clamp(h,0.,1.),way.y); }
+const VERT=`attribute vec3 rest,rest2,apart,other,apart2,stem,normal2,color2; attribute vec4 way; attribute vec4 limb; attribute vec4 leg; uniform mat4 AQ[4],BQ[4],AL[4],BL[4]; uniform float LINE,HLINE,SGN,ME,APART,MID,uSoft; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
+// legs: how much a point is leg. The sweep runs down a leg from the hip to the toe paws, five times as fast as it crosses the body.
+float legs(){ return (leg.y+leg.w)*.5; }
+float own(){ float x=way.x*SGN, b=.5+(LINE-x)*ME/mix(.2,.1,legs()), h=.5+(HLINE-x)*ME/.28; return mix(clamp(b,0.,1.),clamp(h,0.,1.),way.y); }
 vec4 pieces(float l){ float a=ss((l-.33)/.1), b=ss((l-.69)/.06), c=ss((l-.83)/.04); return vec4(1.-a,a*(1.-b),b*(1.-c),c); }
 vec3 armA(vec3 p){ if(limb.y<=0.) return p; vec4 w=pieces(limb.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(AQ[k]*vec4(p,1.)).xyz; return mix(p,r,limb.y); }
 vec3 armB(vec3 p){ if(limb.w<=0.) return p; vec4 w=pieces(limb.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(BQ[k]*vec4(p,1.)).xyz; return mix(p,r,limb.w); }
 vec3 turnA(vec3 n){ if(limb.y<=0.) return n; vec4 w=pieces(limb.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(AQ[k])*n); return mix(n,r,limb.y); }
 vec3 turnB(vec3 n){ if(limb.w<=0.) return n; vec4 w=pieces(limb.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(BQ[k])*n); return mix(n,r,limb.w); }
-vec3 place(vec3 p){ float r=own(), k=ss(r), past=(along()*SGN-LINE)*mix(1.,7.,leg.y*LEGS); vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
-  vec3 q=armA(p+apart*APART), o=armB(p+other+apart2*APART); q=mix(o,q,k); float g=way.z>1.5?ss((r-.5)*mix(8.,2.4,way.y)):1.;
+vec4 shins(float l){ float a=ss((l-.06)/.08), b=ss((l-.25)/.12), c=ss((l-.59)/.1); return vec4(1.-a,a*(1.-b),b*(1.-c),c); }
+vec3 legA(vec3 p){ if(leg.y<=0.) return p; vec4 w=shins(leg.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(AL[k]*vec4(p,1.)).xyz; return mix(p,r,leg.y); }
+vec3 legB(vec3 p){ if(leg.w<=0.) return p; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(BL[k]*vec4(p,1.)).xyz; return mix(p,r,leg.w); }
+vec3 tiltA(vec3 n){ n=turnA(n); if(leg.y<=0.) return n; vec4 w=shins(leg.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(AL[k])*n); return mix(n,r,leg.y); }
+vec3 tiltB(vec3 n){ n=turnB(n); if(leg.w<=0.) return n; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(BL[k])*n); return mix(n,r,leg.w); }
+vec3 place(vec3 p){ float r=own(), k=ss(r), past=(way.x*SGN-LINE)*mix(1.,5.,legs()); vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
+  vec3 q=legA(armA(p+apart*APART)), o=legB(armB(p+other+apart2*APART)); q=mix(o,q,k); float g=way.z>1.5?ss((r-.5)*mix(8.,2.4,way.y)):1.;
   if(way.z>2.5&&uSoft>0.&&way.y<.4){ float beyond=past*ME; if(beyond<=0.) g=max(g,ss(uSoft*2.)); else { g=ss((uSoft*1.25*(1.-beyond/.21)-way.w)*5.)*(1.-beyond*2.2); vOwn=g>.02?1.:0.; } }
-  if(way.z<.5) vOwn-=step(rest.x,-.008)*step(rest.y,1.5)*MID; return q-turnA(stem)*(1.-g); }
+  if(way.z<.5) vOwn-=step(rest.x,-.008)*step(rest.y,1.5)*MID; return q-tiltA(stem)*(1.-g); }
 `;
 const FRAG=SOFTP+`uniform vec3 CUT,CUTTOP; uniform float ME; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest;
 `;
-const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},LEGS:LEGSU,AQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},BQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(P.cut[cat?0:1])},CUTTOP:{value:new T.Color(P.top[cat?0:1])}};
-  const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mix(way.z>1.5?turnA(normal2):turnB(normal2),turnA(normal),ss(own())); objectNormal.x*=1.-(1.-ss(abs(rest.x)/.03))*ss((1.56-rest.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);').replace('#include <color_vertex>','#include <color_vertex>\nif(way.z>.5&&way.z<1.5) vColor=mix(color2,color,ss(own()));');
+const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},AL:{value:[0,1,2,3].map(()=>new T.Matrix4())},BL:{value:[0,1,2,3].map(()=>new T.Matrix4())},AQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},BQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(P.cut[cat?0:1])},CUTTOP:{value:new T.Color(P.top[cat?0:1])}};
+  const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mix(way.z>1.5?tiltA(normal2):tiltB(normal2),tiltA(normal),ss(own())); objectNormal.x*=1.-(1.-ss(abs(rest.x)/.03))*ss((1.56-rest.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);').replace('#include <color_vertex>','#include <color_vertex>\nif(way.z>.5&&way.z<1.5) vColor=mix(color2,color,ss(own()));');
     s.fragmentShader=FRAG+s.fragmentShader.replace('void main() {','void main() { if(vOwn<(uSoft>0.&&vHead<.5?.47:.5)) discard;'); if(!m.isMeshDepthMaterial) s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  if(uSoft>0.&&vHead<.99&&(vKind<.5||vKind>2.5)){ float a=uSoft*(1.-vHead); vec3 c=ME>0.?vColor:vC2, d=ME>0.?vC2:vColor; float t=softLine(vPast,vRest,a,.002); vec3 z=blendSkin(c,d,t,a); if(vKind<.5) z=mix(z,vec3(.012,.011,.012),strays(vPast,vRest,a)*(1.-t)); diffuseColor.rgb=mix(diffuseColor.rgb,z,smoothstep(0.,.12,a)); }`).replace('#include <opaque_fragment>','if(!gl_FrontFacing) outgoingLight=(vY>1.5?CUTTOP:CUT);\n#include <opaque_fragment>'); }; return m; };
   const m=new T.Mesh(geo[name].g,hook(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}))); m.customDepthMaterial=hook(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})); m.scale.x=side; m.castShadow=m.receiveShadow=true; m.frustumCulled=false; sc.add(m); return {m,u}; };
@@ -152,7 +159,7 @@ const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, H
 // The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
 const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, room=smooth(s/.1);
   for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=room;
-    const cat=u.ME.value>0, f=swept?smooth((L-.02)/.26):0, twin=k.endsWith('2'), mine=twin?1-f:f, Z=swing(cat?mine:1-mine), a=Z[cat?'Cat':'Dog'], b=Z[cat?'Dog':'Cat']; for(let j=0;j<4;j++){ u.AQ.value[j].copy(a[j]); u.BQ.value[j].copy(b[j]); } }
+    const cat=u.ME.value>0, f=swept?smooth((L-P.when[ARMS.indexOf(ARM)])/.26):0, twin=k.endsWith('2'), mine=twin?1-f:f, me=cat?'Cat':'Dog', you=cat?'Dog':'Cat', t=cat?mine:1-mine, Z=swing(t), Y=step(t); for(let j=0;j<4;j++){ u.AQ.value[j].copy(Z[me][j]); u.BQ.value[j].copy(Z[you][j]); u.AL.value[j].copy(Y[me][j]); u.BL.value[j].copy(Y[you][j]); } }
   W.cat2.m.visible=v>0||(SOFTU.value>0&&v>-100); W.dog2.m.visible=v<0||(!!P.furry&&SOFTU.value>0&&v<100); W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
 /* ---------- looking round ---------- */
