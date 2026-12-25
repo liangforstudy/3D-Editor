@@ -45,6 +45,8 @@ Squash and stretch, and the skin folds ("waves"), each have a strength per time 
 
 **In the page** merging and pulling apart are separate animations, and the turntable can be turned: one finger turns and tilts, two fingers zoom, Front goes back (the user, 2026-12-25). The lights turn with the view (`ORBIT` in film.mjs).
 
+**Keyframes** (the user, 2026-12-25: "like premiere pro"): both sliders can be keyframed in the page, for each animation. Copy settings gives everything as text; `SETTINGS='that text'` in front of `node` films it.
+
 **Direction of the folds:** set for each time, and separately for merging and pulling apart (the user, 2026-12-25). `WAVEDIR=in,in,in,in,out,out` in front of `node` is the default: 1st merge, 1st apart, 3rd merge, 3rd apart, 10th merge, 10th apart. The user asked for out on the 10th. In the page it is the In and Out buttons.
 
 ## Known rough spots

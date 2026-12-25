@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Squash and stretch strength</title>
-<meta name="claude:search" content="A live 3D scene of a cat and a dalmatian merging into one two-headed body and pulling apart, for the 1st, 3rd and 10th time. Sliders set how strongly their bodies squash and stretch, and how strong the skin waves are, separately for every merge and every pulling apart, and buttons set which way the waves roll. Merging and pulling apart are separate animations. Drag to turn the turntable, pinch to zoom, play, pause, scrub, slow motion and loop.">
+<meta name="claude:search" content="A live 3D scene of a cat and a dalmatian merging into one two-headed body and pulling apart, for the 1st, 3rd and 10th time. Sliders set how strongly their bodies squash and stretch, and how strong the skin waves are, separately for every merge and every pulling apart, and buttons set which way the waves roll. Merging and pulling apart are separate animations. Drag to turn the turntable, pinch to zoom, play, pause, scrub, slow motion and loop. Both sliders can be keyframed on a timeline, as in a video editor.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#3a4249;--ink:#fff;--dim:#c9d1d6;--acc:#d6e24a;--panel:#262c31}
@@ -17,7 +17,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain}
 .bar{display:flex;gap:8px;align-items:center}
 button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #58636b;background:transparent;color:var(--ink);touch-action:manipulation}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d2226}
-.tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}#play{width:78px;flex:none}#slow,#loop{flex:none;padding:0 11px}
+.tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-size:13px;white-space:nowrap;font-weight:500;font-variant-numeric:tabular-nums}#play{width:78px;flex:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 p{margin:0 0 8px;color:var(--dim);font-size:15px}
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:44px;margin:0;touch-action:pan-y}
@@ -26,51 +26,88 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#59656d}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
 .dir{display:flex;gap:8px;align-items:center;margin-bottom:8px}.dir span{flex:1}.dir button{width:76px}
-.sl{display:grid;grid-template-columns:1fr 54px auto;align-items:center;column-gap:8px}
-.sl label{font-size:16px;grid-column:1;grid-row:1}
-.sl .val{grid-column:2;grid-row:1;text-align:right;font-variant-numeric:tabular-nums}
-.sl .rs{grid-column:3;grid-row:1;min-width:44px;padding:0 8px;font-size:18px;color:#8b979f}
-.sl.changed .rs{color:var(--acc);border-color:var(--acc)}
-.sl input{grid-column:1/-1;grid-row:2}
+#run{margin-top:8px}#run button{padding:0 11px}#undo,#redo{padding:0;font-size:21px}#undo{margin-left:auto}button:disabled{opacity:.35}
+.sl{display:grid;grid-template-columns:44px 1fr 48px 44px;align-items:center;column-gap:8px;border-top:1px solid #3d474e;padding-top:8px;margin-top:4px}
+.sl label{font-size:16px}.sl .val{text-align:right;font-variant-numeric:tabular-nums}
+.sl .rs{padding:0;font-size:18px;color:#8b979f}.sl.changed .rs{color:var(--acc);border-color:var(--acc)}
+.sl input,.lane,.keys{grid-column:1/-1}.sw{padding:0;display:grid;place-items:center}
+.sw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.lane{height:52px;background:#1d2226;border-radius:10px;touch-action:pan-y;cursor:pointer;display:block;width:100%;margin-bottom:8px}
+.keys{display:flex;gap:6px;margin-bottom:8px}.keys button{flex:1;padding:0 2px;font-size:15px}.keys .n{flex:0 0 44px;font-size:17px}
+[hidden]{display:none!important}#copy{width:100%}#copied{min-height:22px;margin-top:6px}#out{width:100%;height:90px;font-size:16px;background:#1d2226;color:var(--ink);border:1px solid #58636b;border-radius:10px}
 @media(min-width:760px){main{display:grid;grid-template-columns:1.25fr 1fr;}#stage{height:100svh}#ui{border-radius:0;overflow-y:auto;padding:20px}}
 </style></head><body><main>
 <div id="stage"><canvas id="cv" tabindex="0" role="img" aria-label="The cat and the dalmatian on a turntable. Drag or use the arrow keys to turn it."></canvas><div id="lab"></div><button id="front" hidden>Front</button><div id="msg" role="status">Loading the cat and the dog…</div></div>
 <section id="ui">
 <div class="bar tabs" id="tabs"><button id="t0" aria-pressed="true">1st time</button><button id="t1" aria-pressed="false">3rd time</button><button id="t2" aria-pressed="false">10th time</button></div>
 <div class="bar tabs" style="margin-top:8px" role="group" aria-label="Animation"><button id="p0">Merge<span id="v0"></span></button><button id="p1">Pull apart<span id="v1"></span></button></div>
-<div class="bar" style="margin-top:8px"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation"><button id="slow" aria-pressed="false">Slow</button><button id="loop" aria-pressed="true">Loop</button></div>
-<div class="sl" id="r0" style="margin-top:10px"><label for="i0">Squash and stretch</label><span class="val" id="n0"></span><button class="rs" id="b0">↺</button><input type="range" id="i0" min="0" max="100" step="1" value="0"></div>
-<div class="sl" id="r1"><label for="i1">Skin waves</label><span class="val" id="n1"></span><button class="rs" id="b1">↺</button><input type="range" id="i1" min="0" max="100" step="1" value="0"></div>
+<div class="bar" id="run"><button id="play">Pause</button><button id="slow" aria-pressed="false">Slow</button><button id="loop" aria-pressed="true">Loop</button><button id="undo" aria-label="Undo" disabled>↶</button><button id="redo" aria-label="Redo" disabled>↷</button></div>
+<input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation">
+<div id="props"></div>
 <div class="dir" role="group" aria-label="Wave direction" style="margin-top:10px"><span>Wave direction</span><button id="din">In</button><button id="dout">Out</button></div><p id="hint"></p>
+<button id="copy">Copy settings</button><p id="copied" role="status"></p><textarea id="out" readonly hidden aria-label="Settings"></textarea>
 </section></main>
 <script type="application/json" id="chars">/*DATA*/</script>
 <script type="module">
 /*SCENE*/
 const $=i=>document.getElementById(i), msg=$('msg'), KEY='squash-and-waves', NAME=['1st time','3rd time','10th time'], WHAT=['squash and stretch','skin waves'];
-let ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const V=[[0,0,0,0,0,0],[0,0,0,0,0,0]], D=[1,1,1,1,-1,-1], start=[], len=[]; // D: which way the waves roll, merging then pulling apart, for each time: 1 in, -1 out
-const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify([...V,D])); }catch{} }; // V[0] squash and stretch, V[1] waves, for each animation in the same order as D
-const now=()=>cur*2+part, WHO=()=>NAME[cur]+', '+(part?'pull apart':'merge');
-try{ const q=JSON.parse(localStorage.getItem(KEY)); V.forEach((a,k)=>a.forEach((_,i)=>{ const v=q[k].length===3?q[k][i>>1]:q[k][i]; if(v>=0&&v<=100) a[i]=v; })); D.forEach((_,i)=>{ if(Math.abs(q[2]?.[i])===1) D[i]=q[2][i]; }); }catch{}
+let ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const start=[], len=[];
+// F.s squash and stretch, F.w waves, F.d wave direction (1 in, -1 out), each for the six animations: 1st merge, 1st apart, 3rd merge... A value is {v} or, keyframed, {v,k:[[seconds,value,way],...]}; way: 0 linear, 1 smooth, 2 hold, up to the next one
+let F={s:[],w:[],d:[1,1,1,1,-1,-1]}; for(let i=0;i<6;i++){ F.s[i]={v:0}; F.w[i]={v:0}; }
+const LS=['s','w'], num=x=>Number.isFinite(x)?Math.max(0,Math.min(100,x)):0;
+const tidy=q=>{ for(const c of LS) for(let i=0;i<6;i++){ const o=q[c][i], k=Array.isArray(o.k)&&o.k.length?o.k.map(a=>[Math.max(0,+a[0]||0),num(a[1]),[0,1,2].includes(a[2])?a[2]:0]).sort((a,b)=>a[0]-b[0]):null; F[c][i]=k?{v:num(o.v),k}:{v:num(o.v)}; } for(let i=0;i<6;i++) F.d[i]=q.d[i]===-1?-1:1; };
+try{ const n=localStorage.getItem(KEY+'-2'), old=localStorage.getItem(KEY); if(n) tidy(JSON.parse(n)); else if(old){ const q=JSON.parse(old), six=a=>F.d.map((_,i)=>({v:a.length===3?a[i>>1]:a[i]})); tidy({s:six(q[0]),w:six(q[1]),d:q[2]||F.d}); } }catch{}
+const save=()=>{ try{ localStorage.setItem(KEY+'-2',JSON.stringify(F)); }catch{} };
+const past=[], next=[]; const mark=()=>{ past.push(JSON.stringify(F)); if(past.length>100) past.shift(); next.length=0; };
+const step=(a,b)=>{ if(!a.length) return; b.push(JSON.stringify(F)); F=JSON.parse(a.pop()); save(); show(); };
+const now=()=>cur*2+part, WHO=()=>NAME[cur]+', '+(part?'pull apart':'merge'), end=()=>(len[now()]||1)-.001, one=k=>F[LS[k]][now()];
+const val=(o,t)=>{ const K=o.k; if(!K) return o.v; let i=K.length-1; while(i>0&&K[i][0]>t) i--; const a=K[i],b=K[i+1]; if(!b||t<=a[0]||a[2]===2) return a[1]; let u=(t-a[0])/(b[0]-a[0]); if(a[2]) u=u*u*(3-2*u); return a[1]+(b[1]-a[1])*u; };
+const NEAR=.02, here=o=>o.k?o.k.findIndex(a=>Math.abs(a[0]-pos)<=NEAR):-1;
+const put=(o,v)=>{ if(!o.k){ o.v=v; return; } const i=here(o); if(i>=0) o.k[i][1]=v; else { let p=o.k.findLast(a=>a[0]<pos); o.k.push([pos,v,p?p[2]:0]); o.k.sort((a,b)=>a[0]-b[0]); } };
+let act=0; // the slider touched last shows its keyframe buttons
+$('props').innerHTML=[0,1].map(k=>`<div class="sl" id="r${k}"><button class="sw" id="w${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M9.5 2.5h5M12 2.5v4M18 7l1.5-1.5"/></svg></button><label for="i${k}">${k?'Skin waves':'Squash and stretch'}</label><span class="val" id="n${k}"></span><button class="rs" id="b${k}">↺</button><input type="range" id="i${k}" min="0" max="100" step="1" value="0"><canvas class="lane" id="l${k}" aria-hidden="true" hidden></canvas><div class="keys" id="k${k}" hidden><button class="n" id="k${k}p" aria-label="Previous keyframe">◀</button><button class="n" id="k${k}a">◆</button><button class="n" id="k${k}n" aria-label="Next keyframe">▶</button><button id="k${k}0">Linear</button><button id="k${k}1">Smooth</button><button id="k${k}2">Hold</button></div></div>`).join('');
+const PAD=14, laneX=(c,t)=>PAD+t/end()*(c.clientWidth-PAD*2), laneT=(c,x)=>Math.max(0,Math.min(end(),(x-PAD)/(c.clientWidth-PAD*2)*end()));
+const draw=k=>{ const c=$('l'+k), o=one(k); if(c.hidden||!ready) return; const d=Math.min(3,devicePixelRatio||1), w=c.clientWidth, h=c.clientHeight, g=c.getContext('2d'); if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); } g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h); const Y=v=>h-13-v/100*(h-26);
+  g.strokeStyle='#8b979f'; g.lineWidth=2; g.beginPath(); for(let x=PAD;x<=w-PAD;x++) g.lineTo(x,Y(val(o,laneT(c,x)))); g.stroke();
+  const x=laneX(c,pos); g.strokeStyle='#fff'; g.beginPath(); g.moveTo(x,2); g.lineTo(x,h-2); g.stroke(); const m=here(o);
+  o.k.forEach((a,i)=>{ const x=laneX(c,a[0]), y=Y(a[1]), r=i===m?9:7; g.beginPath(); g.moveTo(x,y-r); g.lineTo(x+r,y); g.lineTo(x,y+r); g.lineTo(x-r,y); g.closePath(); g.fillStyle=i===m?'#d6e24a':'#c9d1d6'; g.fill(); g.strokeStyle='#1d2226'; g.lineWidth=2; g.stroke(); }); };
+// what follows the playhead: numbers, sliders, lanes
+const follow=()=>{ const n=now(); for(let k=0;k<2;k++){ const o=one(k), v=Math.round(val(o,pos)), m=here(o); $('i'+k).value=v; $('n'+k).textContent=v+'%'; if(!o.k) continue; draw(k); if(k!==act) continue; $(`k${k}a`).setAttribute('aria-pressed',m>=0); $(`k${k}a`).setAttribute('aria-label',m>=0?'Remove this keyframe':'Add a keyframe here'); $(`k${k}p`).disabled=!o.k.some(a=>a[0]<pos-NEAR); $(`k${k}n`).disabled=!o.k.some(a=>a[0]>pos+NEAR); for(let q=0;q<3;q++){ $(`k${k}${q}`).disabled=m<0; $(`k${k}${q}`).setAttribute('aria-pressed',m>=0&&o.k[m][2]===q); } } };
 const show=()=>{ const n=now(); for(let i=0;i<3;i++) $('t'+i).setAttribute('aria-pressed',i===cur);
-  for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); $('v'+k).textContent=V[0][m]||V[1][m]?`Squash ${V[0][m]} · Waves ${V[1][m]}`:'Off'; }
-  if(globalThis.WAVES) for(let m=0;m<6;m++){ SQUASH[m]=V[0][m]/100; WAVES[m]=V[1][m]/100; WAVEDIR[m]=D[m]; }
-  V.forEach((a,k)=>{ $('i'+k).value=a[n]; $('n'+k).textContent=a[n]+'%'; $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('b'+k).title='Reset to default (0%)'; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to 0%`); $('r'+k).classList.toggle('changed',a[n]!==0); });
-  $('din').setAttribute('aria-pressed',D[n]>0); $('dout').setAttribute('aria-pressed',D[n]<0); $('hint').textContent=V[1][n]?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; dirty=true; };
-const set=(k,v)=>{ V[k][now()]=v; show(); save(); };
-// picking a direction plays that part, so you see it at once
+  const word=o=>o.k?'◆':o.v, on=o=>o.k||o.v;
+  for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); $('v'+k).textContent=on(F.s[m])||on(F.w[m])?`Squash ${word(F.s[m])} · Waves ${word(F.w[m])}`:'Off'; }
+  for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); $('b'+k).title='Reset to default (0%)'; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to 0%`); $('r'+k).classList.toggle('changed',!!on(o)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
+  $('undo').disabled=!past.length; $('redo').disabled=!next.length;
+  $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('hint').textContent=on(F.w[n])?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
+// picking an animation or a direction plays it from the start, so you see it at once
 const go=(t,k)=>{ cur=t; part=k; pos=hold=0; show(); play(true); };
-const way=d=>{ D[now()]=d; save(); go(cur,part); };
+const way=d=>{ mark(); F.d[now()]=d; save(); go(cur,part); };
+const jump=t=>{ play(false); pos=Math.max(0,Math.min(end(),t)); hold=0; show(); };
 const play=v=>{ playing=v; $('play').textContent=v?'Pause':'Play'; };
 for(let i=0;i<3;i++) $('t'+i).onclick=()=>go(i,part);
 for(let k=0;k<2;k++) $('p'+k).onclick=()=>go(cur,k);
-for(let k=0;k<2;k++){ $('i'+k).addEventListener('input',e=>set(k,+e.target.value)); $('b'+k).onclick=()=>set(k,0); } $('din').onclick=()=>way(1); $('dout').onclick=()=>way(-1); show();
+for(let k=0;k<2;k++){ let stroke=false; const r=$('i'+k);
+  r.addEventListener('input',()=>{ const v=+r.value; if(!stroke){ mark(); stroke=true; } act=k; if(one(k).k) play(false); put(one(k),v); save(); show(); }); r.addEventListener('change',()=>stroke=false);
+  $('b'+k).onclick=()=>{ const o=one(k); if(!o.k&&!o.v) return; mark(); act=k; if(o.k) play(false); put(o,0); save(); show(); };
+  $('w'+k).onclick=()=>{ if(!ready) return; const o=one(k), v=Math.round(val(o,pos)); mark(); act=k; if(o.k){ delete o.k; o.v=v; } else { play(false); o.k=[[pos,v,0]]; } save(); show(); };
+  $(`k${k}a`).onclick=()=>{ const o=one(k), m=here(o); mark(); play(false); if(m<0) put(o,Math.round(val(o,pos))); else { const v=o.k[m][1]; o.k.splice(m,1); if(!o.k.length){ delete o.k; o.v=v; } } save(); show(); };
+  $(`k${k}p`).onclick=()=>{ const a=one(k).k.findLast(a=>a[0]<pos-NEAR); if(a) jump(a[0]); }; $(`k${k}n`).onclick=()=>{ const a=one(k).k.find(a=>a[0]>pos+NEAR); if(a) jump(a[0]); };
+  for(let q=0;q<3;q++) $(`k${k}${q}`).onclick=()=>{ const o=one(k), m=here(o); if(m<0) return; mark(); o.k[m][2]=q; save(); show(); };
+  // the lane: tap a diamond to go to it, drag it to move it in time, tap or drag elsewhere to move the playhead
+  const c=$('l'+k); let id=null, key=null, x0=0, moved=false;
+  c.addEventListener('pointerdown',e=>{ if(id!==null||e.button) return; id=e.pointerId; c.setPointerCapture(id); const x=e.offsetX, o=one(k); act=k; x0=x; moved=false; key=null; let best=22; for(const a of o.k){ const d=Math.abs(laneX(c,a[0])-x); if(d<best){ best=d; key=a; } } jump(key?key[0]:laneT(c,x)); });
+  c.addEventListener('pointermove',e=>{ if(e.pointerId!==id) return; const x=e.clientX-c.getBoundingClientRect().left; if(!key) return jump(laneT(c,x)); if(!moved&&Math.abs(x-x0)<5) return; const o=one(k); let i=o.k.indexOf(key); if(!moved){ mark(); moved=true; } const lo=i?o.k[i-1][0]+.05:0, hi=i<o.k.length-1?o.k[i+1][0]-.05:end(); key[0]=Math.max(lo,Math.min(hi,laneT(c,x))); jump(key[0]); });
+  for(const n of ['pointerup','pointercancel','lostpointercapture']) c.addEventListener(n,e=>{ if(e.pointerId!==id) return; id=null; if(moved) save(); key=null; }); }
+$('din').onclick=()=>way(1); $('dout').onclick=()=>way(-1); $('undo').onclick=()=>step(past,next); $('redo').onclick=()=>step(next,past);
+$('copy').onclick=async()=>{ const t=JSON.stringify(F,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v); try{ await navigator.clipboard.writeText(t); $('copied').textContent='Copied. Paste it in the chat.'; $('out').hidden=true; }catch{ $('out').hidden=false; $('out').value=t; $('out').select(); $('copied').textContent='Copy this text:'; } };
+addEventListener('resize',()=>show()); show();
 $('play').onclick=()=>{ if(!playing&&ready&&pos>=len[cur*2+part]-.002) pos=0; hold=0; play(!playing); }; $('loop').onclick=()=>{ again=!again; $('loop').setAttribute('aria-pressed',again); }; $('slow').onclick=()=>{ slow=!slow; $('slow').setAttribute('aria-pressed',slow); };
 const seek=$('seek'); seek.addEventListener('pointerdown',()=>drag=true); for(const e of ['pointerup','pointercancel','change']) seek.addEventListener(e,()=>drag=false);
-seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*len[cur*2+part]; hold=0; dirty=true; } });
-const loop=now=>{ requestAnimationFrame(loop); const dt=Math.min(.25,(now-last)/1000); last=now; if(!ready) return;
-  const n=cur*2+part, end=len[n]-.001; glide(dt);
-  if(playing&&!drag){ if(pos<end){ pos=Math.min(end,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
-  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/end; frame(start[n]+pos); $('lab').textContent=SCENES[n][1]; };
+seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*end(); hold=0; dirty=true; } });
+const loop=T=>{ requestAnimationFrame(loop); const dt=Math.min(.25,(T-last)/1000); last=T; if(!ready) return;
+  const n=now(), E=end(); glide(dt);
+  if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
+  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; SQUASH[n]=val(F.s[n],pos)/100; WAVES[n]=val(F.w[n],pos)/100; WAVEDIR[n]=F.d[n]; frame(start[n]+pos); follow(); $('lab').textContent=SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
 // the turntable: one finger turns and tilts it, two fingers zoom
 const HOME={az:.1,el:.035,di:3.95}, O={...HOME}, cv=$('cv'), P=new Map(); let grip=0, spin=0, moved=0;
 const see=()=>{ O.el=Math.max(-.08,Math.min(1.3,O.el)); O.di=Math.max(1.7,Math.min(6,O.di)); $('front').hidden=Math.abs(Math.sin((O.az-HOME.az)/2))<.01&&Math.abs(O.el-HOME.el)<.01&&Math.abs(O.di-HOME.di)<.02; dirty=true; };
@@ -86,8 +123,8 @@ cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
 try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=JSON.parse($('chars').textContent); $('chars').remove(); grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu;
-  globalThis.LIVE=true; globalThis.ORBIT=O; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:V[0].map(v=>v/100),WAVES0:V[1].map(v=>v/100),WAVEDIR0:[...D]},$('cv'));
-  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; }
+  globalThis.LIVE=true; globalThis.ORBIT=O; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:F.s.map(()=>0),WAVES0:F.w.map(()=>0),WAVEDIR0:[...F.d]},$('cv'));
+  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
 catch(e){ console.error(e); msg.textContent="The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);
 </script></body></html>
