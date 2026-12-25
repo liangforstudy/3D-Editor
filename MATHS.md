@@ -52,7 +52,7 @@ For colour markings, prefer paint layers (see Paint). A part with `"layerOf": "B
 ```json
 "areas": [{"parts": ["Body"], "amount": 0.08, "soft": 0.6, "strokes": [{"points": [[0,0.9,0.2],[0,1,0.21]], "r": 0.15, "strength": 1}]}]
 ```
-- `parts`: the part it is on, by name (or its number, counting from 0). Only a pair of limbs lists two. `amount`: how far it goes; below 0 sinks in.
+- `parts`: the parts it changes, by name (or number, counting from 0). Thin parts in the list follow the thicker ones. `amount`: how far it goes; below 0 sinks in.
 - `strokes`: brushed along `points` on the skin with radius `r` and `strength` 0 to 1. They add up; `"erase": true` rubs out. Both sides are always painted alike.
 - `soft`: 0 hard edge to 1 all slope (default 0.6). `"flip": true`: everything on the part but the painted spot. `"extrude": true`: all of it goes one way.
 

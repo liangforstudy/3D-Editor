@@ -133,7 +133,9 @@ When a recipe builds, its shapes pop in one by one (tap to skip). **Settings ›
 2. Slide **Amount**: right swells the area out, left sinks it in. **Soft edge** sets how gently it blends into the rest.
 3. **Flip area** keeps the painted spot as it is and changes the rest of that part. **Extrude** pushes everything one way, like a raised block, instead of out all round.
 
-An area belongs to one part. Painting on another part starts another area. **New area**, **Next area** and **Delete area** manage them. Both sides change together, and Export JSON includes the areas.
+**Add parts** lets nearby body parts grow and shrink with the area: turn it on, tap the parts (they turn teal; tap again to leave one out), then turn it off. Added parts change wherever the paint reaches them, and you can paint further onto them. Rings and other thin parts follow the skin they lie on. **Flip area** then counts all of them.
+
+Painting on a part that isn't in the area starts another area. **New area**, **Next area** and **Delete area** manage them. Both sides change together, and Export JSON includes the areas.
 
 ## Reference images
 
