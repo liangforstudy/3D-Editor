@@ -67,7 +67,8 @@ function field(shapes,blend,exact){ const n=shapes.length, near=new Float64Array
    meet exactly however different they are. Each runs on a little past the middle (`over`), dipping under the other, so the
    colours change on a straight line. Above `top` (fading over `fade`) nothing is cut: necks and heads may cross the middle.
    Where only one of them has anything (a tail, a jaw), it stays as it is.
-   The skin at the middle follows only the `joint` chain, so the halves can't come apart in a pose. */
+   The skin at the middle follows only the `joint` chain, so the halves can't come apart in a pose.
+   `free` names joints whose skin is left alone even there: a tail that hangs right beside the middle. */
 export function splitBody(recipe,part,where){ const s=part.split, mate=recipe.parts.find(p=>p.name===s.with&&p!==part); if(!mate?.shapes) throw Error(`${where}: split "with" must name another part with shapes`); if(s.side!=='L'&&s.side!=='R') throw Error(where+': split "side" must be "L" (+x) or "R"');
   const side=s.side==='L'?1:-1, ease=num(s.ease,where+' split ease',.1), over=num(s.over,where+' split over',.012), top=num(s.top,where+' split top',1e3), fade=num(s.fade,where+' split fade',.1), S=x=>{ x=clamp(x,0,1); return x*x*(3-2*x); };
   const fld=(p,exact)=>field(shapeList(p.shapes,p.name),num(p.blend,p.name+' blend',.03),exact), a=fld(part,true), quick=fld(part), b=fld(mate,true), near=p=>S(1-Math.abs(p[0])/ease)*S((top-p[1])/fade);
@@ -316,7 +317,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
       smooth(m.P,m.F,passes,most); P=m.P; F=m.F;
       if(sk&&add.some(s=>s.joint??part.joint)){ for(const s of add){ if((s.joint??part.joint)===undefined) throw Error(where+': name a joint for every shape, or one for the whole part'); s.ids=sk.chain(s.joint??part.joint,s.side,where); }
         own=shapeWeights(sk,add,num(part.reach,where+' reach',.05));
-        const mid=split?.joint&&sk.chain(split.joint,'',where), shared=(p,W)=>{ const k=mid?split.near(p):0; if(!k) return W; const o=new Float64Array(W.length), t=W.reduce((a,b)=>a+b,0)||1; sk.add(o,mid,p,k); return o.map((x,i)=>x+W[i]/t*(1-k)); }; if(mid){ const w=own; own=p=>shared(p,w(p)); }
+        const mid=split?.joint&&sk.chain(split.joint,'',where), free=mid&&part.split.free&&sk.chain(part.split.free,'',where+' split free'), shared=(p,W)=>{ let k=mid?split.near(p):0; if(k&&free){ let f=0,t=0; for(const w of W) t+=w; for(const i of free) f+=W[i]; f=clamp(f/(t||1)*1.6-.3,0,1); k*=1-f*f*(3-2*f); } if(!k) return W; const o=new Float64Array(W.length), t=W.reduce((a,b)=>a+b,0)||1; sk.add(o,mid,p,k); return o.map((x,i)=>x+W[i]/t*(1-k)); }; if(mid){ const w=own; own=p=>shared(p,w(p)); }
         if(part.name) skins.set(part.name,own); let ws=[]; for(let v=0;v<P.length;v+=3) ws.push(own([P[v],P[v+1],P[v+2]])); ws=softer(ws,F,num(part.soften,where+' soften',0)); if(part.softenNear) ws=softer(ws,F,num(part.softenNear.times,where+' softenNear times',30),region(P,part.softenNear,where+' softenNear')); ws.forEach((w,v)=>put(shared([P[v*3],P[v*3+1],P[v*3+2]],w))); } }
     if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); if(!sk) continue;
       // Stiff: the whole feather moves with its joint, or with the skin of `attach` at its root.
