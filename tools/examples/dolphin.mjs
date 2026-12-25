@@ -3,6 +3,7 @@
 // This makes the first version. examples/dolphin.json was then carved by hand from it in Maths mode (slimmer feet, soft ankle bones,
 // flatter toes), so that file is the master copy: running this over it loses them.
 // examples/dolphin-v2.json is that one with thumbs split off the flippers, from the user's drawing, with joints and open and closed poses. Also a master copy.
+// examples/dolphin-v3.json is v2 with the arms from the user's top-view drawing: thumbs further back, shorter and plumper, slimmer shoulder cups that hug the arm. Also a master copy.
 // The belly is one see-through egg. Everything that meets it (neck, legs, tail, shoulder cups)
 // is cut to its surface, so through the glass you see closed ends, as in the drawing.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
