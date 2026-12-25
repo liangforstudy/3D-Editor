@@ -81,7 +81,8 @@ function change(recipe,main){ const S=solids(recipe), old=S.map(o=>snap(o.s)), h
   const go=along(undefined), rest=[], fine=[], tmp=[0,0,0], ran=f=>f.some(n=>on[n[0]]); others(recipe,(p,part)=>rest.push([p,[...p],along(part)(p)]));
   for(const p of recipe.parts) if(p.fine){ const A=[...p.fine.from], B=[...p.fine.to]; fine.push([p.fine,Array.from({length:8},(_,k)=>{ const v=[k&1?B[0]:A[0],k&2?B[1]:A[1],k&4?B[2]:A[2]]; return [v,go(v)]; })]); }
   // How far a point goes that sits on shapes f: along with their middle line, and out as they get thicker.
-  function carry(f,q,o=[0,0,0]){ o[0]=o[1]=o[2]=0; for(const [i,side,t,w] of f){ if(!on[i]) continue; const was=old[i], s=S[i].s, P=points(s), k=Math.min(Math.floor(t),P.length-1), n=Math.min(k+1,P.length-1), u=t-k, a=mix(was.P[k],was.P[n],u), b=mix(P[k],P[n],u), v=[q[0]*side-a[0],q[1]-a[1],q[2]-a[2]]; let e;
+  // from: the numbers q belongs to, if not the ones from before the change (see shot).
+  function carry(f,q,o=[0,0,0],from=old){ o[0]=o[1]=o[2]=0; for(const [i,side,t,w] of f){ if(!on[i]) continue; const was=from[i], s=S[i].s, P=points(s), k=Math.min(Math.floor(t),P.length-1), n=Math.min(k+1,P.length-1), u=t-k, a=mix(was.P[k],was.P[n],u), b=mix(P[k],P[n],u), v=[q[0]*side-a[0],q[1]-a[1],q[2]-a[2]]; let e;
       if(was.size){ const z=sizeNow(s); e=v; if(s.turn||was.turn||z.some((x,j)=>x!==was.size[j])) e=turning(s.turn).out(turning(was.turn).into(v).map((x,j)=>x/was.size[j]*z[j])); }
       else { const R=radii(s), g=(R[k]+(R[n]-R[k])*u)/((was.R[k]+(was.R[n]-was.R[k])*u)||1); e=[v[0]*g,v[1]*g,v[2]*g]; }
       for(let x=0;x<3;x++) o[x]+=(b[x]-a[x]+e[x]-v[x])*w*(x?1:side); } return o; }
@@ -94,7 +95,7 @@ function change(recipe,main){ const S=solids(recipe), old=S.map(o=>snap(o.s)), h
   function reset(i){ const s=S[i].s; for(const k of Object.keys(s)) delete s[k]; Object.assign(s,JSON.parse(JSON.stringify(base[i]))); }
   const tidy=p=>{ for(let x=0;x<3;x++) p[x]=r4(p[x]); };
   function end(){ S.forEach((o,i)=>{ if(on[i]) tidyShape(o.s); }); for(const [p,,f] of rest) if(ran(f)) tidy(p); for(const [f,c] of fine) if(c.some(x=>ran(x[1]))){ tidy(f.from); tidy(f.to); } }
-  return {S,old,on,rider,h,carry,settle,reset,end}; }
+  return {S,old,on,rider,h,carry,settle,reset,end,shot:()=>S.map(o=>snap(o.s))}; }
 function tidyShape(s){ for(const p of points(s)) for(let x=0;x<3;x++) p[x]=r4(p[x]); if(Array.isArray(s.r)) s.r=s.r.map(r4); else if(s.r!==undefined) s.r=r4(s.r); for(const k of ['r2','blend','round']) if(s[k]!==undefined) s[k]=r4(s[k]); if(s.size) s.size=s.size.map(r4); if(s.turn){ s.turn=s.turn.map(x=>Math.round(x*10)/10||0); if(s.turn.every(x=>!x)) delete s.turn; } }
 
 /* ---- shape numbers ---- */
@@ -140,7 +141,7 @@ export function clay(recipe,hit,R,strength,cut){ const S=solids(recipe), h=exten
   const T=twins(S), far=otherSide(S,T,under.part), two=far<0?null:{type:'sphere'}, mate=two&&(T[hit.i]>=0?S[T[hit.i]]:S.find((o,i)=>o.part===far&&!o.a.cut)).s.joint; if(two) recipe.parts[far].shapes.push(two);
   function lay(){ const mid=!two&&path.every(p=>Math.abs(p[0])<r*.35), L=path.map(p=>mid?[0,p[1],p[2]]:[...p]); for(const k of Object.keys(s)) delete s[k]; Object.assign(s,L.length>1?{type:'tube',points:L,r}:{type:'sphere',at:L[0],r},{blend:r4(Math.max(part.blend??.03,r*.6))},mid||two?{}:{mirror:true},cut?{cut:true}:{},under.s.joint!==undefined?{joint:under.s.joint}:{}); if(two){ mirrorTo(two,s); if(cut) two.cut=true; if(mate!==undefined) two.joint=mate; } }
   function add(at){ if(last&&dist(at.p,last)<r*.5) return false; last=[...at.p]; const n=facing(S,at.p), k=cut?r*(1-rise*.8):-r*(1-rise), q=at.p.map((x,a)=>x+n[a]*k); path.push(hit.side<0?mir(q):q); if(path.length>40) for(let i=path.length-2;i>0;i-=2) path.splice(i,1); lay(); return true; }
-  add(hit); return {S,s,add,end(){ tidyShape(s); if(two) tidyShape(two); }}; }
+  add(hit); return {S,s,add,thin(n){ thinOut(s,n,r*.12); if(two) mirrorTo(two,s); },end(){ tidyShape(s); if(two) tidyShape(two); }}; }
 
 /* ---- one shape ---- for the handles. Every call starts from the shape as it was when edit() was. */
 export function edit(recipe,i){ const c=change(recipe,solids(recipe)[i].part), t=twins(c.S)[i], s=c.S[i].s, was=c.old[i], blend=s.blend??recipe.parts[c.S[i].part].blend??.03, go=fn=>(...a)=>{ c.reset(i); fn(...a); c.on[i]=true; if(t>=0){ mirrorTo(c.S[t].s,s); c.on[t]=true; } c.settle(); };
@@ -157,6 +158,21 @@ export const dropShape=both((recipe,i)=>{ const o=solids(recipe)[i], p=recipe.pa
   if(solids(recipe).filter(q=>!q.a.cut&&q.part!==o.part).length===0) return 'This is the last shape of the model, so it stays.';
   if(p.feathers){ delete p.shapes; return ''; } const n=p.name; if(recipe.parts.some(q=>q!==p&&(q.layerOf===n||q.attach===n))||(recipe.shapes||[]).some(q=>q.parts&&n in q.parts)) return `This is the only shape of ${n||'this part'}, and other things are built on it, so it stays.`; recipe.parts.splice(o.part,1); return ''; });
 export const cutShape=both((recipe,i)=>{ const o=solids(recipe)[i], p=recipe.parts[o.part], s=o.s; if(s.cut){ delete s.cut; const j=hard(p).find(q=>q!==s&&q.joint!==undefined); if(j&&s.joint===undefined) s.joint=j.joint; return ''; } if(hard(p).length<2) return `${p.name||'This part'} needs at least one solid shape, so this one can't be a cut.`; s.cut=true; return ''; });
+
+/* ---- the points of one tube ---- each returns the number of the point to choose next, or what stops it.
+   A twin on the other side gets the same. */
+const onTube=fn=>(recipe,i,k)=>{ const S=solids(recipe), t=twins(S)[i], s=S[i].s; if(points(s).length<2) return 'Only tubes have dots to add or delete.'; const n=fn(s,k); if(typeof n==='number'){ tidyShape(s); if(t>=0) mirrorTo(S[t].s,s); } return n; };
+// Between point k and the next one, or the one before if k is the last.
+export const addPoint=onTube((s,k)=>split(s,Math.min(k,points(s).length-2)+.5));
+// One more point past an end, straight on.
+export const extendTube=onTube((s,k)=>{ const e=points(s).length-1; if(k>0&&k<e) return 'Tap the dot at one of the ends first.'; split(s,k?e-.5:.5); const P=s.points, r=s.r, end=k?P.length-1:0; P.splice(k?end-1:1,1); r.splice(k?end-1:1,1);
+  const a=P[k?P.length-2:1], b=P[k?P.length-1:0], R=r[k?P.length-1:0], l=dist(a,b)||1, far=Math.min(Math.max(l,R*1.2),R*3), q=b.map((x,j)=>x+(x-a[j])/l*far); if(k){ P.push(q); r.push(R); return P.length-1; } P.unshift(q); r.unshift(R); return 0; });
+export const dropPoint=onTube((s,k)=>{ const P=points(s); if(P.length<3) return 'A tube needs two dots. Use Delete shape to remove all of it.'; s.points.splice(k,1); if(Array.isArray(s.r)) s.r.splice(k,1); return Math.min(k,P.length-1); });
+// Fewer points for a drawn tube, about `n`, or as many more as it takes to keep its bends (within tol).
+export function thinOut(s,n,tol){ const P=s.points; if(!P||P.length<=n) return; const L=[0]; for(let i=1;i<P.length;i++) L.push(L[i-1]+dist(P[i-1],P[i])); const e=P.length-1;
+  for(let m=Math.max(2,n);m<=P.length;m++){ const keep=[...new Set(Array.from({length:m},(_,j)=>{ const w=L[e]*j/(m-1); let b=0; for(let i=1;i<=e;i++) if(Math.abs(L[i]-w)<Math.abs(L[b]-w)) b=i; return b; }))]; if(keep.at(-1)!==e) keep.push(e);
+    let off=0; for(let j=0;j+1<keep.length;j++) for(let i=keep[j]+1;i<keep[j+1];i++){ const a=P[keep[j]], b=P[keep[j+1]], d=b.map((x,c)=>x-a[c]), l=d.reduce((q,x)=>q+x*x,0)||1, u=Math.max(0,Math.min(1,d.reduce((q,x,c)=>q+x*(P[i][c]-a[c]),0)/l)); off=Math.max(off,dist(P[i],mix(a,b,u))); }
+    if(off<=tol){ s.points=keep.map(i=>P[i]); if(Array.isArray(s.r)) s.r=keep.map(i=>s.r[i]); return; } } }
 
 // Where a changed recipe goes in the scene: same place and size as before, with its feet where they were.
 export function refit(c,was,now){ return [c[0],c[1]+extent(solids(now)).lo-extent(solids(was)).lo,c[2]]; }

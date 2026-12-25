@@ -27,7 +27,7 @@ const GROUPS={
   dog: ['dog.mjs',450,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
   animate: ['animate.mjs',30,'Animate tab, sliders in two steps, parts that grow in'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
-  mathsmode: ['mathsmode.cjs',135,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
+  mathsmode: ['mathsmode.cjs',150,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   restaurant: ['restaurant.mjs',100,'the Table for two experiment: every dog and cat pose, clipped chairs, its buttons on a phone'],
   cup: ['cup.mjs',90,'the Takeaway cup experiment: straw and lid in and out, by button and by hand, its GLB files'],
