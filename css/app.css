@@ -94,4 +94,7 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 #morphs .head h2{white-space:nowrap}#morphs .head button{padding:0 10px}
 #shTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#shRows{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
 /* Test versions only: Safari's numbers after coming back. In the middle, so it shows however far the page has slid. */
-#fitNums{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;padding:8px 12px;border-radius:10px;background:#14191dcc;color:#ffb84d;font:600 13px/1.5 ui-monospace,monospace;white-space:pre;pointer-events:none;z-index:9}
+#fitNums{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100vw - 16px);padding:8px 4px 8px 12px;border-radius:10px;background:#14191dcc;color:#ffb84d;pointer-events:none;z-index:9}
+#fitNums[hidden]{display:none}
+#fitNums pre{margin:0;font:600 13px/1.5 ui-monospace,monospace;white-space:pre}
+#fitNums button{flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:inherit;font-size:18px;pointer-events:auto}
