@@ -2,6 +2,7 @@
 
 ## Example folders (2026-12-25)
 - [x] File > Examples: one folder per character, latest version at the top
+- [x] Rig > Overlay: its examples use the same folders (2026-12-25)
 - [x] Cats renamed: Firefighter cat is Chonk cat, Hunched cat is Thin cat, Firefighter bobcat is Medium sized cat
 
 ## Building in the background (2026-12-23)
