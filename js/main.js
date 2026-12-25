@@ -13,6 +13,7 @@ import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
 import {createProjects,fileName} from './projects.js';
 import {createOverlay} from './overlay.js';
+import {createSpotTool} from './spot-tool.js';
 import {turned,amount} from './morph.js';
 import {setRenderer,cleanFinish,seeThrough,PLAIN,PRESETS,MIN_OPACITY} from './finish.js';
 const $=id=>document.getElementById(id);
@@ -52,11 +53,12 @@ function refPush(before){ const after=Refs.get().slice(); E.pushUndo({obj:'scene
 function refStep(fn){ const before=Refs.get().slice(); fn(); refPush(before); }
 async function refStepAsync(fn){ const before=Refs.get().slice(); await fn(); refPush(before); }
 const Over=createOverlay({scene});
+const Spot=createSpotTool({R,O,E,camera,toast,onChange:()=>changed()}), spotting=()=>mode==='rig'&&R.st.tool==='spot';
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
 const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
-function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig') R.refresh(); changed(); }
-function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); E.ring.visible=false; ui(true); }
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig'){ R.refresh(); Spot.show(); } changed(); }
+function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'); if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='rig') Spot.leave(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
    Settings picks Solid, Edges (lines over the surface) or Wire (lines only, see
@@ -98,7 +100,7 @@ const VIEW_ONLY={down:()=>false,move(){},up(){},cancel(){}};
 let tap0={t:0,x:0,y:0}, downAt=null;
 function tapped(x,y,t){ if(mode==='shape'||Play.on) return; if(t-tap0.t<400&&Math.hypot(x-tap0.x,y-tap0.y)<30){ tap0.t=0; const id=O.covering(x,y,mode==='rig'); if(id) O.activate(id); } else tap0={t,x,y}; }
 const pts=new Map(); let op=null, last=null, queued=null, pinched=false;
-const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>({model:M,rig:R})[mode]||VIEW_ONLY;
+const brush=()=>mode==='sculpt'||mode==='texture'||mode==='shape', H=()=>spotting()?Spot:({model:M,rig:R})[mode]||VIEW_ONLY;
 function endOp(cancel){ if(op==='tool'){ if(queued&&!cancel) step(); if(brush()) cancel?E.strokeCancel():E.strokeEnd(); else cancel?H().cancel():H().up(); } op=null; queued=null; }
 function step(){ const q=queued; queued=null; if(!q||op!=='tool') return; if(brush()){ E.state.pressure=q[2]; E.strokeMove(q[0],q[1]); } else H().move(q[0],q[1]); }
 const press=e=>e.pointerType==='pen'&&e.pressure>0?.25+.75*e.pressure:1;
@@ -140,7 +142,7 @@ const BARS={
     ['Whole side',()=>M.st.side=!M.st.side,()=>M.st.side],['Clear selection',M.clear,null,()=>!M.sel.size],['Grow',()=>M.ring(true),null,()=>!M.sel.size],['Shrink',()=>M.ring(false),null,()=>!M.sel.size],['Subdivide',M.sub],['Delete faces',M.del,null,()=>!M.sel.size],['Delete object',deleteObject,null,()=>!E.tris],['Mirror X',M.mirror],null,
     ...['Cube','Sphere','Cylinder','Cone','Torus'].map(n=>['+ '+n,()=>addShape(n)])],
   texture:()=>['color',...['#d8452e','#f0b429','#4d9f4b','#2f6fb7','#f4efe6','#2b2625'].map(c=>['swatch',c]),null,['Layers',()=>openLayers(!layersOpen),()=>layersOpen],['Surface',()=>openSurf(!surfOpen),()=>surfOpen],SOLID,['Eraser',()=>S.erase=!S.erase,()=>S.erase],['Pick colour',()=>picking=!picking,()=>picking],['Fill layer',fill],['Project photo',()=>$('fPhoto').click()],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror],['Add detail',()=>S.dyntopo=!S.dyntopo,()=>S.dyntopo]],
-  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length],null,['Hide joints',()=>R.st.hide=!R.st.hide,()=>R.st.hide,()=>!R.joints.length],['Model poses',()=>openShapes(!shapesOpen),()=>shapesOpen],['Overlay',()=>openOver(!overOpen),()=>overOpen]],
+  rig:()=>[['Add joint',()=>R.setTool('add'),()=>R.st.tool==='add'],['Move joint',()=>R.setTool('move'),()=>R.st.tool==='move'],['Pose',()=>R.setTool('pose'),()=>R.st.tool==='pose'],['Twist',()=>R.setTool('twist'),()=>R.st.tool==='twist'],['Add spot',addSpot,()=>R.st.tool==='spot'],null,['Mirror',()=>R.st.mirror=!R.st.mirror,()=>R.st.mirror],['Name joint',nameJoint,null,()=>R.sel<0],['Copy to other side',R.copyAcross,null,()=>R.sel<0],null,['Delete joint',R.del,null,()=>R.sel<0],['Reset pose',R.resetPose,null,()=>!R.joints.length],null,['Hide joints',()=>R.st.hide=!R.st.hide,()=>R.st.hide,()=>!R.joints.length],['Model poses',()=>openShapes(!shapesOpen),()=>shapesOpen],['Overlay',()=>openOver(!overOpen),()=>overOpen]],
   shape:()=>[['Done',()=>endShape(true)],['Cancel',()=>endShape(false)],null,...[['Move','move'],['Smooth','smooth'],['Clay','clay'],['Standard','standard'],['Move Topo','topo']].map(([n,t])=>[n,sc(t),()=>E.activeTool()===t]),null,['Invert',()=>S.invert=!S.invert,()=>S.invert!==S.alt],['Mirror',()=>S.mirror=!S.mirror,()=>S.mirror,()=>['move','topo'].includes(S.tool)],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)]],
   settings:()=>[...LOOKS.map((n,i)=>[n,()=>setLook(i),()=>look===i]),null,['Floor grid',toggleGrid,()=>grid.visible],['Pop-in',()=>replay()],SOLID,['Chibi twin',toggleChibi,()=>Chibi.st.on],null,['Overlay',()=>openOver(!overOpen),()=>overOpen],['Front view',()=>face(0)],['Side view',()=>face(1)],null,
     ['Add reference',()=>$('fRef').click()],['References',()=>Refs.toggle(),()=>Refs.visible&&Refs.count>0,()=>!Refs.count],['Fade '+Refs.fade,()=>{ Refs.cycleFade(); ui(true); },null,()=>!Refs.count],['Pick reference',()=>{ Refs.pick(); ui(true); toast(Refs.picked<0?'No reference picked.':'Reference '+(Refs.picked+1)+' of '+Refs.count+' picked (shown solid). Tap again for the next one.'); },()=>Refs.picked>=0,()=>!Refs.count],['Delete reference',()=>{ refStep(()=>Refs.removeOne()); ui(true); toast('Reference deleted. Undo brings it back.'); },null,()=>Refs.picked<0],['Remove all references',()=>{ refStep(()=>Refs.clear()); ui(true); toast('References removed. Undo brings them back.'); },null,()=>!Refs.count]]};
@@ -170,7 +172,7 @@ function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mod
   const picksFaces=mode==='model'&&M.selecting(); const shapes=mode==='settings'&&Chibi.st.on; $('sliders').hidden=!brush()&&!picksFaces&&!shapes; for(const s of SL){ s.el.hidden=!!s.chibi!==shapes||picksFaces&&s.n!=='Size'||mode==='shape'&&s.n==='Detail'; const v=Math.round(s.get()*100); s.el.children[0].style.height=v+'%'; s.el.children[2].textContent=s.txt(); s.el.setAttribute('aria-valuenow',v); }
   const flat=mode==='model'||E.tris<400; if(E.mesh.material.flatShading!==flat){ E.mesh.material.flatShading=flat; E.mesh.material.needsUpdate=true; }   // smooth normals smear across hard low-poly edges
   $('undo').disabled=!canUndo(); $('redo').disabled=!canUndo(true); $('orbit').setAttribute('aria-pressed',orbitLock);
-  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
+  $('stats').textContent=(mode==='rig'&&R.selected?R.selected.name+' \u00b7 ':'')+O.total().toLocaleString()+' tris'; panel(); layersPanel(); shapesPanel(); overPanel(); surfPanel(); spotPanel(); for(const b of ['galBtn','menuBtn','objBtn']) $(b).hidden=mode==='shape'; $('modes').hidden=mode==='shape'; }
 $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').onclick=()=>{ orbitLock=!orbitLock; ui(); };
 addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
@@ -264,7 +266,7 @@ function layersPanel(){ if(!layersOpen) return; $('layers').style.bottom=$('dock
   box.scrollTop=at; if(field){ field.focus(); field.select(); }
 }
 // Only one panel is open at a time.
-function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); if(but!=='surface'&&surfOpen) openSurf(false); }
+function shut(but){ if(but!=='objects'&&panelOpen) openPanel(false); if(but!=='layers'&&layersOpen) openLayers(false); if(but!=='shapes'&&shapesOpen) openShapes(false); if(but!=='over'&&overOpen) openOver(false); if(but!=='surface'&&surfOpen) openSurf(false); if(but!=='spot'&&Spot.key) Spot.leave(); }
 const mk=(t,fn,label,off)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=fn; if(label) b.setAttribute('aria-label',label); b.disabled=!!off; return b; };
 const say=(t,cls)=>{ const p=document.createElement('p'); p.textContent=t; if(cls) p.className=cls; return p; };
 function slide(label,v,fn,done){ const l=document.createElement('label'), r=document.createElement('input'), o=document.createElement('span'); l.className='op'; r.type='range'; r.min=0; r.max=100; r.value=Math.round(v*100); r.setAttribute('aria-label',label); o.textContent=r.value+'%'; r.oninput=()=>{ o.textContent=r.value+'%'; fn(r.value/100); }; if(done) r.onchange=done; l.append(r,o); return l; }
@@ -289,6 +291,18 @@ function surfPanel(){ if(!surfOpen) return; if(!O.current) return openSurf(false
     surfRows={id:o.id,opacity:row('Opacity',f.opacity,MIN_OPACITY,PLAIN.opacity,set('opacity'),done),shine:row('Shine',f.shine,0,PLAIN.shine,set('shine'),done),metal:row('Metal',f.metal,0,PLAIN.metal,set('metal'),done)}; $('suRows').replaceChildren(surfRows.opacity,surfRows.shine,surfRows.metal); }
   else for(const k of ['opacity','shine','metal']) surfRows[k].put(f[k]);
   $('suNote').textContent=seeThrough(o.finish)?'See-through: double-tap picks what is behind it. Pick this one from Objects. OBJ files can\'t keep surfaces; GLB and saved projects do.':'Applies to the whole object. Lower Opacity to see through it.'; }
+
+/* ---- growing spots (Rig mode) ---- see spot-tool.js. The panel is there while a spot is picked. */
+function addSpot(){ if(R.st.tool==='spot') return; if(R.joints.length<2) return toast('Spots grow as a joint bends. Add at least two joints first.'); shut('spot'); R.setTool('spot'); toast(Spot.choices().length?'Tap the skin to add a spot, or drag for a longer one. Tap a spot to change it.':'Bend a joint first, with Pose or Model poses. Then come back and tap the skin.'); }
+$('spClose').onclick=()=>{ Spot.leave(); ui(); }; $('spDelete').onclick=()=>{ const n=Spot.remove(); if(n) toast((n>1?'Deleted the spot and its twin.':'Deleted the spot.')+' Tap Undo to bring it back.'); ui(); };
+const SP0=.006, SPX=15, spIn=v=>Math.min(1,Math.max(0,Math.log(v/SP0)/Math.log(SPX))), spOut=k=>SP0*SPX**k; let spotSig='', spotUI=null;
+function spotPanel(){ if(!spotting()&&Spot.key) Spot.leave(); const s=spotting()&&Spot.spot; if(!s){ $('spot').hidden=true; spotUI=null; spotSig=''; return; } if($('spot').hidden){ shut('spot'); $('spot').hidden=false; } $('spot').style.bottom=$('dock').offsetHeight+'px';
+  const opts=Spot.choices(), is=Spot.follows(), sig=JSON.stringify([s,opts.map(o=>o.name),is]); if(sig===spotSig) return; spotSig=sig; const c=new THREE.Color().setRGB(...s.c);
+  if(spotUI?.key!==Spot.key){ const col=document.createElement('label'), i=document.createElement('input'), fl=document.createElement('label'), sl=document.createElement('select'), note=say('','note'); i.type='color'; col.className='pickr'; col.append('Colour',i); i.oninput=()=>{ const q=new THREE.Color(i.value); Spot.setColor([q.r,q.g,q.b]); ui(); }; i.onchange=()=>{ Spot.done(); ui(); };
+    fl.className='pickr'; fl.append('Grows with',sl); sl.onchange=()=>{ const o=Spot.choices().find(o=>o.name===sl.value); if(o) Spot.setJoint(o); ui(); };
+    const z=row('Size',spIn(Spot.size),0,spIn(.022),v=>{ Spot.setSize(spOut(v)); ui(); },()=>{ Spot.done(); ui(); }); const ed=document.createElement('label'), e=document.createElement('select'); ed.className='pickr'; ed.append('Edge',e); e.append(new Option('Painted'),new Option('Smooth')); e.onchange=()=>{ Spot.setPainted(e.value==='Painted'); ui(); }; spotUI={key:Spot.key,i,sl,note,z,e}; $('spBody').replaceChildren(z,col,ed,fl,note); }
+  const u=spotUI; u.i.value='#'+c.getHexString(); if(document.activeElement!==u.z.querySelector('input')) u.z.put(spIn(Spot.size)); u.e.value=Spot.painted?'Painted':'Smooth'; const names=opts.map(o=>o.name); u.sl.replaceChildren(...[...(names.includes(is)?[]:[is]),...names].map(n=>new Option(n,n,false,n===is))); u.sl.value=is;
+  u.note.textContent=`Gone when ${is.replace(', both sides',' (both sides)')} is straight. Only bent joints are listed.`+(R.st.mirror?' Mirror is on, so its twin changes too.':''); }
 
 /* ---- shapes panel (Rig mode) ---- sliders for expressions, and automatic fixes that come in
    as a joint turns. Sculpt opens the picked object in its pose; Done keeps the difference. */
@@ -369,15 +383,15 @@ async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise
   // Frame where the model will land, so the pop-in plays in view.
   const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
   // The objects go in first, so the pop-in can blend into them. Rig mode draws its own copy of a model, so it waits.
-  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
+  const back=mode; let n; try{ if(back==='rig') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),marks:Maths.growing(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
   finally{ popping=false; if(mode!==back) setMode(back); } fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
 // A build the last page had to leave when iOS closed it: start it again.
 async function resumeBuild(){ if(!await claim()) return; const n=unfinished(); if(!n) return letGo(); if(n.gaveUp){ letGo(); return toast(`Building ${n.name} closed the app more than once, so it was stopped. Try it again from File.`); } await runBuild(n.recipe,n.name,n); }
 // Play a character's pop-in again: the one asked for, else the one being edited, else the first that has one.
 let before=null;
 function replay(c){ c||=O.popOf(O.character)?O.character:O.characters.find(c=>O.popOf(c)); const p=O.popOf(c); if(!p) return toast(O.characters.length?'No pop-in saved here. It is kept when a model is built from maths or opened from Examples, so build this one again once.':'Build a model from maths first (File).');
-  let pieces; try{ const r=JSON.parse(p.json); if(!Maths.isRecipe(r)) throw 0; pieces=Maths.pieces(r); if(!pieces.length) throw 0; }catch(e){ console.warn('pop-in',e); return toast("This model's saved pop-in can't be read."); }
-  endOp(true); shut(''); sheet(false); $('toast').style.display='none'; before={mode,t:target.clone(),s:sph.clone(),orbit:orbitLock}; setMode('settings'); Play.start({pieces,fit:{c:new THREE.Vector3(...p.c),k:p.k},ch:c.id,name:c.name,keep:[grid],from:p.start||'belly',onFrom(v){ O.setPopStart(c,v); Proj.changed(); }}); }
+  let pieces, marks; try{ const r=JSON.parse(p.json); if(!Maths.isRecipe(r)) throw 0; pieces=Maths.pieces(r); marks=Maths.growing(r); if(!pieces.length) throw 0; }catch(e){ console.warn('pop-in',e); return toast("This model's saved pop-in can't be read."); }
+  endOp(true); shut(''); sheet(false); $('toast').style.display='none'; before={mode,t:target.clone(),s:sph.clone(),orbit:orbitLock}; setMode('settings'); Play.start({pieces,marks,fit:{c:new THREE.Vector3(...p.c),k:p.k},ch:c.id,name:c.name,keep:[grid],from:p.start||'belly',onFrom(v){ O.setPopStart(c,v); Proj.changed(); }}); }
 const Play=createPlayer({scene,camera,renderer,O,E,
   // Centre the model in the space the controls leave free.
   frame(box){ const q=box.getBoundingSphere(new THREE.Sphere()), h=innerWidth<760?$('player').offsetHeight:0; target.copy(q.center); sph.radius=q.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect,(innerHeight-h)/innerHeight)*1.08; placeCam(); if(h) pan(0,-h/2); },
@@ -433,4 +447,4 @@ setMode('sculpt');
 renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
-window.__app={scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={Spot,scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

@@ -81,6 +81,8 @@
 - [x] Dalmatian, dog body: a Dog body slider, a separate Paws slider, knuckle, toe and collar joints, and five poses
 - [x] His spots stay round in every pose instead of stretching into streaks (tools/examples/spots.mjs)
 - [x] Spots on his rump and the backs of his thighs, placed from the all-fours sheet
+- [x] Those spots grow as his hips bend and are gone when he stands; painted spots grow in at the end of the pop-in
+- [x] Rig > Add spot: tap or drag on the posed skin to add your own growing spot, tied to a joint
 - [x] Sliders that change a body keep the hands, feet or bottom on the floor while they move, in any pose
 
 ## Stroke recording

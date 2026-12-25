@@ -26,16 +26,19 @@ export const cleanPop=p=>p&&typeof p.json==='string'&&Array.isArray(p.c)&&p.c.le
 // fit: {c,k} from IO.fitOf, so the pieces land exactly where the built objects are.
 const POP=.32;                                                  // seconds one shape takes to spring up
 const spring=t=>t<=0?0:t>=1?1:1-Math.cos(t*Math.PI*2.6)*Math.exp(-t*5.5);   // past full size, then settles
-export function createPopIn(scene,pieces,fit,start='original'){
+// spots: leave time after the fade for painted spots to grow (spots.js). spotsAt says how far they are.
+export function createPopIn(scene,pieces,fit,start='original',spots=false){
   const G=growth(pieces,start), N=pieces.length, order=G?G.order:pieces.map((p,i)=>i);
   const root=new THREE.Group(); root.scale.setScalar(fit.k); root.position.copy(fit.c).multiplyScalar(-fit.k); scene.add(root);
   const mats=new Map(), items=pieces.map((p,i)=>{ const key=JSON.stringify([p.color,p.finish]); if(!mats.has(key)){ const m=new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...p.color)}); dress(m,cleanFinish(p.finish),{rough:.7}); mats.set(key,m); }
     const m=pieceMesh(p,mats.get(key)), wrap=new THREE.Group(), c=G?new THREE.Vector3(...G.bud[i]):new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
     wrap.position.copy(c); m.position.sub(c); wrap.add(m); root.add(wrap); return wrap; });
   root.updateMatrixWorld(true); const box=new THREE.Box3().setFromObject(root), n=N, home=new THREE.Vector3();
-  const plan=L=>{ const grow=Math.min(G?.8:POP,L*.2), blend=Math.min(.6,L*.16), end=L-blend-Math.min(.5,L*.12); return {grow,blend,end,gap:(end-grow)/Math.max(1,N)}; };
+  const plan=L=>{ const grow=Math.min(G?.8:POP,L*.2), blend=Math.min(.6,L*.16), tail=spots?Math.min(1.5,L*.3):0, end=L-blend-tail-Math.min(.5,L*.12); return {grow,blend,tail,end,gap:(end-grow)/Math.max(1,N)}; };
   const from=(i,p)=>G?G.at[i]*(p.end-p.grow):i*p.gap, up=(k,p)=>from(order[k],p)+p.grow, size=new Float64Array(N);   // from: when shape i starts. up: when the k-th to appear is full
-  return {n,box,
+  const center=p=>p.at||(p.points?p.points[0]:p.root||p.from);
+  return {n,box,roots:G?G.from.flatMap((v,i)=>v<0?[G.bud[i]]:[]):[center(pieces[0])],
+    spotsAt(t,L){ const p=plan(L), a=p.end+p.blend*.5; return Math.min(1,Math.max(0,(t-a)/(p.blend*.5+p.tail||1))); },
     at(t,L){ const p=plan(L); for(const i of order){ const w=items[i], s=size[i]=spring((t-from(i,p))/p.grow); w.visible=s>1e-4; if(!w.visible) continue; w.scale.setScalar(s);
         // It rides on the shape it grew from while that one is still springing, so nothing hangs in the air.
         const a=G?G.from[i]:-1; if(a>=0) w.position.fromArray(G.bud[i]).sub(home.fromArray(G.bud[a])).multiplyScalar(size[a]).add(items[a].position); }

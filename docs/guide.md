@@ -151,6 +151,14 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 
 The model itself never changes. GLB files carry sliders as morph targets (a pose fix becomes a plain slider there).
 
+### Growing spots
+Spots that come as a joint bends and are gone when it is straight, like the ones on the rump of *Dalmatian, dog body*. To add your own:
+1. Bend a joint first, with **Pose** or **Model poses**.
+2. Tap **Rig › Add spot**, then tap the skin for a round spot, or drag for a longer one. With **Mirror** on, its twin is made too.
+3. Tap a spot to pick it, and drag it to move it. **Size**, **Colour**, **Edge** (Painted or Smooth), **Grows with** (which joint) and **Delete** are in the panel.
+
+They only show on the posed model, and a GLB keeps them as posed.
+
 ### Overlay
 **Overlay** (in Rig, Settings, and while sculpting a slider) lays another character, gallery project or example over this one, see-through, with an opacity slider and **Front** and **Side** views. Its examples are in one folder per character, like **File › Examples**: tap a folder to see its versions (newest marked **Latest**), and **‹ Examples** to go back. A character with only one version is laid over straight away. It is lined up by height and floor. It is only for looking: never saved or exported.
 

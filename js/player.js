@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import {createPopIn} from './popin.js';
 import {STARTS} from './grow.js';
+import {growPaint} from './spots.js';
 import {key} from './site.js';
 const MIN=2, MAX=20, DEF=4, KEEP=key('3d-editor-popin-length'), HOLD=.7;   // HOLD: pause before a loop starts over
 export function createPlayer({scene,camera,renderer,O,E,frame,onClose}){
@@ -26,23 +27,24 @@ export function createPlayer({scene,camera,renderer,O,E,frame,onClose}){
     put(false,true); renderer.copyFramebufferToTexture(snap); put(true,false); quad.material.uniforms.mix.value=m*m*(3-2*m); renderer.autoClear=false; try{ renderer.render(flat,camera); } finally{ renderer.autoClear=true; } }
 
   // ch: the character's id. keep: what stays on screen besides the model (lights are kept anyway).
-  function start({pieces,fit,ch,name,auto,keep,from='belly',onFrom}){ stop(); const pop=createPopIn(scene,pieces,fit,from); O.dressAll();
+  // marks: the painted spots that grow in at the end (Maths.growing).
+  function start({pieces,marks=[],fit,ch,name,auto,keep,from='belly',onFrom}){ stop(); const has=marks.length>0, pop=createPopIn(scene,pieces,fit,from,has), paint=()=>has?growPaint(O.painted(ch),marks,fit,s.pop.roots):null; O.dressAll();
     const mine=new Set(O.list.filter(o=>o.ch===ch).map(o=>o.id)), all=[[E.mesh,O.active],...O.group.children.map(m=>[m,m.userData.id])], real=all.filter(([,id])=>mine.has(id)).map(([m])=>m), was=[], set=(o,k,v)=>{ was.push([o,k,o[k]]); o[k]=v; };
     for(const [m,id] of all){ set(m,'visible',m.visible&&(auto||mine.has(id))); set(m.material,'visible',true); set(m.material,'wireframe',false); }
     for(const o of scene.children) if(o.visible&&!o.isLight&&o!==camera&&o!==E.mesh&&o!==O.group&&!keep.includes(o)&&(!auto||o.isLineSegments)&&o!==scene.children.at(-1)) set(o,'visible',false);   // the last child is the pop-in itself
     const dim=auto?[]:O.group.children.map(m=>[m.material.color,m.material.color.getHex()]); for(const [c] of dim) c.set(0xffffff);
-    s={pop,pieces,fit,from,onFrom,real,was,dim,auto,t:0,on:true,loop:false,rest:0,last:0,len:auto?DEF:L,name}; s.ended=new Promise(ok=>s.end=ok);
+    s={pop,pieces,fit,from,onFrom,real,was,dim,auto,t:0,on:true,loop:false,rest:0,last:0,len:auto?DEF+(has?1.4:0):L,name,has,paint}; s.spots=paint(); s.ended=new Promise(ok=>s.end=ok);
     draw(1);                                                    // gets the model onto the graphics chip now, not mid-way
     if(!auto){ $('plTitle').textContent='Pop-in: '+name; $('player').hidden=false; frame(pop.box); } document.body.classList.add(auto?'popping':'playing'); label(); return s.ended; }
-  function stop(){ if(!s) return; const q=s; s=null; for(const [o,k,v] of q.was.reverse()) o[k]=v; for(const [c,h] of q.dim) c.setHex(h); q.pop.dispose(); snap?.dispose(); snap=null; $('player').hidden=true; document.body.classList.remove('popping','playing'); if(!q.auto) onClose(); q.end(); }
+  function stop(){ if(!s) return; const q=s; s=null; for(const [o,k,v] of q.was.reverse()) o[k]=v; for(const [c,h] of q.dim) c.setHex(h); q.pop.dispose(); q.spots?.dispose(); snap?.dispose(); snap=null; $('player').hidden=true; document.body.classList.remove('popping','playing'); if(!q.auto) onClose(); q.end(); }
   // Called for every screen refresh while on.
   function tick(now){ const dt=s.last?Math.min(.1,(now-s.last)/1000):0; s.last=now;                 // a stall slows it down instead of skipping shapes
     if(s.on){ if(s.t<s.len) s.t=Math.min(s.len,s.t+dt); else if(s.auto) return stop(); else if(s.loop){ s.rest+=dt; if(s.rest>HOLD) seek(0); } else s.on=false; label(); }
-    draw(s.pop.at(s.t,s.len)); }
+    s.spots?.at(s.pop.spotsAt(s.t,s.len)); draw(s.pop.at(s.t,s.len)); }
   function seek(t){ s.t=Math.min(s.len,Math.max(0,t)); s.rest=0; label(); }
   function play(v=!s.on){ if(v&&s.t>=s.len) seek(0); s.on=v; label(); }
   function hop(d){ s.on=false; const k=s.pop.count(s.t,s.len), at=s.pop.timeOf(k,s.len); seek(d>0?s.pop.timeOf(k+1,s.len):s.t>at+1e-4?at:s.pop.timeOf(k-1,s.len)); }
-  function setFrom(v){ if(!s||s.auto||!STARTS.includes(v)||v===s.from) return; const old=s.pop; s.pop=createPopIn(scene,s.pieces,s.fit,v); O.dressAll(); old.dispose(); s.from=v; s.onFrom?.(v); seek(0); play(true); }
+  function setFrom(v){ if(!s||s.auto||!STARTS.includes(v)||v===s.from) return; const old=s.pop; s.pop=createPopIn(scene,s.pieces,s.fit,v,s.has); O.dressAll(); old.dispose(); s.spots?.dispose(); s.spots=s.paint(); s.from=v; s.onFrom?.(v); seek(0); play(true); }
   function setLength(v){ const f=s.t/s.len; L=s.len=Math.min(MAX,Math.max(MIN,v)); try{ localStorage.setItem(KEEP,L); }catch{} seek(f*L); }
 
   /* ---- controls ---- */

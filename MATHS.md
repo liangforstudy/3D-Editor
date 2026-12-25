@@ -117,6 +117,10 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `into` on a slider shape draws limbs into the body, so one model can have two forms: `"into": {"part": "Body", "shapes": [the finished solid], "blend": 0.04, "limbs": [[0.35, 0.87, -0.03]], "within": [shapes], "soft": 0.12, "hide": ["Hands", "Claws"]}`. `limbs` names a point near each limb (`"mirror": false` for one side only). Skin sticking out further than `over` (default 0.012) from there closes smoothly over the solid without folding, however long the limb is. The rest of the skin in `within` settles onto the solid. Parts in `hide` shrink away inside. Joints in the limb go in with it. Keep the body the same in both forms apart from the limbs. `tools/examples/snow-leopard.mjs` uses it for arms and legs.
 
 
+## Spots that grow
+- `"grow": true` on a paint entry with a `layer` makes its spots grow in, one by one, at the end of the pop-in.
+- `spots` on a part grow as a joint turns, for skin that is bunched up in one pose and stretched in another: `"spots": [{"color": "#1d1b1c", "soft": 0.004, "joint": "Hip", "turn": [-90,0,0], "from": 0.3, "to": 0.75, "shapes": [...]}]`. Nothing shows until the joint is `from` of the way to `turn`; at `to` they are full size. Shapes are spheres or capsules (up to 64 for a part) placed in the rest pose. A mirrored joint is picked by the side each spot is on; within `middle` (0.03) of the centre it is the average of both. `"paint": true` colours them point by point like `paint` does, instead of with a smooth edge. They only show on the posed model, and a GLB keeps them as posed.
+
 ## Poses
 `poses` are saved poses, shown as buttons in Rig > Model poses: `{"name": "Sitting", "joints": {"Hip L": [-90,30,0]}, "move": [0,-0.4,0], "shapes": {"Dog body": 1}}`. A turn is degrees around x, y, z, or the four numbers of a quaternion. Joints left out are straight; sliders left out stay as they are. `tools/examples/dalmatian-dog.mjs` works its poses out from bone directions and rests him on the floor.
 

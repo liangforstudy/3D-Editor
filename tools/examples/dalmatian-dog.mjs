@@ -82,6 +82,7 @@ for(const n of ['Body','Tail']){ const o=B.find(o=>o.name===n), old=ink(n).shape
 // More spots on his rump and the backs of his thighs, which were nearly bare. First the ones on the all-fours
 // sheet's back view: [x from his middle, height above the floor, radius], out of a height of 455. Then any big gap left is filled.
 const BACK=[[-28,262,10],[42,254,10],[16,283,6],[63,264,6],[10,236,6],[50,218,5],[17,211,5],[-57,193,7],[-37,206,4],[45,155,7],[70,173,6],[63,206,6],[-53,104,8],[42,111,5],[-71,218,6],[-30,170,6],[-45,140,5]];
+// They are growing spots: standing, that skin is bunched up and they would crowd, so they come as the hip bends.
 { const dog=R.poses.findIndex(p=>p.name==='Real dog'), o=B.find(o=>o.name==='Body'), P=o.P, Q=POSED[dog].Body, T=POSED[dog].Tail, F=o.F, floor=FLOOR-R.poses[dog].move[1]; let top=-9; for(let i=1;i<Q.length;i+=3) top=Math.max(top,Q[i]); const u=(top-floor)/455, G=(A,i)=>v(A[i*3],A[i*3+1],A[i*3+2]);
   const rest=measure(o.P,o.F,[]), near=p=>{ const f=rest.closest(p); return [0,1,2].reduce((a,k)=>a.add(G(Q,F[f*3+k])),v(0,0,0)).divideScalar(3); };
   // Every spot so far, where it is on the dog and how big.
@@ -95,7 +96,8 @@ const BACK=[[-28,262,10],[42,254,10],[16,283,6],[63,264,6],[10,236,6],[50,218,5]
   for(const [x,y,r] of BACK){ const p=v(-x*u,floor+y*u,0); let hit=null; for(const t of tri) if(t.n.z<-.1&&(t.m.x-p.x)**2+(t.m.y-p.y)**2<1.6e-5&&(!hit||t.m.z<hit.m.z)) hit=t; if(hit&&onBack(hit)&&room(hit.m,r*u,.012)) put(hit,r*u); }
   const sheet=added.length, area=tri.filter(t=>onBack(t)&&t.m.z<hip.z&&t.m.y>floor+130*u&&t.n.y>-.35&&(t.n.z<-.3||t.n.y>.3)&&(Math.abs(t.m.x)>.03||t.n.y>.2)); console.log('hip z',hip.z.toFixed(2),'rump skin',area.length);
   for(const r of [8,7,5]) for(let k=0;k<12;k++){ let best=null,bd=0; for(const t of area){ let d=9; const less=Math.min(3,t.long-1)*.007; for(const q of taken){ d=Math.min(d,t.m.distanceTo(q.p)-q.r-less); if(d<=bd) break; } if(d>bd&&offTail(t.m,r*u)) bd=d,best=t; } if(!best||bd<r*u+(r===8?.04:.022)) break; put(best,r*u); }
-  const n=ink('Body').shapes.length; ink('Body').shapes.push(...added);
-  // The skin here triples in length, so these are shaped mostly for the dog poses.
-  ink('Body').shapes=roundSpots(ink('Body').shapes,measure(o.P,o.F,POSED.map(p=>p.Body)),{from:n,move:0,loose:[1.4,1,1,1,1.3]}).shapes; console.log('rump spots: from the sheet',sheet,'filling gaps',added.length-sheet); }
+  const all=[...ink('Body').shapes,...added];
+  // Not seen standing, so they are shaped for the poses with bent hips.
+  part('Body').spots=[{color:'#1d1b1c',soft:.004,joint:'Hip',turn:[-90,0,0],from:.3,to:.75,shapes:roundSpots(all,measure(o.P,o.F,POSED.map(p=>p.Body)),{from:all.length-added.length,move:0,most:2.8,loose:[99,1,1,1,1.15]}).shapes.slice(-added.length)}]; console.log('rump spots: from the sheet',sheet,'filling gaps',added.length-sheet); }
+for(const p of R.parts) for(const q of p.paint||[]) if(q.layer==='Spots') q.grow=true;   // his painted spots grow in at the end of the pop-in
 const {format,version,...rest}=R; save(OUT,rest);

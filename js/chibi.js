@@ -8,6 +8,7 @@
 //   hats) use t = 1 throughout, so long hair doesn't shrink with the body.
 // The neck is found once (fit) and then stays put, so editing never makes the twin jump.
 import * as THREE from 'three';
+import {moveSpots} from './spots.js';
 import {chain} from './finish.js';
 const WIDE=.95, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const GLSL=`uniform float uOn,uHead; uniform vec4 uA,uB; uniform vec2 uC; // uA: cx, ground, cz, neck; uB: head, body, wide, band; uC: offset x, unused
@@ -63,7 +64,7 @@ export function createChibi({E,R,O,scene,camera,renderer,wire,onChange}){
 
   function box(){ const b=new THREE.Box3(); if(st.on&&F) for(const [p,h] of pts){ const q=warp(p,h); q[0]+=U.uC.value.x; b.expandByPoint(new THREE.Vector3(...q)); } return b; }
   // The twin as ordinary parts, for export. Joints move with it.
-  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); const S=o.skin&&[]; if(S) for(let i=0;i<o.skin.P.length;i+=3) S.push(...warp(Array.from(o.skin.P.slice(i,i+3)),h)); const {morph,...rest}=o; return {...rest,P,...(S?{skin:{...o.skin,P:S}}:{})}; }); }
+  function parts(){ if(!F||!st.on) fit(); if(!F) return []; follow(); const s=O.saveList().objects; return s.map((o,k)=>{ const h=heads.get(O.list[k].id), P=[]; for(let i=0;i<o.P.length;i+=3) P.push(...warp(o.P.slice(i,i+3),h)); const S=o.skin&&[]; if(S) for(let i=0;i<o.skin.P.length;i+=3) S.push(...warp(Array.from(o.skin.P.slice(i,i+3)),h)); const {morph,...rest}=o; return {...rest,P,...(S?{skin:{...o.skin,P:S}}:{}),...(o.spots?{spots:o.spots.map(s=>{ const go=p=>warp(p,h), a=go(s.a), b=go([s.a[0],s.a[1]+s.r,s.a[2]]); return moveSpots([s],go,Math.hypot(...a.map((x,i)=>x-b[i]))/s.r)[0]; })}:{})}; }); }
   const characters=()=>O.saveList().characters.map(c=>({...c,shapes:[],joints:c.joints.map(j=>({...j,p:warp(j.p,false)}))}));
   return {st,render,box,parts,characters,warp:(p,h)=>warp(p,h),headObject:id=>!!heads.get(id),
     toggle(){ st.on=!st.on; if(st.on){ ids=O.list.map(o=>o.id).join(); heads.clear(); fit(true); } save(); },
