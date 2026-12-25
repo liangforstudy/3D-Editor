@@ -51,15 +51,15 @@ await b.page.evaluate(async ({data,W,H,LINE,SPRING})=>{ const T=await import('th
    D:{out:[[0,0]],lean:[[0,13],[.8,1],[2.3,0]],look:[[0,4],[1.2,3],[2.3,0]],nod:[[0,1],[1,-2],[2.3,0]],shut:[[0,.3],[2.3,.35]],ear:[[0,0]],eye:[[0,0]],brow:[[0,0]]}}];
  for(const c of SC) if(c.duel){ let u=0,v=0; const h=1/240; c.sway=[]; for(let i=0;i<=c.d*240;i++){ const w=(mono(c.duel.D,i*h)-mono(c.duel.C,i*h))*.95; v+=((w-u)*170-v*15)*h; u+=v*h; c.sway.push(u); } }
  // Squash and stretch, after the realistic horse's Pop / Squeeze: press = how hard they are squeezed together (1) or stretched (below 0). Letting go is a sudden drop, and the spring does the rest.
- // shud: the shiver at the tightest point. ball: when the bulge of body runs across the line, and from which side.
+ // shud: the shiver at the tightest point. No travelling bulge: that belongs to the horse's long body (the user).
  const SPR=[
-  {tau:[[12.9,5.2],[14.1,8.6],[14.55,8.9],[14.75,9.5],[17,9.5]],press:[[12.9,0],[14.1,1],[14.55,1],[14.56,0]],shud:[14,14.56],ball:[12.8,14.9,-1]},
-  {tau:[[0,9.5],[1.3,9.3],[1.7,8.8],[2.6,6],[3.6,3.6],[4.5,2.1],[4.62,1],[4.8,.2],[7.6,0]],press:[[.3,0],[1.2,1],[1.6,1],[1.61,0],[2.2,0],[4.5,-1.15],[4.55,-1.15],[4.56,0]],shud:[1.1,1.61],ball:[.4,2.7,1]},
-  {tau:[[0,0],[.3,.1],[1,1.95],[1.5,2.9],[2.3,7],[2.7,8.8],[3.05,9],[3.25,9.5],[5.6,9.5]],press:[[1.1,0],[2.6,1],[3.05,1],[3.06,0]],shud:[2.5,3.06],ball:[1.4,3.7,-1]},
-  {tau:[[0,9.5],[.6,9.3],[.9,8.6],[1.5,4.6],[2,2.1],[2.12,1],[2.3,.2],[3.5,0]],press:[[.05,0],[.55,.9],[.8,.9],[.81,0],[1.2,0],[2,-.9],[2.02,-.9],[2.03,0]],shud:[.5,.81],ball:[.1,1.6,1]},
-  {tau:[[0,0],[.2,.1],[.6,1.95],[1,6],[1.25,8.8],[1.45,9.1],[1.6,9.5],[3.3,9.5]],press:[[.6,0],[1.25,.85],[1.42,.85],[1.43,0]],shud:[1.2,1.43],ball:[.65,1.9,-1]},
-  {tau:[[0,9.5],[.3,9.3],[.5,8],[.8,4],[1,2.1],[1.08,1],[1.2,.2],[2.3,0]],press:[[0,0],[.3,.75],[.42,.75],[.43,0],[.6,0],[1,-.7],[1.01,0]],shud:[.26,.43],ball:[.02,.95,1]}];
- if(SPRING) SC.forEach((c,i)=>{ const q=SPR[i], cut=q.tau[0][0]; c.tau=c.tau.filter(k=>k[0]<cut).concat(q.tau); Object.assign(c,{press:q.press,shud:q.shud,ball:q.ball}); let u=0,v=0,f=0,g=0; const h=1/240; c.sq=[]; c.fx=[];
+  {tau:[[12.9,5.2],[14.1,8.6],[14.55,8.9],[14.75,9.5],[17,9.5]],press:[[12.9,0],[14.1,1],[14.55,1],[14.56,0]],shud:[14,14.56]},
+  {tau:[[0,9.5],[1.3,9.3],[1.7,8.8],[2.6,6],[3.6,3.6],[4.5,2.1],[4.62,1],[4.8,.2],[7.6,0]],press:[[.3,0],[1.2,1],[1.6,1],[1.61,0],[2.2,0],[4.5,-1.15],[4.55,-1.15],[4.56,0]],shud:[1.1,1.61]},
+  {tau:[[0,0],[.3,.1],[1,1.95],[1.5,2.9],[2.3,7],[2.7,8.8],[3.05,9],[3.25,9.5],[5.6,9.5]],press:[[1.1,0],[2.6,1],[3.05,1],[3.06,0]],shud:[2.5,3.06]},
+  {tau:[[0,9.5],[.6,9.3],[.9,8.6],[1.5,4.6],[2,2.1],[2.12,1],[2.3,.2],[3.5,0]],press:[[.05,0],[.55,.9],[.8,.9],[.81,0],[1.2,0],[2,-.9],[2.02,-.9],[2.03,0]],shud:[.5,.81]},
+  {tau:[[0,0],[.2,.1],[.6,1.95],[1,6],[1.25,8.8],[1.45,9.1],[1.6,9.5],[3.3,9.5]],press:[[.6,0],[1.25,.85],[1.42,.85],[1.43,0]],shud:[1.2,1.43]},
+  {tau:[[0,9.5],[.3,9.3],[.5,8],[.8,4],[1,2.1],[1.08,1],[1.2,.2],[2.3,0]],press:[[0,0],[.3,.75],[.42,.75],[.43,0],[.6,0],[1,-.7],[1.01,0]],shud:[.26,.43]}];
+ if(SPRING) SC.forEach((c,i)=>{ const q=SPR[i], cut=q.tau[0][0]; c.tau=c.tau.filter(k=>k[0]<cut).concat(q.tau); Object.assign(c,{press:q.press,shud:q.shud}); let u=0,v=0,f=0,g=0; const h=1/240; c.sq=[]; c.fx=[];
    for(let k=0;k<=c.d*240;k++){ const x=k*h, tn=c.duel?Math.min(1.2,Math.abs(c.sway[k])*.8+Math.min(mono(c.duel.C,x),mono(c.duel.D,x))*.9):0, w=lin2(q.press,x)-tn*.8; v+=((w-u)*160-v*8.4)*h; u+=v*h; const rt=Math.max(-1.5,Math.min(1.5,v*.9)); g+=((rt-f)*70-g*5.86)*h; f+=g*h; c.sq.push(u); c.fx.push(f+.45*Math.max(0,u)); } });
  const PULL={out:.07,lean:23,look:-20,nod:4,shut:.72,ear:.9,eye:-.5,brow:-.5}, DRAG={out:-.005,lean:-3,look:21,nod:-8,shut:.03,ear:1,eye:1,brow:1};
  globalThis.frame=T0=>{ let q=T0, si=0; while(si<SC.length-1&&q>=SC[si].d-1e-6){ q-=SC[si].d; si++; } const sn0=SC[si], lt=Math.max(0,Math.min(q,sn0.d)), pullE=mono(sn0.pull,lt), beat=Math.max(0,Math.sin(lt*5.2)), jerk=pullE*beat**1.5, clock=T0, t=mono(sn0.tau,lt)-pullE*.16*beat*(si===0?1:.4), fC=sn0.duel?mono(sn0.duel.C,lt):0, fD=sn0.duel?mono(sn0.duel.D,lt):0, both=Math.min(fC,fD), shake=both*Math.sin(lt*43)*.035, tug=sn0.duel?sn0.sway[Math.round(lt*240)]+shake:sn0.tug?mono(sn0.tug,lt):0, taut=sn0.duel?Math.min(1.25,Math.abs(sn0.sway[Math.round(lt*240)])+both*1.25):Math.abs(tug), act=(A,k)=>{ const b=A[k]?mono(A[k],lt):0; if(!sn0.duel) return b; const me=A===sn0.C?fC:fD, him=A===sn0.C?-tug:tug, p=sm(me), g=sm(-him*1.15)*(1-p); return (b*(1-p)*(1-g)+PULL[k]*p+DRAG[k]*g)+(k==='lean'?shake*60:0); };
@@ -104,9 +104,8 @@ await b.page.evaluate(async ({data,W,H,LINE,SPRING})=>{ const T=await import('th
   });
   if(SPRING){ const iq=Math.round(lt*240), sh2=lt>sn0.shud[0]&&lt<sn0.shud[1]?Math.sin(lt*Math.PI*34)*Math.sin(Math.PI*(lt-sn0.shud[0])/(sn0.shud[1]-sn0.shud[0])):0, u0=sn0.sq[iq]+sh2*.09, u=u0<0?u0*(1.9-.9*sm(taut/.12)):u0, join=sm((t-1.7)/.5), qx=1-.25*u, qz=1+.2*u, qy=1+.07*u;
    FXU.value=sn0.fx[iq]*join; FXT.value=lt;
-   const [b0,b1,bs]=sn0.ball, bp=(lt-b0)/(b1-b0), run=bp>0&&bp<1?sm(bp/.15)*sm((1-bp)/.2):0, bw=sn0.duel?Math.min(1,taut)*(1-sm((lt-12.4)/.4)):0, amp=(run*1.25+bw*.85)*join, cx=run>0?bs*(.2-.4*(bp*bp*(3-2*bp))):Math.max(-.2,Math.min(.2,tug*.2)), by=1.13;
    const warp=(sg,x,y,z,o)=>{ const px=sg*S*(1-join), up=Math.max(0,y-.78), foot=sm(up/.1); let X=px+(x-px)*(1+(qx-1)*(.35+.65*foot)), Y=.78+up*qy, Z=.02+(z-.02)*(1+(qz-1)*foot);
-     const dx=X-cx,dy=(Y-by)*.8,dz=Z-.02,q=dx*dx+dy*dy, a=amp*foot*(Math.exp(-q/.016)*.62-Math.exp(-q/.07)*.2); o[0]=X+dx*a; o[1]=Y+(Y-by)*a*.6; o[2]=.02+dz*(1+a*1.15); o[1]-=.055*u*sm((y-1.36)/.16); };
+     o[0]=X; o[1]=Y; o[2]=Z; o[1]-=.055*u*sm((y-1.36)/.16); };
    const o=[0,0,0],e=[0,0,0],g=[0,0,0];
    M.forEach((m,ci)=>{ const sg=m.sgn, AC=ci?sn0.D:sn0.C, hx=sg*(hs+act(AC,'out')-seat)+m.head[0]; warp(sg,hx,m.head[1]-.02,m.head[2],o); const hd=[(o[0]-hx)*(join>.5&&(o[0]-hx)*sg<0?-.35:1)+sh2*.004*sg,o[1]-m.head[1]+.02,o[2]-m.head[2]];
      const go=(O,n,kh)=>{ for(let v=0;v<n;v++){ const i=v*3,k=kh(v),x=O[i],y=O[i+1],z=O[i+2]; if(k<1) warp(sg,x,y,z,o); else { o[0]=x;o[1]=y;o[2]=z; } O[i]=o[0]*(1-k)+(x+hd[0])*k; O[i+1]=o[1]*(1-k)+(y+hd[1])*k; O[i+2]=o[2]*(1-k)+(z+hd[2])*k; } };

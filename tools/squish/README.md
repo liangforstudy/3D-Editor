@@ -35,7 +35,7 @@ Six scenes, in `SC` in `film.mjs`: the 1st, 3rd and 10th time they merge, each f
 ## STYLE=spring: the realistic horse's squash and stretch
 Put `STYLE=spring ` in front of `node` (works with either pattern). The user prefers this body motion to the lumpy clay (2026-12-25). It copies Pop / Squeeze from `slim-body.html` in liangforstudy/fireship-fable-5-2-horse-with-addons:
 - **Squeeze, shiver, let go.** `press` in `SPR` is how hard they are squeezed together sideways (1) or stretched (below 0). Letting go is a sudden drop; a spring with the horse's wobble (1.9 a second, dying at 4.2) does the rest.
-- **The bulge** (`ball`): a ball of body runs from the cat across the line into the dog, slimmer behind it. Pulling apart runs it back. In the tug of war it goes to whoever is winning.
+- **No travelling bulge.** The horse's volume hand-over is for the horse only: it works because his body is long (the user, 2026-12-25). Don't add it to two-legged pairs.
 - **Skin folds** are the horse's own `pmFold` shading: they roll towards the line and bunch up while squeezed, and the skin goes smooth and tight while stretched.
 - Heads never squash. They are kept apart while the bodies are squeezed.
 
