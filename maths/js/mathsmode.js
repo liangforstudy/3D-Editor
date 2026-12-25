@@ -63,8 +63,8 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function wearShapes(){ const g=m.shapes.geometry, mats=[]; g.clearGroups(); for(const [part,a,n] of m.runs){ const q=m.mats[part].shape; if(q.transparent){ g.addGroup(a,n,mats.length); mats.push(depthOnly); } g.addGroup(a,n,mats.length); mats.push(q); } m.shapes.material=mats; }
 
   /* ---- shapes ---- */
-  // Cuts can be seen and picked, except the huge ones that stand in for a flat plane.
-  const offered=(o,i)=>{ const h=W.extent(m.S).h*.18; return m.sel?.i===i||[0,1,2].every(a=>o.a.hi[a]-o.a.lo[a]<h); };
+  // Cuts can be seen and picked, except the huge ones that stand in for a flat plane. Those are never tubes.
+  const offered=(o,i)=>{ if(points(o.s).length>1) return true; const h=W.extent(m.S).h*.18; return m.sel?.i===i||[0,1,2].every(a=>o.a.hi[a]-o.a.lo[a]<h); };
   function buildShapes(){ m.S=solids(m.recipe); m.list=listOf(m.S); m.at=[]; m.runs=[]; m.colour=[]; const F=[], X=[]; let n=0;
     // `at`: where each shape starts, and its mirrored copy, whose triangles turn the other way.
     m.S.forEach((o,i)=>{ if(o.a.cut&&!offered(o,i)) return; const T=o.a.cut?X:F, a=T.length, g=kindOf(o.s), f=g?g.index.array:tubeFaces(points(o.s).length), size=sizeOf(o.s), e={a:n,b:-1,size}; for(const x of f) T.push(n+x); n+=size; if(o.b){ e.b=n; for(let k=0;k<f.length;k+=3) T.push(n+f[k],n+f[k+2],n+f[k+1]); n+=size; } m.at[i]=e;
@@ -131,12 +131,12 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function drag(s,x,y){ aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),s.at); const p=ray.ray.intersectPlane(plane,V()); return p?p.sub(s.at).divideScalar(m.pop.k).toArray():null; }
   const paint=(s,all)=>s.g.on.forEach((v,i)=>{ if(v||all) put(i,s.g.W[i]); });
   function begin(o){ m.stroke={far:0,t:performance.now(),was:m.list,...o}; return true; }
-  function down(x,y){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
+  function down(x,y,finger){ if(!m||m.stroke) return false; if(tool==='Handles') return grip(x,y,finger); const hit=under(x,y,m.S); if(!hit) return false; m.part=m.S[hit.i].part;
     const at=root.localToWorld(V().fromArray(hit.p)), R=S.radius/m.pop.k, list=m.list, turned=()=>{ const g=m.stroke.g; if(g.added){ buildShapes(); } m.stroke.skin=holdSkin(g.added,list); };
     if(tool==='Grab'){ begin({kind:tool,at,g:W.grab(m.recipe,hit,R)}); turned(); paint(m.stroke); }
     else if(tool==='Inflate'){ begin({kind:tool,hit,g:W.inflate(m.recipe,hit,R)}); turned(); work(.12); }
     else if(tool==='Smooth'){ begin({kind:tool,hit,live:true,g:W.smooth(m.recipe,hit,R)}); work(.12); }
-    else { begin({kind:tool,live:true,S:m.S,far:1,g:W.clay(m.recipe,hit,R,S.intensity,invert)}); buildShapes(); ask(); } return true; }
+    else { begin({kind:tool,live:true,S:m.S,far:1,side:hit.side,g:W.clay(m.recipe,hit,R,S.intensity,invert)}); buildShapes(); ask(); } return true; }
   // Inflate and Smooth: dt seconds of work where the finger is.
   function work(dt){ const s=m.stroke; if(!s.hit) return; const n=dt*S.intensity*(s.kind==='Inflate'?.55:1.6)*(invert?-1:1), before=s.g.on.slice(), glow=s.lit||[]; s.g.step(s.hit,n); s.far=1; s.lit=s.g.W.map(w=>w.some(x=>x[0]>0)); s.g.on.forEach((v,i)=>{ if(v||before[i]||glow[i]) put(i,s.g.W[i]); }); if(s.live){ if(!busy&&!wish) ask(); } else bend(s); }
   function move(x,y){ const s=m?.stroke; if(!s) return; if(s.dot||s.kind==='Handles') return pull(s,x,y);
@@ -144,7 +144,10 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     else if(s.kind==='Clay'){ const h=under(x,y,s.S); if(h&&s.g.add(h)){ buildShapes(); if(!busy&&!wish) ask(); } }
     else s.hit=under(x,y,m.S)||null; }
   function tick(now){ if(!m) return; const s=m.stroke; if(s&&(s.kind==='Inflate'||s.kind==='Smooth')){ const dt=Math.min(.05,(now-s.t)/1000); if(dt>0){ s.t=now; work(dt); } } showDots(); }
-  function up(){ const s=m?.stroke; if(!s) return; if(!s.far) return s.kind==='Handles'?(m.stroke=null,buildShapes()):cancel(); s.g.end(); m.stroke=null; buildShapes(); keep(); ask(); }
+  function up(){ const s=m?.stroke; if(!s) return; if(!s.far){ if(s.kind!=='Handles') return cancel(); m.stroke=null; const h=s.loose&&shapeAt(s.x,s.y); if(h&&h.i!==m.sel.i) take(h); else buildShapes(); return; } s.g.end(); m.stroke=null; buildShapes();
+    // The shape just laid is the chosen one, so Handles starts with its dots.
+    if(s.kind==='Clay'){ const i=m.S.findIndex(o=>o.s===s.g.s); m.sel=i<0?null:{i,side:s.side,k:0}; }
+    keep(); ask(); }
   // Back to how it was before the finger went down.
   function cancel(){ const s=m?.stroke; if(!s) return; m.stroke=null; m.recipe=JSON.parse(m.now); if(s.skin&&m.skin&&m.skin.list===s.was&&!s.g.added){ const a=m.skin.mesh.geometry.attributes.position; a.array.set(s.skin); a.needsUpdate=true; m.skin.mesh.geometry.computeVertexNormals(); }
     buildShapes(); if(s.live||s.g?.added||m.fresh!==version) ask(); }
@@ -156,10 +159,11 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function startOver(){ if(!m||m.now===m.built) return; m.recipe=JSON.parse(m.built); m.sel=null; buildShapes(); keep(); ask(); }
 
   /* ---- handles ---- dots on the chosen shape, always the same size on screen and on top of everything.
-     White: moves a point of the shape. Teal: its size. Gold: turns it, the way it looks from here. */
+     White: moves a point of the shape. Teal: its size. Gold: turns it, the way it looks from here.
+     Violet: moves a whole tube, as its own dots cover most of it. */
   const disc=document.createElement('canvas'); disc.width=disc.height=64; { const c=disc.getContext('2d'); c.arc(32,32,29,0,7); c.fillStyle='#12181c'; c.fill(); c.beginPath(); c.arc(32,32,22,0,7); c.fillStyle='#fff'; c.fill(); }
   const DOTS=40, dots=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({size:20*Math.min(devicePixelRatio||1,2),sizeAttenuation:false,map:new THREE.CanvasTexture(disc),vertexColors:true,transparent:true,depthTest:false,depthWrite:false})); for(const k of ['position','color']) dots.geometry.setAttribute(k,new THREE.BufferAttribute(new Float32Array(DOTS*3),3)); dots.frustumCulled=false; dots.renderOrder=9; dots.visible=false; root.add(dots);
-  const WHITE=[1,1,1], TEAL=GLOW, GOLD=new THREE.Color(0xf0b429).toArray(), HERE=new THREE.Color(0x8fd0ff).toArray();
+  const WHITE=[1,1,1], TEAL=GLOW, GOLD=new THREE.Color(0xf0b429).toArray(), VIOLET=new THREE.Color(0xb48cff).toArray(), HERE=new THREE.Color(0x8fd0ff).toArray();
   const mir=p=>[-p[0],p[1],p[2]], onScreen=p=>{ const v=root.localToWorld(V().fromArray(p)).project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; };
   // How long one screen pixel is at p, in the recipe's units.
   const pixel=p=>{ const v=root.localToWorld(V().fromArray(p)), z=v.sub(camera.position).dot(camera.getWorldDirection(V())); return 2*z*Math.tan(camera.fov*Math.PI/360)/innerHeight/m.pop.k; };
@@ -167,25 +171,35 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     if(P.length<2){ const z=s.size||[s.r,s.r,s.r], T=s.turn?Maths.turner(s.turn).out:v=>v, face=camera.getWorldDirection(V()).toArray(); let far=0; [[1,0,0],[0,1,0],[0,0,1]].forEach((a,k)=>{ const d=put(T(a)); const c=d[0]*face[0]+d[1]*face[1]+d[2]*face[2]; if(Math.abs(c)>.9) return; const r=Math.max(z[k],px*42/Math.sqrt(1-c*c)); far=Math.max(far,r); l.push({kind:'size',k,p:put(P[0].map((x,i)=>x+T(a)[i]*r)),c:TEAL}); });
       // The turning dot sits out to the side of the others, as seen from here.
       const c=onScreen(put(P[0])), up=camera.matrixWorld.elements, u=[0,1,2].map(i=>(up[i]+up[4+i])*Math.SQRT1_2); l.push({kind:'turn',p:put(P[0]).map((x,i)=>x+u[i]*(far+px*34)),c:GOLD}); l.unshift({kind:'move',k:0,p:put(P[0]),c:WHITE}); return l; }
-    const n=Math.min(P.length,12), at=Array.from({length:n},(_,i)=>Math.round(i*(P.length-1)/(n-1))), R=radii(s); e.k=at.reduce((a,b)=>Math.abs(b-(e.k??0))<Math.abs(a-(e.k??0))?b:a);
+    // A drawn tube has a point every few pixels. Only as many dots as fingers can tell apart: zooming in shows more.
+    const Q=P.map(p=>onScreen(put(p))), len=Q.reduce((n,q,i)=>i?n+Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]):0,0), n=P.length<5?P.length:Math.max(2,Math.min(P.length,12,Math.round(len/GAP)+1)), at=Array.from({length:n},(_,i)=>Math.round(i*(P.length-1)/(n-1))), R=radii(s); const want=e.k; e.k=at.reduce((a,b)=>Math.abs(b-(want??0))<Math.abs(a-(want??0))?b:a);
     at.forEach((k,i)=>l.push({kind:'move',k,from:at[i-1]??k,to:at[i+1]??k,p:put(P[k]),c:k===e.k&&P.length>1?HERE:WHITE}));
     // The chosen point's thickness, across the shape as seen from here.
-    const k=e.k, a=onScreen(put(P[Math.max(0,k-1)])), b=onScreen(put(P[Math.min(P.length-1,k+1)])), h=Math.hypot(b[0]-a[0],b[1]-a[1])||1, x=-(b[1]-a[1])/h, y=(b[0]-a[0])/h, E=camera.matrixWorld.elements, r=Math.max(R[k],px*38), d=h<2?[1,0]:[x,-y]; l.push({kind:'thick',k,p:put(P[k]).map((v,i)=>v+(E[i]*d[0]+E[4+i]*d[1])*r),c:TEAL}); return l; }
+    const k=e.k, a=onScreen(put(P[Math.max(0,k-1)])), b=onScreen(put(P[Math.min(P.length-1,k+1)])), h=Math.hypot(b[0]-a[0],b[1]-a[1])||1, x=-(b[1]-a[1])/h, y=(b[0]-a[0])/h, E=camera.matrixWorld.elements, r=Math.max(R[k],px*38), d=h<2?[1,0]:[x,-y]; l.push({kind:'thick',k,p:put(P[k]).map((v,i)=>v+(E[i]*d[0]+E[4+i]*d[1])*r),c:TEAL});
+    // Out to the other side of the middle.
+    { const m0=P.length>>1, u=Q[Math.max(0,m0-1)], v=Q[Math.min(P.length-1,m0+1)], g=Math.hypot(v[0]-u[0],v[1]-u[1]), d=g<2?[-1,0]:[(v[1]-u[1])/g,(v[0]-u[0])/g], out=(R[m0]+px*52); l.push({kind:'all',p:P.length%2?put(P[m0]).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out):put(P[m0].map((q,i)=>(q+P[m0-1][i])/2)).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out),c:VIOLET}); }
+    return l; }
   function showDots(){ const on=tool==='Handles'&&!!m.sel&&!!m.S[m.sel.i]; dots.visible=on; if(!on) return; const l=dotList().slice(0,DOTS), A=dots.geometry.attributes; l.forEach((d,i)=>{ A.position.setXYZ(i,...d.p); A.color.setXYZ(i,...d.c); }); A.position.needsUpdate=A.color.needsUpdate=true; dots.geometry.setDrawRange(0,l.length); }
   function choose(i,side,k){ m.sel=i===null?null:{i,side,k}; if(i!==null) m.part=m.S[i].part; buildShapes(); }
   // A finger down with Handles: on a dot, else on a shape, which becomes the chosen one and can be dragged at once.
-  function grip(x,y){ let dot=null, best=26; if(m.sel) for(const d of dotList()){ const p=onScreen(d.p), q=Math.hypot(p[0]-x,p[1]-y)-(d.kind==='move'?0:4); if(q<best){ best=q; dot=d; } }
-    if(!dot){ const h=under(x,y,m.S.map((o,i)=>o.a.cut&&(!m.cuts.visible||!offered(o,i))?{...o,skip:true}:o),true); if(!h) return false; const t=W.along(m.S[h.i].s,h.side<0?mir(h.p):h.p); choose(h.i,h.side,Math.round(t)); begin({kind:'Handles',at:root.localToWorld(V().fromArray(h.p)),x,y}); onChange(); return true; }
-    if(dot.kind==='move'||dot.kind==='thick') m.sel.k=dot.k; begin({kind:'Handles',dot,at:root.localToWorld(V().fromArray(dot.p)),x,y}); return true; }
+  // For a finger a dot wins from further away than for a mouse. A tap that far out, without a drag, still
+  // picks the shape under it.
+  const GAP=56, NEAR=26, FINGER=44;
+  const shapeAt=(x,y)=>under(x,y,m.S.map((o,i)=>o.a.cut&&(!m.cuts.visible||!offered(o,i))?{...o,skip:true}:o),true);
+  const take=h=>choose(h.i,h.side,Math.round(W.along(m.S[h.i].s,h.side<0?mir(h.p):h.p)));
+  function grip(x,y,finger){ let dot=null, best=finger?FINGER:NEAR; if(m.sel) for(const d of dotList()){ const p=onScreen(d.p), q=Math.hypot(p[0]-x,p[1]-y)-(d.kind==='move'?0:d.kind==='all'?-6:4); if(q<best){ best=q; dot=d; } }
+    if(!dot){ const h=shapeAt(x,y); if(!h) return false; take(h); begin({kind:'Handles',at:root.localToWorld(V().fromArray(h.p)),x,y}); onChange(); return true; }
+    if(dot.kind==='move'||dot.kind==='thick') m.sel.k=dot.k; // The drag counts from where the finger is, not from the dot, so taking one from beside it doesn't make it jump.
+    const from=root.localToWorld(V().fromArray(dot.p)); aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),from); begin({kind:'Handles',dot,from,loose:best>NEAR,at:ray.ray.intersectPlane(plane,V())||from,x,y}); return true; }
   // Changing the chosen shape starts at the first real movement, so a tap never leaves a mark.
   function startEdit(s){ const i=m.sel.i; s.g=W.edit(m.recipe,i); m.S=s.g.S; s.skin=holdSkin(null,m.list); }
   const shown=s=>{ paint(s); if(!s.live) bend(s); else if(!busy&&!wish) ask(); };
   function pull(s,x,y){ if(!s.g){ if(Math.hypot(x-s.x,y-s.y)<6) return; startEdit(s); } const e=m.sel, g=s.g, w=drag(s,x,y); if(!w) return; s.far=1; const d=e.side<0?mir(w):w, dot=s.dot;
     // On the middle line and not mirrored: it stays there, or the body would lose its two equal sides.
     const own=g.s, mid=!own.mirror&&g.was.P.every(p=>Math.abs(p[0])<1e-4); if(mid&&dot?.kind!=='size'&&dot?.kind!=='thick') d[0]=0;
-    if(!dot) g.move(d); else if(dot.kind==='move') g.move(d,g.was.P.map((_,k)=>k===dot.k?1:k>dot.k&&k<dot.to?(dot.to-k)/(dot.to-dot.k):k<dot.k&&k>dot.from?(k-dot.from)/(dot.k-dot.from):0));
+    if(!dot||dot.kind==='all') g.move(d); else if(dot.kind==='move') g.move(d,g.was.P.map((_,k)=>k===dot.k?1:k>dot.k&&k<dot.to?(dot.to-k)/(dot.to-dot.k):k<dot.k&&k>dot.from?(k-dot.from)/(dot.k-dot.from):0));
     else if(dot.kind==='size'){ const a=[0,0,0]; a[dot.k]=1; const ax=g.was.turn?Maths.turner(g.was.turn).out(a):a, f=camera.getWorldDirection(V()).toArray(); if(e.side<0) f[0]*=-1; const c=ax[0]*f[0]+ax[1]*f[1]+ax[2]*f[2], along=(d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2])/Math.max(.15,1-c*c); g.size(g.was.size.map((v,k)=>k===dot.k?v+along:v)); }
-    else if(dot.kind==='thick'){ const P=g.was.P[dot.k], o=e.side<0?mir(P):P, q=root.worldToLocal(s.at.clone()).toArray(), u=q.map((v,i)=>v-o[i]), l=Math.hypot(...u)||1, add=(w[0]*u[0]+w[1]*u[1]+w[2]*u[2])/l; g.thick((r,k)=>k===dot.k?r+add:r); }
+    else if(dot.kind==='thick'){ const P=g.was.P[dot.k], o=e.side<0?mir(P):P, q=root.worldToLocal(s.from.clone()).toArray(), u=q.map((v,i)=>v-o[i]), l=Math.hypot(...u)||1, add=(w[0]*u[0]+w[1]*u[1]+w[2]*u[2])/l; g.thick((r,k)=>k===dot.k?r+add:r); }
     else { const c=onScreen(e.side<0?mir(g.was.P[0]):g.was.P[0]), a=Math.atan2(y-c[1],x-c[0])-Math.atan2(s.y-c[1],s.x-c[0]), n=camera.getWorldDirection(V()), Q=new THREE.Quaternion().setFromAxisAngle(n,a), old=g.was.turn?Maths.turner(g.was.turn).out:v=>v; let out=v=>{ const r=V().fromArray(e.side<0?mir(old(v)):old(v)).applyQuaternion(Q).toArray(); return e.side<0?mir(r):r; }; let t=W.degrees(out); if(mid) t=[t[0],0,0]; g.turn(t); }
     shown(s); }
 
@@ -194,13 +208,15 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function tune(kind,v){ if(!m?.sel) return; let s=m.stroke; if(s&&s.kind!=='Panel') return; if(!s){ begin({kind:'Panel',far:1,live:kind==='soft'}); s=m.stroke; startEdit(s); if(s.live) s.skin=null; } s.g[kind](v); shown(s); }
   function act(fn){ if(!m?.sel||m.stroke) return; const why=fn(m.recipe,m.sel.i); if(why){ m.recipe=JSON.parse(m.now); toast(why); return false; } return true; }
   const after=i=>{ buildShapes(); keep(); ask(); if(i!==undefined) choose(i,m.sel?.side||1,0); else choose(null); };
-  function copy(){ const e=m?.sel; if(e&&act(W.copyShape)){ after(e.i+1); toast('Copied. Drag the new shape into place.'); } }
+  function copy(){ const e=m?.sel, s=e&&m.S[e.i].s; if(e&&act(W.copyShape)){ after(solids(m.recipe).findIndex(o=>o.s===s)+1); toast('Copied. Drag the new shape into place.'); } }
   function drop(){ if(act(W.dropShape)) after(); }
   function cut(){ const e=m?.sel; if(e&&act(W.cutShape)) after(e.i); }
 
   /* ---- surface ---- opacity, shine and metal of the part last touched */
   const surface={get id(){return 'maths'+m.ch+':'+m.part},get name(){return m.recipe.parts[m.part].name||'Part'},get finish(){return finishOf(m.recipe.parts[m.part])},set(f){ setFinishOf(m.recipe.parts[m.part],cleanFinish(f)); dressAll(); },push(){ keep(); }};
   function setTool(t){ if(m) cancel(); tool=t; if(m){ m.S.forEach((o,i)=>put(i)); showLook(); } }
-  return {open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
+  // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
+  const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
+  return {depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
     get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,cuts:m.cuts,skinMesh:m.skin?.mesh,skinParts:m.skin?.parts,sel:m.sel,dots:m.sel?dotList().map(d=>({kind:d.kind,k:d.k,p:d.p,at:onScreen(d.p)})):[]}}};
 }

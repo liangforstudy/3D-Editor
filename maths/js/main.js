@@ -128,7 +128,7 @@ el.addEventListener('pointerdown',e=>{
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
   if(mode!=='shape'&&mode!=='maths'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
   E.state.pressure=press(e);
-  op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y))?'tool':'orbit';
+  op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y,e.pointerType==='touch'))?'tool':'orbit';
 });
 el.addEventListener('pointermove',e=>{
   const p=pts.get(e.pointerId); if(!p){ if(!pts.size&&e.pointerType==='mouse'&&brush()) E.hover(e.clientX,e.clientY); return; }
@@ -174,11 +174,17 @@ function bar(){ const t=$('tools'); if(barMode) barAt[barMode]=t.scrollLeft; bar
     b.textContent=d[0]; if(d[2]&&!TOGGLES.includes(d[0])) b.dataset.choice=''; if(PICKERS.includes(d[0])) b.dataset.nohaptic=''; b.onclick=()=>{ d[1](); ui(); }; t.append(b); items.push([b,d]); } }
 const SL=[{n:'Size',get:()=>Math.sqrt((S.radius-.02)/.98),set:v=>S.radius=.02+.98*v*v,txt:()=>S.radius.toFixed(2)},{n:'Strength',get:()=>S.intensity,set:v=>S.intensity=Math.max(.05,v),txt:()=>Math.round(S.intensity*100)+'%'},{n:'Detail',get:()=>(S.detail-1)/9,set:v=>S.detail=1+Math.round(v*9),txt:()=>S.detail},
   ...[['Head','head',1,3],['Body','body',.3,1],['Neck','neck',.2,.95]].map(([n,k,a,b])=>({n,chibi:true,get:()=>((Chibi.st[k]??a)-a)/(b-a),set:v=>Chibi.set(k,a+(b-a)*v),txt:()=>Math.round((Chibi.st[k]??a)*100)+'%'}))];
+/* ---- size circle ---- how big the brush is, around the middle of the view (where a crosshair would
+   be), at the distance of what is there. Quick in while Size changes, slow out after. */
+let ringOff=0; const ringEl=$('sizeRing');
+function sizeRing(on){ clearTimeout(ringOff); if(!on){ ringEl.classList.remove('on'); return; } const maths=mode==='maths', far=maths?Mth.depth():E.mesh.visible&&E.raycastMesh(innerWidth/2,innerHeight/2)?E.hit.t:0;
+  const px=S.radius*(maths?Mth.wide:1)/((far||camera.position.distanceTo(target))*Math.tan(camera.fov*Math.PI/360))*innerHeight; ringEl.style.width=ringEl.style.height=px.toFixed(1)+'px'; ringEl.classList.add('on'); }
+const ringBlink=()=>{ sizeRing(true); ringOff=setTimeout(()=>sizeRing(false),500); };   // for keys, which have no release to wait for
 for(const s of SL){ const d=s.el=document.createElement('div'); d.className='sl'; d.tabIndex=0; d.setAttribute('role','slider'); d.setAttribute('aria-label',s.n); d.setAttribute('aria-valuemin',0); d.setAttribute('aria-valuemax',100); d.innerHTML=`<i></i><span>${s.n}</span><span></span>`;
   const put=v=>{ s.set(Math.min(1,Math.max(0,v))); ui(); }; let h=null;
-  d.onpointerdown=e=>{ if(h) return; d.setPointerCapture(e.pointerId); h={id:e.pointerId,y:e.clientY,v:s.get()}; };   // relative drag: touching never jumps the value
-  d.onpointermove=e=>{ if(h?.id===e.pointerId) put(h.v+(h.y-e.clientY)/d.clientHeight); }; d.onpointerup=d.onpointercancel=e=>{ if(h?.id===e.pointerId) h=null; };
-  d.onkeydown=e=>{ const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key]; if(k){ e.preventDefault(); const st=s.n==='Detail'?Math.sign(k)/9:k; put(s.get()+st); } }; $('sliders').append(d); }
+  d.onpointerdown=e=>{ if(h) return; d.setPointerCapture(e.pointerId); h={id:e.pointerId,y:e.clientY,v:s.get()}; if(s.n==='Size') sizeRing(true); };   // relative drag: touching never jumps the value
+  d.onpointermove=e=>{ if(h?.id===e.pointerId) { put(h.v+(h.y-e.clientY)/d.clientHeight); if(s.n==='Size') sizeRing(true); } }; d.onpointerup=d.onpointercancel=e=>{ if(h?.id===e.pointerId){ h=null; if(s.n==='Size') sizeRing(false); } };
+  d.onkeydown=e=>{ const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[e.key]; if(k){ e.preventDefault(); const st=s.n==='Detail'?Math.sign(k)/9:k; put(s.get()+st); if(s.n==='Size') ringBlink(); } }; $('sliders').append(d); }
 let shown='';
 function ui(force){ const built=shown!==mode||force===true; if(built){ shown=mode; bar(); }
   for(const [b,d] of items){ if(d[2]) b.setAttribute('aria-pressed',!!d[2]()); b.disabled=!!d[3]?.(); }
@@ -192,7 +198,7 @@ $('undo').onclick=()=>undo(); $('redo').onclick=()=>undo(true); $('orbit').oncli
 addEventListener('keydown',e=>{ if(Play.on){ if(e.key==='Escape') Play.stop(); else if(e.key===' '&&!Play.auto&&e.target.tagName!=='BUTTON'){ e.preventDefault(); Play.play(); } return; } if(Proj.open){ if(e.key==='Escape') Proj.escape(); return; } if(!$('ask').hidden){ if(e.key==='Escape') askDone(); return; } if(['INPUT','SELECT'].includes(e.target.tagName)) return; const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
   if(k==='escape'){ sheet(false); if(panelOpen) openPanel(false); } if(!$('sheet').hidden) return;
   if(mod){ if(k==='z'){ e.preventDefault(); undo(e.shiftKey); } if(k==='y'){ e.preventDefault(); undo(true); } return; }
-  if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']') E.setRadius(S.radius*1.15); if(k==='[') E.setRadius(S.radius/1.15);
+  if(k==='shift'&&(mode==='sculpt'||mode==='shape')) S.shift=true; if(k==='alt'){ S.alt=true; e.preventDefault(); } if(k===']'||k==='['){ E.setRadius(k===']'?S.radius*1.15:S.radius/1.15); if(!$('sliders').hidden) ringBlink(); }
   if('12345'.includes(k)&&mode!=='shape') setMode(Object.keys(MODES).filter(m=>m!=='maths')[k-1]); if(k==='f') home(); if(k==='w') setLook((look+1)%3);
   const t={m:'move',t:'topo',h:'snake',d:'standard',c:'clay',s:'smooth'}[k]; if(t&&(mode==='sculpt'||mode==='shape'&&t!=='snake')) sc(t)(); ui(); });
 addEventListener('keyup',e=>{ if(e.key==='Shift') S.shift=false; if(e.key==='Alt') S.alt=false; ui(); }); addEventListener('blur',()=>{ S.shift=S.alt=false; ui(); });
@@ -428,14 +434,8 @@ $('fRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryD
 // Examples: the list is examples/index.json, so adding one needs no code. Each opens in its own project.
 let exList=null;
 async function getText(u){ let r; try{ r=await fetch(u); }catch{} if(!r?.ok) throw Error("That example can't be downloaded. Check your connection, then try again."); return r.text(); }
-async function showExamples(){ if(exList&&$('examples').children.length) return exFolders(); try{ exList=JSON.parse(await getText(asset('examples/index.json'))); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
-exFolders(); }
-// One folder per character. index.json lists the newest version first, so the folder shows that one's picture.
-const exCard=(pic,name,note,go)=>{ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src=asset('examples/'+pic); i.alt=''; i.onerror=()=>i.remove(); s.textContent=name; if(note){ const n=document.createElement('small'); n.textContent=note; s.append(n); } b.append(i,s); b.onclick=go; return b; };
-function exFolders(from){ const box=$('examples'), f=new Map(); for(const x of exList){ const c=x.character||x.name; f.has(c)?f.get(c).push(x):f.set(c,[x]); }
-  box.className=''; box.replaceChildren(...[...f].map(([c,v])=>exCard(v[0].picture,c,v.length===1?'1 version':v.length+' versions',()=>exVersions(c,v)))); const k=[...f.keys()].indexOf(from); if(k>=0){ box.children[k].scrollIntoView({block:'nearest',inline:'center'}); box.children[k].focus({preventScroll:true}); } }
-function exVersions(c,v){ const box=$('examples'), h=document.createElement('div'), back=document.createElement('button'), t=document.createElement('b'); h.className='exHead'; back.textContent='‹ Examples'; back.onclick=()=>exFolders(c); t.textContent=c; h.append(back,t);
-  box.className='open'; box.replaceChildren(h,...v.map((x,i)=>exCard(x.picture,x.name,i||v.length===1?'':'Latest',()=>{ sheet(false); tryDo(()=>openExample(x)); }))); box.scrollLeft=0; back.focus({preventScroll:true}); }
+async function showExamples(){ if($('examples').children.length) return; try{ exList=JSON.parse(await getText(asset('examples/index.json'))); }catch{ exList=null; $('examples').textContent="Can't load the examples. Check your connection, then open this again."; return; }
+  $('examples').textContent=''; for(const x of exList){ const b=document.createElement('button'), i=document.createElement('img'), s=document.createElement('span'); b.className='ex'; i.src=asset('examples/'+x.picture); i.alt=''; i.onerror=()=>i.remove(); s.textContent=x.name; b.append(i,s); b.onclick=()=>{ sheet(false); tryDo(()=>openExample(x)); }; $('examples').append(b); } }
 let fetching=false;
 async function openExample(x){ if(popping||fetching) return; if(job) throw Error(stillBuilding()); fetching=true; try{ toast(`Getting ${x.name}...`); const f=new File([await getText(asset('examples/'+x.file))],x.file);
     if(await Proj.create({scene:{active:0,objects:[]}},x.name)){ fetching=false; await buildMaths(f); } } finally{ fetching=false; } }

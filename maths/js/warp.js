@@ -9,6 +9,8 @@
 //  - everything else with a position (joints, paint, layers, feathers, fine regions, pose shapes)
 //    goes along with the solid shapes it sits on, so spots and bones stay in place on the body
 //  - both sides of the body always change together, as mirrored shapes are written down only once
+//  - limbs written as two separate parts (the dolphin's legs) count as mirrored too: a shape there and
+//    its twin on the other side change as one, and Clay lays or carves on both
 //  - a long capsule or tube grabbed in its middle gets a new point there, so it bends
 import {shapeList,turner} from './maths.js';
 const mir=p=>[-p[0],p[1],p[2]], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]), mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), r4=x=>Math.round(x*1e4)/1e4;
@@ -19,6 +21,17 @@ export const radii=s=>s.points?(Array.isArray(s.r)?s.r:s.points.map(()=>s.r)):[s
 // Solid shapes: {s, part, k (its place in the part), a, b}, with a the shape to measure to and b its mirrored copy.
 export function solids(recipe){ const out=[]; recipe.parts.forEach((p,part)=>{ if(p.layerOf!==undefined) return; (p.shapes||[]).forEach((s,k)=>{ const [a,b]=shapeList([s],`Part ${part+1}, shape ${k+1}`); out.push({s,part,k,a,b}); }); }); return out; }
 export function extent(S){ let lo=1/0, hi=-1/0; for(const {a} of S) if(!a.cut){ lo=Math.min(lo,a.lo[1]); hi=Math.max(hi,a.hi[1]); } return {lo,hi,h:Math.max(hi-lo,1e-6)}; }
+
+// Pairs of separate shapes that are each other's mirror image: for every shape the number of its twin, or -1.
+// Worked out from where they are, so nothing extra is written in the recipe.
+export function twins(S){ const e=extent(S).h*4e-4, T=S.map(()=>-1), near=(a,b)=>Math.abs(a-b)<=e, x=o=>points(o.s)[0][0];
+  const same=(a,b)=>{ const P=points(a.s), Q=points(b.s), r=radii(a.s), q=radii(b.s), t=mirTurn(a.s.turn||[0,0,0]), u=b.s.turn||[0,0,0]; return a.s.type===b.s.type&&!a.s.cut===!b.s.cut&&P.length===Q.length&&P.every((p,k)=>near(p[0],-Q[k][0])&&near(p[1],Q[k][1])&&near(p[2],Q[k][2]))&&(a.s.size?a.s.size.every((v,k)=>near(v,b.s.size[k])):r.every((v,k)=>near(v,q[k])))&&t.every((v,k)=>Math.abs(v-u[k])<.3); };
+  S.forEach((a,i)=>{ if(a.s.mirror||T[i]>=0||points(a.s).every(p=>Math.abs(p[0])<=e)) return; for(let j=i+1;j<S.length;j++) if(T[j]<0&&!S[j].s.mirror&&near(x(a),-x(S[j]))&&same(a,S[j])){ T[i]=j; T[j]=i; break; } }); return T; }
+const mirTurn=t=>[t[0],-t[1]||0,-t[2]||0];
+// Gives shape t the numbers of s, on the other side. Its own joint stays.
+function mirrorTo(t,s){ for(const k of ['type','at','from','to','points','r','r2','size','round','turn','blend']) delete t[k]; const c=JSON.parse(JSON.stringify(s)); for(const k of ['type','at','from','to','points','r','r2','size','round','turn','blend']) if(c[k]!==undefined) t[k]=['at','from','to'].includes(k)?mir(c[k]):k==='points'?c[k].map(mir):k==='turn'?mirTurn(c[k]):c[k]; }
+// The part that is the other side of `part`, if most of its solid shapes have their twin there: else -1.
+function otherSide(S,T,part){ const n={}; let all=0; S.forEach((o,i)=>{ if(o.part!==part||o.a.cut) return; all++; const q=T[i]>=0?S[T[i]].part:part; if(q!==part) n[q]=(n[q]||0)+1; }); for(const q in n) if(n[q]>all/2) return +q; return -1; }
 
 // How far along a shape's points q is: 1.25 is a quarter of the way from the second to the third.
 export function along(s,q){ const P=points(s); if(P.length<2) return 0; const R=radii(s); let best=1/0, at=0;
@@ -118,27 +131,32 @@ export function smooth(recipe,hit,R){ const S0=solids(recipe), c=change(recipe,S
   return g; }
 // Which way the surface faces at p.
 export function facing(S,p){ const h=extent(S).h*.001, C=S.flatMap(o=>o.a.cut?[]:o.b?[o.a,o.b]:[o.a]), d=q=>{ let m=1/0; for(const f of C) if(boxAway(f,q)<m) m=Math.min(m,f.d(q)); return m; }, n=[0,1,2].map(a=>{ const u=[...p], v=[...p]; u[a]+=h; v[a]-=h; return d(u)-d(v); }), l=Math.hypot(...n)||1; return n.map(x=>x/l); }
+// How thick Clay's roll is, as a share of the brush.
+export const CLAY=.55;
 // Clay: rolls a new shape onto the surface along the stroke, or carves one out of it (cut). add(hit): the next spot;
 // true if it changed something. It joins the part it was started on and follows the same joint.
-export function clay(recipe,hit,R,strength,cut){ const S=solids(recipe), h=extent(S).h, under=S[hit.i], part=recipe.parts[under.part], r=Math.max(least(h)*2,R*.55), rise=.15+.75*strength, path=[], s={type:'sphere'}; part.shapes.push(s); let last=null;
-  function lay(){ const mid=path.every(p=>Math.abs(p[0])<r*.35), L=path.map(p=>mid?[0,p[1],p[2]]:[...p]); for(const k of Object.keys(s)) delete s[k]; Object.assign(s,L.length>1?{type:'tube',points:L,r}:{type:'sphere',at:L[0],r},{blend:r4(Math.max(part.blend??.03,r*.6))},mid?{}:{mirror:true},cut?{cut:true}:{},under.s.joint!==undefined?{joint:under.s.joint}:{}); }
+export function clay(recipe,hit,R,strength,cut){ const S=solids(recipe), h=extent(S).h, under=S[hit.i], part=recipe.parts[under.part], r=Math.max(least(h)*2,R*CLAY), rise=.15+.75*strength, path=[], s={type:'sphere'}; part.shapes.push(s); let last=null;
+  // On a limb that is a part of its own, the other side gets its own copy, with that side's joints.
+  const T=twins(S), far=otherSide(S,T,under.part), two=far<0?null:{type:'sphere'}, mate=two&&(T[hit.i]>=0?S[T[hit.i]]:S.find((o,i)=>o.part===far&&!o.a.cut)).s.joint; if(two) recipe.parts[far].shapes.push(two);
+  function lay(){ const mid=!two&&path.every(p=>Math.abs(p[0])<r*.35), L=path.map(p=>mid?[0,p[1],p[2]]:[...p]); for(const k of Object.keys(s)) delete s[k]; Object.assign(s,L.length>1?{type:'tube',points:L,r}:{type:'sphere',at:L[0],r},{blend:r4(Math.max(part.blend??.03,r*.6))},mid||two?{}:{mirror:true},cut?{cut:true}:{},under.s.joint!==undefined?{joint:under.s.joint}:{}); if(two){ mirrorTo(two,s); if(cut) two.cut=true; if(mate!==undefined) two.joint=mate; } }
   function add(at){ if(last&&dist(at.p,last)<r*.5) return false; last=[...at.p]; const n=facing(S,at.p), k=cut?r*(1-rise*.8):-r*(1-rise), q=at.p.map((x,a)=>x+n[a]*k); path.push(hit.side<0?mir(q):q); if(path.length>40) for(let i=path.length-2;i>0;i-=2) path.splice(i,1); lay(); return true; }
-  add(hit); return {S,s,add,end(){ tidyShape(s); }}; }
+  add(hit); return {S,s,add,end(){ tidyShape(s); if(two) tidyShape(two); }}; }
 
 /* ---- one shape ---- for the handles. Every call starts from the shape as it was when edit() was. */
-export function edit(recipe,i){ const c=change(recipe,solids(recipe)[i].part), s=c.S[i].s, was=c.old[i], blend=s.blend??recipe.parts[c.S[i].part].blend??.03, go=fn=>(...a)=>{ c.reset(i); fn(...a); c.on[i]=true; c.settle(); };
-  return {...c,s,was,W:c.S.map((o,j)=>points(o.s).map(()=>[j===i?.6:0])),
+export function edit(recipe,i){ const c=change(recipe,solids(recipe)[i].part), t=twins(c.S)[i], s=c.S[i].s, was=c.old[i], blend=s.blend??recipe.parts[c.S[i].part].blend??.03, go=fn=>(...a)=>{ c.reset(i); fn(...a); c.on[i]=true; if(t>=0){ mirrorTo(c.S[t].s,s); c.on[t]=true; } c.settle(); };
+  return {...c,s,was,W:c.S.map((o,j)=>points(o.s).map(()=>[j===i?.6:0])), twin:t,
     // d: how far. share: how much each point takes of it, or nothing for the whole shape.
     move:go((d,share)=>points(s).forEach((p,k)=>{ for(let x=0;x<3;x++) p[x]+=d[x]*(share?share[k]:1); })),
     size:go(z=>setSize(s,z,c.h)), thick:go(f=>was.R.forEach((r,k)=>setRadius(s,k,Math.max(least(c.h),f(r,k))))),
     turn:go(t=>{ if(s.type==='sphere'){ s.type='ellipsoid'; s.size=[...was.size]; delete s.r; } s.turn=t; }), soft:go(b=>{ s.blend=Math.max(0,b); }), blend}; }
 const hard=p=>(p.shapes||[]).filter(s=>!s.cut);
-// These three return what stops them, or '' when done.
-export function copyShape(recipe,i){ const o=solids(recipe)[i], l=recipe.parts[o.part].shapes, s=JSON.parse(JSON.stringify(o.s)), w=(o.a.hi[0]-o.a.lo[0])*.6, up=!o.s.mirror&&points(s).every(p=>Math.abs(p[0])<1e-6); for(const p of points(s)) p[up?1:0]=r4(p[up?1:0]+(up?(o.a.hi[1]-o.a.lo[1])*.6:w)); l.splice(l.indexOf(o.s)+1,0,s); return ''; }
-export function dropShape(recipe,i){ const o=solids(recipe)[i], p=recipe.parts[o.part]; if(o.s.cut||hard(p).length>1){ p.shapes.splice(p.shapes.indexOf(o.s),1); return ''; }
+// These three return what stops them, or '' when done. A twin on the other side goes along.
+const both=fn=>(recipe,i)=>{ const S=solids(recipe), t=twins(S)[i], two=t>=0&&S[t].s, why=fn(recipe,i); if(why||!two) return why; return fn(recipe,solids(recipe).findIndex(o=>o.s===two)); };
+export const copyShape=both((recipe,i)=>{ const o=solids(recipe)[i], l=recipe.parts[o.part].shapes, s=JSON.parse(JSON.stringify(o.s)), w=(o.a.hi[0]-o.a.lo[0])*.6*(!o.s.mirror&&points(o.s)[0][0]<0?-1:1), up=!o.s.mirror&&points(s).every(p=>Math.abs(p[0])<1e-6); for(const p of points(s)) p[up?1:0]=r4(p[up?1:0]+(up?(o.a.hi[1]-o.a.lo[1])*.6:w)); l.splice(l.indexOf(o.s)+1,0,s); return ''; });
+export const dropShape=both((recipe,i)=>{ const o=solids(recipe)[i], p=recipe.parts[o.part]; if(o.s.cut||hard(p).length>1){ p.shapes.splice(p.shapes.indexOf(o.s),1); return ''; }
   if(solids(recipe).filter(q=>!q.a.cut&&q.part!==o.part).length===0) return 'This is the last shape of the model, so it stays.';
-  if(p.feathers){ delete p.shapes; return ''; } const n=p.name; if(recipe.parts.some(q=>q!==p&&(q.layerOf===n||q.attach===n))||(recipe.shapes||[]).some(q=>q.parts&&n in q.parts)) return `This is the only shape of ${n||'this part'}, and other things are built on it, so it stays.`; recipe.parts.splice(o.part,1); return ''; }
-export function cutShape(recipe,i){ const o=solids(recipe)[i], p=recipe.parts[o.part], s=o.s; if(s.cut){ delete s.cut; const j=hard(p).find(q=>q!==s&&q.joint!==undefined); if(j&&s.joint===undefined) s.joint=j.joint; return ''; } if(hard(p).length<2) return `${p.name||'This part'} needs at least one solid shape, so this one can't be a cut.`; s.cut=true; return ''; }
+  if(p.feathers){ delete p.shapes; return ''; } const n=p.name; if(recipe.parts.some(q=>q!==p&&(q.layerOf===n||q.attach===n))||(recipe.shapes||[]).some(q=>q.parts&&n in q.parts)) return `This is the only shape of ${n||'this part'}, and other things are built on it, so it stays.`; recipe.parts.splice(o.part,1); return ''; });
+export const cutShape=both((recipe,i)=>{ const o=solids(recipe)[i], p=recipe.parts[o.part], s=o.s; if(s.cut){ delete s.cut; const j=hard(p).find(q=>q!==s&&q.joint!==undefined); if(j&&s.joint===undefined) s.joint=j.joint; return ''; } if(hard(p).length<2) return `${p.name||'This part'} needs at least one solid shape, so this one can't be a cut.`; s.cut=true; return ''; });
 
 // Where a changed recipe goes in the scene: same place and size as before, with its feet where they were.
 export function refit(c,was,now){ return [c[0],c[1]+extent(solids(now)).lo-extent(solids(was)).lo,c[2]]; }

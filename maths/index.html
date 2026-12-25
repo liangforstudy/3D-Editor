@@ -7,7 +7,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLb" aria-hidden="true"></label>
-<div id="view"></div>
+<div id="view"></div><div id="sizeRing" aria-hidden="true"></div>
 <header id="top"><button id="galBtn">Gallery</button><button id="menuBtn" aria-haspopup="dialog">File</button><span id="stats"></span><button id="objBtn" aria-pressed="false">Objects</button><button id="orbit" aria-pressed="false">Orbit</button><button id="undo">Undo</button><button id="redo">Redo</button></header>
 <aside id="sliders"></aside>
 <footer id="dock"><div id="tools" role="toolbar" aria-label="Tools"></div><nav id="modes" aria-label="Workspace"></nav></footer>
@@ -25,7 +25,7 @@
 <div id="sheet" role="dialog" aria-label="File" aria-modal="true" hidden><div class="card"><div class="head"><h2>File</h2><button data-a="close">Close</button></div>
 <h3>New project from</h3><div class="grid" id="shapes"></div>
 <p>Sphere is the one made for sculpting. The project you have open stays in the gallery.</p>
-<h3>Examples</h3><div id="examples"></div><p id="exNote">Tap a character to see its versions, newest at the top. Each opens as its own project, so nothing you have is changed. The detailed ones can take a minute to build. You can keep using the app meanwhile.</p>
+<h3>Examples</h3><div id="examples"></div><p id="exNote">Each opens as its own project, so nothing you have is changed. The detailed ones can take a minute to build. You can keep using the app meanwhile.</p>
 <h3>Clear</h3><div class="grid"><button data-a="delete">Delete everything</button></div>
 <h3>Bring in</h3><div class="grid"><button data-a="import" data-nohaptic>Import model</button><button data-a="open" data-nohaptic>Open project</button><button data-a="maths" data-nohaptic>Build from maths</button></div><p>OBJ, GLB, FBX or DAE. Adds to your scene, with each part as its own object. Imports the shape and plain colours, not image textures or bones.</p><p>Open project adds the file to the gallery as its own card.</p><p>Build from maths opens a recipe (a .json file, for example one Claude wrote). Its shapes pop in one by one, then become objects you can sculpt. Play it again any time with Settings &gt; Pop-in.</p>
 <h3>Take out</h3><div class="grid"><button data-a="project">Save project</button><button data-a="glb">Export GLB</button><button data-a="chibi">Export chibi GLB</button><button data-a="obj">Export OBJ</button></div>
