@@ -9,6 +9,8 @@ node tools/squish/film.mjs stills 3.7,8.2,17.5               # look at a few mom
 node tools/squish/film.mjs film 0 1179 clip.mp4              # the whole clip, 39.3 s, needs ffmpeg
 ```
 
+That films pattern F (clay fingers, fade, spots and fur). Put `PATTERN=A ` in front of `node` for the **clean straight line**: same acting and timing.
+
 Files land in `out/squish/`, which is not kept in git. Filming takes about 16 minutes on two slow cores without a graphics card, or half that as two runs (`film 0 590 a.mp4` and `film 590 1179 b.mp4`), joined afterwards.
 
 ## What happens
@@ -24,5 +26,12 @@ Six scenes, in `SC` in `film.mjs`: the 1st, 3rd and 10th time they merge, each f
 - Fur takes the colour of the skin it grows from, and changes as the colour slides underneath.
 - First time: shocked. Both tug at once, then take turns, each with his own rhythm, like a thumb fight: "did they stop trying to tug me?" The first time they get apart, they are relieved.
 
+## Pattern A, the clean line
+- The line is drawn per pixel where the two bodies share x = 0, so it is straight and sharp whatever the mesh does, from the moment they touch.
+- Nothing crosses it: no spots, tufts or fade. The cat's locks stop at it.
+- The necks stop at the line too. The cat's neck is thick and used to bulge over the dog's half at the collar.
+- Heads, ears and whiskers may still cross.
+
 ## Known rough spots
+Pattern A: a pale sliver can show on the dog's side at the collar, and one of the dog's spots is cut by the line and slides in and out of it. 
 Inner ears overlap cheek to cheek. The cat's eyes only half close. Ears, eyes and eyebrows are faked here: the models have no controls for them yet.

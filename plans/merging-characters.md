@@ -14,7 +14,7 @@ Written 2026-12-25. Status: the user stopped here. The work is on the branch `me
 The user keeps both.
 
 ## Left to do, in the user's order
-1. **The A variant.** The still model has it; the melting animation only has F.
+1. ~~The A variant.~~ Done 2026-12-25: `PATTERN=A` in `tools/squish/film.mjs`. Waiting for the user's verdict.
 2. **Sitting poses for the merged pair.**
    - **Pose A**: legs spread out, as in the Dalmatian dog's "Sit, legs out" (`tools/examples/dalmatian-dog.mjs`).
    - **Pose B**: the user's sitting reference picture: knees out to the sides, soles forward, hands together in front between the feet, heads cheek to cheek and tilted together. Use the pose only. The picture is in the user's chat, not in the repo.
