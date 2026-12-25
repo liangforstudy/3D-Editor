@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Squash and stretch strength</title>
-<meta name="claude:search" content="A live 3D scene of a cat and a dalmatian merging into one two-headed body and pulling apart, for the 1st, 3rd and 10th time. Sliders set how strongly their bodies squash and stretch, and how strong the skin waves are, each time, and buttons set which way the waves roll. Play, pause, scrub and slow motion, on a dark slate stage.">
+<meta name="claude:search" content="A live 3D scene of a cat and a dalmatian merging into one two-headed body and pulling apart, for the 1st, 3rd and 10th time. Sliders set how strongly their bodies squash and stretch, and how strong the skin waves are, each time, and buttons set which way the waves roll. Merging and pulling apart are separate animations. Drag to turn the turntable, pinch to zoom, play, pause, scrub, slow motion and loop.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#3a4249;--ink:#fff;--dim:#c9d1d6;--acc:#d6e24a;--panel:#262c31}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
 html,body{height:100%}main{max-width:1100px;margin:auto;height:100svh;display:flex;flex-direction:column}
+#cv{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#front{position:absolute;right:12px;top:8px;background:#1d2226cc}
 #stage{position:relative;flex:none;height:46svh;background:var(--bg);overflow:hidden}
 canvas{display:block;width:100%;height:100%;object-fit:contain}
 #msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:17px;white-space:pre-line}
@@ -16,7 +17,7 @@ canvas{display:block;width:100%;height:100%;object-fit:contain}
 .bar{display:flex;gap:8px;align-items:center}
 button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #58636b;background:transparent;color:var(--ink);touch-action:manipulation}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d2226}
-.tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-weight:500;font-variant-numeric:tabular-nums}#play{width:92px;flex:none}#slow{flex:none}
+.tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-weight:500;font-variant-numeric:tabular-nums}#play{width:78px;flex:none}#slow,#loop{flex:none;padding:0 11px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 p{margin:0 0 8px;color:var(--dim);font-size:15px}
 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:44px;margin:0;touch-action:pan-y}
@@ -33,10 +34,11 @@ h2{font-size:17px;margin:10px 0 0}.dir{display:flex;gap:8px;align-items:center;m
 .sl input{grid-column:1/-1;grid-row:2}
 @media(min-width:760px){main{display:grid;grid-template-columns:1.25fr 1fr;}#stage{height:100svh}#ui{border-radius:0;overflow-y:auto;padding:20px}}
 </style></head><body><main>
-<div id="stage"><canvas id="cv"></canvas><div id="lab"></div><div id="msg" role="status">Loading the cat and the dog…</div></div>
+<div id="stage"><canvas id="cv" tabindex="0" role="img" aria-label="The cat and the dalmatian on a turntable. Drag or use the arrow keys to turn it."></canvas><div id="lab"></div><button id="front" hidden>Front</button><div id="msg" role="status">Loading the cat and the dog…</div></div>
 <section id="ui">
 <div class="bar tabs" id="tabs"><button id="t0" aria-pressed="true">1st time<span id="v0"></span></button><button id="t1" aria-pressed="false">3rd time<span id="v1"></span></button><button id="t2" aria-pressed="false">10th time<span id="v2"></span></button></div>
-<div class="bar" style="margin-top:8px"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation"><button id="slow" aria-pressed="false">Slow</button></div>
+<div class="bar tabs" style="margin-top:8px" role="group" aria-label="Animation"><button id="p0">Merge</button><button id="p1">Pull apart</button></div>
+<div class="bar" style="margin-top:8px"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation"><button id="slow" aria-pressed="false">Slow</button><button id="loop" aria-pressed="true">Loop</button></div>
 <div class="sl" id="r0" style="margin-top:10px"><label for="i0">Squash and stretch</label><span class="val" id="n0"></span><button class="rs" id="b0">↺</button><input type="range" id="i0" min="0" max="100" step="1" value="0"></div>
 <div class="sl" id="r1"><label for="i1">Skin waves</label><span class="val" id="n1"></span><button class="rs" id="b1">↺</button><input type="range" id="i1" min="0" max="100" step="1" value="0"></div>
 <h2>Wave direction</h2><p id="hint">In rolls towards the line, Out rolls away from it.</p>
@@ -47,27 +49,44 @@ h2{font-size:17px;margin:10px 0 0}.dir{display:flex;gap:8px;align-items:center;m
 <script type="module">
 /*SCENE*/
 const $=i=>document.getElementById(i), msg=$('msg'), KEY='squash-and-waves', NAME=['1st time','3rd time','10th time'], WHAT=['squash and stretch','skin waves'];
-let ready=false, cur=2, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const V=[[0,0,0],[0,0,0]], D=[1,1,1,1,-1,-1], start=[], len=[]; // D: which way the waves roll, merging then pulling apart, for each time: 1 in, -1 out
+let ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const V=[[0,0,0],[0,0,0]], D=[1,1,1,1,-1,-1], start=[], len=[]; // D: which way the waves roll, merging then pulling apart, for each time: 1 in, -1 out
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify([...V,D])); }catch{} }; // V[0] squash and stretch, V[1] waves, for each time
 try{ const q=JSON.parse(localStorage.getItem(KEY)); V.forEach((a,k)=>a.forEach((_,i)=>{ const v=q[k][i]; if(v>=0&&v<=100) a[i]=v; })); D.forEach((_,i)=>{ if(Math.abs(q[2]?.[i])===1) D[i]=q[2][i]; }); }catch{}
 const show=()=>{ for(let i=0;i<3;i++){ $('t'+i).setAttribute('aria-pressed',i===cur); $('v'+i).textContent=V[0][i]||V[1][i]?V[0][i]+'% · '+V[1][i]+'%':'Off'; if(globalThis.WAVES){ SQUASH[i]=V[0][i]/100; WAVES[i]=V[1][i]/100; WAVEDIR[i*2]=D[i*2]; WAVEDIR[i*2+1]=D[i*2+1]; } }
-  V.forEach((a,k)=>{ $('i'+k).value=a[cur]; $('n'+k).textContent=a[cur]+'%'; $('i'+k).setAttribute('aria-label',WHAT[k]+', '+NAME[cur]); $('b'+k).title='Reset to default (0%)'; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${NAME[cur]}, to 0%`); $('r'+k).classList.toggle('changed',a[cur]!==0); }); for(let k=0;k<2;k++){ $(`d${k}i`).setAttribute('aria-pressed',D[cur*2+k]>0); $(`d${k}o`).setAttribute('aria-pressed',D[cur*2+k]<0); }
+  V.forEach((a,k)=>{ $('i'+k).value=a[cur]; $('n'+k).textContent=a[cur]+'%'; $('i'+k).setAttribute('aria-label',WHAT[k]+', '+NAME[cur]); $('b'+k).title='Reset to default (0%)'; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${NAME[cur]}, to 0%`); $('r'+k).classList.toggle('changed',a[cur]!==0); }); for(let k=0;k<2;k++) $('p'+k).setAttribute('aria-pressed',k===part); for(let k=0;k<2;k++){ $(`d${k}i`).setAttribute('aria-pressed',D[cur*2+k]>0); $(`d${k}o`).setAttribute('aria-pressed',D[cur*2+k]<0); }
   $('hint').textContent=V[1][cur]?'In rolls towards the line, Out rolls away from it.':'Skin waves are off. Turn them up to see the direction.'; dirty=true; };
 const set=(k,v)=>{ V[k][cur]=v; show(); save(); };
 // picking a direction plays that part, so you see it at once
-const way=(k,d)=>{ D[cur*2+k]=d; show(); save(); if(ready){ pos=k?SCENES[cur*2][0]:0; play(true); } };
+const go=(t,k)=>{ cur=t; part=k; pos=hold=0; show(); play(true); };
+const way=(k,d)=>{ D[cur*2+k]=d; save(); go(cur,k); };
 const play=v=>{ playing=v; $('play').textContent=v?'Pause':'Play'; };
-for(let i=0;i<3;i++) $('t'+i).onclick=()=>{ if(i!==cur){ cur=i; pos=0; } show(); play(true); };
+for(let i=0;i<3;i++) $('t'+i).onclick=()=>go(i,part);
+for(let k=0;k<2;k++) $('p'+k).onclick=()=>go(cur,k);
 for(let k=0;k<2;k++){ $('i'+k).addEventListener('input',e=>set(k,+e.target.value)); $('b'+k).onclick=()=>set(k,0); $(`d${k}i`).onclick=()=>way(k,1); $(`d${k}o`).onclick=()=>way(k,-1); } show();
-$('play').onclick=()=>play(!playing); $('slow').onclick=()=>{ slow=!slow; $('slow').setAttribute('aria-pressed',slow); };
+$('play').onclick=()=>{ if(!playing&&ready&&pos>=len[cur*2+part]-.002) pos=0; hold=0; play(!playing); }; $('loop').onclick=()=>{ again=!again; $('loop').setAttribute('aria-pressed',again); }; $('slow').onclick=()=>{ slow=!slow; $('slow').setAttribute('aria-pressed',slow); };
 const seek=$('seek'); seek.addEventListener('pointerdown',()=>drag=true); for(const e of ['pointerup','pointercancel','change']) seek.addEventListener(e,()=>drag=false);
-seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*len[cur]; dirty=true; } });
+seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*len[cur*2+part]; hold=0; dirty=true; } });
 const loop=now=>{ requestAnimationFrame(loop); const dt=Math.min(.25,(now-last)/1000); last=now; if(!ready) return;
-  if(playing&&!drag){ pos+=dt*(slow?.35:1); if(pos>=len[cur]-.001) pos=0; dirty=true; seek.value=pos/len[cur]; } if(!dirty) return; dirty=false; if(!drag&&!playing) seek.value=pos/len[cur];
-  frame(start[cur]+pos); $('lab').textContent=SCENES[cur*2+(pos>=SCENES[cur*2][0]?1:0)][1]; };
+  const n=cur*2+part, end=len[n]-.001; glide(dt);
+  if(playing&&!drag){ if(pos<end){ pos=Math.min(end,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
+  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/end; frame(start[n]+pos); $('lab').textContent=SCENES[n][1]; };
+// the turntable: one finger turns and tilts it, two fingers zoom
+const HOME={az:.1,el:.035,di:3.95}, O={...HOME}, cv=$('cv'), P=new Map(); let grip=0, spin=0, moved=0;
+const see=()=>{ O.el=Math.max(-.08,Math.min(1.3,O.el)); O.di=Math.max(1.7,Math.min(6,O.di)); $('front').hidden=Math.abs(Math.sin((O.az-HOME.az)/2))<.01&&Math.abs(O.el-HOME.el)<.01&&Math.abs(O.di-HOME.di)<.02; dirty=true; };
+const gap=()=>{ const [a,b]=[...P.values()]; return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)); };
+// only the first two fingers count, so a stray touch can't take over; after a zoom the finger left behind does nothing until all are lifted
+cv.addEventListener('pointerdown',e=>{ if(P.size>1||grip===3||e.button) return; e.preventDefault(); cv.focus({preventScroll:true}); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); cv.setPointerCapture(e.pointerId); grip=P.size; spin=0; });
+cv.addEventListener('pointermove',e=>{ const q=P.get(e.pointerId); if(!q) return; const dx=e.clientX-q.x, dy=e.clientY-q.y, was=grip===2&&P.size===2?gap():0; q.x=e.clientX; q.y=e.clientY;
+  if(was) O.di*=was/gap(); else if(grip===1){ const k=5/Math.max(280,Math.min(600,cv.clientWidth)); O.az-=dx*k; O.el+=dy*k*.7; const t=performance.now(); spin=spin*.6-dx*k/Math.max(.008,(t-moved)/1000)*.4; moved=t; } see(); });
+const lift=e=>{ if(!P.delete(e.pointerId)) return; if(grip===2) grip=3; if(!P.size){ if(grip!==1||performance.now()-moved>80||matchMedia('(prefers-reduced-motion:reduce)').matches) spin=0; grip=0; } };
+for(const e of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(e,lift);
+const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.min(8,spin))*dt; spin*=Math.exp(-dt*4); see(); };
+cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
+cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
+$('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
 try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=JSON.parse($('chars').textContent); $('chars').remove(); grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu;
-  globalThis.LIVE=true; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:V[0].map(v=>v/100),WAVES0:V[1].map(v=>v/100),WAVEDIR0:[...D]},$('cv'));
-  for(let i=0,t=0;i<3;i++){ start[i]=t; len[i]=SCENES[i*2][0]+SCENES[i*2+1][0]; t+=len[i]; } msg.textContent=''; ready=true; }
+  globalThis.LIVE=true; globalThis.ORBIT=O; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:V[0].map(v=>v/100),WAVES0:V[1].map(v=>v/100),WAVEDIR0:[...D]},$('cv'));
+  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; }
 catch(e){ console.error(e); msg.textContent="The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);
 </script></body></html>
