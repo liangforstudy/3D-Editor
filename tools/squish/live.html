@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Squash and stretch strength</title>
+<meta name="claude:search" content="A live 3D scene of a cat and a dalmatian merging into one two-headed body and pulling apart, for the 1st, 3rd and 10th time. A slider sets how strongly their bodies squash and stretch each time. Play, pause, scrub and slow motion, on a dark slate stage.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#3a4249;--ink:#fff;--dim:#c9d1d6;--acc:#d6e24a;--panel:#262c31}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:auto}
+#stage{position:sticky;top:0;z-index:1;height:54svh;background:var(--bg);overflow:hidden}
+canvas{display:block;width:100%;height:100%;object-fit:contain}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:17px;white-space:pre-line}
+#lab{position:absolute;left:16px;top:12px;font-weight:600;background:#1d2226cc;padding:6px 12px;border-radius:10px}
+#lab:empty,#msg:empty{display:none}
+#ui{background:var(--panel);padding:12px 16px max(24px,env(safe-area-inset-bottom));border-radius:18px 18px 0 0;position:relative;z-index:2}
+.bar{display:flex;gap:8px;align-items:center}
+button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid #58636b;background:transparent;color:var(--ink);touch-action:manipulation}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#1d2226}
+.tabs button{flex:1;padding:6px 4px;line-height:1.25}.tabs span{display:block;font-weight:500;font-variant-numeric:tabular-nums}#play{width:92px;flex:none}#slow{flex:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font-size:21px;line-height:1.2;margin:16px 0 2px}p{margin:0 0 8px;color:var(--dim);font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:44px;margin:0;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#59656d}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#59656d}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff}
+.sl{display:grid;grid-template-columns:1fr 54px auto;align-items:center;column-gap:8px}
+.sl label{font-size:16px;grid-column:1;grid-row:1}
+.sl .val{grid-column:2;grid-row:1;text-align:right;font-variant-numeric:tabular-nums}
+.sl .rs{grid-column:3;grid-row:1;min-width:44px;padding:0 8px;font-size:18px;color:#8b979f}
+.sl.changed .rs{color:var(--acc);border-color:var(--acc)}
+.sl input{grid-column:1/-1;grid-row:2}
+@media(min-width:760px){main{display:grid;grid-template-columns:1.25fr 1fr;height:100svh}#stage{height:100svh}#ui{border-radius:0;overflow-y:auto;padding:20px}}
+</style></head><body><main>
+<div id="stage"><canvas id="cv"></canvas><div id="lab"></div><div id="msg" role="status">Loading the cat and the dog…</div></div>
+<section id="ui">
+<div class="bar tabs" id="tabs"><button id="t0" aria-pressed="true">1st time<span id="v0"></span></button><button id="t1" aria-pressed="false">3rd time<span id="v1"></span></button><button id="t2" aria-pressed="false">10th time<span id="v2"></span></button></div>
+<div class="bar" style="margin-top:8px"><button id="play">Pause</button><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation"><button id="slow" aria-pressed="false">Slow</button></div>
+<h1>Squash and stretch strength</h1><p>Only the bodies change. The skin wrinkles stay as they are. Each time has its own strength.</p>
+<div class="sl"><label for="str">Strength</label><span class="val" id="val"></span><button class="rs" id="rs">↺</button><input type="range" id="str" min="0" max="100" step="1" value="50"></div>
+</section></main>
+<script type="module">
+const $=i=>document.getElementById(i), msg=$('msg'), KEY='squash-strength';
+let ready=false, cur=0, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const DEF=[50,10,0], NAME=['1st time','3rd time','10th time'], S=[...DEF], start=[], len=[];
+try{ const q=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(q)&&q.length===3) q.forEach((v,i)=>{ if(v>=0&&v<=100) S[i]=v; }); }catch{}
+const show=()=>{ for(let k=0;k<3;k++){ $('t'+k).setAttribute('aria-pressed',k===cur); $('v'+k).textContent=S[k]+'%'; if(globalThis.SQUASH) globalThis.SQUASH[k]=S[k]/100; }
+  $('str').value=S[cur]; $('val').textContent=S[cur]+'%'; $('str').setAttribute('aria-label','Strength, '+NAME[cur]); $('rs').title=`Reset to default (${DEF[cur]}%)`; $('rs').setAttribute('aria-label',`Reset ${NAME[cur]} to ${DEF[cur]}%`); document.querySelector('.sl').classList.toggle('changed',S[cur]!==DEF[cur]); dirty=true; };
+const set=v=>{ S[cur]=v; show(); try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch{} };
+const play=v=>{ playing=v; $('play').textContent=v?'Pause':'Play'; };
+for(let i=0;i<3;i++) $('t'+i).onclick=()=>{ if(i!==cur){ cur=i; pos=0; } show(); play(true); };
+$('str').addEventListener('input',e=>set(+e.target.value)); $('rs').onclick=()=>set(DEF[cur]); show();
+$('play').onclick=()=>play(!playing); $('slow').onclick=()=>{ slow=!slow; $('slow').setAttribute('aria-pressed',slow); };
+const seek=$('seek'); seek.addEventListener('pointerdown',()=>drag=true); for(const e of ['pointerup','pointercancel','change']) seek.addEventListener(e,()=>drag=false);
+seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*len[cur]; dirty=true; } });
+const loop=now=>{ requestAnimationFrame(loop); const dt=Math.min(.25,(now-last)/1000); last=now; if(!ready) return;
+  if(playing&&!drag){ pos+=dt*(slow?.35:1); if(pos>=len[cur]-.001) pos=0; dirty=true; seek.value=pos/len[cur]; } if(!dirty) return; dirty=false; if(!drag&&!playing) seek.value=pos/len[cur];
+  frame(start[cur]+pos); $('lab').textContent=SCENES[cur*2+(pos>=SCENES[cur*2][0]?1:0)][1]; };
+const sizes=/*SIZES*/{}, got={}, total=Object.values(sizes).reduce((a,b)=>a+b,0);
+const load=async f=>{ const r=await fetch(f); if(!r.ok) throw Error(f); const rd=r.body.getReader(), c=[]; for(;;){ const {done,value}=await rd.read(); if(done) break; c.push(value); got[f]=(got[f]||0)+value.length; msg.textContent=`Loading the cat and the dog… ${Math.min(99,Math.round(Object.values(got).reduce((a,b)=>a+b,0)/total*100))}%`; } return JSON.parse(await new Blob(c).text()); };
+try{ const [data,grid,{setup}]=await Promise.all([load('data.json'),load('grid.json'),import('./scene.js')]); grid.forEach((g,i)=>data[i].grid=g); msg.textContent='Putting them on the board…'; await new Promise(r=>setTimeout(r,30));
+  globalThis.LIVE=true; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:S.map(v=>v/100)},$('cv'));
+  for(let i=0,t=0;i<3;i++){ start[i]=t; len[i]=SCENES[i*2][0]+SCENES[i*2+1][0]; t+=len[i]; } msg.textContent=''; ready=true; }
+catch(e){ console.error(e); msg.textContent="The scene couldn't load.\nCheck your connection, then reload the page."; }
+requestAnimationFrame(loop);
+</script></body></html>

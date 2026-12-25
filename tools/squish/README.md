@@ -39,6 +39,10 @@ Put `STYLE=spring ` in front of `node` (works with either pattern). The user pre
 - **Skin folds** are the horse's own `pmFold` shading: they roll towards the line and bunch up while squeezed, and the skin goes smooth and tight while stretched.
 - Heads never squash. They are kept apart while the bodies are squeezed.
 
+### Strength (the user, 2026-12-25)
+Squash and stretch has a strength per time: **1st 50%, 3rd 10%, 10th 0%** (100% = the first spring clip). The skin folds don't follow it. In a film: `SQUASH=50,10,0` in front of `node` (that is the default).
+**Live page with the slider:** `prep.mjs 2`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/`. It uses film.mjs's own scene, so the two always match. Run `prep.mjs 1.5` again before filming.
+
 ## Known rough spots
 Pattern A: a pale sliver can show on the dog's side at the collar, and one of the dog's spots is cut by the line and slides in and out of it. 
 Inner ears overlap cheek to cheek. The cat's eyes only half close. Ears, eyes and eyebrows are faked here: the models have no controls for them yet.
