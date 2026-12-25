@@ -21,6 +21,8 @@ function armsDown(R){ const J=Object.fromEntries(R.joints.map(j=>[j.name,j])), c
   for(const p of R.parts){ if(/^(Eyes|Glasses|Ears|Nose|Eyebrows|Tail)$/.test(p.name)) continue; if(p.shapes) p.shapes=p.shapes.map(fix); for(const l of p.paint||[]) l.shapes=l.shapes.map(fix); }
   for(const j of R.joints) if(GROUP(j.name)==='arm'&&j.name!=='Shoulder') j.at=turn(j.at); return R; }
 
+// The Dalmatian's ears bend halfway down, so one can lie over the other head: the ear tip joint sits in the middle of the ear, and the lower half follows it.
+function flop(R){ const t=R.joints.find(j=>j.name==='Ear tip'), e=R.parts.find(p=>p.name==='Ears'); Object.assign(t,{at:[.186,1.662,.018],bend:.07}); e.shapes.slice(1).forEach(s=>{ s.joint=['Ear','Ear tip']; }); e.soften=10; return R; }
 // The Dalmatian's hands are stiff from the wrist on. To hold something they get knuckles, bending fingers (all four together) and a thumb.
 function grip(R){ const i=R.joints.findIndex(j=>j.name==='Fingers'); R.joints.splice(i,1,{name:'Knuckles',at:[.65,1.241,-.0145],parent:'Wrist',mirror:true,bend:.03},{name:'Fingers',at:[.703,1.2445,-.016],parent:'Knuckles',mirror:true,bend:.025},{name:'Thumb',at:[.622,1.2225,.027],parent:'Wrist',mirror:true,bend:.025});
   const first=s=>s.at||s.points?.[0]||s.from, C=['Shoulder','Elbow','Wrist']; for(const s of R.parts.find(p=>p.name==='Hands').shapes) if(s.type==='tube') s.joint=first(s)[1]>1.235?[...C,'Knuckles','Fingers']:[...C,'Thumb'];
@@ -83,7 +85,9 @@ const sitKneesOut=J=>{ const down=.692, S={Hips:{turn:[4,0,0]},Spine:{turn:[14,0
   const each=f=>{ f('Cat',-1,{ankle:[.1,.193,.235],foot:-.5,hand:[-.012,.125,.075]}); f('Dog',1,{ankle:[.1,.21,.225],foot:-.62,hand:[.01,.13,.04]}); };
   each((n,s,o)=>{ S[n+' hip']={reach:[s*o.ankle[0],down+o.ankle[1],o.ankle[2]],pole:[s,.55,-.4],fold:true}; S[n+' hock']={to:[s*.2,o.foot,.78],face:[[0,-.4,-.9],[-s*.25,.6,.75]]}; }); const {at}=aim(J,S);
   each((n,s,o)=>{ S[n+' shoulder']={reach:add(at[n+' hock'],o.hand),pole:[s*.45,0,-1]}; S[n+' wrist']={to:[-s*.05,-1,.35],face:[[-s,0,0],[-s*.25,-.3,-1]]}; });
-  return {name:'Sit, knees out',joints:aim(J,S).joints,move:[0,-down,0]}; };
+  // The dog's inner ear lies over the top of the cat's head, and the cat's own ear there is laid back under it. Settled by measuring; do it again if either head moves.
+  const EARS={'Dog ear R':[-.492,-.0128,-.0177,.8703],'Dog ear tip R':[-.0054,.3136,-.2923,.9034],'Cat ear L':[-.4808,.3519,-.0399,.8022]};
+  return {name:'Sit, knees out',joints:{...aim(J,S).joints,...EARS},move:[0,-down,0]}; };
 
 // How the hands lie on the legs: worked out by rest-hands.mjs, put over the sitting poses.
 const HANDS=new URL('merge-hands.json',import.meta.url), held=p=>{ const h=fs.existsSync(HANDS)?JSON.parse(fs.readFileSync(HANDS))[p.name]:null; return h?{...p,joints:{...p.joints,...h}}:p; };
@@ -92,7 +96,7 @@ const HANDS=new URL('merge-hands.json',import.meta.url), held=p=>{ const h=fs.ex
 const load=n=>JSON.parse(fs.readFileSync(new URL(`../../examples/${n}.json`,import.meta.url)));
 export const PAIRS={'cat-dalmatian':()=>sideBySide(
   half(load('thin-cat-open'),{name:'Cat',side:'R',belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]}}),
-  half(grip(load('dalmatian-open')),{name:'Dog',side:'L',spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]}}),
+  half(flop(grip(load('dalmatian-open'))),{name:'Dog',side:'L',spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]}}),
   {name:'Cat and Dalmatian',top:1.56,poses:J=>[
     {name:'Standing',joints:{'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},{name:'Mouths open',joints:{}},
     {name:'Cheek to cheek',joints:{'Cat neck':[0,0,5],'Cat head':[4,0,-15],'Cat jaw':[-34,0,0],'Dog neck':[0,0,-5],'Dog head':[4,0,15],'Dog jaw':[-31,0,0]}},

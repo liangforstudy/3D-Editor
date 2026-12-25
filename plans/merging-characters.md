@@ -18,6 +18,7 @@ The user keeps both.
 2. ~~Sitting poses for the merged pair.~~ Done 2026-12-25, both in `tools/examples/merge.mjs`, written as bone directions with `tools/examples/aim.mjs`:
    - **Pose A**, "Sit, legs out": like the Dalmatian dog's own.
    - **Pose B**, "Sit, knees out": the user's drawing. Knees out, ankles together in front with the soles showing, a hand on each ankle, cheeks together with the tops of the heads tilted **apart**, the cat's tail curling up beside him.
+   - **The dog's inner ear lies over the cat's head in B** (asked for by the user, 2026-12-25). The pair's dog ears bend in the middle for it, using the ear tip bone they already had, and the cat's ear there is laid back underneath. The turns are `EARS` in `sitKneesOut`.
    - **The hands hold the legs** (asked for by the user, 2026-12-25, after claws and paws went through them): thighs in A, ankles in B. The turns are in `tools/examples/merge-hands.json`, worked out by `tools/examples/rest-hands.mjs`. After changing a sitting pose, make the recipe, run it with `POLISH=1`, make the recipe again, and look at the hands up close.
    - Found on the way: the skin of a tail hanging beside the line followed the shared spine and stretched like a fan. `split` now takes `free` (MATHS.md).
 3. The all-fours pose, then the taur, a head at each end, the frog and the macaw.
