@@ -1,5 +1,7 @@
 // Dolphin with a glass belly, brass fittings and bones, measured from a front / side / back sheet.
 //   node tools/examples/dolphin.mjs out.json [smile]      smile: eyes as they are when he smiles
+// This makes the first version. examples/dolphin.json was then carved by hand from it in Maths mode (slimmer feet, soft ankle bones,
+// flatter toes), so that file is the master copy: running this over it loses them.
 // The belly is one see-through egg. Everything that meets it (neck, legs, tail, shoulder cups)
 // is cut to its surface, so through the glass you see closed ends, as in the drawing.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
