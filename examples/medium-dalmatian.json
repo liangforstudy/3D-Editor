@@ -5198,6 +5198,9 @@
      "Chest"
     ],
     "free": [
+     "Cat knee",
+     "Cat hock",
+     "Cat toes",
      "Cat tail 1",
      "Cat tail 2",
      "Cat tail 3",
@@ -47521,6 +47524,9 @@
      "Chest"
     ],
     "free": [
+     "Dog knee",
+     "Dog hock",
+     "Dog toes",
      "Dog tail 1",
      "Dog tail 2",
      "Dog tail 3"
@@ -53431,16 +53437,16 @@
      0.7775
     ],
     "Dog knee": [
-     -0.1071,
-     -0.0023,
-     0.0214,
-     0.994
+     -0.0388,
+     0.009,
+     -0.0316,
+     0.9987
     ],
     "Dog hock": [
-     0.2287,
-     0.1093,
-     0.0591,
-     0.9655
+     0.1488,
+     0.1262,
+     0.093,
+     0.9764
     ],
     "Dog tail 1": [
      -0.0047,
