@@ -12,13 +12,13 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 /* Size circle: always round the middle of the view. In fast, out slowly. */
 #sizeRing{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #0009,inset 0 0 0 1.5px #0009;pointer-events:none;opacity:0;transition:opacity 1s ease-out}#sizeRing.on{opacity:1;transition:opacity .25s ease-out}
 /* How many dots are on top of each other (Maths, Handles) */
-#stacks{position:fixed;left:0;top:0;pointer-events:none}#stacks b{position:absolute;left:0;top:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#12181c;border:1.5px solid #fff;color:#fff;font-size:12px;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}
+#stacks{position:fixed;left:0;top:0;pointer-events:none}#stacks b{position:absolute;left:0;top:0;font-size:17px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 #sliders{position:fixed;left:calc(6px + var(--sl));top:calc(60px + var(--st));display:flex;flex-direction:column;gap:10px}
-.sl{width:48px;height:clamp(96px,21vh,170px);border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
+.sl{width:48px;height:clamp(96px,calc(var(--appH,100vh)*.21),170px);border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
 .sl i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.75}.sl span{position:absolute;left:0;right:0;text-align:center;font-size:11px;pointer-events:none;text-shadow:0 1px 2px #000b}.sl span:nth-of-type(1){top:6px}.sl span:nth-of-type(2){bottom:6px;font-variant-numeric:tabular-nums}
 /* What shows, in Maths: two sliders and two views down the right edge, under the save sign and the test
    label. A square of them while a panel takes the space below, a row where the screen is low. */
-#show{position:fixed;right:calc(6px + var(--sr));top:calc(122px + var(--st));display:grid;grid-template-columns:48px;gap:6px;z-index:1}#show .sl{height:clamp(88px,15vh,116px)}#show button{padding:0;font-size:14px;width:48px;background:var(--panel)}#show [aria-disabled=true]{opacity:.45}
+#show{position:fixed;right:calc(6px + var(--sr));top:calc(122px + var(--st));display:grid;grid-template-columns:48px;gap:6px;z-index:1}#show .sl{height:clamp(88px,calc(var(--appH,100vh)*.15),116px)}#show button{padding:0;font-size:14px;width:48px;background:var(--panel)}#show [aria-disabled=true]{opacity:.45}
 #show.tight{grid-template-columns:48px 48px}#show.tight .sl{height:88px}@media(max-height:560px){#show{grid-template-columns:48px 48px}#show .sl{height:88px}}@media(max-height:400px){#show,#show.tight{grid-template-columns:repeat(4,48px)}}
 #shTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#shRows .two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#shRows .two .srow{grid-template-columns:1fr auto 44px;column-gap:4px}#shRows .two input:disabled{opacity:.4}
 #shRows .acts{grid-template-columns:repeat(3,1fr)}#shRows .acts button{padding:0 4px}
