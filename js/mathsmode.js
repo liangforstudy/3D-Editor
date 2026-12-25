@@ -243,11 +243,13 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     // Out to the other side of the middle.
     { const m0=P.length>>1, u=Q[Math.max(0,m0-1)], v=Q[Math.min(P.length-1,m0+1)], g=Math.hypot(v[0]-u[0],v[1]-u[1]), d=g<2?[-1,0]:[(v[1]-u[1])/g,(v[0]-u[0])/g], out=(R[m0]+px*52); l.push({kind:'all',p:P.length%2?put(P[m0]).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out):put(P[m0].map((q,i)=>(q+P[m0-1][i])/2)).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out),c:VIOLET}); }
     return l; }
-  // Dots on top of each other hide: a number beside the top one says how many are there.
+  // Dots on top of each other hide: a number inside the top one, in the colour of its outline, says how many are there.
+  // Not where another dot covers it.
+  const RIM=new THREE.Color(), rimOf=c=>RIM.setRGB(18/255*c[0],24/255*c[1],28/255*c[2]).getStyle();      // as the disc's rim comes out, tinted
   const STACK=14, tags=document.createElement('div'); tags.id='stacks'; tags.setAttribute('aria-hidden','true'); document.body.append(tags); let tagged='';
   const stackOf=(l,d)=>l.filter(q=>Math.hypot(q.at[0]-d.at[0],q.at[1]-d.at[1])<STACK), placed=()=>dotList().map(d=>({...d,at:onScreen(d.p)})), isChosen=d=>d.kind==='move'&&d.k===m.sel.k;
-  function showTags(l){ const left=[...(l||[])], out=[]; while(left.length){ const d=left.at(-1), g=stackOf(left,d); for(const q of g) left.splice(left.indexOf(q),1); if(g.length>1) out.push([g.length,Math.round(d.at[0]),Math.round(d.at[1])]); } const sig=out.join('|'); if(sig===tagged) return; tagged=sig;
-    tags.replaceChildren(...out.map(([n,x,y])=>{ const b=document.createElement('b'); b.textContent=n; b.style.transform=`translate(${x+7}px,${y-23}px)`; return b; })); }
+  function showTags(l){ const left=[...(l||[])], out=[]; while(left.length){ const d=left.at(-1), g=stackOf(left,d); for(const q of g) left.splice(left.indexOf(q),1); if(g.length>1&&!l.slice(l.indexOf(d)+1).some(q=>Math.hypot(q.at[0]-d.at[0],q.at[1]-d.at[1])<26)) out.push([g.length,Math.round(d.at[0]*2)/2,Math.round(d.at[1]*2)/2,rimOf(d.c)]); } const sig=out.join('|'); if(sig===tagged) return; tagged=sig;
+    tags.replaceChildren(...out.map(([n,x,y,c])=>{ const b=document.createElement('b'); b.textContent=n; b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`; b.style.color=c; return b; })); }
   function showDots(){ const on=tool==='Handles'&&!!m.sel&&!!m.S[m.sel.i]; dots.visible=on; if(!on) return showTags(); const l=placed().slice(0,DOTS); { const c=l.findIndex(isChosen); if(c>=0) l.push(...l.splice(c,1)); } showTags(l); const A=dots.geometry.attributes; l.forEach((d,i)=>{ A.position.setXYZ(i,...d.p); A.color.setXYZ(i,...d.c); }); A.position.needsUpdate=A.color.needsUpdate=true; dots.geometry.setDrawRange(0,l.length); }
   function choose(i,side,k){ m.sel=i===null?null:{i,side,k}; if(i!==null) m.part=m.S[i].part; buildShapes(); }
   // A finger down with Handles: on a dot, else on a shape, which becomes the chosen one and can be dragged at once.
