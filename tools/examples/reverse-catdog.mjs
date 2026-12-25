@@ -25,6 +25,9 @@ const legs=p=>p.shapes.filter(s=>mid(s)[1]<.95).map(s=>{ s=copy(s); if(Array.isA
 const small=(n,name)=>{ const p=part(n), {shapes,paint,...rest}=p, L=legs(p), P=(paint||[]).map(q=>({...copy(q),shapes:q.shapes.filter(s=>mid(s)[1]<.95).map(copy)})).filter(q=>q.shapes.length); return [{...copy(rest),name,shapes:L,paint:P},{...copy(rest),name:'Twin '+name.toLowerCase(),shapes:L.map(s=>flip(s)),paint:P.map(q=>({...q,shapes:q.shapes.map(s=>flip(s,true))}))}]; };
 const parts=[body,...['Feet','Foot pads','Claws','Tail'].flatMap(n=>small(n,n==='Foot pads'?'Pads':n))];
 const R={name:'Reverse catdog',about:'Two copies of the Dalmatian, conjoined at the waist: his lower half and his twin\'s, from the user\'s drawings. The rest of them came out somewhere else.',detail:D.detail,parts,joints};
+// A slider that makes the back longer, so he can curl right round. The legs and tails go along with the hips.
+const LONG=.1, longer=(j,k)=>{ const n=j.name.replace(/^Twin /,'').toLowerCase(), t=/^belly/.test(n)?.45:n==='waist'?0:1; return [j.at[0],+(j.at[1]+(/^Twin/.test(j.name)?1:-1)*t*LONG*k).toFixed(4),j.at[2]]; };
+R.shapes=[{name:'Long back',value:0,joints:Object.fromEntries(joints.filter(j=>/^(Twin )?(belly|hips)$/i.test(j.name)).map(j=>[j.name,{at:longer(j,1)}]))}];
 
 /* ---- the twin's own spots ---- */
 let seed=20261225; const rnd=()=>{ seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
@@ -47,20 +50,20 @@ const J=joints.flatMap(j=>j.mirror?[1,-1].map(s=>({...j,name:j.name+(s>0?' L':' 
 // A paw on the floor: toes that way, sole down. The twin's paws are upside down at rest.
 const paw=(toe,twin,lift=0,up=[0,1,0])=>{ const u=v(up).normalize(), z=v(toe); z.addScaledVector(u,-z.dot(u)).normalize(); const y=u.multiplyScalar(twin?-1:1), x=y.clone().cross(z).normalize(), q=q3(x,y,z); return (lift?new THREE.Quaternion().setFromAxisAngle(x,(twin?1:-1)*lift*Math.PI/180).multiply(q):q).toArray(); };
 // Each leg: where its hock goes (`hock`, or `from` the hip), where the knee points, and what the paw does.
-const pose=(name,trunk,legsAt,tails,part=.5)=>{ const S={}; for(const [n,t] of Object.entries(trunk)) S[n]=t.length===4?{q:t}:{turn:t}; const base=aim(J,S).at;
+const pose=(name,trunk,legsAt,tails,part=.5,J0=J)=>{ const J=J0; const S={}; for(const [n,t] of Object.entries(trunk)) S[n]=t.length===4?{q:t}:{turn:t}; const base=aim(J,S).at;
   for(const [n,l] of Object.entries(legsAt)){ const [tw,s]=[n.startsWith('Twin'),n.slice(-1)], N=k=>(tw?'Twin '+k.toLowerCase():k)+' '+s, h=base[N('Hip')]; S[N('Thigh')]={reach:l.hock||h.map((x,i)=>x+l.from[i]),pole:l.knee,fold:true,twist:l.twist}; S[N('Hock')]=l.paw?{q:l.paw}:{to:l.foot[0],face:[[0,0,1],l.foot[1]]}; if(l.toes) S[N('Ball')]={q:l.toes}; }
   for(let i=0;i<8;i++){ const {world}=aim(J,S); for(const n of Object.keys(legsAt)){ const tw=n.startsWith('Twin'), s=n.slice(-1), N=k=>(tw?'Twin '+k.toLowerCase():k); S[N('Hip')+' '+s]={q:new THREE.Quaternion(...world[N('Hips')]).slerp(new THREE.Quaternion(...world[N('Thigh')+' '+s]),part).toArray()}; } }
   for(const [n,dirs] of Object.entries(tails)) dirs.forEach((d,i)=>S[n+' '+(i+1)]={to:d}); return {name,spec:S}; };
-// Sit and rest, from the user's fourth sketch: a side view. One sits with his knees up, his back curves up and over, and the other's legs rest on his thighs.
-// `sink` moves each resting paw along the thigh's own up, until it touches without going in. Made facing +z, then turned so his side faces the viewer.
-const rest=(sink=[0,0])=>{ const trunk={Hips:[-26,0,0],Belly:[6,0,0],Waist:[40,0,0],'Twin belly':[74,0,0],'Twin hips':[105,0,0]}, tails={Tail:[[.05,.1,-1],[.05,.4,-1],[0,1,-.7]],'Twin tail':[[0,.5,.85],[0,1,.25],[0,1,-.12]]}, sit={}, f=f4;
-  for(const [n,s] of [['L',1],['R',-1]]) sit['Hip '+n]={hock:[s*.29,f+.055,.41],knee:[s*.7,1,.1],paw:paw([s*.3,0,1],0,48),toes:paw([s*.3,0,1])};
-  const {at}=aim(J,pose('',trunk,sit,tails).spec), legsAt={...sit}, ups=[];
-  [['L',1],['R',-1]].forEach(([n,s],i)=>{ const h=v(at['Hip '+n]), k=v(at['Knee '+n]), d=k.clone().sub(h).normalize(), u=v([s*.1,1,0]); u.addScaledVector(d,-u.dot(d)).normalize(); const o=h.clone().lerp(k,1.45).addScaledVector(u,.13+sink[i]), toe=d.clone().negate().add(v([s*.12,0,0])).toArray(); ups.push(u);
-    legsAt['Twin hip '+n]={hock:o.toArray(),knee:[s*1,-.15,-.6],paw:paw(toe,1,34,u.toArray()),toes:paw(toe,1,0,u.toArray())}; });
-  const p=pose('Sit and rest',trunk,legsAt,tails); return {...p,yaw:-90,ups}; };
+// Sit and rest, from the user's fourth sketch: a side view. One sits with his knees up, his long back curls up and over, and the other stands on his feet (the user's idea).
+// `fit`: how far each standing paw moves up, and the floor. Made facing +z, then turned so his side faces the viewer.
+const JL=J.map(j=>({...j,at:longer(j,1)}));
+const rest=(fit={up:[0,0],floor:.5})=>{ const trunk={Hips:[-40,0,0],Belly:[-4,0,0],Waist:[42,0,0],'Twin belly':[88,0,0],'Twin hips':[124,0,0]}, tails={Tail:[[.05,.15,-1],[.05,.5,-1],[0,1,-.6]],'Twin tail':[[0,.75,.65],[0,1,.1],[0,1,-.15]]}, legsAt={}, f=fit.floor;
+  for(const [i,[n,s]] of [['L',1],['R',-1]].entries()){ const out=[s*.25,0,1], back=[-s*.25,0,-1];
+    legsAt['Hip '+n]={hock:[s*.2,f+.055,.25],knee:[s*.35,1,.1],paw:paw(out,0,48),toes:paw(out,0,0)};
+    legsAt['Twin hip '+n]={hock:[s*.29,f+.32+fit.up[i],.53],knee:[s*.8,.1,-.6],paw:paw(back,1)}; }
+  return {...pose('Sit and rest',trunk,legsAt,tails,.5,JL),yaw:-90,long:1}; };
 const T=a=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.map(x=>x*Math.PI/180),'YXZ')), side=T([0,90,0]).multiply(T([90,0,0])).toArray();
-const f1=.09, f2=.6, f3=H-.66, f4=.6;
+const f1=.09, f2=.6, f3=H-.66;
 const POSES=[
  pose('Standing',{Hips:[4,0,-5],Belly:[2,0,-1],Waist:[0,0,3],'Twin belly':[-2,0,3],'Twin hips':[-3,0,0]},{
    'Hip R':{hock:[-.29,f1+.215,.0],knee:[-.75,0,.8],paw:paw([-.6,0,.8])}, 'Hip L':{hock:[.27,f1+.215,.05],knee:[.35,0,1],paw:paw([.22,0,1])},
@@ -78,20 +81,23 @@ const POSES=[
 
 const made=()=>build({...R,format:'3d-editor-maths',version:1}), O=made(), JB=O.joints, all=O.map((o,i)=>({id:i,name:o.name,m:o,follow:o.follow??'auto',skin:o.skin&&{P:Float32Array.from(o.skin.P),j:o.skin.j,w:o.skin.w},morph:o.morph}));
 const FLOOR=Math.min(...O.map(o=>{ let y=9; for(let i=1;i<o.P.length;i+=3) y=Math.min(y,o.P[i]); return y; })), POSED=[], a=new THREE.Vector3(); R.poses=[];
-// Fit the resting paws: how far each is above the sitter's leg, measured on the skin along the thigh's own up.
-{ const b=O.find(o=>o.name==='Body'), W=b.skin, leg=new Set(JB.flatMap((j,i)=>/^(Hip|Thigh|Knee) [LR]$/.test(j.name)?[i]:[])), sink=[0,0], k=O[0].P, C=.012;
-  const own=i=>{ let m=0; for(let c=1;c<4;c++) if(W.w[i*4+c]>W.w[i*4+m]) m=c; return leg.has(W.j[i*4+m]); };
-  for(let t=0;t<6;t++){ const p=rest(sink), {joints:q}=aim(J,p.spec), m=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes||[]); m.root.updateMatrixWorld(true); m.skeleton.update(); const gaps=[];
-    p.ups.forEach((u,i)=>{ const s=i?-1:1, e=v([1,0,0]).addScaledVector(u,-u.x).normalize(), g=u.clone().cross(e), top=new Map(), key=a=>Math.round(a.dot(e)/C)+','+Math.round(a.dot(g)/C); let gap=9;
-      for(const {id,mesh} of m.parts) if(O[id].name==='Body') for(let n=0;n<mesh.geometry.attributes.position.count;n++) if(own(n)){ mesh.getVertexPosition(n,a); if(a.x*s>0){ const c=key(a), h=a.dot(u); if(!(top.get(c)>h)) top.set(c,h); } }
-      for(const {id,mesh} of m.parts) if(/^Twin (feet|pads)$/.test(O[id].name)) for(let n=0;n<mesh.geometry.attributes.position.count;n++){ mesh.getVertexPosition(n,a); const h=top.get(key(a)); if(a.x*s>0&&h!==undefined) gap=Math.min(gap,a.dot(u)-h); }
-      gaps.push(gap); if(gap<9) sink[i]-=gap-.001; }); console.log('resting paws above the thigh',gaps.map(g=>g.toFixed(4)).join(' ')); if(gaps.every(g=>Math.abs(g-.001)<.002)) break; }
-  POSES[POSES.length-1]=rest(sink); }
-for(const p of POSES){ const {joints:q}=aim(J,p.spec); if(p.yaw) q.Waist=new THREE.Quaternion().setFromAxisAngle(v([0,1,0]),p.yaw*Math.PI/180).multiply(new THREE.Quaternion(...(q.Waist||[0,0,0,1]))).toArray().map(x=>+x.toFixed(4)); const k=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes||[]), low={}, out={}; k.root.updateMatrixWorld(true); k.skeleton.update();
-  for(const {id,mesh} of k.parts){ const n=mesh.geometry.attributes.position.count, Q=new Float32Array(n*3); let y=9; for(let i=0;i<n;i++){ mesh.getVertexPosition(i,a); a.toArray(Q,i*3); y=Math.min(y,a.y); } low[O[id].name]=y; out[O[id].name]=Q; }
+const skin=p=>{ const {joints:q}=aim(p.long?JL:J,p.spec); if(p.yaw&&!p.flat) q.Waist=new THREE.Quaternion().setFromAxisAngle(v([0,1,0]),p.yaw*Math.PI/180).multiply(new THREE.Quaternion(...(q.Waist||[0,0,0,1]))).toArray().map(x=>+x.toFixed(4));
+  const k=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes.map(s=>({...s,value:p.long||0}))), out={}; k.root.updateMatrixWorld(true); k.skeleton.update();
+  for(const {id,mesh} of k.parts){ const n=mesh.geometry.attributes.position.count, Q=new Float32Array(n*3); for(let i=0;i<n;i++){ mesh.getVertexPosition(i,a); a.toArray(Q,i*3); } out[O[id].name]=Q; } return {q,out}; };
+const lowest=Q=>{ let y=9; for(let i=1;i<Q.length;i+=3) y=Math.min(y,Q[i]); return y; };
+// Fit the fourth pose: his bottom and his feet on the floor, and the twin's paws on his feet, measured on the skin.
+{ const fit={up:[0,0],floor:.5}, C=.01;
+  for(let t=0;t<8;t++){ const {out}=skin({...rest(fit),flat:true}), df=lowest(out.Body)-Math.min(lowest(out.Feet),lowest(out['Foot pads']||out.Pads)), gaps=[1,-1].map(s=>{ const top=new Map(), key=(x,z)=>Math.round(x/C)+','+Math.round(z/C); let gap=9;
+      for(const n of ['Feet','Claws']){ const Q=out[n]; for(let i=0;i<Q.length;i+=3) if(Q[i]*s>0){ const c=key(Q[i],Q[i+2]); if(!(top.get(c)>Q[i+1])) top.set(c,Q[i+1]); } }
+      for(const n of ['Twin feet','Twin pads','Twin claws']){ const Q=out[n]; for(let i=0;i<Q.length;i+=3) if(Q[i]*s>0){ const h=top.get(key(Q[i],Q[i+2])); if(h!==undefined) gap=Math.min(gap,Q[i+1]-h); } } return gap; });
+    console.log('floor',df.toFixed(4),'standing paws above his feet',gaps.map(g=>g.toFixed(4)).join(' ')); if(Math.abs(df)<.002&&gaps.every(g=>Math.abs(g)<.002)) break; fit.floor+=df; gaps.forEach((g,i)=>{ if(g<9) fit.up[i]-=g-.0005; }); }
+  POSES[POSES.length-1]=rest(fit); }
+for(const p of POSES){ const {q,out}=skin(p), low=Object.fromEntries(Object.entries(out).map(([n,Q])=>[n,lowest(Q)]));
   const lo=Math.min(...Object.values(low)); console.log(p.name,'above the floor:',Object.entries(low).map(([n,y])=>n+' '+(y-lo).toFixed(3)).join(', ')); const most=JB.map(j=>[j.name,q[j.name]?2*Math.acos(Math.min(1,Math.abs(q[j.name][3])))*180/Math.PI:0]).sort((x,y)=>y[1]-x[1]).slice(0,5); console.log('  biggest turns',most.map(([n,d])=>n+' '+d.toFixed(0)).join(', '));
-  POSED.push(out); R.poses.push({name:p.name,joints:q,move:[0,+(FLOOR-lo).toFixed(4),0]}); }
+  POSED.push(out); R.poses.push({name:p.name,joints:q,move:[0,+(FLOOR-lo).toFixed(4),0],shapes:{'Long back':p.long||0}}); }
 
 /* ---- keep every spot round in his poses (see spots.mjs) ---- */
-{ const o=O.find(o=>o.name==='Body'), g=measure(o.P,o.F,POSED.map(p=>p.Body)), P=body.paint[0], n=P.shapes.length, every=[...P.shapes,...mine,...hisGrow], r=roundSpots(every,g,{most:2.4}); console.log('spots made rounder',r.log.length,'of',every.length); P.shapes=r.shapes.slice(0,n); body.spots[0].shapes=r.shapes.slice(n,n+mine.length); body.spots[1].shapes=r.shapes.slice(n+mine.length); }
+{ const o=O.find(o=>o.name==='Body'), g=measure(o.P,o.F,POSED.map(p=>p.Body)), P=body.paint[0], n=P.shapes.length, every=[...P.shapes,...mine,...hisGrow], r=roundSpots(every,g,{most:2.4}); console.log('spots made rounder',r.log.length,'of',every.length); P.shapes=r.shapes.slice(0,n); body.spots[0].shapes=r.shapes.slice(n,n+mine.length); body.spots[1].shapes=r.shapes.slice(n+mine.length); 
+  // A spot of the twin's that runs over the ankle is painted on his feet too, or their skin shows through it.
+  const f=parts.find(p=>p.name==='Twin feet').paint[0]; f.shapes.push(...P.shapes.filter(s=>mid(s)[1]+size(s)>2*H-.34).map(copy)); }
 console.log('bones',JB.length,'triangles',O.reduce((n,o)=>n+o.F.length/3,0).toLocaleString('en')); save(OUT,R);
