@@ -41,7 +41,9 @@ Put `STYLE=spring ` in front of `node` (works with either pattern). The user pre
 
 ### Strength (the user, 2026-12-25)
 Squash and stretch has a strength per time: **1st 50%, 3rd 10%, 10th 0%** (100% = the first spring clip). The skin folds don't follow it. In a film: `SQUASH=50,10,0` in front of `node` (that is the default).
-**Live page with the slider:** `prep.mjs 2`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/`. It uses film.mjs's own scene, so the two always match. Run `prep.mjs 1.5` again before filming.
+**Live page with the slider:** `prep.mjs 1.5`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/index.html`, one file. It runs film.mjs's own scene, but `gpu.mjs` works out every point on the graphics chip (0.7 ms of processor work a frame, was 120 to 220). **A change to how points move in film.mjs must be made in gpu.mjs too**; compare a few moments of both. `gpu.mjs` does pattern A with STYLE=spring only.
+
+**Direction of the folds (the user, 2026-12-25):** the 10th time they roll outwards from the line. The 1st and 3rd still roll in; the user is going through the times one by one, the 10th first.
 
 ## Known rough spots
 Pattern A: a pale sliver can show on the dog's side at the collar, and one of the dog's spots is cut by the line and slides in and out of it. 

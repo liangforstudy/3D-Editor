@@ -39,9 +39,11 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 <h1>Squash and stretch strength</h1><p>Only the bodies change. The skin wrinkles stay as they are. Each time has its own strength.</p>
 <div class="sl"><label for="str">Strength</label><span class="val" id="val"></span><button class="rs" id="rs">↺</button><input type="range" id="str" min="0" max="100" step="1" value="50"></div>
 </section></main>
+<script type="application/json" id="chars">/*DATA*/</script>
 <script type="module">
+/*SCENE*/
 const $=i=>document.getElementById(i), msg=$('msg'), KEY='squash-strength';
-let ready=false, cur=0, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const DEF=[50,10,0], NAME=['1st time','3rd time','10th time'], S=[...DEF], start=[], len=[];
+let ready=false, cur=2, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const DEF=[50,10,0], NAME=['1st time','3rd time','10th time'], S=[...DEF], start=[], len=[];
 try{ const q=JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(q)&&q.length===3) q.forEach((v,i)=>{ if(v>=0&&v<=100) S[i]=v; }); }catch{}
 const show=()=>{ for(let k=0;k<3;k++){ $('t'+k).setAttribute('aria-pressed',k===cur); $('v'+k).textContent=S[k]+'%'; if(globalThis.SQUASH) globalThis.SQUASH[k]=S[k]/100; }
   $('str').value=S[cur]; $('val').textContent=S[cur]+'%'; $('str').setAttribute('aria-label','Strength, '+NAME[cur]); $('rs').title=`Reset to default (${DEF[cur]}%)`; $('rs').setAttribute('aria-label',`Reset ${NAME[cur]} to ${DEF[cur]}%`); document.querySelector('.sl').classList.toggle('changed',S[cur]!==DEF[cur]); dirty=true; };
@@ -55,11 +57,9 @@ seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*len[cur]; dirty=t
 const loop=now=>{ requestAnimationFrame(loop); const dt=Math.min(.25,(now-last)/1000); last=now; if(!ready) return;
   if(playing&&!drag){ pos+=dt*(slow?.35:1); if(pos>=len[cur]-.001) pos=0; dirty=true; seek.value=pos/len[cur]; } if(!dirty) return; dirty=false; if(!drag&&!playing) seek.value=pos/len[cur];
   frame(start[cur]+pos); $('lab').textContent=SCENES[cur*2+(pos>=SCENES[cur*2][0]?1:0)][1]; };
-const sizes=/*SIZES*/{}, got={}, total=Object.values(sizes).reduce((a,b)=>a+b,0);
-const load=async f=>{ const r=await fetch(f); if(!r.ok) throw Error(f); const rd=r.body.getReader(), c=[]; for(;;){ const {done,value}=await rd.read(); if(done) break; c.push(value); got[f]=(got[f]||0)+value.length; msg.textContent=`Loading the cat and the dog… ${Math.min(99,Math.round(Object.values(got).reduce((a,b)=>a+b,0)/total*100))}%`; } return JSON.parse(await new Blob(c).text()); };
-try{ const [data,grid,{setup}]=await Promise.all([load('data.json'),load('grid.json'),import('./scene.js')]); grid.forEach((g,i)=>data[i].grid=g); msg.textContent='Putting them on the board…'; await new Promise(r=>setTimeout(r,30));
+try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=JSON.parse($('chars').textContent); $('chars').remove(); grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu;
   globalThis.LIVE=true; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:S.map(v=>v/100)},$('cv'));
   for(let i=0,t=0;i<3;i++){ start[i]=t; len[i]=SCENES[i*2][0]+SCENES[i*2+1][0]; t+=len[i]; } msg.textContent=''; ready=true; }
-catch(e){ console.error(e); msg.textContent="The scene couldn't load.\nCheck your connection, then reload the page."; }
+catch(e){ console.error(e); msg.textContent="The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);
 </script></body></html>
