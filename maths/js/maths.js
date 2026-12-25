@@ -3,6 +3,7 @@
 // feathers are thin cards built directly. No three.js here, so tests can run it in Node.
 // A recipe is data only: nothing in it is ever run as code.
 
+import {swell} from './areas.js';
 const V={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
   dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.sqrt(a[0]*a[0]+a[1]*a[1]+a[2]*a[2])};
 V.norm=a=>{ const l=V.len(a)||1; return V.mul(a,1/l); };
@@ -283,11 +284,12 @@ export {field,shapeList};
 function finishFor(part,where){ const f={}; for(const k of ['opacity','shine','metal']) if(part[k]!==undefined){ const v=num(part[k],where+' '+k); if(v<0||v>1) throw Error(`${where}: ${k} must be between 0 and 1.`); f[k]=v; } return Object.keys(f).length?f:null; }
 export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 // onPart(at, of) is called as each part starts.
-export function build(recipe,{maxCells=6e6,onPart}={}){
+// cards: also list where each feather's points are, as cards on every part: [first, end, root].
+export function build(recipe,{maxCells=6e6,onPart,cards}={}){ const leaves=[];
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
   const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
-  recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
+  recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const leaf=leaves[pi]=[]; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
     if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
       // A layer is a thin skin over an earlier part, kept only where its shapes are
@@ -306,7 +308,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
       smooth(m.P,m.F,passes,most); P=m.P; F=m.F;
       if(sk&&add.some(s=>s.joint??part.joint)){ for(const s of add){ if((s.joint??part.joint)===undefined) throw Error(where+': name a joint for every shape, or one for the whole part'); s.ids=sk.chain(s.joint??part.joint,s.side,where); }
         own=shapeWeights(sk,add,num(part.reach,where+' reach',.05)); if(part.name) skins.set(part.name,own); let ws=[]; for(let v=0;v<P.length;v+=3) ws.push(own([P[v],P[v+1],P[v+2]])); ws=softer(ws,F,num(part.soften,where+' soften',0)); if(part.softenNear) ws=softer(ws,F,num(part.softenNear.times,where+' softenNear times',30),region(P,part.softenNear,where+' softenNear')); ws.forEach(put); } }
-    if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); if(!sk) continue;
+    if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); leaf.push([from,P.length/3,fe.from]); if(!sk) continue;
       // Stiff: the whole feather moves with its joint, or with the skin of `attach` at its root.
       let W=null; const jn=fe.joint??part.joint; if(jn!==undefined){ W=new Float64Array(sk.joints.length); sk.add(W,sk.chain(jn,fe.side,where),fe.from,1); } else if(part.attach!==undefined){ const f=skins.get(part.attach); if(!f) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); W=f(fe.from); }
       if(W) for(let v=from;v<P.length/3;v++) put(W); }
@@ -330,6 +332,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
     out.push({name,P,C:K,F,D,layers:ls,...skin,...wear}); });
   if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk);
+  if(recipe.areas) swell(recipe,out,leaves); if(cards) out.forEach((o,i)=>o.cards=leaves[i]);
   if(recipe.ground){ if(!sk) throw Error('ground needs joints.'); const ids=n=>{ if(n===undefined) return []; const l=sk.joints.filter(j=>j.name===n||j.name===n+' L'||j.name===n+' R').map(j=>j.id); if(!l.length) throw Error(`ground: there is no joint called "${n}"`); return l; }; out.ground={front:ids(recipe.ground.front),back:ids(recipe.ground.back)}; } return out;
 }
 
