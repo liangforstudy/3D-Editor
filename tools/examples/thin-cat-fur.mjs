@@ -1,6 +1,6 @@
-// The hunched cat's first coat: painted fur strokes over a sleek body, with overlapping locks only where the
+// The thin cat's first coat: painted fur strokes over a sleek body, with overlapping locks only where the
 // turnaround draws tufts (crown, cheeks, nape, shoulders, chest, elbows, hips, thighs, calves, tail), and whiskers.
-//   node tools/examples/hunched-cat.mjs out.json [--open] [--bald]      --bald leaves all of this out
+//   node tools/examples/thin-cat.mjs out.json [--open] [--bald]      --bald leaves all of this out
 // Positions are in the turnaround's pixels: x from the middle line, y down, z the side view's own x (small = forward).
 import {ell,ball,cap,tube,curve,lookup,solid} from '../kit.mjs'; import {field,shapeList,build} from '../../js/maths.js';
 export function growFur(R,{P,X,S,M,add,norm,cross,skull,face,ear,tC,low,EAR,earN}){
