@@ -8,9 +8,12 @@ node --max-old-space-size=5500 tools/twins/prep.mjs   # both halves -> out/twins
 node --max-old-space-size=5000 tools/twins/page.mjs   # the page    -> out/twins/index.html, one file
 ```
 - **Halves:** `prep.mjs` builds each character as a pair with himself (`HALF` in `tools/examples/merge.mjs`), so his half is his own shape up to the middle. The twin is that half mirrored in the page.
-- **The line:** each half is shown only on its own side of it (`LO`, `HI`), cut per pixel, so it is straight and sharp.
-- **No step at the line:** `page.mjs` works out where each point would be on the other character (`other`). Close to the line (0.11) both skins bend halfway there. Whatever still sticks out shows a flat cut face.
+- **Width (the user, 2026-12-25):** hips and legs as wide as one character, flowing smoothly out to the full two-headed width at the shoulders. `WIDE` in `prep.mjs`.
+- **The head and arms morph, they are not wiped (the user, 2026-12-25):** eyes turn into eyes, nose into nose, ears into ears, both ways. `match.mjs` lays the bones, eyes, nose, ears, claws and the outline of the head on each other, bends everything between along, and lets the skin settle onto the other's skin. So every point has a partner, about 3 mm off on average.
+- **The line:** `way.x` is where along the sweep a point is, the same for a point and its partner. Around the line each point moves over to its partner, so at the line both are one shape, and each is drawn only on its own side. The line stays straight and sharp on the body and head. Down an arm and a tail it travels as a ring, from the root to the tip.
+- **Eyes and nose** also mix their colours. **Whiskers, fur, claws and glasses**, which the other hasn't got, sink into the skin and grow out of it.
 - **Room for two alike heads** (`APART` in `prep.mjs`): both lean out a little, and the dogs' inner ears lie back so they don't go through each other.
-- **For the second cat:** add his half to `prep.mjs` and let the slider show it in place of `cat2`. He also needs a `fit` in `merge.mjs`, and `other` worked out against the dog and against the Thin cat, because those two are no longer mirror images at the middle.
+- **For the second cat:** add his half to `prep.mjs`, and check `marks` in `match.mjs` finds his eyes, nose, ears and claws. He needs a `fit` in `merge.mjs`, and partners on the dog and on the Thin cat, because those two are no longer mirror images at the middle.
+- Known rough spot: a few crumbs at the fork of the necks in the first few percent, seen only close up.
 
 Standing only. In the app, sliders move skin but can't swap one character for another, so putting it there is a new feature.

@@ -35,7 +35,8 @@ function grip(R){ const i=R.joints.findIndex(j=>j.name==='Fingers'); R.joints.sp
 
 // `stiff`: how much of the top of the neck goes along with the head as one, so a shut jaw still meets it (1 = none, 2 = half).
 // One character, moved into place: his joints go where `fit` says and everything around them goes along.
-function half(R,{name,side,scale=1,down,fit,heavy={},belly,reach=1.5,slim,stiff=1,spots}){ const sgn=side==='L'?1:-1; R=scaled(clone(R),scale); if(down) armsDown(R);
+// `wide` is how much of its outward shift each joint keeps, {Hips:0,Spine:.4}: 1 (or left out) is the shared body wider than one character, 0 as wide as one.
+function half(R,{name,side,scale=1,wide=1,down,fit,heavy={},belly,reach=1.5,slim,stiff=1,spots}){ const sgn=side==='L'?1:-1; if(wide!==1) fit=Object.fromEntries(Object.entries(fit).map(([n,d])=>[n,[d[0]*(wide[n.replace(/ .*/,'')]??1),d[1],d[2]]])); R=scaled(clone(R),scale); if(down) armsDown(R);
   const J=[]; for(const j of R.joints) for(const s of j.mirror?['L','R']:['']) J.push({...j,side:s,at:s==='R'?[-j.at[0],j.at[1],j.at[2]]:j.at,g:GROUP(j.name)});
   const find=(n,s)=>J.find(j=>j.name===n&&(j.side===s||!j.side)), limb=j=>j.g==='arm'||j.g==='leg', mine=j=>!limb(j)||j.side===side;
   for(const j of J){ let k=j; while(k&&!fit[k.name]&&!(k===j&&j.side!==side&&fit[k.name+' in'])) k=k.parent&&find(k.parent,k.side||j.side); const inner=s=>s&&s!==side?' in':'', f=(k===j&&fit[k.name+inner(j.side)])||fit[k.name], m=j.side==='R'?-1:1; j.d=[limb(j)?sgn*f[0]*(j.side===side?1:-1):sgn*f[0],f[1],f[2]]; }

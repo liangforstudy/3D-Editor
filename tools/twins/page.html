@@ -37,33 +37,35 @@ const $=i=>document.getElementById(i), msg=$('msg'), mix=$('mix'), cv=$('cv');
 let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }catch{ msg.textContent="Can't download three.js, the 3D library.\nCheck the connection, then reload the page."; }
 if(T) try{
 const unpack=async o=>{ const b=Uint8Array.from(atob(o.z),c=>c.charCodeAt(0)), B=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n=o.n, g=new T.BufferGeometry(); let at=0; const S=1/16000, i16=()=>{ const s=new Int16Array(B.slice(at,at+n*6)), f=new Float32Array(n*3); at+=n*6; for(let i=0;i<f.length;i++) f[i]=s[i]*S; return new T.BufferAttribute(f,3); };
-  g.setAttribute('position',i16()); g.setAttribute('apart',i16()); g.setAttribute('other',i16()); const N=new Int8Array(B.slice(at,at+n*3)); at+=n*3; g.setAttribute('normal',new T.BufferAttribute(Float32Array.from(N,x=>x/127),3)); const C=new Uint8Array(B.slice(at,at+n*3)); at+=n*3; g.setAttribute('color',new T.BufferAttribute(Float32Array.from(C,x=>x/255),3)); g.setIndex(new T.BufferAttribute(new Uint32Array(B.slice(at,at+o.f*4)),1)); return g; };
+  for(const k of ['position','apart','other','apart2','stem']) g.setAttribute(k,i16()); { const s=new Int16Array(B.slice(at,at+n*6)); at+=n*6; g.setAttribute('way',new T.BufferAttribute(Float32Array.from(s,x=>x/8000),3)); }
+  for(const k of ['normal','normal2']){ g.setAttribute(k,new T.BufferAttribute(Float32Array.from(new Int8Array(B.slice(at,at+n*3)),x=>x/127),3)); at+=n*3; } for(const k of ['color','color2']){ g.setAttribute(k,new T.BufferAttribute(Float32Array.from(new Uint8Array(B.slice(at,at+n*3)),x=>x/255),3)); at+=n*3; } g.setIndex(new T.BufferAttribute(new Uint32Array(B.slice(at,at+o.f*4)),1)); return g; };
 const raw=JSON.parse($('chars').textContent); $('chars').remove(); const geo={Cat:await unpack(raw.Cat),Dog:await unpack(raw.Dog)};
 const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true}), sc=new T.Scene(), cam=new T.PerspectiveCamera(26,1,.05,30); rd.setClearColor(0x59636b); rd.shadowMap.enabled=true; rd.shadowMap.type=T.PCFSoftShadowMap;
 
 /* ---------- the line ----------
-   J: where cat skin meets dog skin. LO and HI: the part of the world this one is shown in.
-   Close to J both skins bend halfway to the other's outline, so they meet without a step. */
-const VERT=`attribute vec3 apart, other; uniform float J,SGN,APART,HEADS,SELF; varying float vX; varying float vY; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
-vec3 place(vec3 p){ p+=apart*APART; float k=ss(1.-abs(p.x*SGN-J)/.11)*mix(ss((1.56-p.y)/.06),1.,HEADS); p+=other*k*.5; vX=p.x*SGN; vY=p.y; return p; }
+   `way.x` is where along the sweep a point is, the same number for a point of the cat and its partner on the dog. OWN says how much of the point is still
+   itself: 1 far on its own side of the line, 0 far on the other side. Every point moves towards its partner by that much, so at the line both skins are one
+   and the same shape, and each is drawn only on its own side. Eyes and noses also mix their colours. */
+const VERT=`attribute vec3 apart,other,apart2,stem,normal2,color2,way; uniform float LINE,HLINE,SGN,ME,APART,APART2,MID; varying float vOwn; varying float vY; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
+float own(){ float x=way.x*SGN, b=.5+(LINE-x)*ME/.2, h=.5+(HLINE-x)*ME/.28; return mix(clamp(b,0.,1.),clamp(h,0.,1.),way.y); }
+vec3 place(vec3 p){ float r=own(), k=ss(r); vOwn=way.z>1.5&&k>.5?1.:r; vec3 q=p+apart*APART, o=p+other+apart2*APART2; q=mix(o,q,k); float g=way.z>1.5?ss((r-.5)*mix(8.,2.4,way.y)):1.; vY=p.y; if(way.z<.5) vOwn-=step(p.x,-.008)*step(p.y,1.5)*MID; return q-stem*(1.-g); }
 `;
-const FRAG=`uniform float LO,HI,SIDE,SELF; uniform vec3 CUT,CUTTOP; varying float vX; varying float vY;
+const FRAG=`uniform vec3 CUT,CUTTOP; varying float vOwn; varying float vY;
 `;
-const mats=[], one=(name,twin)=>{ const u={J:{value:0},SGN:{value:twin?-1:1},APART:{value:0},HEADS:{value:0},SELF:{value:0},SIDE:{value:(name==='Cat')!==twin?-1:1},LO:{value:-9},HI:{value:9},CUT:{value:new T.Color(name==='Cat'?'#94702b':'#b9b4ae')},CUTTOP:{value:new T.Color(name==='Cat'?'#263731':'#b9b4ae')}};
-  const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal.x*=1.-SELF*(1.-ss(abs(position.x)/.03))*ss((1.56-position.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);'); s.fragmentShader=FRAG+s.fragmentShader.replace('void main() {','void main() { if(vX<LO||vX>HI||(SELF>.01&&vX*SIDE<-.0004&&vY<1.5)) discard;'); if(!m.isMeshDepthMaterial) s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','if(!gl_FrontFacing) outgoingLight=(vY>1.5?CUTTOP:CUT);\n#include <opaque_fragment>'); }; return m; };
-  const m=new T.Mesh(geo[name],hook(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}))); m.customDepthMaterial=hook(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})); m.scale.x=twin?-1:1; m.castShadow=m.receiveShadow=true; m.frustumCulled=false; sc.add(m); return {m,u}; };
-const W={cat:one('Cat',false),dog:one('Dog',false),cat2:one('Cat',true),dog2:one('Dog',true)};
+const mats=[], one=(name,side)=>{ const cat=name==='Cat', u={LINE:{value:0},HLINE:{value:0},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},APART2:{value:0},MID:{value:0},CUT:{value:new T.Color(cat?'#94702b':'#b9b4ae')},CUTTOP:{value:new T.Color(cat?'#263731':'#b9b4ae')}};
+  const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mix(normal2,normal,ss(own())); objectNormal.x*=1.-MID*(1.-ss(abs(position.x)/.03))*ss((1.56-position.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);').replace('#include <color_vertex>','#include <color_vertex>\nif(way.z>.5&&way.z<1.5) vColor=mix(color2,color,ss(own()));');
+    s.fragmentShader=FRAG+s.fragmentShader.replace('void main() {','void main() { if(vOwn<.5) discard;'); if(!m.isMeshDepthMaterial) s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','if(!gl_FrontFacing) outgoingLight=(vY>1.5?CUTTOP:CUT);\n#include <opaque_fragment>'); }; return m; };
+  const m=new T.Mesh(geo[name],hook(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}))); m.customDepthMaterial=hook(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})); m.scale.x=side; m.castShadow=m.receiveShadow=true; m.frustumCulled=false; sc.add(m); return {m,u}; };
+// The cat stands on the -x side, the dog on +x; cat2 and dog2 are the twins.
+const W={cat:one('Cat',-1),dog:one('Dog',1),cat2:one('Cat',1),dog2:one('Dog',-1)};
 const floor=new T.Mesh(new T.CircleGeometry(4,64),new T.MeshStandardMaterial({color:0x7a848c})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true;
 sc.add(floor,new T.HemisphereLight(0xffffff,0x8a8580,1.3)); const sun=new T.DirectionalLight(0xffffff,2.2); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1.8,bottom:-1.2}); sun.shadow.normalBias=.012; sc.add(sun,sun.target);
 
-const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, START=-.17, END=.47, HEAD=.08;
-// How far the line has gone, for 0..1 of the slider: a short start clears what crosses the middle (an ear), then it sweeps over the body.
-const reach=s=>s<HEAD?START*(1-s/HEAD):END*(s-HEAD)/(1-HEAD);
-const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=reach(s), J=Math.max(0,L)*side, heads=smooth(L/.06), room=smooth(s/.45);
-  for(const k in W){ const {u}=W[k]; u.J.value=J; u.HEADS.value=heads; u.SELF.value=heads; u.LO.value=-9; u.HI.value=9; u.APART.value=0; }
-  W.cat2.m.visible=v>0; W.dog2.m.visible=v<0; W.dog.m.visible=v<100; W.cat.m.visible=v>-100;
-  if(v>0){ W.dog.u.LO.value=L; W.cat2.u.HI.value=v>=100?9:L; W.cat.u.APART.value=W.cat2.u.APART.value=room; }
-  if(v<0){ W.cat.u.HI.value=-L; W.dog2.u.LO.value=v<=-100?-9:-L; W.dog.u.APART.value=W.dog2.u.APART.value=room; } };
+const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, HEAD=-.32, MEET=.075;
+// The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
+const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, dogs=v<0?smooth(s/.45):0, cats=v>0?smooth(s/.45):0;
+  for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); const cat=k.startsWith('cat'); u.APART.value=cat?cats:dogs; u.APART2.value=cat?dogs:cats; }
+  W.cat2.m.visible=v>0; W.dog2.m.visible=v<0; W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
 /* ---------- looking round ---------- */
 const HOME={a:0,t:.12,d:4.5,y:.95}, eye={...HOME}; let dirty=true; const draw=()=>{ dirty=true; };
