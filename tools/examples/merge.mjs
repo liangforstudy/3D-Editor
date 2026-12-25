@@ -144,12 +144,15 @@ export const MEDIUM=o=>half(thigh(load('medium-sized-cat')),{chin:1.31,snout:[1.
 export const HALF={CAT,DOG,THIN,MEDIUM};
 // As wide as one character at the hips and legs, flowing smoothly out to the two-headed width at the shoulders (the user, 2026-12-25).
 export const TAPER={Hips:0,Hip:0,Thigh:0,Knee:0,Hock:0,Toes:0,Spine:.3,Chest:.85};
-// How the two cats are joined: the cut slopes down in front, under Medium's low chin.
-export const CATS={top:1.56,slope:[.1,1.35],clear:.6,loose:/ tail (?!tip)| (knee|hock|toes)$/};
+// How each pair is joined. The shins and feet are let go of, or a spike of skin stays under a heel when they sit.
+const LEGS=/ tail (?!tip)| (knee|hock|toes)$/;
+export const CATDOG={top:1.56,loose:LEGS};
+// The two cats: the cut slopes down in front, under Medium's low chin.
+export const CATS={top:1.56,slope:[.1,1.35],clear:.6,loose:LEGS};
 export const PAIRS={'cat-dalmatian':()=>sideBySide(
   CAT({name:'Cat',side:'R',wide:TAPER}),
   DOG({name:'Dog',side:'L',wide:TAPER}),
-  {name:'Cat and Dalmatian',top:1.56,poses:J=>[
+  {name:'Cat and Dalmatian',...CATDOG,poses:J=>[
     {name:'Standing',joints:{'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},{name:'Mouths open',joints:{}},
     {name:'Cheek to cheek',joints:{'Cat neck':[0,0,5],'Cat head':[4,0,-15],'Cat jaw':[-34,0,0],'Dog neck':[0,0,-5],'Dog head':[4,0,15],'Dog jaw':[-31,0,0]}},
     {name:'Look apart',joints:{'Cat neck':[0,-8,0],'Cat head':[0,-26,0],'Cat jaw':[-34,0,0],'Dog neck':[0,8,0],'Dog head':[0,26,0],'Dog jaw':[-31,0,0]}},
