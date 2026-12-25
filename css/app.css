@@ -8,6 +8,8 @@ button:active{background:var(--line)}button[aria-pressed=true]{background:var(--
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 #top{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:calc(6px + var(--st)) calc(8px + var(--sr)) 6px calc(8px + var(--sl));pointer-events:none}#top button{pointer-events:auto}#top button:not([aria-pressed=true]){background:var(--panel)}
 #stats{flex:1;font-size:12px;color:#d5dde2;font-variant-numeric:tabular-nums;min-width:0}
+/* Size circle: always round the middle of the view. In fast, out slowly. */
+#sizeRing{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #0009,inset 0 0 0 1.5px #0009;pointer-events:none;opacity:0;transition:opacity 1.6s ease-out}#sizeRing.on{opacity:1;transition:opacity .25s ease-out}
 #sliders{position:fixed;left:calc(6px + var(--sl));top:calc(60px + var(--st));display:flex;flex-direction:column;gap:10px}
 .sl{width:48px;height:clamp(96px,21vh,170px);border-radius:12px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
 .sl i{position:absolute;left:0;right:0;bottom:0;background:var(--on);opacity:.75}.sl span{position:absolute;left:0;right:0;text-align:center;font-size:11px;pointer-events:none;text-shadow:0 1px 2px #000b}.sl span:nth-of-type(1){top:6px}.sl span:nth-of-type(2){bottom:6px;font-variant-numeric:tabular-nums}
