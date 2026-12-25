@@ -45,23 +45,31 @@ function setFinishOf(p,f){ for(const k of ['opacity','shine','metal']) if(f) p[k
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
 export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
-  const LOOK=['Both','Shapes','Skin'], TOOLS=['Grab','Inflate','Clay','Smooth','Area','Handles']; let m=null, look='Both', tool='Grab', invert=false, version=0;
+  const TOOLS=['Grab','Inflate','Clay','Smooth','Area','Handles']; let m=null, tool='Grab', invert=false, version=0;
   const root=new THREE.Group(); root.visible=false; scene.add(root);
-  const seen=()=>tool==='Area'?'Skin':look, allSolid=()=>O.solid||tool==='Area';
+  /* How strongly the shapes and the skin show, 0 to 1. A tap hides one and shows the other in full, or
+     brings both back as they were. Never nothing at all. Area paints on the skin, so it shows only that. */
+  const FAINT=.05, show={shapes:1,skin:.36}; let both={...show};
+  const seen=()=>tool==='Area'?{shapes:0,skin:1}:show, otherOf=k=>k==='skin'?'shapes':'skin';
+  function setShow(k,v){ show[k]=v<FAINT?(show[otherOf(k)]?0:FAINT):Math.min(1,v); if(show.shapes&&show.skin) both={...show}; dressAll(); showLook(); }
+  function tapShow(k){ const o=otherOf(k); if(show[k]){ show[k]=0; show[o]=1; } else Object.assign(show,both); dressAll(); showLook(); }
+  const allSolid=()=>O.solid||tool==='Area';
   const text=()=>JSON.stringify(m.recipe), tidy=t=>JSON.stringify(JSON.parse(t));
   // What kinds of shapes there are, in order. A skin's points only make sense for shapes with the same list.
   const listOf=S=>S.map(o=>o.part+(o.a.cut?'c':'')+points(o.s).length+(o.b?'m':'')).join();
 
-  /* ---- materials ---- one for the shapes and one for the skin of every part. In Both the skin is
-     see-through whatever its finish, and a finish keeps its shine on it. */
+  /* ---- materials ---- one for the shapes and one for the skin of every part. Both can
+     be faded by their sliders, whatever the finish, and a finish keeps its shine then. */
+  function fade(k,o){ if(o>.998) return; if(!k.transparent) k.needsUpdate=true; k.transparent=k.forceSinglePass=true; k.depthWrite=true; k.opacity=o; }
+  const unfade=k=>{ if(k.transparent){ k.transparent=k.forceSinglePass=false; k.opacity=1; k.needsUpdate=true; } };
   const plain=o=>new THREE.MeshStandardMaterial({vertexColors:true,...o});
   // Nothing but depth, drawn just before see-through shapes: only the nearest of them shows, not every
   // wall of every shape inside each other. What is behind the glass was drawn before and stays visible.
   const depthOnly=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true}), cutMat=new THREE.MeshBasicMaterial({color:new THREE.Color().fromArray(CUT),transparent:true,opacity:.4,depthWrite:false,depthTest:false});
   function dressAll(){ if(!m) return; m.mats||=[]; m.recipe.parts.forEach((p,i)=>{ const f=finishOf(p), solid=allSolid(); let q=m.mats[i]; const sig=JSON.stringify([f,solid,seen()]); if(q?.sig===sig) return;
       if(!q||!f!==!q.f){ q?.shape.dispose(); q?.skin.dispose(); q=m.mats[i]={shape:plain({roughness:.7}),skin:plain({roughness:.65,side:THREE.DoubleSide})}; } q.sig=sig; q.f=f; const k=q.skin;
-      if(f){ dress(q.shape,f,{solid}); dress(k,f,{solid}); } else if(k.transparent){ k.transparent=k.forceSinglePass=false; k.opacity=1; k.needsUpdate=true; }
-      if(seen()==='Both'&&k.opacity>.36){ if(!k.transparent) k.needsUpdate=true; k.transparent=k.forceSinglePass=true; k.depthWrite=true; k.opacity=.36; } });
+      if(f){ dress(q.shape,f,{solid}); dress(k,f,{solid}); } else { unfade(q.shape); unfade(k); }
+      const v=seen(); if(v.shapes) fade(q.shape,q.shape.opacity*v.shapes); if(k.opacity>v.skin&&v.skin) fade(k,v.skin); });
     if(m.shapes) wearShapes(); if(m.skin) m.skin.mesh.material=m.skin.parts.map(i=>m.mats[i].skin); }
   // Parts in the shapes' mesh are groups. A see-through one is drawn twice: depth, then colour.
   function wearShapes(){ const g=m.shapes.geometry, mats=[]; g.clearGroups(); for(const [part,a,n] of m.runs){ const q=m.mats[part].shape; if(q.transparent){ g.addGroup(a,n,mats.length); mats.push(depthOnly); } g.addGroup(a,n,mats.length); mats.push(q); } m.shapes.material=mats; }
@@ -127,8 +135,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function bend(st){ if(!st.skin||!m.skin) return; const k=m.skin, g=k.mesh.geometry, P=g.attributes.position.array, B=st.skin, on=st.g.on, o=[0,0,0], q=[0,0,0];
     for(let v=0;v<P.length/3;v++){ let f=null; for(let c=v*4;c<v*4+4;c++) if(k.who[c]&&on[Math.abs(k.who[c])-1]){ f=[]; break; } if(!f) continue; for(let c=v*4;c<v*4+4;c++) if(k.who[c]) f.push([Math.abs(k.who[c])-1,Math.sign(k.who[c]),k.t[c],k.w[c]]); for(let x=0;x<3;x++) q[x]=B[v*3+x]; st.g.carry(f,q,o,st.since); for(let x=0;x<3;x++) P[v*3+x]=q[x]+o[x]; }
     g.attributes.position.needsUpdate=true; g.computeVertexNormals(); }
-  function showLook(){ if(!m) return; const l=seen(); if(m.shapes) m.shapes.visible=l!=='Skin'; if(m.cuts) m.cuts.visible=l!=='Skin'&&(tool==='Handles'||tool==='Clay'&&invert); if(m.skin) m.skin.mesh.visible=l!=='Shapes'; }
-  function setLook(n){ look=n; dressAll(); showLook(); }
+  function showLook(){ if(!m) return; const l=seen(); if(m.shapes) m.shapes.visible=l.shapes>0; if(m.cuts) m.cuts.visible=l.shapes>0&&(tool==='Handles'||tool==='Clay'&&invert); if(m.skin) m.skin.mesh.visible=l.skin>0; }
 
   /* ---- open and close ---- */
   // The character being edited if it came from maths, else the first one that did.
@@ -285,6 +292,6 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function setTool(t){ if(m) cancel(); tool=t; joining=false; if(m){ m.S.forEach((o,i)=>put(i)); dressAll(); wearAreas(); showLook(); } }
   // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
   const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
-  return {area,depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
+  return {area,depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,seen,setShow,tapShow,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
     get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,cuts:m.cuts,skinMesh:m.skin?.mesh,skinParts:m.skin?.parts,area:m.area,areaSkins:m.skin?.areas,rest:m.skin?.rest,sel:m.sel,dots:m.sel?dotList().map(d=>({kind:d.kind,k:d.k,p:d.p,at:onScreen(d.p)})):[]}}};
 }

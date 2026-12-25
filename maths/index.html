@@ -9,7 +9,7 @@
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLb" aria-hidden="true"></label>
 <div id="view"></div><div id="sizeRing" aria-hidden="true"></div>
 <header id="top"><button id="galBtn">Gallery</button><button id="menuBtn" aria-haspopup="dialog">File</button><span id="stats"></span><span id="saved" hidden></span><button id="objBtn" aria-pressed="false">Objects</button><button id="orbit" aria-pressed="false">Orbit</button><button id="undo">Undo</button><button id="redo">Redo</button></header>
-<aside id="sliders"></aside>
+<aside id="sliders"></aside><aside id="show" aria-label="What shows" hidden></aside>
 <footer id="dock"><div id="tools" role="toolbar" aria-label="Tools"></div><nav id="modes" aria-label="Workspace"></nav></footer>
 <section id="objects" aria-label="Objects" hidden><div class="head"><h2>Objects</h2><button id="objImport" data-nohaptic>Import</button><button id="objClose">Close</button></div><div id="objAdd"></div><div id="objList"></div></section>
 <section id="layers" class="panel" aria-label="Paint layers" hidden><div class="head"><h2>Layers</h2><button id="layAdd">+ Layer</button><button id="layClose">Close</button></div><div id="layList"></div></section>
@@ -17,6 +17,7 @@
 <section id="over" class="panel" aria-label="Overlay" hidden><div class="head"><h2>Overlay</h2><button id="ovClose">Close</button></div><div id="ovNow"></div><div id="ovList"></div></section>
 <section id="surf" class="panel" aria-label="Surface" hidden><div class="head"><h2 id="suTitle">Surface</h2><button id="suClose">Close</button></div><div id="suBody"><div id="suSets"></div><div id="suRows"></div><p id="suNote"></p></div></section>
 <section id="shape" class="panel" aria-label="Shape" hidden><div class="head"><h2 id="shTitle">Shape</h2><button id="shClose">Close</button></div><div id="shRows"></div></section>
+<section id="more" class="panel" aria-label="More" hidden><div class="head"><h2>More</h2><button id="mrClose">Close</button></div><div class="acts"><button id="moOver">Start over</button><button id="moExport" data-nohaptic>Export JSON</button></div></section>
 <section id="player" class="panel" aria-label="Pop-in player" hidden><div class="head"><h2 id="plTitle"></h2><button id="plClose">Close</button></div><div id="plInfo"><span id="plCount"></span><span id="plTime"></span></div>
 <div id="plBar" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100"><i></i></div>
 <div id="plBtns"><button id="plPrev" aria-label="Previous shape">‹ Shape</button><button id="plPlay">Play</button><button id="plNext" aria-label="Next shape">Shape ›</button><button id="plLoop" aria-pressed="false">Loop</button></div>
