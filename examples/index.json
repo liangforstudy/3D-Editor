@@ -1,12 +1,18 @@
 [
- {"name": "Macaw v2", "file": "macaw-v2.json", "picture": "macaw-v2.jpg"},
- {"name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
- {"name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},
- {"name": "Dalmatian", "file": "dalmatian.json", "picture": "dalmatian.jpg"},
- {"name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},
- {"name": "Dalmatian, dog body", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
- {"name": "Dolphin", "file": "dolphin.json", "picture": "dolphin.jpg"},
- {"name": "Firefighter cat", "file": "firefighter-cat.json", "picture": "firefighter-cat.jpg"},
- {"name": "Hunched cat", "file": "hunched-cat.json", "picture": "hunched-cat.jpg"},
- {"name": "Firefighter bobcat", "file": "bobcat.json", "picture": "bobcat.jpg"}
+ {"character": "Macaw", "name": "Macaw v2", "file": "macaw-v2.json", "picture": "macaw-v2.jpg"},
+ {"character": "Macaw", "name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
+ {"character": "Tree frog", "name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},
+ {"character": "Dalmatian", "name": "Dalmatian, dog body", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
+ {"character": "Dalmatian", "name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},
+ {"character": "Dalmatian", "name": "Dalmatian", "file": "dalmatian.json", "picture": "dalmatian.jpg"},
+ {"character": "Dolphin", "name": "Dolphin", "file": "dolphin.json", "picture": "dolphin.jpg"},
+ {"character": "Chonk cat", "name": "Chonk cat", "file": "chonk-cat.json", "picture": "chonk-cat.jpg"},
+ {"character": "Thin cat", "name": "Thin cat, open mouth", "file": "thin-cat-open.json", "picture": "thin-cat-open.jpg"},
+ {"character": "Thin cat", "name": "Thin cat", "file": "thin-cat.json", "picture": "thin-cat.jpg"},
+ {"character": "Thin cat", "name": "Thin cat, open mouth, bald", "file": "thin-cat-open-bald.json", "picture": "thin-cat-open-bald.jpg"},
+ {"character": "Thin cat", "name": "Thin cat, bald", "file": "thin-cat-bald.json", "picture": "thin-cat-bald.jpg"},
+ {"character": "Medium sized cat", "name": "Medium sized cat", "file": "medium-sized-cat.json", "picture": "medium-sized-cat.jpg"},
+ {"character": "Medium sized cat", "name": "Medium sized cat, bald", "file": "medium-sized-cat-bald.json", "picture": "medium-sized-cat-bald.jpg"},
+ {"character": "Snow leopard", "name": "Snow leopard, arms", "file": "snow-leopard-arms.json", "picture": "snow-leopard-arms.jpg"},
+ {"character": "Snow leopard", "name": "Snow leopard", "file": "snow-leopard.json", "picture": "snow-leopard.jpg"}
 ]

@@ -77,9 +77,11 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
      its recipe, so Maths mode (main.js) knows if a rebuild would throw sculpting or painting away.
      Compared loosely: saving rounds the numbers a little. Anything unsure counts as worked on. */
   function mark(ch){ stash(); const c=chars.find(c=>c.id===ch), J=c.joints; return JSON.stringify([[c.shapes.map(s=>s.name),(c.poses||[]).map(p=>p.name),J.map(j=>j.name)],[1,J.reduce((s,j)=>s+j.p.reduce((a,x,i)=>a+x*(i+1),0),0)],
-    ...list.filter(o=>o.ch===ch).flatMap(o=>{ const m=compact(o.data), sum=(a,q)=>{ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*(1+i%q); return s; }; return [[o.name,o.follow,o.finish||null,m.P.length,m.F.length,(m.layers||[]).map(l=>[l.name,l.visible,l.opacity])],[1,sum(m.P,97)],[10,sum(m.C,89)],[1,(o.morph?.keys||[]).reduce((s,k)=>s+k.d.reduce((a,x)=>a+Math.abs(x),0),0)]]; })]); }
+    ...list.filter(o=>o.ch===ch).flatMap(o=>{ const m=compact(o.data), sum=(a,q)=>{ let s=0; for(let i=0;i<a.length;i++) s+=a[i]*(1+i%q); return s; }; return [[o.name,o.follow,null,m.P.length,m.F.length,(m.layers||[]).map(l=>[l.name,l.visible,l.opacity])],[1,sum(m.P,97)],[10,sum(m.C,89)],[1,(o.morph?.keys||[]).reduce((s,k)=>s+k.d.reduce((a,x)=>a+Math.abs(x),0),0)]]; })]); }
   function untouched(ch){ const was=pops.get(chars.find(c=>c.id===ch)?.pop)?.was; if(!was) return false; let a,b; try{ a=JSON.parse(was); b=JSON.parse(mark(ch)); }catch{ return false; }
     return a.length===b.length&&a.every((x,i)=>x.length===2&&x.every(Number.isFinite)?Math.abs(x[1]-b[i][1])<=x[0]:JSON.stringify(x)===JSON.stringify(b[i])); }
+  // Surfaces aren't part of that: Maths mode takes them along (wear in mathsmode.js).
+  const finishes=ch=>new Map(list.filter(o=>o.ch===ch).map(o=>[o.name,o.finish||null]));
   const setMark=ch=>{ const p=pops.get(chars.find(c=>c.id===ch)?.pop); if(p) p.was=mark(ch); };
   // A character's objects make way for new ones, as one undo step.
   function swap(ch,parts,pop){ const old=list.filter(o=>o.ch===ch), o=make(parts,false,old.reduce((n,x)=>n+trisOf(x),0)), was=old.find(x=>x.id===active)?.name;
@@ -165,7 +167,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
   return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
-    untouched,swap,bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
+    untouched,finishes,swap,bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
     get list(){return list}, get active(){return active}, get current(){return cur()}, group:grp};
 }

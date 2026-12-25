@@ -1,5 +1,5 @@
-// Firefighter cat: a grumpy, hunched wildcat whose fur is marked like turnout gear, from a front / side / back sheet.
-//   node tools/examples/firefighter-cat.mjs examples/firefighter-cat.json
+// Chonk cat: a grumpy, hunched wildcat whose fur is marked like turnout gear, from a front / side / back sheet.
+//   node tools/examples/chonk-cat.mjs examples/chonk-cat.json
 // Hands and feet are measured from a second sheet of close-ups.
 // NO HAIR YET, on purpose (the user adds it later): no mane, crest, ear tufts, whiskers or shaggy edges.
 // He is the smooth body underneath, a touch inside the drawn fur, with the mane's colour already painted
@@ -152,4 +152,4 @@ const joints=[J('Hips',[0,.68,-.03]),J('Spine',[0,.87,-.04],'Hips',.2),J('Chest'
   J('Shoulder',[.3,1.29,-.015],'Chest',.16,1),J('Elbow',[.43,.965,.02],'Shoulder',.13,1),J('Wrist',[.404,.725,.19],'Elbow',.07,1),J('Fingers',[.381,.645,.27],'Wrist',.045,1),J('Finger ends',[.383,.592,.295],'Fingers',.035,1),J('Fingertips',[.383,.515,.283],'Finger ends',0,1),J('Thumb',[.31,.684,.236],'Wrist',.045,1),J('Thumb tip',[.268,.585,.255],'Thumb',0,1),
   J('Hip',[.185,.58,0],'Hips',.16,1),J('Knee',[.212,.36,.06],'Hip',.13,1),J('Ankle',[.212,.11,-.01],'Knee',.08,1),J('Toes',[.248,.045,.12],'Ankle',.06,1),J('Toe tips',[.27,.025,.255],'Toes',0,1),
   J('Tail 1',[0,.6,-.285],'Hips',.1),...[[2,.27],[3,.46],[4,.64],[5,.82]].map(([n,t])=>J('Tail '+n,at(t).map(v=>+v.toFixed(3)),'Tail '+(n-1),.12)),J('Tail tip',spine.at(-1),'Tail 5')];
-save(process.argv[2]||'firefighter-cat.json',{name:'Firefighter cat',detail:.007,joints,parts});
+save(process.argv[2]||'chonk-cat.json',{name:'Chonk cat',detail:.007,joints,parts});

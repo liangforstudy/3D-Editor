@@ -14,18 +14,18 @@ export function curve(P,k=4){ const o=[]; for(let i=0;i<P.length-1;i++) for(let 
 
 // LOFT: a torso, neck, leg or arm whose outline matches measured widths. rows: {c:[x,y,z]
 // centre, h:[a,b] half sizes}. axis 'y' (torso, legs): h is [half x, half z]. axis 'x' (arms
-// in a T-pose): h is [half y, half z]. Ellipsoids are resized until the BLENDED surface has
+// in a T-pose): h is [half y, half z]. axis 'z' (an animal's body): h is [half x, half y]. Ellipsoids are resized until the BLENDED surface has
 // those sizes. Space rows about 1/2 of `thick` apart, blend about 2/3 of it: less looks ribbed.
-export function loft(rows,{axis='y',thick,blend,mirror=false,rounds=9}){ const ax=axis==='y'?[0,2]:[1,2], cur=rows.map(q=>[...q.h]);
-  const make=()=>rows.map((q,i)=>{ const z=[0,0,0]; z[axis==='y'?1:0]=thick; z[ax[0]]=cur[i][0]; z[ax[1]]=cur[i][1]; return ell(q.c,z,{blend:r4(blend),...(mirror?{mirror:true}:{})}); });
+export function loft(rows,{axis='y',thick,blend,mirror=false,rounds=9}){ const up='xyz'.indexOf(axis), ax=[0,1,2].filter(a=>a!==up), cur=rows.map(q=>[...q.h]);
+  const make=()=>rows.map((q,i)=>{ const z=[0,0,0]; z[up]=thick; z[ax[0]]=cur[i][0]; z[ax[1]]=cur[i][1]; return ell(q.c,z,{blend:r4(blend),...(mirror?{mirror:true}:{})}); });
   for(let k=0;k<rounds;k++){ const f=field(shapeList(make().map(q=>({...q,mirror:false})),'loft'),blend);
     rows.forEach((q,i)=>ax.forEach((a,n)=>{ let lo=0,hi=q.h[n]*3+thick; for(let b=0;b<22;b++){ const m=(lo+hi)/2,t=[...q.c]; t[a]+=m; f(t)<0?lo=m:hi=m; } cur[i][n]=Math.max(thick*.06,cur[i][n]+(q.h[n]-lo)*.7); })); }
   return make(); }
 
 // SOLID: the surface of the parts so far, to put things ON it. parts: {Body:{shapes,blend}, ...}
 export function solid(parts){ const F=Object.fromEntries(Object.entries(parts).map(([n,p])=>[n,field(shapeList(p.shapes,n),p.blend??.03)])), all=q=>{ let d=1e9; for(const n in F) d=Math.min(d,F[n](q)); return d; };
-  // across/y are read straight off a view: front, back -> x; side, side2 (character's right) -> z
-  const VIEW={front:(u,y)=>[[u,y,9],[0,0,-1]],back:(u,y)=>[[u,y,-9],[0,0,1]],side:(u,y)=>[[9,y,u],[-1,0,0]],side2:(u,y)=>[[-9,y,u],[1,0,0]],top:(u,y)=>[[u,9,y],[0,-1,0]]};
+  // across/y are read straight off a view: front, back -> x; side, side2 (character's right) -> z; top, bottom -> x, z
+  const VIEW={front:(u,y)=>[[u,y,9],[0,0,-1]],back:(u,y)=>[[u,y,-9],[0,0,1]],side:(u,y)=>[[9,y,u],[-1,0,0]],side2:(u,y)=>[[-9,y,u],[1,0,0]],top:(u,y)=>[[u,9,y],[0,-1,0]],bottom:(u,y)=>[[u,-9,y],[0,1,0]]};
   function hit(view,u,y,only){ const f=only?F[only]:all, [o,d]=VIEW[view](u,y); let t=0; for(let i=0;i<900&&t<18;i++){ const q=o.map((v,k)=>v+d[k]*t), v=f(q); if(v<3e-4){ const part=Object.keys(F).reduce((a,b)=>F[a](q)<=F[b](q)?a:b), e=.002, g=[0,1,2].map(k=>{ const a=[...q],b=[...q]; a[k]+=e; b[k]-=e; return F[part](a)-F[part](b); }), l=Math.hypot(...g)||1, n=g.map(v=>v/l); return {p:q,part,n,facing:-(n[0]*d[0]+n[1]*d[1]+n[2]*d[2])}; } t+=Math.max(v*.6,3e-4); } return null; }
   // Points drawn on a view -> points on the surface. lift raises them off it (brows .001, glasses more).
   const on=(view,pts,{part,lift=0}={})=>pts.map(([u,y])=>{ const h=hit(view,u,y,part); if(!h) throw Error(`Nothing at ${view} ${u}, ${y}${part?' on '+part:''}`); return h.p.map((v,k)=>v+h.n[k]*lift); });
