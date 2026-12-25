@@ -1,9 +1,9 @@
 // Two characters on one body, side by side: node tools/examples/merge.mjs [out.json]
 // Takes two finished recipes, keeps one arm, leg and tail and the whole head of each, lines the bodies up (`fit`) and
 // joins them with the builder's `split`. A new pair needs a new entry in PAIRS: where each character's joints should go.
-import fs from 'fs'; import {field,shapeList,splitBody} from '../../js/maths.js'; import {save} from '../kit.mjs'; import {aim} from './aim.mjs';
+import fs from 'fs'; import {field,shapeList,splitBody} from '../../js/maths.js'; import {save} from '../kit.mjs'; import * as THREE from 'three'; import {aim} from './aim.mjs';
 const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), len=a=>Math.hypot(...a), lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), r4=x=>Math.round(x*1e4)/1e4, clone=o=>JSON.parse(JSON.stringify(o));
-const GROUP=n=>/^(Shoulder|Elbow|Wrist|Knuckle|Finger|Index|Middle|Ring|Pinky|Little|Thumb)/.test(n)?'arm':/^(Hip|Knee|Hock|Ankle|Toe)(?!s$)/.test(n)||n==='Toes'?'leg':/^Tail/.test(n)?'tail':/^(Head|Jaw|Ear)/.test(n)?'head':'trunk';
+const GROUP=n=>/^(Shoulder|Elbow|Wrist|Knuckle|Finger|Index|Middle|Ring|Pinky|Little|Thumb)/.test(n)?'arm':/^(Hip|Thigh|Knee|Hock|Ankle|Toe)(?!s$)/.test(n)||n==='Toes'?'leg':/^Tail/.test(n)?'tail':/^(Head|Jaw|Ear)/.test(n)?'head':'trunk';
 
 // Every length in a recipe times k.
 const LENGTHS=new Set(['at','from','to','points','size','r','r2','round','blend','bend','detail','soft','length','width','thick','reach','limit','outside','tuck','by','puff']);
@@ -20,6 +20,11 @@ function armsDown(R){ const J=Object.fromEntries(R.joints.map(j=>[j.name,j])), c
     if(Math.abs(mean(P)[0])<X||mean(P)[1]>c[1]+.09||mean(P)[1]<c[1]-.12) return s; const o=setPoints({...s},P.map(turn)); if(o.size) o.size=[o.size[1],o.size[0],o.size[2]]; return o; };
   for(const p of R.parts){ if(/^(Eyes|Glasses|Ears|Nose|Eyebrows|Tail)$/.test(p.name)) continue; if(p.shapes) p.shapes=p.shapes.map(fix); for(const l of p.paint||[]) l.shapes=l.shapes.map(fix); }
   for(const j of R.joints) if(GROUP(j.name)==='arm'&&j.name!=='Shoulder') j.at=turn(j.at); return R; }
+
+// A second bone at the top of each thigh. Folded right up, a leg turns so far at the hip that its skin shrinks to a point; two bones share the turn.
+function thigh(R){ const find=n=>R.joints.find(j=>j.name===n), h=find('Hip'), k=find('Knee'), i=R.joints.indexOf(k); h.bend=.12; k.parent='Thigh'; R.joints.splice(i,0,{name:'Thigh',at:lerp(h.at,k.at,THIGH),parent:'Hip',mirror:true,bend:.12});
+  for(const p of R.parts) for(const s of p.shapes||[]) if(Array.isArray(s.joint)&&s.joint.includes('Knee')) s.joint=s.joint.flatMap(n=>n==='Knee'?['Thigh','Knee']:[n]); return R; }
+const THIGH=.33;
 
 // The Dalmatian's ears bend halfway down, so one can lie over the other head: the ear tip joint sits in the middle of the ear, and the lower half follows it.
 function flop(R){ const t=R.joints.find(j=>j.name==='Ear tip'), e=R.parts.find(p=>p.name==='Ears'); Object.assign(t,{at:[.186,1.662,.018],bend:.07}); e.shapes.slice(1).forEach(s=>{ s.joint=['Ear','Ear tip']; }); e.soften=10; return R; }
@@ -59,8 +64,11 @@ function half(R,{name,side,scale=1,down,fit,heavy={},belly,reach=1.5,slim,stiff=
   const shapes=(R.shapes||[]).map(s=>({...s,name:`${name} ${s.name.toLowerCase()}`,...(s.joint?{joint:label(s.joint,side)}:{}),parts:Object.fromEntries(Object.entries(s.parts).map(([n,h])=>[`${name} ${n.toLowerCase()}`,Array.isArray(h)?pushes(h):{...h,match:solid(h.match,undefined,['trunk','head']).map(q=>{ delete q.joint; return q; }),within:pushes(h.within),...(h.even?{even:pushes(h.even)}:{})}]))}));
   return {name,sgn,parts:parts.filter(p=>(p.shapes||p.feathers).length),joints,shapes,trunk:['Hips','Spine','Chest'].map(n=>{ const j=find(n); return {name:n,at:add(j.at,j.d),bend:j.bend}; }),was}; }
 
+// Bones that move no skin, left out to stay within the 64 the app allows.
+const SPARE=/^Cat (ring|pinky) tip$/;
+
 export function sideBySide(a,b,{top,fade=.06,ease=.1,over=.012,name,poses}){ const T=a.trunk.map((j,i)=>({name:j.name,at:[0,(j.at[1]+b.trunk[i].at[1])/2,(j.at[2]+b.trunk[i].at[2])/2],...(i?{parent:a.trunk[i-1].name,bend:.2}:{})}));
-  const recipe={name,detail:.0055,joints:[...T,...a.joints,...b.joints],parts:[...a.parts,...b.parts],shapes:[...a.shapes,...b.shapes]}, body=h=>recipe.parts.find(p=>p.name===h.name+' body');
+  const recipe={name,detail:.0055,joints:[...T,...a.joints,...b.joints].filter(j=>!SPARE.test(j.name)),parts:[...a.parts,...b.parts],shapes:[...a.shapes,...b.shapes]}, body=h=>recipe.parts.find(p=>p.name===h.name+' body');
   for(const [h,o] of [[a,b],[b,a]]) body(h).split={with:o.name+' body',side:h.sgn>0?'L':'R',top,fade,ease,over,joint:T.map(j=>j.name),...(h.joints.some(j=>/ tail /.test(j.name))?{free:h.joints.filter(j=>/ tail (?!tip)/.test(j.name)).map(j=>j.name)}:{})};
   // Fur and small markings back onto the new surface, as deep as they were. No fur reaches over the line.
   for(const h of [a,b]){ const f=splitBody(recipe,body(h),h.name).at, seat=(p,q)=>{ const d=h.was(q); for(let i=0;i<8;i++){ const e=f(p)-d; if(Math.abs(e)<2e-4) break; const g=[0,1,2].map(k=>{ const u=[...p],w=[...p]; u[k]+=.002; w[k]-=.002; return f(u)-f(w); }), l=len(g)||1; p=sub(p,mul(g,Math.max(-.02,Math.min(.02,e))/l)); } return p; };
@@ -75,28 +83,30 @@ const sitLegsOut=J=>{ const S={Hips:{turn:[-2,0,0]},Spine:{turn:[8,0,0]},Chest:{
     'Cat tail 2':{to:[-.35,-.05,-.9]},'Cat tail 3':{to:[-.5,0,-.85]},'Cat tail 4':{to:[-.75,.05,-.65]},'Cat tail 5':{to:[-.85,.25,-.4]},'Dog tail 2':{to:[.3,.12,-.95]},'Dog tail 3':{to:[.3,.5,-.8]}}, X=Math.sin(38*Math.PI/180), Z=Math.cos(38*Math.PI/180), down=.672;
   const each=f=>{ f('Cat',-1,{shin:-.245,tail:-.184,along:.6,over:.118,hand:[.45,-.32]}); f('Dog',1,{shin:-.218,tail:-.518,along:.62,over:.13,hand:[.3,-.3]}); };
   each((n,s,o)=>{ S[n+' hip']={to:[s*X,-.02,Z]}; S[n+' knee']={to:[s*X,o.shin,Z]}; S[n+' hock']={to:[s*X*.85,.42,Z*.85]}; S[n+' tail 1']={to:[s*.25,o.tail,-.95]}; }); const {at}=aim(J,S);
-  each((n,s,o)=>{ const m=lerp(at[n+' hip'],at[n+' knee'],o.along); S[n+' shoulder']={reach:[m[0]+s*.01,m[1]+o.over,m[2]-.05],pole:[s*.8,0,-1]}; S[n+' elbow']={twist:s*45}; S[n+' wrist']={to:[s*o.hand[0],o.hand[1],1],twist:s*45}; }); for(const f of ['index','middle','ring','pinky']) S[`Cat ${f} mid`]={to:[-.4,-.75,.8]};
+  each((n,s,o)=>{ const m=lerp(at[n+' hip'],at[n+' knee'],o.along); S[n+' shoulder']={reach:[m[0]+s*.01,m[1]+o.over,m[2]-.05],pole:[s*.8,0,-1]}; S[n+' elbow']={twist:s*45}; S[n+' wrist']={to:[s*o.hand[0],o.hand[1],1],twist:s*45}; }); for(const f of ['index','middle']) S[`Cat ${f} mid`]={to:[-.4,-.75,.8]};
   return {name:'Sit, legs out',joints:aim(J,S).joints,move:[0,-down,0]}; };
 
-// Sitting as in the user's drawing: knees out to the sides, ankles together in front with the soles showing, a hand on each ankle,
+// Sitting as in the user's drawing: knees out to the sides and low, ankles together in front with the soles showing, a hand on each ankle,
 // cheeks together with the tops of the heads tilted apart, and the cat's tail curling up beside him. Ankle heights measured like the ones above.
-const sitKneesOut=J=>{ const down=.692, S={Hips:{turn:[4,0,0]},Spine:{turn:[14,0,0]},Chest:{turn:[22,0,0]},'Cat neck':{turn:[8,0,-11]},'Cat head':{turn:[0,3,13]},'Dog neck':{turn:[10,0,11]},'Dog head':{turn:[2,-3,-13]},'Cat jaw':{turn:[-34,0,0]},'Dog jaw':{turn:[-31,0,0]},
+// The hip takes `part` of the whole turn from the pelvis to the lower thigh, the thigh bone the rest.
+const share=(J,S,part)=>{ const {world}=aim(J,S); for(const n of ['Cat','Dog']) S[n+' hip']={q:new THREE.Quaternion(...world.Hips).slerp(new THREE.Quaternion(...world[n+' thigh']),part[n]).toArray()}; };
+export const sitKneesOut=(J,o={})=>{ const {roll={Cat:-25,Dog:25},pole=[1,.2,0],part={Cat:.55,Dog:.62}}=o, down=.692, S={Hips:{turn:[4,0,0]},Spine:{turn:[14,0,0]},Chest:{turn:[22,0,0]},'Cat neck':{turn:[8,0,-11]},'Cat head':{turn:[0,3,13]},'Dog neck':{turn:[10,0,11]},'Dog head':{turn:[2,-3,-13]},'Cat jaw':{turn:[-34,0,0]},'Dog jaw':{turn:[-31,0,0]},
     'Cat tail 1':{to:[-.8,-.2,-.6]},'Cat tail 2':{to:[-1,.02,-.25]},'Cat tail 3':{to:[-1,.35,.05]},'Cat tail 4':{to:[-.45,1,.05]},'Cat tail 5':{to:[.45,1,.05]},'Dog tail 1':{to:[.45,-.3,-.9]},'Dog tail 2':{to:[.8,.35,-.6]},'Dog tail 3':{to:[.6,.8,-.2]},'Cat toes':{to:[-.12,-.35,.9],face:[[0,-1,0],[.2,.9,.4]]}};
   const each=f=>{ f('Cat',-1,{ankle:[.1,.193,.235],foot:-.5,hand:[-.012,.125,.075]}); f('Dog',1,{ankle:[.1,.21,.225],foot:-.62,hand:[.01,.13,.04]}); };
-  each((n,s,o)=>{ S[n+' hip']={reach:[s*o.ankle[0],down+o.ankle[1],o.ankle[2]],pole:[s,.55,-.4],fold:true}; S[n+' hock']={to:[s*.2,o.foot,.78],face:[[0,-.4,-.9],[-s*.25,.6,.75]]}; }); const {at}=aim(J,S);
+  each((n,s,o)=>{ S[n+' thigh']={reach:[s*o.ankle[0],down+o.ankle[1],o.ankle[2]],pole:[s*pole[0],pole[1],pole[2]],fold:true,twist:roll[n]}; S[n+' hock']={to:[s*.2,o.foot,.78],face:[[0,-.4,-.9],[-s*.25,.6,.75]]}; }); for(let i=0;i<6;i++) share(J,S,part); const {at}=aim(J,S);
   each((n,s,o)=>{ S[n+' shoulder']={reach:add(at[n+' hock'],o.hand),pole:[s*.45,0,-1]}; S[n+' wrist']={to:[-s*.05,-1,.35],face:[[-s,0,0],[-s*.25,-.3,-1]]}; });
   // The dog's inner ear lies over the top of the cat's head, and the cat's own ear there is laid back under it. Settled by measuring; do it again if either head moves.
   const EARS={'Dog ear R':[-.492,-.0128,-.0177,.8703],'Dog ear tip R':[-.0054,.3136,-.2923,.9034],'Cat ear L':[-.4808,.3519,-.0399,.8022]};
   return {name:'Sit, knees out',joints:{...aim(J,S).joints,...EARS},move:[0,-down,0]}; };
 
 // How the hands lie on the legs: worked out by rest-hands.mjs, put over the sitting poses.
-const HANDS=new URL('merge-hands.json',import.meta.url), held=p=>{ const h=fs.existsSync(HANDS)?JSON.parse(fs.readFileSync(HANDS))[p.name]:null; return h?{...p,joints:{...p.joints,...h}}:p; };
+export const HANDS=new URL('merge-hands.json',import.meta.url), held=p=>{ const h=fs.existsSync(HANDS)?JSON.parse(fs.readFileSync(HANDS))[p.name]:null; return h?{...p,joints:{...p.joints,...h}}:p; };
 
 // Where each character's joints go, [outwards, up, forward]; joints left out go with the one above.
 const load=n=>JSON.parse(fs.readFileSync(new URL(`../../examples/${n}.json`,import.meta.url)));
 export const PAIRS={'cat-dalmatian':()=>sideBySide(
-  half(load('thin-cat-open'),{name:'Cat',side:'R',belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]}}),
-  half(flop(grip(load('dalmatian-open'))),{name:'Dog',side:'L',spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]}}),
+  half(thigh(load('thin-cat-open')),{name:'Cat',side:'R',belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Thigh:[.0334,-.04,.0435],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]}}),
+  half(thigh(flop(grip(load('dalmatian-open')))),{name:'Dog',side:'L',spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Thigh:[.035,.0307,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]}}),
   {name:'Cat and Dalmatian',top:1.56,poses:J=>[
     {name:'Standing',joints:{'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},{name:'Mouths open',joints:{}},
     {name:'Cheek to cheek',joints:{'Cat neck':[0,0,5],'Cat head':[4,0,-15],'Cat jaw':[-34,0,0],'Dog neck':[0,0,-5],'Dog head':[4,0,15],'Dog jaw':[-31,0,0]}},
