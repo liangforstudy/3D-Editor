@@ -4,7 +4,7 @@ Written 2026-12-25. Status: both sitting poses are built and shown, waiting for 
 
 ## Done
 - `split` in `js/maths.js`: two half bodies that share one skin (MATHS.md, "One body, two characters"). Test in `tests/rig.cjs`.
-- `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 62 bones, 405,348 triangles, 6 standing poses and 2 sitting ones. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
+- `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 64 bones, 405,348 triangles, 6 standing poses and 2 sitting ones. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
 ## Patterns where they meet
@@ -18,6 +18,7 @@ The user keeps both.
 2. ~~Sitting poses for the merged pair.~~ Done 2026-12-25, both in `tools/examples/merge.mjs`, written as bone directions with `tools/examples/aim.mjs`:
    - **Pose A**, "Sit, legs out": like the Dalmatian dog's own.
    - **Pose B**, "Sit, knees out": the user's drawing. Knees out, ankles together in front with the soles showing, a hand on each ankle, cheeks together with the tops of the heads tilted **apart**, the cat's tail curling up beside him.
+   - **The hands hold the legs** (asked for by the user, 2026-12-25, after claws and paws went through them): thighs in A, ankles in B. The turns are in `tools/examples/merge-hands.json`, worked out by `tools/examples/rest-hands.mjs`. After changing a sitting pose, make the recipe, run it with `POLISH=1`, make the recipe again, and look at the hands up close.
    - Found on the way: the skin of a tail hanging beside the line followed the shared spine and stretched like a fan. `split` now takes `free` (MATHS.md).
 3. The all-fours pose, then the taur, a head at each end, the frog and the macaw.
 
@@ -25,7 +26,7 @@ The user keeps both.
 **Face rigging and expressive faces for all characters.** The film fakes these, so it shows what is wanted:
 - ears that fling out, droop and lie back; eyelids (narrow, shut, wide); eyebrows (dog); jaw, already a joint on the open-mouth models;
 - faces the film needed: shock, straining, being dragged, side-eye, relief, calm.
-- Bones: the merged pair already uses 62 of the limit of 64, so faces there need sliders (shapes) or a higher `MAX_JOINTS` (in `js/maths.js` and `js/rig.js`).
+- Bones: the merged pair already uses all 64 of the limit of 64 (the dog got knuckles and a thumb for gripping), so faces there need sliders (shapes) or a higher `MAX_JOINTS` (in `js/maths.js` and `js/rig.js`).
 
 ## Later
 - In the app: a Merge slider. Today's sliders move points in straight lines and can't melt two bodies, so it needs stored in-between shapes or live melting. Test on the iPhone first.
