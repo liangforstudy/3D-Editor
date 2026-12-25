@@ -7,6 +7,9 @@ Written 2026-12-25. Status: both sitting poses are built and shown, waiting for 
 - `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 64 bones, 405,348 triangles, 6 standing poses and 2 sitting ones. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
+## Cat centaur (the taur)
+Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. 62 bones, 370,248 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Not in Examples yet, and not tried on an iPhone.
+
 ## Patterns where they meet
 - **A**: a clean straight line.
 - **F**: clay fingers, a fade with its own slider, spots shrinking into the cat, fur thinning out into the dog.
@@ -22,7 +25,7 @@ The user keeps both.
    - **Collapsing skin under B, fixed** (reported by the user from their iPhone, 2026-12-25). The dog's thigh was turned 179° at the hip; near 180° the blended skin shrinks to a point, and no shape on top can undo that. Each leg now has a thigh bone that shares the turn (`thigh`, `share`), and the knees are lower and further out, as in the drawing. The cat's ring and pinky tip bones, which moved no skin, made room (still 64). Always look at a new pose **from underneath** too, and keep each joint's turn under about 120°. The all-fours pose will need the same care.
    - **The hands hold the legs** (asked for by the user, 2026-12-25, after claws and paws went through them): thighs in A, ankles in B. The turns are in `tools/examples/merge-hands.json`, worked out by `tools/examples/rest-hands.mjs`. After changing a sitting pose, make the recipe, run it with `POLISH=1`, make the recipe again, and look at the hands up close.
    - Found on the way: the skin of a tail hanging beside the line followed the shared spine and stretched like a fan. `split` now takes `free` (MATHS.md).
-3. The all-fours pose, then the taur, a head at each end, the frog and the macaw.
+3. The all-fours pose, then a head at each end, the frog and the macaw. The taur is built: see below.
 
 ## For another agent
 **Face rigging and expressive faces for all characters.** The film fakes these, so it shows what is wanted:

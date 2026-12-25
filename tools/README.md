@@ -67,6 +67,8 @@ node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmati
 
 `thin-cat.mjs` is a character in his own hunched pose: markings taken from the sheet by colour (`thin-cat.marks.json`), bands wrapped round limbs with `ring`, and hands and feet from close-ups with bones in every finger. `--open` adds a mouth (`thin-cat-mouth.mjs`): the jaw is written shut and turned open about its hinge, so turning it back lands on the closed face. His coat is `thin-cat-fur.mjs` (`--bald` leaves it out): locks only where the sheet draws tufts, and brushed strokes painted on the skin between them, which keeps it light.
 
+`cat-centaur.mjs` merges two finished characters into a taur: Chonk cat on all fours, Thin cat from the waist up. It reads both recipes, so run it again when either changes. It tips a trunk forward by a quarter turn (exact for these shapes), turns arms with their fur and markings, and puts fur back on the new surface. Its poses are bone directions (`aim.mjs`), and `plant` keeps one foot where it stands.
+
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
 - Ribs on a lofted torso: use a bigger `thick` and `blend`, not more smoothing.
