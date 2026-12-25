@@ -136,7 +136,7 @@ On the right edge in Maths, whichever tool you use:
 
 ### Painting an area
 **Area** (in Maths) changes only the spot you paint, without touching the shapes under it.
-1. Tap **Area** and brush over the skin. Pink shows how strong the area is there; **Strength** sets how much each stroke adds, **Invert** rubs it out.
+1. Tap **Area** and brush over the skin. Pink shows how strong the area is there; **Strength** sets how much each stroke adds, **Eraser** (in the panel) rubs it out.
 2. Slide **Amount**: right swells the area out, left sinks it in. **Soft edge** sets how gently it blends into the rest.
 3. **Flip area** keeps the painted spot as it is and changes the rest of that part. **Extrude** pushes everything one way, like a raised block, instead of out all round.
 
