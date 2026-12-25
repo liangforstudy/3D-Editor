@@ -40,7 +40,7 @@ Put `STYLE=spring ` in front of `node` (works with either pattern). The user pre
 - Heads never squash. They are kept apart while the bodies are squeezed.
 
 ### Strength (the user, 2026-12-25)
-Squash and stretch, and the skin folds ("waves"), each have a strength per time (100% = the first spring clip). **The user turned both off for all three times**, so 0 is the default. In a film: `SQUASH=50,10,0 WAVES=100,100,100` in front of `node`; those were the numbers just before.
+Squash and stretch, and the skin folds ("waves"), each have a strength per time (100% = the first spring clip). **The user turned both off for all three times**, so 0 is the default. In a film: `SQUASH=50,10,0 WAVES=100,100,100` in front of `node`; those were the numbers just before. Merging and pulling apart each have their own values (the user, 2026-12-25): give six numbers, in the order of `WAVEDIR` below.
 **Live page with the slider:** `prep.mjs 1.5`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/index.html`, one file. It runs film.mjs's own scene, but `gpu.mjs` works out every point on the graphics chip (0.7 ms of processor work a frame, was 120 to 220). **A change to how points move in film.mjs must be made in gpu.mjs too**; compare a few moments of both. `gpu.mjs` does pattern A with STYLE=spring only.
 
 **In the page** merging and pulling apart are separate animations, and the turntable can be turned: one finger turns and tilts, two fingers zoom, Front goes back (the user, 2026-12-25). The lights turn with the view (`ORBIT` in film.mjs).
