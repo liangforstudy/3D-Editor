@@ -2,7 +2,7 @@
 
 The user's idea (2026-12-25): a slider on the cat and Dalmatian pair. Slide towards the dog and a twin of the same cat is revealed in his place; slide towards the cat and a twin of the dog is. **Later: the Medium sized cat as the second cat, in place of the twin** ("We will do 2nd cat later").
 
-A test page outside the app. Nothing here is used by the live site.
+A test page outside the app. **On the user's site since 2026-12-25:** liangforstudy.github.io/3D-Editor/twins/, a folder on `main`. To update it, copy `out/twins/index.html` to `twins/index.html` on `main`.
 ```
 node --max-old-space-size=5500 tools/twins/prep.mjs   # both halves -> out/twins/Cat.json, Dog.json (about a minute)
 node --max-old-space-size=5000 tools/twins/page.mjs   # the page    -> out/twins/index.html, one file
