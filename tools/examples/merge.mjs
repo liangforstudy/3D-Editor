@@ -73,4 +73,4 @@ export const PAIRS={'cat-dalmatian':()=>sideBySide(
     {name:'Look apart',joints:{'Cat neck':[0,-8,0],'Cat head':[0,-26,0],'Cat jaw':[-34,0,0],'Dog neck':[0,8,0],'Dog head':[0,26,0],'Dog jaw':[-31,0,0]}},
     {name:'Bow',joints:{Hips:[14,0,0],Spine:[20,0,0],Chest:[16,0,0],'Cat hip':[-14,0,0],'Dog hip':[-14,0,0],'Cat head':[-16,0,0],'Dog head':[-16,0,0],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},
     {name:'Lean and twist',joints:{Hips:[0,0,-4],Spine:[0,16,10],Chest:[0,16,10],'Cat hip':[0,0,4],'Dog hip':[0,0,4],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}}]})};
-if(process.argv[1].endsWith('merge.mjs')) save(process.argv[2]||new URL('../../examples/cat-dalmatian.json',import.meta.url).pathname,PAIRS['cat-dalmatian']());
+if(process.argv[1]?.endsWith('merge.mjs')) save(process.argv[2]||new URL('../../examples/cat-dalmatian.json',import.meta.url).pathname,PAIRS['cat-dalmatian']());

@@ -1,0 +1,28 @@
+# The squish clip: Hunched cat and Dalmatian melt together
+
+A film made outside the app, from the app's own models. Bodies and heads only (no arms, legs or tails). Nothing here is used by the live site.
+
+```
+node --max-old-space-size=5500 tools/squish/prep.mjs 1.5     # both busts   -> out/squish/data.json
+node tools/squish/grid.mjs                                   # for melting  -> out/squish/grid.json
+node tools/squish/film.mjs stills 3.7,8.2,17.5               # look at a few moments first
+node tools/squish/film.mjs film 0 1179 clip.mp4              # the whole clip, 39.3 s, needs ffmpeg
+```
+
+Files land in `out/squish/`, which is not kept in git. Filming takes about 16 minutes on two slow cores without a graphics card, or half that as two runs (`film 0 590 a.mp4` and `film 590 1179 b.mp4`), joined afterwards.
+
+## What happens
+Six scenes, in `SC` in `film.mjs`: the 1st, 3rd and 10th time they merge, each followed by pulling apart. Each time is quicker and calmer.
+
+- `tau` is how far the merge has got: 0 apart, about 1.9 first touch, 9.5 settled. Running it backwards pulls them apart.
+- `duel` (first time only) is how hard each one is pulling, 0 to 1. The sway, the stretch of the clay and the pulling and dragged poses (`PULL`, `DRAG`) all follow from it, so a new tug of war is only new timings.
+- `C` and `D` are the cat's and the dog's acting: `lean`, `look`, `nod`, `shut` (mouth), `ear`, `eye`, `brow`, `out`.
+- `seat` keeps each head over its own shoulders while they are apart. The merged model has the heads 0.10 further out, which is only right for the shared body.
+
+## Rules from the user
+- They start merging the moment they touch, slowly, like clay.
+- Fur takes the colour of the skin it grows from, and changes as the colour slides underneath.
+- First time: shocked. Both tug at once, then take turns, each with his own rhythm, like a thumb fight: "did they stop trying to tug me?" The first time they get apart, they are relieved.
+
+## Known rough spots
+Inner ears overlap cheek to cheek. The cat's eyes only half close. Ears, eyes and eyebrows are faked here: the models have no controls for them yet.
