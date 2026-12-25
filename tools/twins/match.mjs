@@ -3,10 +3,14 @@
 import {components} from './mesh.mjs';
 const sub=(a,b)=>a.map((v,k)=>v-b[k]), len=a=>Math.hypot(...a), mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t), centre=(P,l)=>{ const s=[0,0,0]; for(const i of l) for(let k=0;k<3;k++) s[k]+=P[i*3+k]/l.length; return s; };
 const box=(P,l)=>{ const a=[9,9,9],b=[-9,-9,-9]; for(const i of l) for(let k=0;k<3;k++){ a[k]=Math.min(a[k],P[i*3+k]); b[k]=Math.max(b[k],P[i*3+k]); } return [a,b]; };
+// The points of one ear. `s` is the side in the page, so the cat's are swapped.
+export const lug=(d,cat,s)=>{ const k=(s==='L')!==cat?4:5, l=[]; for(const p of d.parts) if(p.name==='body'||p.name==='ears') for(let i=0;i<p.P.length/3;i++) if(p.arm[i*6+k]>.6) l.push([p.P[i*3],p.P[i*3+1],p.P[i*3+2]]); return l; };
 // Named places on a half.
 export function marks(d,cat){ const m={}, J=d.joints, part=n=>d.parts.find(p=>p.name===n), S=n=>cat?({L:'R',R:'L'})[n]:n; // the cat's half is mirrored, so his left ear is the outer one's partner on the other side
   for(const n of ['Hips','Spine','Chest','neck','head','jaw','elbow','wrist','hip','thigh','knee','hock','shoulder']) if(J[n]) m[n]=J[n];
-  for(const s of ['L','R']){ m['ear '+s]=J['ear '+S(s)]; m['ear tip '+s]=J['ear tip '+S(s)]; }
+  // Ears: base, real tip, middle, and the two edges. The cat's edge nearest the crown is the front edge of the dog's hanging ear.
+  for(const s of ['L','R']){ const base=J['ear '+S(s)], l=lug(d,cat,s), far=l.reduce((b,q)=>len(sub(q,base))>len(sub(b,base))?q:b), ax=sub(far,base), n=len(ax), a=ax.map(v=>v/n), to=cat?sub(J['head top']||[J.head[0],J.head[1]+.15,J.head[2]+.05],base):[0,0,1], dt=to.reduce((q,v,k)=>q+v*a[k],0), w=to.map((v,k)=>v-dt*a[k]), wl=len(w); m['ear '+s]=base; m['ear tip '+s]=far;
+    for(const t of [.35,.65]){ const ring=l.filter(q=>Math.abs(sub(q,base).reduce((z,v,k)=>z+v*a[k],0)/n-t)<.06), side=q=>sub(q,base).reduce((z,v,k)=>z+v*w[k]/wl,0); if(ring.length<4) continue; const f=ring.reduce((b,q)=>side(q)>side(b)?q:b), g=ring.reduce((b,q)=>side(q)<side(b)?q:b); m['ear front '+s+t]=f; m['ear back '+s+t]=g; } }
   for(const [a,b] of [['shoulder','elbow'],['elbow','wrist'],['thigh','knee'],['knee','hock'],['Hips','Spine'],['Spine','Chest'],['Chest','neck']]) for(const t of [.33,.67]) m[a+b+t]=mix(J[a],J[b],t);
   const tail=Object.keys(J).filter(n=>/^tail/.test(n)).map(n=>J[n]), L=[0]; for(let i=1;i<tail.length;i++) L.push(L[i-1]+len(sub(tail[i],tail[i-1]))); for(let q=0;q<=6;q++){ const at=L.at(-1)*q/6; let i=1; while(i<L.length-1&&L[i]<at) i++; m['tail'+q]=mix(tail[i-1],tail[i],(at-L[i-1])/(L[i]-L[i-1])); }
   const eyes=part('eyes'), hx=m.head[0]; for(const [n,out] of [['in',0],['out',1]]){ const l=[...Array(eyes.P.length/3).keys()].filter(i=>(eyes.P[i*3]>hx)===!!out), [a,b]=box(eyes.P,l), c=mix(a,b,.5); m['eye '+n]=[c[0],c[1],b[2]]; m['eye '+n+' top']=[c[0],b[1],b[2]-.01]; m['eye '+n+' low']=[c[0],a[1],b[2]-.01]; m['eye '+n+' a']=[a[0],c[1],b[2]-.012]; m['eye '+n+' b']=[b[0],c[1],b[2]-.012]; }

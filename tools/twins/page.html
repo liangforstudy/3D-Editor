@@ -63,8 +63,8 @@ sc.add(floor,new T.HemisphereLight(0xffffff,0x8a8580,1.3)); const sun=new T.Dire
 
 const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, HEAD=-.32, MEET=.075;
 // The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
-const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, dogs=v<0?smooth(s/.45):0, cats=v>0?smooth(s/.45):0;
-  for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); const cat=k.startsWith('cat'); u.APART.value=cat?cats:dogs; u.APART2.value=cat?dogs:cats; }
+const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, room=smooth(s/.1);
+  for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=u.APART2.value=room; }
   W.cat2.m.visible=v>0; W.dog2.m.visible=v<0; W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
 /* ---------- looking round ---------- */
@@ -79,7 +79,7 @@ cv.addEventListener('keydown',e=>{ const k={ArrowLeft:['a',-.12],ArrowRight:['a'
 $('front').onclick=()=>{ Object.assign(eye,HOME); draw(); }; new ResizeObserver(draw).observe(cv);
 
 /* ---------- the slider ---------- */
-let go=null, playing=false, clock=0; const show=()=>{ const v=+mix.value, a=Math.abs(v); set(v); $('row').classList.toggle('changed',v!==0); $('val').textContent=v===0?'Cat and dog':a===100?(v>0?'Two cats':'Two dogs'):Math.round(a)+'% towards the '+(v>0?'dog':'cat'); [-100,0,100].forEach((x,i)=>$('b'+i).setAttribute('aria-pressed',v===x)); mix.setAttribute('aria-valuetext',$('val').textContent); draw(); };
+let go=null, playing=false, clock=0; const show=()=>{ const v=+mix.value, a=Math.abs(v); set(v); $('row').classList.toggle('changed',v!==0); $('val').textContent=v===0?'Cat and dog':a===100?(v>0?'Two cats':'Two dogs'):Math.round(a)+'% of being a '+(v>0?'cat':'dog'); [-100,0,100].forEach((x,i)=>$('b'+i).setAttribute('aria-pressed',v===x)); mix.setAttribute('aria-valuetext',$('val').textContent); draw(); };
 const stop=()=>{ go=null; playing=false; $('play').textContent='Play'; $('play').setAttribute('aria-pressed','false'); };
 mix.addEventListener('input',()=>{ stop(); if(Math.abs(+mix.value)<3) mix.value=0; show(); });
 const slide=to=>{ stop(); go={from:+mix.value,to,t:0,len:.35+Math.abs(to-mix.value)/100*1.1}; }; [-100,0,100].forEach((x,i)=>$('b'+i).onclick=()=>slide(x)); $('rs').onclick=()=>{ if(+mix.value) slide(0); };
