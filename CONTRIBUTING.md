@@ -36,7 +36,7 @@ If a test fails, fix the app, not the test, unless the behaviour is meant to cha
 ## Adding an example character
 
 1. Put the recipe in `examples/` (the format is in [MATHS.md](MATHS.md)).
-2. Add a line to `examples/index.json` (name, recipe, picture). No code needed.
+2. Add a line to `examples/index.json` (character, name, recipe, picture). No code needed. `character` is the folder it goes in; put a new version **above** that character's older ones, as the first is shown as the latest.
 3. Make its picture in the real app: give it a camera in `tools/thumb.mjs`, then `node tools/thumb.mjs <name>`.
 4. For a picture on the front page, `node tools/thumb.mjs <name> docs/images/<name>.jpg 720`.
 

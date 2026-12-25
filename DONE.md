@@ -1,5 +1,9 @@
 # Done
 
+## Example folders (2026-12-25)
+- [x] File > Examples: one folder per character, latest version at the top
+- [x] Cats renamed: Firefighter cat is Chonk cat, Hunched cat is Thin cat, Firefighter bobcat is Medium sized cat
+
 ## Building in the background (2026-12-23)
 - [x] Build from maths and Examples no longer freeze the app, show progress and can be cancelled
 - [x] Switching app during a build no longer comes back to an empty page; a build iOS cut off starts again

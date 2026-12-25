@@ -1,5 +1,5 @@
-// Opens the hunched cat's mouth: a jaw on its own bone, a hollow mouth, tongue, fangs and teeth, from the open-mouth sheet.
-//   node tools/examples/hunched-cat.mjs out.json --open
+// Opens the thin cat's mouth: a jaw on its own bone, a hollow mouth, tongue, fangs and teeth, from the open-mouth sheet.
+//   node tools/examples/thin-cat.mjs out.json --open
 // The jaw is written shut, in the turnaround's pixels, and turned OPEN degrees about its hinge. So the recipe rests with
 // the mouth open, and turning the Jaw joint back by OPEN shuts it onto the closed-mouth head ("Mouth shut" below).
 import {ell,ball,tube,curve} from '../kit.mjs';
@@ -52,4 +52,4 @@ export function openMouth(R,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,hole
       'Upper teeth':[{at:P(0,205,378),r:X(60),by:[0,X(16),0]}],'Lower teeth':[{at:low(0,200,384),r:X(60),by:[0,-X(5)*c,-X(5)*s]}],Tongue:[{at:low(0,199,392),r:X(60),by:[0,X(6)*s-X(3)*c,-X(6)*c-X(3)*s]}]}}];
   const shut={Jaw:[-OPEN,0,0]}; for(const p of R.poses){ p.joints={...p.joints,...shut}; p.shapes={Snarl:0}; }
   R.poses.splice(1,0,{name:'Snarl',joints:{Head:[6,0,0],'Ear L':[0,-6,-8],'Ear R':[0,6,8]},shapes:{Snarl:1}},{name:'Yowl',joints:{Neck:[-8,0,0],Head:[-20,0,0],Jaw:[7,0,0],'Ear L':[0,-10,-14],'Ear R':[0,10,14]},shapes:{Snarl:0}},{name:'Mouth half open',joints:{Jaw:[-OPEN/2,0,0]},shapes:{Snarl:0}});
-  R.name='Hunched cat, open mouth'; return low; }
+  R.name='Thin cat, open mouth'; return low; }
