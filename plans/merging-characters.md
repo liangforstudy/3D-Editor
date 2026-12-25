@@ -4,7 +4,7 @@ Written 2026-12-25. Status: the user stopped here. The work is on the branch `me
 
 ## Done
 - `split` in `js/maths.js`: two half bodies that share one skin (MATHS.md, "One body, two characters"). Test in `tests/rig.cjs`.
-- `tools/examples/merge.mjs`: Hunched cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 62 bones, 405,348 triangles, 6 standing poses. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
+- `tools/examples/merge.mjs`: Thin cat and Dalmatian side by side, one body, two heads, two tails, straight clean line. 62 bones, 405,348 triangles, 6 standing poses. Make it with `node tools/examples/merge.mjs`. It isn't in the Examples gallery yet.
 - `tools/squish/`: the film of them melting together, the 1st, 3rd and 10th time. It ends in pattern F.
 
 ## Patterns where they meet
@@ -28,4 +28,4 @@ The user keeps both.
 ## Later
 - In the app: a Merge slider. Today's sliders move points in straight lines and can't melt two bodies, so it needs stored in-between shapes or live melting. Test on the iPhone first.
 - Arms and legs in the film.
-- Both on all fours; a head at each end; taur (Firefighter cat below, Hunched cat above); then frog and macaw. Not the dolphin (glass container).
+- Both on all fours; a head at each end; taur (Chonk cat below, Thin cat above); then frog and macaw. Not the dolphin (glass container).

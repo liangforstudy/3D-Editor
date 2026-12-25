@@ -1,4 +1,4 @@
-# The squish clip: Hunched cat and Dalmatian melt together
+# The squish clip: Thin cat and Dalmatian melt together
 
 A film made outside the app, from the app's own models. Bodies and heads only (no arms, legs or tails). Nothing here is used by the live site.
 
