@@ -4,7 +4,7 @@ import {components} from './mesh.mjs';
 const sub=(a,b)=>a.map((v,k)=>v-b[k]), len=a=>Math.hypot(...a), mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t), centre=(P,l)=>{ const s=[0,0,0]; for(const i of l) for(let k=0;k<3;k++) s[k]+=P[i*3+k]/l.length; return s; };
 const box=(P,l)=>{ const a=[9,9,9],b=[-9,-9,-9]; for(const i of l) for(let k=0;k<3;k++){ a[k]=Math.min(a[k],P[i*3+k]); b[k]=Math.max(b[k],P[i*3+k]); } return [a,b]; };
 // The points of one ear. `s` is the side in the page, so the cat's are swapped.
-export const lug=(d,cat,s)=>{ const k=(s==='L')!==cat?4:5, l=[]; for(const p of d.parts) if(p.name==='body'||p.name==='ears') for(let i=0;i<p.P.length/3;i++) if(p.arm[i*6+k]>.6) l.push([p.P[i*3],p.P[i*3+1],p.P[i*3+2]]); return l; };
+export const lug=(d,cat,s)=>{ const k=(s==='L')!==cat?4:5, l=[]; for(const p of d.parts) if(p.name==='body'||p.name==='ears') for(let i=0;i<p.P.length/3;i++) if(p.arm[i*7+k]>.6) l.push([p.P[i*3],p.P[i*3+1],p.P[i*3+2]]); return l; };
 // Named places on a half.
 export function marks(d,cat){ const m={}, J=d.joints, part=n=>d.parts.find(p=>p.name===n), S=n=>cat?({L:'R',R:'L'})[n]:n; // the cat's half is mirrored, so his left ear is the outer one's partner on the other side
   for(const n of ['Hips','Spine','Chest','neck','head','jaw','elbow','wrist','hip','thigh','knee','hock','shoulder']) if(J[n]) m[n]=J[n];

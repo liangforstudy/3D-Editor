@@ -41,7 +41,7 @@ Put `STYLE=spring ` in front of `node` (works with either pattern). The user pre
 
 ### Strength (the user, 2026-12-25)
 Squash and stretch, and the skin folds ("waves"), each have a strength per time (100% = the first spring clip). **The defaults are the user's own numbers, in `settings.json`** (2026-12-25): 1st off; 3rd squash 40%; 10th merge squash 10%; 10th apart squash 9% at 0.67 s rising to 32% at 1.10 s, waves 9%, rolling out. The page and the film both read that file. In a film: `SQUASH=50,10,0 WAVES=100,100,100` in front of `node`; those were the numbers just before. Merging and pulling apart each have their own values (the user, 2026-12-25): give six numbers, in the order of `WAVEDIR` below.
-**Live page with the slider:** `prep.mjs 1.5`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/index.html`, one file. It runs film.mjs's own scene, but `gpu.mjs` works out every point on the graphics chip (0.7 ms of processor work a frame, was 120 to 220). **A change to how points move in film.mjs must be made in gpu.mjs too**; compare a few moments of both. `gpu.mjs` does pattern A with STYLE=spring only.
+**Live page:** the Merge scene of the cat and dog page, `tools/catdog/README.md`. It runs film.mjs's own scene, but `gpu.mjs` works out every point on the graphics chip (0.7 ms of processor work a frame, was 120 to 220). **A change to how points move in film.mjs must be made in gpu.mjs too**; compare a few moments of both. `gpu.mjs` does STYLE=spring only, with the hard to soft divide.
 
 **On the user's site** (2026-12-25): liangforstudy.github.io/3D-Editor/merging/, a folder on `main`. To update it, copy `out/squish/live/index.html` to `merging/index.html` on `main`.
 

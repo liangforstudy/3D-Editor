@@ -38,5 +38,5 @@ The user keeps both.
 - Arms and legs in the film.
 - Both on all fours; a head at each end; taur (Chonk cat below, Thin cat above); then frog and macaw. Not the dolphin (glass container).
 
-## Twin slider (the user's idea, 2026-12-25)
-Slide the line towards the dog and a twin of the same cat is revealed; towards the cat, a twin of the dog. Built as a test page, standing only: `tools/twins/README.md`. The user wants the Medium sized cat as the second cat later. The head and arms morph instead of being wiped, and the body is as wide as one character at the hips, widening up to the shoulders (both asked for by the user, 2026-12-25). The posed pair has that width too since the same day (`TAPER` in `merge.mjs`); both sitting poses and the hands were settled again.
+## One page (the user, 2026-12-25)
+The merging page and the twin slider are now one page on the site, https://liangforstudy.github.io/3D-Editor/cat-dog/, with one hard-to-soft slider (A to F) for both scenes: `tools/catdog/README.md`. The Merge scene stays busts (the user). The dog has the cat's chest, belly and hips everywhere: the posed pair, the twins and the busts. The user wants the Medium sized cat as the second cat later.

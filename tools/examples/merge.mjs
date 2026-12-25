@@ -80,7 +80,7 @@ export function sideBySide(a,b,{top,fade=.06,ease=.1,over=.012,name,poses}){ con
 
 // Sitting with the legs spread, like the Dalmatian's own "Sit, legs out": each has a hand on his thigh and his tail behind him.
 // The slopes of the shins and tails and `down` were measured so that seats, heels and tails all rest on the floor.
-const sitLegsOut=J=>{ const S={Hips:{turn:[-2,0,0]},Spine:{turn:[8,0,0]},Chest:{turn:[14,0,0]},'Cat neck':{turn:[6,0,0]},'Cat head':{turn:[0,0,-3]},'Dog neck':{turn:[6,0,0]},'Dog head':{turn:[0,0,3]},'Cat jaw':{turn:[-34,0,0]},'Dog jaw':{turn:[-31,0,0]},
+export const sitLegsOut=J=>{ const S={Hips:{turn:[-2,0,0]},Spine:{turn:[8,0,0]},Chest:{turn:[14,0,0]},'Cat neck':{turn:[6,0,0]},'Cat head':{turn:[0,0,-3]},'Dog neck':{turn:[6,0,0]},'Dog head':{turn:[0,0,3]},'Cat jaw':{turn:[-34,0,0]},'Dog jaw':{turn:[-31,0,0]},
     'Cat tail 2':{to:[-.35,-.05,-.9]},'Cat tail 3':{to:[-.5,0,-.85]},'Cat tail 4':{to:[-.75,.05,-.65]},'Cat tail 5':{to:[-.85,.25,-.4]},'Dog tail 2':{to:[.3,.12,-.95]},'Dog tail 3':{to:[.3,.5,-.8]}}, X=Math.sin(38*Math.PI/180), Z=Math.cos(38*Math.PI/180), down=.672;
   const each=f=>{ f('Cat',-1,{shin:-.245,tail:-.184,along:.6,over:.118,hand:[.45,-.32]}); f('Dog',1,{shin:-.218,tail:-.518,along:.62,over:.13,hand:[.3,-.3]}); };
   each((n,s,o)=>{ S[n+' hip']={to:[s*X,-.02,Z]}; S[n+' knee']={to:[s*X,o.shin,Z]}; S[n+' hock']={to:[s*X*.85,.42,Z*.85]}; S[n+' tail 1']={to:[s*.25,o.tail,-.95]}; }); const {at}=aim(J,S);
@@ -105,9 +105,13 @@ export const HANDS=new URL('merge-hands.json',import.meta.url), held=p=>{ const 
 
 // Where each character's joints go, [outwards, up, forward]; joints left out go with the one above.
 const load=n=>JSON.parse(fs.readFileSync(new URL(`../../examples/${n}.json`,import.meta.url)));
+// Conjoined, the dog has the cat's chest, belly and hips (the user, 2026-12-25). His head, arms, legs and tail stay his own, and so does his skin: the spots settle onto the new shape.
+// `cat` is the cat's half built on the dog's side under the dog's name, so its bones are already the right ones.
+export function catTrunk(dog,cat){ const body=h=>h.parts.find(p=>p.name===h.name+' body'), core=s=>s.type==='ellipsoid'&&!s.cut&&Array.isArray(s.joint)&&s.joint[0]==='Hips'&&s.joint.includes(dog.name+' head')&&s.at[1]>.74&&s.at[1]<1.35, B=body(dog); B.shapes=[...body(cat).shapes.filter(core).map(clone),...B.shapes.filter(s=>!core(s))]; return dog; }
+
 // One half of each, on whichever side it is asked for.
 const CAT=(o)=>half(thigh(load('thin-cat-open')),{belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Thigh:[.0334,-.04,.0435],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]},...o});
-const DOG=(o)=>half(thigh(flop(grip(load('dalmatian-open')))),{spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Thigh:[.035,.0307,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]},...o});
+const DOG=(o)=>catTrunk(half(thigh(flop(grip(load('dalmatian-open')))),{spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Thigh:[.035,.0307,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]},...o}),CAT({...o,name:o.name}));
 export const HALF={CAT,DOG};
 // As wide as one character at the hips and legs, flowing smoothly out to the two-headed width at the shoulders (the user, 2026-12-25).
 export const TAPER={Hips:0,Hip:0,Thigh:0,Knee:0,Hock:0,Toes:0,Spine:.3,Chest:.85};

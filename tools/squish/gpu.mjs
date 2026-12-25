@@ -1,12 +1,13 @@
 // The live page's fast path: the same movement as frame() in film.mjs, worked out for each point by the graphics chip. Pattern A with STYLE=spring only.
 // Change a movement in film.mjs and change it here too; the numbers for each moment still come from film.mjs.
-export const gpu=(T,M)=>{ const V=()=>new T.Vector3(), W={uS:{value:0},uL:{value:0},uPL:{value:0},uK:{value:0},uSeat:{value:0},uQ:{value:V()},uSq:{value:0},uJoin:{value:0},uTug:{value:0}};
+export const gpu=(T,M)=>{ const V=()=>new T.Vector3(), W={uSlim:{value:0},uGl:{value:0},uSoft:globalThis.SOFTU||{value:0},uS:{value:0},uL:{value:0},uPL:{value:0},uK:{value:0},uSeat:{value:0},uQ:{value:V()},uSq:{value:0},uJoin:{value:0},uTug:{value:0}};
  M.forEach((m,i)=>{ const g=m.g, h=new Uint16Array(g.G.length); for(let k=0;k<h.length;k++) h[k]=T.DataUtils.toHalfFloat(g.G[k]); const t=new T.Data3DTexture(h,...g.n); t.format=T.RedFormat; t.type=T.HalfFloatType; t.minFilter=t.magFilter=T.LinearFilter; t.unpackAlignment=1; t.needsUpdate=true; W['uG'+i]={value:t}; W['uLo'+i]={value:new T.Vector3(...g.lo)}; W['uN'+i]={value:new T.Vector3(...g.n)}; W.uCell={value:g.h}; });
  const COMMON=`
-uniform highp sampler3D uG0,uG1; uniform vec3 uLo0,uLo1,uN0,uN1,uQ,uHd,uH,uJw,uEL,uER,uRot,uFace; uniform float uCell,uS,uL,uPL,uK,uSeat,uSq,uJoin,uTug,uSg,uShut,uJaw,uHsx,uEar;
+uniform highp sampler3D uG0,uG1; uniform vec3 uLo0,uLo1,uN0,uN1,uQ,uHd,uH,uJw,uEL,uER,uRot,uFace; uniform float uSlim,uGl,uSoft,uCell,uS,uL,uPL,uK,uSeat,uSq,uJoin,uTug,uSg,uShut,uJaw,uHsx,uEar;
 attribute vec3 aM; attribute vec4 aK;
 float s1(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
-float offAt(float y){ return uS-(uL-uPL*1.5)*(y-.78)+uPL*.25; }
+float wide(float y){ return y<1.04?.3*clamp((y-.86)/.18,0.,1.):y<1.22?mix(.3,.85,(y-1.04)/.18):mix(.85,1.,clamp((y-1.22)/.16,0.,1.)); }
+float offAt(float y){ return uS-(uL-uPL*1.5)*(y-.78)+uPL*.25-uSlim*(1.-wide(y)); }
 float grid(highp sampler3D G,vec3 lo,vec3 n,vec3 p){ vec3 q=(p-lo)/uCell, c=clamp(q,vec3(0.),n-1.001); return texture(G,(c+.5)/n).r+length(q-c)*uCell; }
 float dCat(vec3 p){ p.x+=offAt(p.y); return grid(uG0,uLo0,uN0,p); }
 float dDog(vec3 p){ p.x-=offAt(p.y); return grid(uG1,uLo1,uN1,p); }
@@ -33,10 +34,12 @@ void body(vec3 r,vec3 n0,bool wantN,out vec3 p,out vec3 n,out float ot,out float
   p.y=max(p.y,.779); }
 vec3 last(vec3 p,float k){ return bend(mix(warp(p),p+uHd,k)); }
 `, BODY=`varying vec3 vP0; varying float vL0,vPlain;
-void deform(out vec3 P,out vec3 N){ vec3 p,n; float ot,sink,pl; body(position,normal,WANTN,p,n,ot,sink,pl); vP0=p; vPlain=pl; float l=uSg*.2; if(position.y<1.54&&abs(p.x)<.32) l=mix(l,p.x,max(s1((1.49-position.y)/.13),s1((.07-ot)/.05))); vL0=l;
+void deform(out vec3 P,out vec3 N){ vec3 p,n; float ot,sink,pl; body(position,normal,true,p,n,ot,sink,pl); vP0=p; vPlain=pl; p-=normalize(n)*.005*s1(-uSg*p.x/.03)*s1((1.52-position.y)/.06)*s1(uGl*1.5-.4); float l=uSg*.2; if(position.y<1.54&&abs(p.x)<.32) l=mix(l,p.x,max(s1((1.49-position.y)/.13),s1((.07-ot)/.05))); vL0=l;
   if(WANTN){ vec3 a,b,q=warp(p); frameOf(n,a,b); n=normalize(mix(normalize(cross(warp(p+a*.004)-q,warp(p+b*.004)-q)),n,aK.y)); } P=last(p,aK.y); N=n; }
 `, FUR=`attribute vec3 aA,aR;
 void deform(out vec3 P,out vec3 N){ vec3 p,n; float ot,sink,pl; body(aA,normal,false,p,n,ot,sink,pl); vec3 l=position-aR; if(aK.y>.02){ l+=(turn(l)-l)*aK.y; n+=(turn(n)-n)*aK.y; } float s=aK.y>.5?1.:s1(1.-1.6*sink)*s1((uSg*p.x-.002)/.03); vec3 o=p+(aR-aA)*s+l*s; if(aK.y<.5) o.x=uSg*max(uSg*o.x,.0015); P=last(o,aK.y); N=normalize(n); }
+`, TUFT=`attribute vec3 aA,cc,dd; attribute float aSeed; varying vec3 vP0,vCc,vDd; varying float vL0;
+void deform(out vec3 P,out vec3 N){ vec3 p,n; float ot,sink,pl; body(aA,normal,false,p,n,ot,sink,pl); float g=s1((uSoft*1.6-aSeed)/.6)*s1((uGl*1.5-aSeed*.75)/.5)*s1(1.-1.6*sink); vP0=p; vL0=p.x; vCc=cc; vDd=dd; P=last(p+position*g-n*.004*(1.-g),aK.y); N=n; }
 `, PART=`uniform vec3 uC0,uC1;
 void deform(out vec3 P,out vec3 N){ vec3 p=earT(jawT(position+aM*uShut,aK.z),aK.w); vec3 n=normal; bool R=p.x>uH.x; vec3 c=R?uC1:uC0;
   if(uFace.z==1.){ p=c+(p-c)*(1.+(uSg>0.?.1:.05)*max(0.,uFace.x)); if(uFace.x<0.) p.y=c.y+(p.y-c.y)*(1.+uFace.x*.75)+.006*uFace.x; }
@@ -45,12 +48,17 @@ void deform(out vec3 P,out vec3 N){ vec3 p=earT(jawT(position+aM*uShut,aK.z),aK.
 `;
  const patch=(mat,kind,U,depth)=>{ const was=mat.onBeforeCompile; mat.customProgramCacheKey=()=>'squish '+kind+depth; mat.onBeforeCompile=(s,r)=>{ if(!depth) was.call(mat,s,r); Object.assign(s.uniforms,W,U); let v=s.vertexShader;
    if(kind==='body'&&!depth) v=v.replace('attribute vec3 fp;','').replace('attribute float ln;','').replace(/vFp=fp; vCc=cc; vDd=dd; vLn=ln;/,'');
-   v=v.replace('#include <common>','#include <common>\n'+COMMON+(kind==='body'?BODY.replaceAll('WANTN',depth?'false':'true'):kind==='fur'?FUR:PART)).replace('#include <beginnormal_vertex>',depth?'':'vec3 dP,objectNormal; deform(dP,objectNormal);').replace('#include <begin_vertex>',depth?'vec3 dP,dN; deform(dP,dN); vec3 transformed=dP;':'vec3 transformed=dP;'+(kind==='body'?' vFp=vP0; vLn=vL0; vCc=cc; vDd=mix(dd,vec3(.863,.839,.807),vPlain);':''));
-   s.vertexShader=v; }; };
+   v=v.replace('#include <common>','#include <common>\n'+COMMON+(kind==='body'?BODY.replaceAll('WANTN',depth?'false':'true'):kind==='fur'?FUR:kind==='tuft'?TUFT:PART)).replace('#include <beginnormal_vertex>',depth?'':'vec3 dP,objectNormal; deform(dP,objectNormal);').replace('#include <begin_vertex>',depth?'vec3 dP,dN; deform(dP,dN); vec3 transformed=dP;':'vec3 transformed=dP;'+(kind==='body'?' vFp=vP0; vLn=vL0; vCc=cc; vDd=mix(dd,vec3(.863,.839,.807),vPlain);':''));
+   s.vertexShader=v; if(!depth&&(kind==='body'||kind==='tuft')&&globalThis.SOFTG){ let f=s.fragmentShader; if(kind==='body') f=globalThis.SOFTG+'uniform float uGl;\n'+f.replace('mix(vCc,vDd,smoothstep(-lw,lw,vLn));','blendSkin(vCc,vDd,softLine(vLn,vFp,uSoft*uGl,lw),uSoft*uGl); { float so=strays(vLn,vFp,uSoft*uGl)*(1.-softLine(vLn,vFp,uSoft*uGl,lw)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.011,.012),so); }');
+     else f=globalThis.SOFTG+'uniform float uGl; varying vec3 vP0,vCc,vDd; varying float vL0;\n'+f.replace('#include <color_fragment>','diffuseColor.rgb*=vColor*blendSkin(vCc,vDd,softLine(vL0,vP0,uSoft*uGl,.002),uSoft*uGl);'); s.fragmentShader=f; } }; };
  for(const m of M){ const v=a=>({value:new T.Vector3(...a)}), n=x=>({value:x}), U=m.U={uSg:n(m.sgn),uShut:n(0),uJaw:n(0),uHsx:n(0),uEar:n(0),uRot:v([0,0,0]),uHd:v([0,0,0]),uH:v(m.head),uJw:v(m.jaw),uEL:v(m.earL),uER:v(m.earR)}; m.faces=[];
   const fit=(mesh,kind,at,X={})=>{ const g=mesh.geometry; for(const k in at) g.setAttribute(k,new T.BufferAttribute(at[k],at[k].length/(g.attributes.position.count))); g.computeVertexNormals(); patch(mesh.material,kind,{...U,...X},''); if(mesh.castShadow){ mesh.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}); patch(mesh.customDepthMaterial,kind,{...U,...X},' depth'); } };
   const B=m.B,c=B.kH.length,K=new Float32Array(c*4); for(let i=0;i<c;i++) K.set([B.kN[i],B.kH[i],B.kJ[i],B.kE[i]],i*4); m.mesh.geometry.deleteAttribute('fp'); m.mesh.geometry.deleteAttribute('ln'); fit(m.mesh,'body',{aM:B.M,aK:K});
   for(const p of m.fur){ const q=p.A.length,A=new Float32Array(q*3),R=new Float32Array(q*3),D=new Float32Array(q*3),L=new Float32Array(q*4); for(let i=0;i<q;i++){ const a=p.A[i],r=p.R[i]; for(let k=0;k<3;k++){ A[i*3+k]=B.P[a*3+k]; R[i*3+k]=p.P[r*3+k]; D[i*3+k]=B.M[a*3+k]; } for(let k=0;k<4;k++) L[i*4+k]=K[a*4+k]; } fit(p.mesh,'fur',{aM:D,aK:L,aA:A,aR:R}); }
   for(const p of m.parts){ const q=p.kJ.length,L=new Float32Array(q*4); for(let i=0;i<q;i++){ L[i*4+2]=p.kJ[i]; L[i*4+3]=p.kE[i]; } const f=v([0,0,p.eye?1:p.brow?2:0]), z=p.cen||[[0,0,0],[0,0,0]]; m.faces.push(f.value); fit(p.mesh,'part',{aM:p.M,aK:L},{uFace:f,uC0:v(z[0]),uC1:v(z[1])}); }
-  m.tm.visible=false; }
+  // the soft divide's tufts: each grows out of one point of the body and takes the colour of the skin there
+  if(!m.tuft?.length||!globalThis.SOFTG) m.tm.visible=false; else { const Tt=m.tuft,nt=Tt.length/16,c2=nt*17,O=new Float32Array(c2*3),Co=new Float32Array(c2*3),A=new Float32Array(c2*3),D=new Float32Array(c2*3),L=new Float32Array(c2*4),Cc=new Float32Array(c2*3),Dd=new Float32Array(c2*3),Se=new Float32Array(c2),Nn=new Float32Array(c2*3),cat=m.sgn<0, ring=[[-.12,.45,-.004],[.2,1,.002],[.45,.9,.006],[.72,.55,.0085]]; let k=0;
+   for(let j=0;j<nt;j++){ const e=j*16,v=Tt[e],pt=(u,ww,tt,sh)=>{ const l=u*Tt[e+10],s=(Tt[e+12]+Tt[e+13]*u)*l+ww; for(let a=0;a<3;a++){ O[k*3+a]=Tt[e+1+a]*l+Tt[e+4+a]*s+Tt[e+7+a]*tt; Co[k*3+a]=Tt[e+14]*sh; A[k*3+a]=B.P[v*3+a]; D[k*3+a]=B.M[v*3+a]; Nn[k*3+a]=Tt[e+7+a]; Cc[k*3+a]=(cat?B.C:B.co)[v*3+a]; Dd[k*3+a]=(cat?B.co:B.C)[v*3+a]; } for(let a=0;a<4;a++) L[k*4+a]=K[v*4+a]; Se[k]=Math.min(1,Tt[e+15]); k++; };
+    ring.forEach(([u,ww,tt],g)=>{ const W0=Tt[e+11], sh=g===0?.72:g===1?.9:1; pt(u,-W0*ww,tt,sh); pt(u,0,tt+.0045*ww,sh); pt(u,W0*ww,tt,sh); pt(u,0,tt-.003*ww,sh); }); pt(1,0,.0085,1); }
+   const g=m.tm.geometry; g.setAttribute('position',new T.BufferAttribute(O,3)); g.setAttribute('color',new T.BufferAttribute(Co,3)); fit(m.tm,'tuft',{aM:D,aK:L,aA:A,aSeed:Se,cc:Cc,dd:Dd}); g.setAttribute('normal',new T.BufferAttribute(Nn,3)); } }
  return {W,char(m,o){ const U=m.U; U.uShut.value=o.shut; U.uJaw.value=o.ja; U.uHsx.value=o.hsx; U.uEar.value=o.earA; U.uRot.value.set(o.yw,o.no,o.ro); for(const f of m.faces){ f.x=o.eyeA; f.y=o.brow; } }}; };

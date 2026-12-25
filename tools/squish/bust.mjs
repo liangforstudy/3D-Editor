@@ -1,5 +1,5 @@
 // Whole clay busts of the two characters of a merge (no arms, legs or tails), for the squish clip. A copy of ../examples/merge.mjs, changed to keep both sides.
-import fs from 'fs'; import {field,shapeList,splitBody} from '../../js/maths.js'; import {save} from '../kit.mjs';
+import fs from 'fs'; import {field,shapeList,splitBody} from '../../js/maths.js'; import {save} from '../kit.mjs'; import {catTrunk} from '../examples/merge.mjs';
 const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), len=a=>Math.hypot(...a), lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), r4=x=>Math.round(x*1e4)/1e4, clone=o=>JSON.parse(JSON.stringify(o));
 const GROUP=n=>/^(Shoulder|Elbow|Wrist|Finger|Index|Middle|Ring|Pinky|Little|Thumb)/.test(n)?'arm':/^(Hip|Knee|Hock|Ankle|Toe)(?!s$)/.test(n)||n==='Toes'?'leg':/^Tail/.test(n)?'tail':/^(Head|Jaw|Ear)/.test(n)?'head':'trunk';
 
@@ -61,13 +61,6 @@ export function bust(h){ const T=h.trunk.map((j,i)=>({name:j.name,at:[h.sgn*.05,
 
 // Where each character's joints go, [outwards, up, forward]; joints left out go with the one above.
 const load=n=>JSON.parse(fs.readFileSync(new URL(`../../examples/${n}.json`,import.meta.url)));
-export const PAIRS={'cat-dalmatian':()=>[
-  half(load('thin-cat-open'),{name:'Cat',side:'R',belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]}}),
-  half(load('dalmatian-open'),{name:'Dog',side:'L',spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]}}),
-  0&&{x:[
-    {name:'Standing',joints:{'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},{name:'Mouths open',joints:{}},
-    {name:'Cheek to cheek',joints:{'Cat neck':[0,0,5],'Cat head':[4,0,-15],'Cat jaw':[-34,0,0],'Dog neck':[0,0,-5],'Dog head':[4,0,15],'Dog jaw':[-31,0,0]}},
-    {name:'Look apart',joints:{'Cat neck':[0,-8,0],'Cat head':[0,-26,0],'Cat jaw':[-34,0,0],'Dog neck':[0,8,0],'Dog head':[0,26,0],'Dog jaw':[-31,0,0]}},
-    {name:'Bow',joints:{Hips:[14,0,0],Spine:[20,0,0],Chest:[16,0,0],'Cat hip':[-14,0,0],'Dog hip':[-14,0,0],'Cat head':[-16,0,0],'Dog head':[-16,0,0],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}},
-    {name:'Lean and twist',joints:{Hips:[0,0,-4],Spine:[0,16,10],Chest:[0,16,10],'Cat hip':[0,0,4],'Dog hip':[0,0,4],'Cat jaw':[-34,0,0],'Dog jaw':[-31,0,0]}}]}]};
-export const busts=()=>PAIRS['cat-dalmatian']().slice(0,2).map(bust);
+const CAT=o=>half(load('thin-cat-open'),{belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]},...o});
+const DOG=o=>half(load('dalmatian-open'),{spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]},...o});
+export const busts=()=>[CAT({name:'Cat',side:'R'}),catTrunk(DOG({name:'Dog',side:'L'}),CAT({name:'Dog',side:'L'}))].map(bust);
