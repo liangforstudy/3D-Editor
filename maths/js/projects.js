@@ -165,7 +165,9 @@ export function createProjects({app,toast,deliver,projectBlob}){
 
   // What another project holds, for looking at only.
   const peek=async id=>{ const d=await tx('readonly',s=>req(s('data').get(id))); if(!d) throw Error("That project isn't in this browser any more."); return d.objects.filter(o=>o.visible!==false); };
-  return {boot,create,save,leave,saved:()=>chain,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},get dirty(){return dirty||refsDirty},
+  return {boot,create,save,leave,saved:()=>chain,openGallery,cards:all,peek,close,get open(){return isOpen()},get current(){return cur},
+    // For the sign on screen. 'saved' only once everything up to now is really stored.
+    get state(){return broken?'bad':dirty||refsDirty||writing||left?'saving':cur.id?'saved':''},get dirty(){return dirty||refsDirty},
     escape(){ if(!$('projMenu').hidden) closeMenu(); else close(); },
     get due(){return due()}, get late(){return late()}, changed:touch, refsChanged(){ touch(); refsDirty=true; }};
 }

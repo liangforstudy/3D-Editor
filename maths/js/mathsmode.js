@@ -80,15 +80,18 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
 
   /* ---- rough skin ---- one at a time: while one is being made only the newest wish waits. A skin
      that arrives after the shapes moved on is dropped, as the next one is already on its way. Clay and
-     Smooth can't bend the old skin, so during those strokes each new one is shown as it comes. */
+     Smooth can't bend the old skin, so during those strokes each new one is shown as it comes. Handles do
+     both: the skin bends at once, and new ones keep replacing it, so cuts and joins follow the finger too. */
   let worker=null, busy=false, wish=null, inline=null;
-  function ask(){ if(!m) return; wish={id:++version,list:listOf(solids(m.recipe)),ch:m.ch,recipe:JSON.parse(text())}; next(); }
+  function ask(){ if(!m) return; wish={id:++version,shot:m.stroke?.g?.shot?.(),list:listOf(solids(m.recipe)),ch:m.ch,recipe:JSON.parse(text())}; next(); }
   function next(){ if(busy||!wish) return; const w=wish; wish=null; busy=true;
     const here=async()=>{ worker?.terminate(); worker=null; try{ inline||=(await import('./rough.js')).createRough(); setTimeout(()=>{ let d; try{ d={id:w.id,parts:inline(w.recipe)}; }catch(e){ d={id:w.id,error:e.message}; } got(d,w); },30); }catch(e){ got({id:w.id,error:e.message},w); } };
     if(inline) return here();
     try{ worker||=new Worker(new URL('./rough-worker.js',import.meta.url),{type:'module'}); }catch{ return here(); }
     worker.onerror=e=>{ e.preventDefault(); console.warn('rough worker',e.message); here(); }; worker.onmessage=({data})=>got(data,w); worker.postMessage({id:w.id,recipe:w.recipe}); }
-  function got(d,w){ busy=false; next(); if(!m||w.ch!==m.ch||(m.stroke?!m.stroke.live:d.id!==version)) return; if(d.error){ console.warn('rough skin',d.error); return; } setSkin(d.parts,w.list); m.fresh=d.id; }
+  function got(d,w){ busy=false; next(); if(!m||w.ch!==m.ch||(m.stroke?!m.stroke.live:d.id!==version)) return; if(d.error){ console.warn('rough skin',d.error); return; } setSkin(d.parts,w.list); m.fresh=d.id;
+    // It was made from where the shapes were a moment ago: bend it on from there.
+    const st=m.stroke; if(st?.shot&&w.list===m.list){ st.skin=m.skin.mesh.geometry.attributes.position.array.slice(); st.since=w.shot; bend(st); } }
   function dropSkin(){ if(m.skin){ root.remove(m.skin.mesh); m.skin.mesh.geometry.dispose(); m.skin=null; } }
   function setSkin(parts,list){ dropSkin(); parts=parts.filter(p=>p.part<m.recipe.parts.length);
     // See-through parts go last, over what is inside them.
@@ -101,7 +104,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     return k.mesh.geometry.attributes.position.array.slice(); }
   // Bends the skin to where the changed shapes are now.
   function bend(st){ if(!st.skin||!m.skin) return; const k=m.skin, g=k.mesh.geometry, P=g.attributes.position.array, B=st.skin, on=st.g.on, o=[0,0,0], q=[0,0,0];
-    for(let v=0;v<P.length/3;v++){ let f=null; for(let c=v*4;c<v*4+4;c++) if(k.who[c]&&on[Math.abs(k.who[c])-1]){ f=[]; break; } if(!f) continue; for(let c=v*4;c<v*4+4;c++) if(k.who[c]) f.push([Math.abs(k.who[c])-1,Math.sign(k.who[c]),k.t[c],k.w[c]]); for(let x=0;x<3;x++) q[x]=B[v*3+x]; st.g.carry(f,q,o); for(let x=0;x<3;x++) P[v*3+x]=q[x]+o[x]; }
+    for(let v=0;v<P.length/3;v++){ let f=null; for(let c=v*4;c<v*4+4;c++) if(k.who[c]&&on[Math.abs(k.who[c])-1]){ f=[]; break; } if(!f) continue; for(let c=v*4;c<v*4+4;c++) if(k.who[c]) f.push([Math.abs(k.who[c])-1,Math.sign(k.who[c]),k.t[c],k.w[c]]); for(let x=0;x<3;x++) q[x]=B[v*3+x]; st.g.carry(f,q,o,st.since); for(let x=0;x<3;x++) P[v*3+x]=q[x]+o[x]; }
     g.attributes.position.needsUpdate=true; g.computeVertexNormals(); }
   function showLook(){ if(!m) return; if(m.shapes) m.shapes.visible=look!=='Skin'; if(m.cuts) m.cuts.visible=look!=='Skin'&&(tool==='Handles'||tool==='Clay'&&invert); if(m.skin) m.skin.mesh.visible=look!=='Shapes'; }
   function setLook(n){ look=n; dressAll(); showLook(); }
@@ -116,11 +119,11 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     const pop=O.popOf(c), read=t=>{ const r=JSON.parse(t); if(!Maths.isRecipe(r)||!Array.isArray(r.parts)) throw Error('not a recipe'); solids(r); return r; }; let recipe;
     try{ recipe=read(pop.json); wear(c,pop); recipe=read(pop.json); }catch(e){ console.warn('maths mode',e); toast("This model's maths can't be read."); return false; } if(pop.draft) try{ recipe=read(pop.draft); }catch(e){ console.warn('draft',e); }
     if(!solids(recipe).some(o=>!o.a.cut)){ toast('This model has no solid shapes to sculpt.'); return false; }
-    const list=m?.list, sel=m?.ch===c.id?m.sel:null; if(m) m.stroke=null; else m={}; Object.assign(m,{ch:c.id,name:c.name,pop,built:tidy(pop.json),recipe,part:Math.min(m.part||0,recipe.parts.length-1),sel:null}); m.now=text(); if(sel&&listOf(solids(recipe))===list) m.sel=sel;
+    const kinds=S=>S.map(o=>o.part+(o.a.cut?'c':'')+(o.b?'m':'')).join(), list=m?.S&&kinds(m.S), sel=m?.ch===c.id?m.sel:null; if(m) m.stroke=null; else m={}; Object.assign(m,{ch:c.id,name:c.name,pop,built:tidy(pop.json),recipe,part:Math.min(m.part||0,recipe.parts.length-1),sel:null}); m.now=text(); if(sel&&kinds(solids(recipe))===list) m.sel=sel;
     root.scale.setScalar(pop.k); root.position.fromArray(pop.c).multiplyScalar(-pop.k); root.updateMatrixWorld(true); root.visible=true; buildShapes(); ask(); return true; }
   // An undo step changed the character or its draft: show what is there now.
   const sync=ch=>{ if(!m) return false; cancel(); return open(ch??m.ch); };
-  function close(){ if(!m) return; cancel(); version++; wish=null; dropSkin(); for(const q of [m.shapes,m.cuts]){ root.remove(q); q.geometry.dispose(); } for(const q of m.mats||[]){ q.shape.dispose(); q.skin.dispose(); } root.visible=dots.visible=false; m=null; }
+  function close(){ if(!m) return; cancel(); version++; wish=null; dropSkin(); for(const q of [m.shapes,m.cuts]){ root.remove(q); q.geometry.dispose(); } for(const q of m.mats||[]){ q.shape.dispose(); q.skin.dispose(); } root.visible=dots.visible=false; m=null; showTags(); }
 
   /* ---- strokes ---- */
   const ray=new THREE.Raycaster(), plane=new THREE.Plane(), V=()=>new THREE.Vector3();
@@ -144,12 +147,15 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     else if(s.kind==='Clay'){ const h=under(x,y,s.S); if(h&&s.g.add(h)){ buildShapes(); if(!busy&&!wish) ask(); } }
     else s.hit=under(x,y,m.S)||null; }
   function tick(now){ if(!m) return; const s=m.stroke; if(s&&(s.kind==='Inflate'||s.kind==='Smooth')){ const dt=Math.min(.05,(now-s.t)/1000); if(dt>0){ s.t=now; work(dt); } } showDots(); }
-  function up(){ const s=m?.stroke; if(!s) return; if(!s.far){ if(s.kind!=='Handles') return cancel(); m.stroke=null; const h=s.loose&&shapeAt(s.x,s.y); if(h&&h.i!==m.sel.i) take(h); else buildShapes(); return; } s.g.end(); m.stroke=null; buildShapes();
+  function up(){ const s=m?.stroke; if(!s) return; if(!s.far){ if(s.kind!=='Handles') return cancel(); m.stroke=null; if(s.pile!==null&&s.pile!==undefined) m.sel.k=s.pile; const h=s.loose&&shapeAt(s.x,s.y); if(h&&h.i!==m.sel.i) take(h); else buildShapes(); return; }
+    // A drawn tube gets a dot about every finger's width, more where it bends.
+    if(s.kind==='Clay'&&s.g.s.points){ const Q=s.g.s.points.map(onScreen); s.g.thin(Math.max(3,Math.min(12,Math.round(Q.reduce((n,q,i)=>i?n+Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]):0,0)/GAP)+1))); }
+    s.g.end(); m.stroke=null; buildShapes();
     // The shape just laid is the chosen one, so Handles starts with its dots.
     if(s.kind==='Clay'){ const i=m.S.findIndex(o=>o.s===s.g.s); m.sel=i<0?null:{i,side:s.side,k:0}; }
     keep(); ask(); }
   // Back to how it was before the finger went down.
-  function cancel(){ const s=m?.stroke; if(!s) return; m.stroke=null; m.recipe=JSON.parse(m.now); if(s.skin&&m.skin&&m.skin.list===s.was&&!s.g.added){ const a=m.skin.mesh.geometry.attributes.position; a.array.set(s.skin); a.needsUpdate=true; m.skin.mesh.geometry.computeVertexNormals(); }
+  function cancel(){ const s=m?.stroke; if(!s) return; m.stroke=null; m.recipe=JSON.parse(m.now); if(s.skin&&!s.since&&m.skin&&m.skin.list===s.was&&!s.g.added){ const a=m.skin.mesh.geometry.attributes.position; a.array.set(s.skin); a.needsUpdate=true; m.skin.mesh.geometry.computeVertexNormals(); }
     buildShapes(); if(s.live||s.g?.added||m.fresh!==version) ask(); }
   // One undo step: the whole recipe as text, before and after. It names the character, not its recipe
   // object, as Done and its undo change which recipe the character has.
@@ -171,15 +177,20 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     if(P.length<2){ const z=s.size||[s.r,s.r,s.r], T=s.turn?Maths.turner(s.turn).out:v=>v, face=camera.getWorldDirection(V()).toArray(); let far=0; [[1,0,0],[0,1,0],[0,0,1]].forEach((a,k)=>{ const d=put(T(a)); const c=d[0]*face[0]+d[1]*face[1]+d[2]*face[2]; if(Math.abs(c)>.9) return; const r=Math.max(z[k],px*42/Math.sqrt(1-c*c)); far=Math.max(far,r); l.push({kind:'size',k,p:put(P[0].map((x,i)=>x+T(a)[i]*r)),c:TEAL}); });
       // The turning dot sits out to the side of the others, as seen from here.
       const c=onScreen(put(P[0])), up=camera.matrixWorld.elements, u=[0,1,2].map(i=>(up[i]+up[4+i])*Math.SQRT1_2); l.push({kind:'turn',p:put(P[0]).map((x,i)=>x+u[i]*(far+px*34)),c:GOLD}); l.unshift({kind:'move',k:0,p:put(P[0]),c:WHITE}); return l; }
-    // A drawn tube has a point every few pixels. Only as many dots as fingers can tell apart: zooming in shows more.
-    const Q=P.map(p=>onScreen(put(p))), len=Q.reduce((n,q,i)=>i?n+Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1]):0,0), n=P.length<5?P.length:Math.max(2,Math.min(P.length,12,Math.round(len/GAP)+1)), at=Array.from({length:n},(_,i)=>Math.round(i*(P.length-1)/(n-1))), R=radii(s); const want=e.k; e.k=at.reduce((a,b)=>Math.abs(b-(want??0))<Math.abs(a-(want??0))?b:a);
+    // Every point has its dot, except on built-in tubes with a great many.
+    const Q=P.map(p=>onScreen(put(p))), n=P.length>16?12:P.length; e.k=Math.min(e.k??0,P.length-1); const at=Array.from({length:n},(_,i)=>Math.round(i*(P.length-1)/(n-1))); if(!at.includes(e.k)){ let b=0; at.forEach((x,i)=>{ if(Math.abs(x-e.k)<Math.abs(at[b]-e.k)) b=i; }); at[b]=e.k; } const R=radii(s);
     at.forEach((k,i)=>l.push({kind:'move',k,from:at[i-1]??k,to:at[i+1]??k,p:put(P[k]),c:k===e.k&&P.length>1?HERE:WHITE}));
     // The chosen point's thickness, across the shape as seen from here.
     const k=e.k, a=onScreen(put(P[Math.max(0,k-1)])), b=onScreen(put(P[Math.min(P.length-1,k+1)])), h=Math.hypot(b[0]-a[0],b[1]-a[1])||1, x=-(b[1]-a[1])/h, y=(b[0]-a[0])/h, E=camera.matrixWorld.elements, r=Math.max(R[k],px*38), d=h<2?[1,0]:[x,-y]; l.push({kind:'thick',k,p:put(P[k]).map((v,i)=>v+(E[i]*d[0]+E[4+i]*d[1])*r),c:TEAL});
     // Out to the other side of the middle.
     { const m0=P.length>>1, u=Q[Math.max(0,m0-1)], v=Q[Math.min(P.length-1,m0+1)], g=Math.hypot(v[0]-u[0],v[1]-u[1]), d=g<2?[-1,0]:[(v[1]-u[1])/g,(v[0]-u[0])/g], out=(R[m0]+px*52); l.push({kind:'all',p:P.length%2?put(P[m0]).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out):put(P[m0].map((q,i)=>(q+P[m0-1][i])/2)).map((q,i)=>q+(E[i]*d[0]+E[4+i]*d[1])*out),c:VIOLET}); }
     return l; }
-  function showDots(){ const on=tool==='Handles'&&!!m.sel&&!!m.S[m.sel.i]; dots.visible=on; if(!on) return; const l=dotList().slice(0,DOTS), A=dots.geometry.attributes; l.forEach((d,i)=>{ A.position.setXYZ(i,...d.p); A.color.setXYZ(i,...d.c); }); A.position.needsUpdate=A.color.needsUpdate=true; dots.geometry.setDrawRange(0,l.length); }
+  // Dots on top of each other hide: a number beside the top one says how many are there.
+  const STACK=14, tags=document.createElement('div'); tags.id='stacks'; tags.setAttribute('aria-hidden','true'); document.body.append(tags); let tagged='';
+  const stackOf=(l,d)=>l.filter(q=>Math.hypot(q.at[0]-d.at[0],q.at[1]-d.at[1])<STACK), placed=()=>dotList().map(d=>({...d,at:onScreen(d.p)})), isChosen=d=>d.kind==='move'&&d.k===m.sel.k;
+  function showTags(l){ const left=[...(l||[])], out=[]; while(left.length){ const d=left.at(-1), g=stackOf(left,d); for(const q of g) left.splice(left.indexOf(q),1); if(g.length>1) out.push([g.length,Math.round(d.at[0]),Math.round(d.at[1])]); } const sig=out.join('|'); if(sig===tagged) return; tagged=sig;
+    tags.replaceChildren(...out.map(([n,x,y])=>{ const b=document.createElement('b'); b.textContent=n; b.style.transform=`translate(${x+7}px,${y-23}px)`; return b; })); }
+  function showDots(){ const on=tool==='Handles'&&!!m.sel&&!!m.S[m.sel.i]; dots.visible=on; if(!on) return showTags(); const l=placed().slice(0,DOTS); { const c=l.findIndex(isChosen); if(c>=0) l.push(...l.splice(c,1)); } showTags(l); const A=dots.geometry.attributes; l.forEach((d,i)=>{ A.position.setXYZ(i,...d.p); A.color.setXYZ(i,...d.c); }); A.position.needsUpdate=A.color.needsUpdate=true; dots.geometry.setDrawRange(0,l.length); }
   function choose(i,side,k){ m.sel=i===null?null:{i,side,k}; if(i!==null) m.part=m.S[i].part; buildShapes(); }
   // A finger down with Handles: on a dot, else on a shape, which becomes the chosen one and can be dragged at once.
   // For a finger a dot wins from further away than for a mouse. A tap that far out, without a drag, still
@@ -187,13 +198,15 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   const GAP=56, NEAR=26, FINGER=44;
   const shapeAt=(x,y)=>under(x,y,m.S.map((o,i)=>o.a.cut&&(!m.cuts.visible||!offered(o,i))?{...o,skip:true}:o),true);
   const take=h=>choose(h.i,h.side,Math.round(W.along(m.S[h.i].s,h.side<0?mir(h.p):h.p)));
-  function grip(x,y,finger){ let dot=null, best=finger?FINGER:NEAR; if(m.sel) for(const d of dotList()){ const p=onScreen(d.p), q=Math.hypot(p[0]-x,p[1]-y)-(d.kind==='move'?0:d.kind==='all'?-6:4); if(q<best){ best=q; dot=d; } }
+  function grip(x,y,finger){ let dot=null, best=finger?FINGER:NEAR, all=m.sel?placed():[], pile=null; for(const d of all){ const p=d.at, q=Math.hypot(p[0]-x,p[1]-y)-(d.kind==='move'?0:d.kind==='all'?-6:4); if(q<best){ best=q; dot=d; } }
+    // In a stack the chosen dot is the one that moves. A tap, without a drag, goes on to the next.
+    if(dot){ const g=stackOf(all,dot), c=g.find(isChosen); if(g.length>1){ if(c) dot=c; const w=g.filter(d=>d.kind==='move'); if(c&&w.length>1) pile=w[(w.indexOf(c)+1)%w.length].k; } }
     if(!dot){ const h=shapeAt(x,y); if(!h) return false; take(h); begin({kind:'Handles',at:root.localToWorld(V().fromArray(h.p)),x,y}); onChange(); return true; }
     if(dot.kind==='move'||dot.kind==='thick') m.sel.k=dot.k; // The drag counts from where the finger is, not from the dot, so taking one from beside it doesn't make it jump.
-    const from=root.localToWorld(V().fromArray(dot.p)); aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),from); begin({kind:'Handles',dot,from,loose:best>NEAR,at:ray.ray.intersectPlane(plane,V())||from,x,y}); return true; }
+    const from=root.localToWorld(V().fromArray(dot.p)); aim(x,y); plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V()),from); begin({kind:'Handles',dot,from,pile,loose:best>NEAR,at:ray.ray.intersectPlane(plane,V())||from,x,y}); return true; }
   // Changing the chosen shape starts at the first real movement, so a tap never leaves a mark.
-  function startEdit(s){ const i=m.sel.i; s.g=W.edit(m.recipe,i); m.S=s.g.S; s.skin=holdSkin(null,m.list); }
-  const shown=s=>{ paint(s); if(!s.live) bend(s); else if(!busy&&!wish) ask(); };
+  function startEdit(s){ const i=m.sel.i; s.g=W.edit(m.recipe,i); m.S=s.g.S; s.skin=holdSkin(null,m.list); s.live=s.shot=true; }
+  const shown=s=>{ paint(s); bend(s); if(!busy&&!wish) ask(); };
   function pull(s,x,y){ if(!s.g){ if(Math.hypot(x-s.x,y-s.y)<6) return; startEdit(s); } const e=m.sel, g=s.g, w=drag(s,x,y); if(!w) return; s.far=1; const d=e.side<0?mir(w):w, dot=s.dot;
     // On the middle line and not mirrored: it stays there, or the body would lose its two equal sides.
     const own=g.s, mid=!own.mirror&&g.was.P.every(p=>Math.abs(p[0])<1e-4); if(mid&&dot?.kind!=='size'&&dot?.kind!=='thick') d[0]=0;
@@ -205,9 +218,13 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
 
   /* ---- one shape by numbers ---- for the Shape panel. Each slider is one undo step, made by done(). */
   const info=()=>{ const o=m?.sel&&m.S[m.sel.i]; if(!o) return null; const s=o.s, p=m.recipe.parts[o.part]; return {id:m.ch+':'+m.sel.i+':'+m.list,part:p.name||'Part',type:s.type,cut:!!s.cut,mirror:!!s.mirror,ball:points(s).length<2,size:s.size?[...s.size]:s.type==='sphere'?[s.r,s.r,s.r]:null,turn:s.turn||[0,0,0],r:radii(s)[0],R:[...radii(s)],blend:s.blend??p.blend??.03,thin:W.thin(s)}; };
-  function tune(kind,v){ if(!m?.sel) return; let s=m.stroke; if(s&&s.kind!=='Panel') return; if(!s){ begin({kind:'Panel',far:1,live:kind==='soft'}); s=m.stroke; startEdit(s); if(s.live) s.skin=null; } s.g[kind](v); shown(s); }
+  function tune(kind,v){ if(!m?.sel) return; let s=m.stroke; if(s&&s.kind!=='Panel') return; if(!s){ begin({kind:'Panel',far:1}); s=m.stroke; startEdit(s); } s.g[kind](v); shown(s); }
   function act(fn){ if(!m?.sel||m.stroke) return; const why=fn(m.recipe,m.sel.i); if(why){ m.recipe=JSON.parse(m.now); toast(why); return false; } return true; }
-  const after=i=>{ buildShapes(); keep(); ask(); if(i!==undefined) choose(i,m.sel?.side||1,0); else choose(null); };
+  const after=(i,k=0)=>{ buildShapes(); keep(); ask(); if(i!==undefined) choose(i,m.sel?.side||1,k); else choose(null); };
+  // The chosen white dot: one more beside it, one past the end, or away with it.
+  function dotAct(fn){ const e=m?.sel; if(!e) return; let k; if(act((r,i)=>{ k=fn(r,i,e.k??0); return typeof k==='string'?k:''; })) after(e.i,k); }
+  const addDot=()=>dotAct(W.addPoint), extend=()=>dotAct(W.extendTube), dropDot=()=>dotAct(W.dropPoint);
+  const line=()=>{ const o=m?.sel&&m.S[m.sel.i], n=o?points(o.s).length:0, k=m?.sel?.k??0; return {n:n>1?n:0,end:n>1&&(k<=0||k>=n-1)}; };
   function copy(){ const e=m?.sel, s=e&&m.S[e.i].s; if(e&&act(W.copyShape)){ after(solids(m.recipe).findIndex(o=>o.s===s)+1); toast('Copied. Drag the new shape into place.'); } }
   function drop(){ if(act(W.dropShape)) after(); }
   function cut(){ const e=m?.sel; if(e&&act(W.cutShape)) after(e.i); }
@@ -217,6 +234,6 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   function setTool(t){ if(m) cancel(); tool=t; if(m){ m.S.forEach((o,i)=>put(i)); showLook(); } }
   // How far away the shape in the middle of the screen is, for the size circle. Clay rolls a thinner tube than the brush.
   const depth=()=>{ const h=m&&under(innerWidth/2,innerHeight/2,m.S); return h?root.localToWorld(V().fromArray(h.p)).distanceTo(camera.position):0; };
-  return {depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
+  return {depth,get wide(){return tool==='Clay'?W.CLAY:1},open,close,down,move,up,cancel,tick,step,sync,startOver,setLook,LOOK,TOOLS,setTool,tune,info,copy,drop,cut,addDot,extend,dropDot,get line(){return line()},done:up,surface,get tool(){return tool},get invert(){return invert},set invert(v){ invert=v; showLook(); },get chosen(){return !!m?.sel},get glassy(){return !!m&&m.recipe.parts.some(p=>seeThrough(finishOf(p)))},redress:dressAll,get ch(){return m?.ch},get look(){return look},get on(){return !!m},get edited(){return !!m&&m.now!==m.built},get recipe(){return m&&JSON.parse(m.now)},get name(){return m?.name||''},get count(){return m?m.S.length:0},
     get state(){return m&&{now:m.now,skin:m.skin?.mesh.geometry.attributes.position.count||0,settled:!busy&&!wish&&m.fresh===version,stroke:!!m.stroke,k:m.pop.k,c:m.pop.c,shapes:m.shapes,cuts:m.cuts,skinMesh:m.skin?.mesh,skinParts:m.skin?.parts,sel:m.sel,dots:m.sel?dotList().map(d=>({kind:d.kind,k:d.k,p:d.p,at:onScreen(d.p)})):[]}}};
 }
