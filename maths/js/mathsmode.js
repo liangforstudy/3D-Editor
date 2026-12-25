@@ -83,22 +83,13 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
      Smooth can't bend the old skin, so during those strokes each new one is shown as it comes. Handles do
      both: the skin bends at once, and new ones keep replacing it, so cuts and joins follow the finger too. */
   let worker=null, busy=false, wish=null, inline=null;
-  /* Skins already made, by the exact recipe they were made from, newest last. Undo and redo go back to
-     a recipe that had a skin a moment ago, so it shows at once instead of after a new one is made. Kept
-     to about 40 MB, which on a phone is a few steps of a big character and many of a small one. */
-  const kept=new Map(), KEEP=40e6; let keptBytes=0;
-  const bytesOf=parts=>parts.reduce((n,p)=>n+p.P.byteLength+p.C.byteLength+p.F.byteLength+p.who.byteLength+p.t.byteLength+p.w.byteLength,0);
-  function keepSkin(key,parts,list){ if(kept.has(key)){ keptBytes-=kept.get(key).bytes; kept.delete(key); } const bytes=bytesOf(parts); if(bytes>KEEP) return; kept.set(key,{parts,list,bytes}); keptBytes+=bytes;
-    for(const [k,v] of kept){ if(keptBytes<=KEEP) break; kept.delete(k); keptBytes-=v.bytes; } }
-  // Shows a kept skin for the recipe as it is now. False if there is none.
-  function keptSkin(){ const t=text(), k=kept.get(t); if(!k||k.list!==m.list) return false; kept.delete(t); kept.set(t,k); version++; wish=null; setSkin(k.parts,k.list); m.fresh=version; return true; }
-  function ask(){ if(!m) return; const key=text(); wish={id:++version,shot:m.stroke?.g?.shot?.(),list:listOf(solids(m.recipe)),ch:m.ch,key,recipe:JSON.parse(key)}; next(); }
+  function ask(){ if(!m) return; wish={id:++version,shot:m.stroke?.g?.shot?.(),list:listOf(solids(m.recipe)),ch:m.ch,recipe:JSON.parse(text())}; next(); }
   function next(){ if(busy||!wish) return; const w=wish; wish=null; busy=true;
     const here=async()=>{ worker?.terminate(); worker=null; try{ inline||=(await import('./rough.js')).createRough(); setTimeout(()=>{ let d; try{ d={id:w.id,parts:inline(w.recipe)}; }catch(e){ d={id:w.id,error:e.message}; } got(d,w); },30); }catch(e){ got({id:w.id,error:e.message},w); } };
     if(inline) return here();
     try{ worker||=new Worker(new URL('./rough-worker.js',import.meta.url),{type:'module'}); }catch{ return here(); }
     worker.onerror=e=>{ e.preventDefault(); console.warn('rough worker',e.message); here(); }; worker.onmessage=({data})=>got(data,w); worker.postMessage({id:w.id,recipe:w.recipe}); }
-  function got(d,w){ busy=false; next(); if(!m||w.ch!==m.ch||(m.stroke?!m.stroke.live:d.id!==version)) return; if(d.error){ console.warn('rough skin',d.error); return; } if(!m.stroke) keepSkin(w.key,d.parts,w.list); setSkin(d.parts,w.list); m.fresh=d.id;
+  function got(d,w){ busy=false; next(); if(!m||w.ch!==m.ch||(m.stroke?!m.stroke.live:d.id!==version)) return; if(d.error){ console.warn('rough skin',d.error); return; } setSkin(d.parts,w.list); m.fresh=d.id;
     // It was made from where the shapes were a moment ago: bend it on from there.
     const st=m.stroke; if(st?.shot&&w.list===m.list){ st.skin=m.skin.mesh.geometry.attributes.position.array.slice(); st.since=w.shot; bend(st); } }
   function dropSkin(){ if(m.skin){ root.remove(m.skin.mesh); m.skin.mesh.geometry.dispose(); m.skin=null; } }
@@ -129,7 +120,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     try{ recipe=read(pop.json); wear(c,pop); recipe=read(pop.json); }catch(e){ console.warn('maths mode',e); toast("This model's maths can't be read."); return false; } if(pop.draft) try{ recipe=read(pop.draft); }catch(e){ console.warn('draft',e); }
     if(!solids(recipe).some(o=>!o.a.cut)){ toast('This model has no solid shapes to sculpt.'); return false; }
     const kinds=S=>S.map(o=>o.part+(o.a.cut?'c':'')+(o.b?'m':'')).join(), list=m?.S&&kinds(m.S), sel=m?.ch===c.id?m.sel:null; if(m) m.stroke=null; else m={}; Object.assign(m,{ch:c.id,name:c.name,pop,built:tidy(pop.json),recipe,part:Math.min(m.part||0,recipe.parts.length-1),sel:null}); m.now=text(); if(sel&&kinds(solids(recipe))===list) m.sel=sel;
-    root.scale.setScalar(pop.k); root.position.fromArray(pop.c).multiplyScalar(-pop.k); root.updateMatrixWorld(true); root.visible=true; buildShapes(); if(!keptSkin()) ask(); return true; }
+    root.scale.setScalar(pop.k); root.position.fromArray(pop.c).multiplyScalar(-pop.k); root.updateMatrixWorld(true); root.visible=true; buildShapes(); ask(); return true; }
   // An undo step changed the character or its draft: show what is there now.
   const sync=ch=>{ if(!m) return false; cancel(); return open(ch??m.ch); };
   function close(){ if(!m) return; cancel(); version++; wish=null; dropSkin(); for(const q of [m.shapes,m.cuts]){ root.remove(q); q.geometry.dispose(); } for(const q of m.mats||[]){ q.shape.dispose(); q.skin.dispose(); } root.visible=dots.visible=false; m=null; showTags(); }
