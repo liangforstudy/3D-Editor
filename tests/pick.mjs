@@ -25,7 +25,7 @@ const GROUPS={
   surface: ['surface.cjs',75,'see-through, shine, metal'],
   dog: ['dog.mjs',90,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
-  mathsmode: ['mathsmode.cjs',150,'Maths mode: grabbing shapes, undo, drafts, Done, tilted shapes'],
+  mathsmode: ['mathsmode.cjs',150,'Maths mode: grabbing shapes, undo, drafts, Done, painted areas, tilted shapes'],
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
@@ -33,7 +33,7 @@ const GROUPS={
 // everything, so only you know which part you changed: name the groups.
 const ASK='ask', MAP=[
   [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
-  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['mathsmode','building','maths','rig','surface','tools','dog','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/(mathsmode|warp|rough|rough-worker)\.js/,['mathsmode']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['mathsmode','building','maths','rig','surface','tools','dog','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/(mathsmode|warp|areas|rough|rough-worker)\.js/,['mathsmode']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
   [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog']], [/^js\/morph\.js/,['rig','undo','dog']], [/^js\/objects\.js/,['mathsmode','objects','files','undo','gallery','rig','surface','dog']],
   [/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
   [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/(haptics|fit)\.js/,['ui']],

@@ -59,7 +59,7 @@ Static files, no build step. three.js comes from the jsDelivr CDN.
 - `js/objects.js`: the object list and scene undo; `js/model.js`, `js/rig.js`, `js/morph.js` (sliders and poses), `js/overlay.js`
 - `js/io.js`: workspaces and files; `js/projects.js`: saving, opening and the gallery
 - `js/maths.js`: builds recipes; `js/building.js` runs a build in a worker (`js/maths-worker.js`) and picks it up again if iOS closed the page
-- `js/mathsmode.js`: Sculpt the maths; `js/warp.js`: what a brush does to the numbers; `js/rough.js`: the quick skin
+- `js/mathsmode.js`: Sculpt the maths; `js/warp.js`: what a brush does to the numbers; `js/rough.js`: the quick skin; `js/areas.js`: painted areas
 - `js/popin.js`, `js/grow.js`, `js/player.js`: shapes popping in, where they grow from, and playing them
 - `js/finish.js`: see-through, shiny and metal surfaces; `js/chibi.js`: the chibi twin; `js/refs.js`: reference images; `js/haptics.js`: the tick on taps
 - `js/site.js`: tells the live app from a test version

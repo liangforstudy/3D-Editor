@@ -127,6 +127,14 @@ When a recipe builds, its shapes pop in one by one (tap to skip). **Settings ›
 ## Sculpt the maths
 **Maths** (first tab) changes the shapes a character was built from, not the finished skin. **Grab** drags the shapes under your finger; both sides change together, and joints, spots, eyes and glasses come along. **Inflate** makes shapes thicker for as long as you hold, **Clay** lays a new shape along your stroke, **Smooth** softens the joins; Invert turns each around (thinner, carve, sharper). **Handles** changes one shape: white dots move it, teal ones size it, gold turns it, and Numbers has sliders. A rough skin follows, with glass, brass and gloss showing live; **Surface** changes them. **Done** builds the full model in the background. If you had sculpted or painted the old one, it is left alone and the new one becomes its own project. Works on examples and anything made with Build from maths.
 
+### Painting an area
+**Area** (in Maths) changes only the spot you paint, without touching the shapes under it.
+1. Tap **Area** and brush over the skin. Pink shows how strong the area is there; **Strength** sets how much each stroke adds, **Invert** rubs it out.
+2. Slide **Amount**: right swells the area out, left sinks it in. **Soft edge** sets how gently it blends into the rest.
+3. **Flip area** keeps the painted spot as it is and changes the rest of that part. **Extrude** pushes everything one way, like a raised block, instead of out all round.
+
+An area belongs to one part. Painting on another part starts another area. **New area**, **Next area** and **Delete area** manage them. Both sides change together, and Export JSON includes the areas.
+
 ## Reference images
 
 **Settings › Add reference** puts a picture behind the model, square to the current view.
