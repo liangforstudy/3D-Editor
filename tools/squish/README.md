@@ -43,7 +43,7 @@ Put `STYLE=spring ` in front of `node` (works with either pattern). The user pre
 Squash and stretch, and the skin folds ("waves"), each have a strength per time (100% = the first spring clip). **The user turned both off for all three times**, so 0 is the default. In a film: `SQUASH=50,10,0 WAVES=100,100,100` in front of `node`; those were the numbers just before.
 **Live page with the slider:** `prep.mjs 1.5`, `grid.mjs`, then `node tools/squish/live.mjs` -> `out/squish/live/index.html`, one file. It runs film.mjs's own scene, but `gpu.mjs` works out every point on the graphics chip (0.7 ms of processor work a frame, was 120 to 220). **A change to how points move in film.mjs must be made in gpu.mjs too**; compare a few moments of both. `gpu.mjs` does pattern A with STYLE=spring only.
 
-**Direction of the folds (the user, 2026-12-25):** the 10th time they roll outwards from the line. The 1st and 3rd still roll in; the user is going through the times one by one, the 10th first.
+**Direction of the folds:** set for each time, and separately for merging and pulling apart (the user, 2026-12-25). `WAVEDIR=in,in,in,in,out,out` in front of `node` is the default: 1st merge, 1st apart, 3rd merge, 3rd apart, 10th merge, 10th apart. The user asked for out on the 10th. In the page it is the In and Out buttons.
 
 ## Known rough spots
 Pattern A: a pale sliver can show on the dog's side at the collar, and one of the dog's spots is cut by the line and slides in and out of it. 
