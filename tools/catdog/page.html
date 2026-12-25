@@ -67,8 +67,8 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 const $=i=>document.getElementById(i), SOFTU={value:0};
 /* ================= who ================= */
 // The two pairs share everything below. In the code the one on the viewer's left is always Cat (Thin cat) and the one on the right Dog. Each pair's models are in two files beside this page.
-const WHO={dog:{files:'cat-dog',title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],one:['dog','cat'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true,lift:[0,.06,.2],when:[.06,.07,.12]},
- cats:{files:'two-cats',title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],one:['Medium','Thin'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true,lift:[0,.03,.05],when:[.06,.07,.12]}};
+const WHO={dog:{files:'cat-dog',title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],one:['dog','cat'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true,lift:[0,.06,.2],when:[[.06,.38,1],[.07,.36,1],[.12,.48,1.5]]},
+ cats:{files:'two-cats',title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],one:['Medium','Thin'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true,lift:[0,.03,.05],when:[[.06,.38,1],[.07,.36,1],[.12,.48,1.5]]}};
 const LAST='cat-and-dog-who', here=()=>location.hash.slice(1).split('-'), who=(()=>{ const h=here().find(k=>WHO[k]); if(h) return h; try{ const k=localStorage.getItem(LAST); if(WHO[k]) return k; }catch{} return 'dog'; })(), P=WHO[who];
 document.title=P.title; [-1,0,1].forEach((_,i)=>{ $('s-b'+i).textContent=P.set[i]; }); $('mix').style.setProperty('--t',`linear-gradient(90deg,${P.line[0]} 0 49.6%,#262c31 49.6% 50.4%,${P.line[1]} 50.4%)`);
 for(const k in WHO){ $('w-'+k).setAttribute('aria-pressed',k===who); $('w-'+k).onclick=()=>{ if(k===who) return; try{ localStorage.setItem(LAST,k); }catch{} history.replaceState(null,'','#'+k+(here().includes('merge')?'-merge':'')); location.reload(); }; }
@@ -115,7 +115,8 @@ const fitted=(R,P,M)=>R.map((q,k)=>{ const m=new T.Matrix4(), at=new T.Matrix4()
 // Both arms in the pose that is `t` of the way from the cat's to the dog's: turns and joints for the cat's own points and for the dog's.
 const swing=t=>{ const I=new T.Quaternion(), RA=ARM.R.map(r=>I.clone().slerp(r,t)), RB=ARM.R.map((r,k)=>RA[k].clone().multiply(r.clone().invert())), M=[ARM.A[0].clone().lerp(ARM.B[0],t)]; for(let k=1;k<4;k++){ const a=ARM.A[k].clone().sub(ARM.A[k-1]).applyQuaternion(RA[k-1]), b=ARM.B[k].clone().sub(ARM.B[k-1]).applyQuaternion(RB[k-1]); M.push(M[k-1].clone().add(a.lerp(b,t))); } lift(M,[RA,RB],P.lift[ARMS.indexOf(ARM)]*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.7)); return {Cat:fitted(RA,ARM.A,M),Dog:fitted(RB,ARM.B,M)}; };
 // Both legs, the same way. Their joints go straight across, so the feet stay on the floor.
-const step=t=>{ const I=new T.Quaternion(), RA=LEG.R.map(r=>I.clone().slerp(r,t)), RB=LEG.R.map((r,k)=>RA[k].clone().multiply(r.clone().invert())), M=LEG.A.map((a,k)=>a.clone().lerp(LEG.B[k],t)); return {Cat:fitted(RA,LEG.A,M),Dog:fitted(RB,LEG.B,M)}; };
+// The short piece at the hip goes with the thigh: on its own it turned by 99 degrees in "Sit, knees out", and the inside of the thigh crumpled.
+const step=t=>{ const I=new T.Quaternion(), RA=LEG.R.map(r=>I.clone().slerp(r,t)), RB=LEG.R.map((r,k)=>RA[k].clone().multiply(r.clone().invert())), M=LEG.A.map((a,k)=>a.clone().lerp(LEG.B[k],t)), Z={Cat:fitted(RA,LEG.A,M),Dog:fitted(RB,LEG.B,M)}; for(const k in Z) Z[k][0]=Z[k][1]; return Z; };
 const strike=q=>{ ARM=ARMS[q]; LEG=LEGS[q]; for(const k in geo) for(const a in geo[k].sets[q]) geo[k].g.setAttribute(a,new T.BufferAttribute(geo[k].sets[q][a],3)); }; strike(0);
 const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true}), sc=new T.Scene(), cam=new T.PerspectiveCamera(26,1,.05,30); rd.setClearColor(0x59636b); rd.shadowMap.enabled=true; rd.shadowMap.type=T.PCFShadowMap;
 
@@ -125,7 +126,7 @@ const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:tru
    and the same shape, and each is drawn only on its own side. Eyes and noses also mix their colours. way: along, head, kind (0 skin, 1 eyes and nose, 2 what the other hasn't got, 3 fur), chance.
    The soft divide only changes colours, and lets the cat's tufts carry on over the dog in the colour of his skin. */
 const VERT=`attribute vec3 rest,rest2,apart,other,apart2,stem,normal2,color2; attribute vec4 way; attribute vec4 limb; attribute vec4 leg; uniform mat4 AQ[4],BQ[4],AL[4],BL[4]; uniform float LINE,HLINE,SGN,ME,APART,MID,uSoft; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
-// legs: how much a point is leg. The sweep runs down a leg from the hip to the toe paws, five times as fast as it crosses the body.
+// legs: how much a point is leg. The sweep runs down a leg from the hip to the toe paws, and gets there together with the fingertips.
 float legs(){ return (leg.y+leg.w)*.5; }
 float own(){ float x=way.x*SGN, b=.5+(LINE-x)*ME/mix(.2,.1,legs()), h=.5+(HLINE-x)*ME/.28; return mix(clamp(b,0.,1.),clamp(h,0.,1.),way.y); }
 vec4 pieces(float l){ float a=ss((l-.33)/.1), b=ss((l-.69)/.06), c=ss((l-.83)/.04); return vec4(1.-a,a*(1.-b),b*(1.-c),c); }
@@ -138,7 +139,7 @@ vec3 legA(vec3 p){ if(leg.y<=0.) return p; vec4 w=shins(leg.x); vec3 r=vec3(0.);
 vec3 legB(vec3 p){ if(leg.w<=0.) return p; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(BL[k]*vec4(p,1.)).xyz; return mix(p,r,leg.w); }
 vec3 tiltA(vec3 n){ n=turnA(n); if(leg.y<=0.) return n; vec4 w=shins(leg.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(AL[k])*n); return mix(n,r,leg.y); }
 vec3 tiltB(vec3 n){ n=turnB(n); if(leg.w<=0.) return n; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(BL[k])*n); return mix(n,r,leg.w); }
-vec3 place(vec3 p){ float r=own(), k=ss(r), past=(way.x*SGN-LINE)*mix(1.,5.,legs()); vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
+vec3 place(vec3 p){ float r=own(), k=ss(r), past=(way.x*SGN-LINE)*mix(1.,2.7,legs()); vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
   vec3 q=legA(armA(p+apart*APART)), o=legB(armB(p+other+apart2*APART)); q=mix(o,q,k); float g=way.z>1.5?ss((r-.5)*mix(8.,2.4,way.y)):1.;
   if(way.z>2.5&&uSoft>0.&&way.y<.4){ float beyond=past*ME; if(beyond<=0.) g=max(g,ss(uSoft*2.)); else { g=ss((uSoft*1.25*(1.-beyond/.21)-way.w)*5.)*(1.-beyond*2.2); vOwn=g>.02?1.:0.; } }
   if(way.z<.5) vOwn-=step(rest.x,-.008)*step(rest.y,1.5)*MID; return q-tiltA(stem)*(1.-g); }
@@ -159,7 +160,7 @@ const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, H
 // The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
 const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, room=smooth(s/.1);
   for(const k in W){ const {u}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=room;
-    const cat=u.ME.value>0, f=swept?smooth((L-P.when[ARMS.indexOf(ARM)])/.26):0, twin=k.endsWith('2'), mine=twin?1-f:f, me=cat?'Cat':'Dog', you=cat?'Dog':'Cat', t=cat?mine:1-mine, Z=swing(t), Y=step(t); for(let j=0;j<4;j++){ u.AQ.value[j].copy(Z[me][j]); u.BQ.value[j].copy(Z[you][j]); u.AL.value[j].copy(Y[me][j]); u.BL.value[j].copy(Y[you][j]); } }
+    const cat=u.ME.value>0, [at,long,late]=P.when[ARMS.indexOf(ARM)], f=swept?smooth(Math.pow(Math.max(0,(L-at)/long),late)):0, twin=k.endsWith('2'), mine=twin?1-f:f, me=cat?'Cat':'Dog', you=cat?'Dog':'Cat', t=cat?mine:1-mine, Z=swing(t), Y=step(t); for(let j=0;j<4;j++){ u.AQ.value[j].copy(Z[me][j]); u.BQ.value[j].copy(Z[you][j]); u.AL.value[j].copy(Y[me][j]); u.BL.value[j].copy(Y[you][j]); } }
   W.cat2.m.visible=v>0||(SOFTU.value>0&&v>-100); W.dog2.m.visible=v<0||(!!P.furry&&SOFTU.value>0&&v<100); W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
 /* ---------- looking round ---------- */
