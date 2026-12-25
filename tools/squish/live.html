@@ -53,7 +53,8 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 const $=i=>document.getElementById(i), msg=$('msg'), KEY='squash-and-waves', NAME=['1st time','3rd time','10th time'], WHAT=['squash and stretch','skin waves'];
 let ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const start=[], len=[];
 // F.s squash and stretch, F.w waves, F.d wave direction (1 in, -1 out), each for the six animations: 1st merge, 1st apart, 3rd merge... A value is {v} or, keyframed, {v,k:[[seconds,value,way],...]}; way: 0 linear, 1 smooth, 2 hold, up to the next one
-let F={s:[],w:[],d:[1,1,1,1,-1,-1]}; for(let i=0;i<6;i++){ F.s[i]={v:0}; F.w[i]={v:0}; }
+const DEF=/*DEF*/; // the user's own numbers, from settings.json
+let F=JSON.parse(JSON.stringify(DEF)); const same=(a,b)=>a.k||b.k?JSON.stringify(a.k)===JSON.stringify(b.k):a.v===b.v;
 const LS=['s','w'], num=x=>Number.isFinite(x)?Math.max(0,Math.min(100,x)):0;
 const tidy=q=>{ for(const c of LS) for(let i=0;i<6;i++){ const o=q[c][i], k=Array.isArray(o.k)&&o.k.length?o.k.map(a=>[Math.max(0,+a[0]||0),num(a[1]),[0,1,2].includes(a[2])?a[2]:0]).sort((a,b)=>a[0]-b[0]):null; F[c][i]=k?{v:num(o.v),k}:{v:num(o.v)}; } for(let i=0;i<6;i++) F.d[i]=q.d[i]===-1?-1:1; };
 try{ const n=localStorage.getItem(KEY+'-2'), old=localStorage.getItem(KEY); if(n) tidy(JSON.parse(n)); else if(old){ const q=JSON.parse(old), six=a=>F.d.map((_,i)=>({v:a.length===3?a[i>>1]:a[i]})); tidy({s:six(q[0]),w:six(q[1]),d:q[2]||F.d}); } }catch{}
@@ -76,7 +77,7 @@ const follow=()=>{ const n=now(); for(let k=0;k<2;k++){ const o=one(k), v=Math.r
 const show=()=>{ const n=now(); for(let i=0;i<3;i++) $('t'+i).setAttribute('aria-pressed',i===cur);
   const word=o=>o.k?'◆':o.v, on=o=>o.k||o.v;
   for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); $('v'+k).textContent=on(F.s[m])||on(F.w[m])?`Squash ${word(F.s[m])} · Waves ${word(F.w[m])}`:'Off'; }
-  for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); $('b'+k).title='Reset to default (0%)'; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to 0%`); $('r'+k).classList.toggle('changed',!!on(o)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
+  for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); const d=DEF[LS[k]][n], to=d.k?'its keyframes':d.v+'%'; $('b'+k).title=`Reset to default (${to})`; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to ${to}`); $('r'+k).classList.toggle('changed',!same(o,d)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
   $('undo').disabled=!past.length; $('redo').disabled=!next.length;
   $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('hint').textContent=on(F.w[n])?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
 // picking an animation or a direction plays it from the start, so you see it at once
@@ -88,7 +89,7 @@ for(let i=0;i<3;i++) $('t'+i).onclick=()=>go(i,part);
 for(let k=0;k<2;k++) $('p'+k).onclick=()=>go(cur,k);
 for(let k=0;k<2;k++){ let stroke=false; const r=$('i'+k);
   r.addEventListener('input',()=>{ const v=+r.value; if(!stroke){ mark(); stroke=true; } act=k; if(one(k).k) play(false); put(one(k),v); save(); show(); }); r.addEventListener('change',()=>stroke=false);
-  $('b'+k).onclick=()=>{ const o=one(k); if(!o.k&&!o.v) return; mark(); act=k; if(o.k) play(false); put(o,0); save(); show(); };
+  $('b'+k).onclick=()=>{ const d=DEF[LS[k]][now()]; if(same(one(k),d)) return; mark(); act=k; F[LS[k]][now()]=JSON.parse(JSON.stringify(d)); save(); show(); };
   $('w'+k).onclick=()=>{ if(!ready) return; const o=one(k), v=Math.round(val(o,pos)); mark(); act=k; if(o.k){ delete o.k; o.v=v; } else { play(false); o.k=[[pos,v,0]]; } save(); show(); };
   $(`k${k}a`).onclick=()=>{ const o=one(k), m=here(o); mark(); play(false); if(m<0) put(o,Math.round(val(o,pos))); else { const v=o.k[m][1]; o.k.splice(m,1); if(!o.k.length){ delete o.k; o.v=v; } } save(); show(); };
   $(`k${k}p`).onclick=()=>{ const a=one(k).k.findLast(a=>a[0]<pos-NEAR); if(a) jump(a[0]); }; $(`k${k}n`).onclick=()=>{ const a=one(k).k.find(a=>a[0]>pos+NEAR); if(a) jump(a[0]); };

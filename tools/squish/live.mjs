@@ -7,5 +7,5 @@ swap("await import('three')","await import('https://cdn.jsdelivr.net/npm/three@0
 const d=JSON.parse(fs.readFileSync(new URL('data.json',out))); for(const m of d){ m.T=''; for(const k of ['D','fi','fa','dk','spot']) delete m.body[k]; }
 const grid=JSON.parse(fs.readFileSync(new URL('grid.json',out))), gpu=fs.readFileSync(new URL('gpu.mjs',here),'utf8').replace('export const gpu','const gpu');
 // one file: the characters sit in the page as text, so it also opens straight from Files
-const page=fs.readFileSync(new URL('live.html',here),'utf8').replace('/*SCENE*/',()=>gpu+'const setup='+s+';').replace('/*DATA*/',()=>JSON.stringify({data:d,grid}));
+const page=fs.readFileSync(new URL('live.html',here),'utf8').replace('/*SCENE*/',()=>gpu+'const setup='+s+';').replace('/*DEF*/',()=>fs.readFileSync(new URL('settings.json',here),'utf8').trim()).replace('/*DATA*/',()=>JSON.stringify({data:d,grid}));
 fs.writeFileSync(new URL('index.html',to),page); console.log((page.length/1e6).toFixed(1)+' MB');
