@@ -105,7 +105,7 @@ A project can hold many objects (a body, eyes, glasses, a tail), each one separa
 ## The File menu
 
 - **New project from:** start from another shape
-- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the cats, the snow leopard). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
+- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the cats, the snow leopard, and the cat and dalmatian who share one body). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
 - **Bring in:** **Import model** (GLB, FBX, DAE, OBJ) and **Build from maths** add to the open project. **Open project** adds a project file as its own gallery card
 - **Take out:** **Save project**, **Export GLB**, **Export chibi GLB**, **Export OBJ**
 - **Clear:** **Delete everything** in the open project (Undo brings it back)

@@ -14,7 +14,8 @@ const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24
   'medium-sized-cat':{theta:.55,phi:1.36,radius:5.2,target:[-.02,0,0],fov:23.5,shift:0,even:true},
   'snow-leopard':{theta:.8,phi:1.33,radius:5.2,target:[0,.02,-.02],fov:23.5,shift:0,even:true}};
 CAMS.dalmatian={lit:true,theta:.6,phi:1.38,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS['dalmatian-dog']={lit:true,pose:'Real dog',centre:true,theta:1.0,phi:1.3,radius:2.6,target:[0,0,0],fov:21,shift:0};
-CAMS['dolphin-v2']=CAMS.dolphin; CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['medium-sized-cat-bald']=CAMS['medium-sized-cat'];
+CAMS['dolphin-v2']=CAMS.dolphin; CAMS['cat-dalmatian']={lit:true,pose:'Sit, knees out',centre:true,theta:.12,phi:1.36,radius:4.3,target:[0,0,0],fov:21,shift:0};
+CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['medium-sized-cat-bald']=CAMS['medium-sized-cat'];
 // All three from the same place, to compare them.
 for(const v of [1,2,3]) CAMS['cat-centaur-v'+v]={lit:true,pose:'Standing',theta:.62,phi:1.4,radius:5.2,target:[0,0,0],fov:23.5,shift:0};
 const [,,name,out,size]=process.argv, cam=CAMS[name]; if(!cam) throw Error('No saved camera for '+name+'. Saved: '+Object.keys(CAMS).join(', '));

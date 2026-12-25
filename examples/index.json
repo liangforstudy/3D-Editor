@@ -12,6 +12,7 @@
  {"character": "Thin cat", "name": "Thin cat", "file": "thin-cat.json", "picture": "thin-cat.jpg"},
  {"character": "Thin cat", "name": "Thin cat, open mouth, bald", "file": "thin-cat-open-bald.json", "picture": "thin-cat-open-bald.jpg"},
  {"character": "Thin cat", "name": "Thin cat, bald", "file": "thin-cat-bald.json", "picture": "thin-cat-bald.jpg"},
+ {"character": "Cat and Dalmatian", "name": "Cat and Dalmatian", "file": "cat-dalmatian.json", "picture": "cat-dalmatian.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v3", "file": "cat-centaur-v3.json", "picture": "cat-centaur-v3.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v2", "file": "cat-centaur-v2.json", "picture": "cat-centaur-v2.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v1", "file": "cat-centaur-v1.json", "picture": "cat-centaur-v1.jpg"},

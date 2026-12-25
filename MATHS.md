@@ -47,6 +47,14 @@ For colour markings, prefer paint layers (see Paint). A part with `"layerOf": "B
 ```
 `thick` is half its thickness (default 0.004); `lift` raises it off the surface (default half of `thick`). Give it a fine `detail` (about the same as `thick`). Use paint instead when the colour should stay part of the body.
 
+## One body, two characters
+`split` joins two body parts down the middle, for a two-headed creature with a clean colour split. Each half is a normal part with its own shapes, paint and joints, on its own side of x = 0; near the middle both ease to the average of the two, so they meet however different they are.
+```json
+{"name": "Cat body", "split": {"with": "Dog body", "side": "R", "top": 1.5, "joint": ["Hips", "Spine", "Chest"]}, "shapes": []},
+{"name": "Dog body", "split": {"with": "Cat body", "side": "L", "top": 1.5, "joint": ["Hips", "Spine", "Chest"]}, "shapes": []}
+```
+`side` is the half it keeps: "L" (+x) or "R". Give both the same settings. Above `top` nothing is cut, so necks and heads may cross the middle. `joint` is the shared spine: the skin at the middle follows only that, so the halves stay together in every pose. Optional: `ease` (how far from the middle they start to change, 0.1), `fade` (0.1), `over` (how far each runs on under the other, 0.012), `free` (joints whose skin the shared spine leaves alone, for a tail that hangs close to the middle). `examples/cat-dalmatian.json` uses it; `tools/examples/merge.mjs` on the branch `merging-characters` makes such a recipe from two finished characters.
+
 ## Shapes
 Each one may add `"mirror": true` (also adds a copy on the other side of x = 0), `"blend": k` (overrides the part's blend for this join) and `"cut": true` (carves it out instead of adding).
 
