@@ -50,7 +50,7 @@ export function follower(S,part){ const C=[], soft=extent(S).h*.012, far=soft*4,
 function others(recipe,fn){ const shapes=(l,part)=>{ for(const s of l||[]) for(const p of points(s)) fn(p,part); }, zone=z=>{ if(z) shapes(z.within); };
   for(const [i,p] of recipe.parts.entries()){ const on=p.layerOf===undefined?i:recipe.parts.findIndex(q=>q.name===p.layerOf); if(p.layerOf!==undefined) shapes(p.shapes,on); for(const l of p.paint||[]) shapes(l.shapes,on); for(const f of p.feathers||[]){ if(f.row) f.row.path.forEach(fn); else fn(f.from); } zone(p.softenNear); }
   // Painted areas (areas.js) stay on the skin they were painted on.
-  for(const a of recipe.areas||[]){ const on=typeof a.parts[0]==='number'?a.parts[0]:recipe.parts.findIndex(q=>q.name===a.parts[0]); for(const s of a.strokes) s.points.forEach(p=>fn(p,on)); }
+  for(const a of recipe.areas||[]){ const on=a.parts.length>1?undefined:typeof a.parts[0]==='number'?a.parts[0]:recipe.parts.findIndex(q=>q.name===a.parts[0]); for(const s of a.strokes) s.points.forEach(p=>fn(p,on)); }
   for(const j of recipe.joints||[]) fn(j.at);
   // `joints` on a pose shape are left alone: they say where the changed body's joints end up, not where they are.
   for(const s of recipe.shapes||[]){ zone(s.relax); for(const h of Object.values(s.parts||{})) for(const q of Array.isArray(h)?h:[h]){ if(q.at) fn(q.at); shapes(q.within); shapes(q.match); shapes(q.even); } } }

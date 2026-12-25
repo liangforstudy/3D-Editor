@@ -7,6 +7,8 @@
 //  - strokes add up like paint; one stroke never adds to itself. Both sides of the body count alike
 //  - without extrude each spot goes the way its skin faces, with it all go one way
 //  - inwards, skin eases off before it would come out on the other side
+//  - an area can take in more parts. Thin ones (rings, bands) go along with the skin they lie on
+//    instead of only getting thicker
 //  - layers follow their part. Smaller parts that sit on it (eyes, rivets) and feathers ride whole
 import {field,shapeList} from './maths.js';
 import * as W from './warp.js';
@@ -18,6 +20,8 @@ export const partsOf=(recipe,a)=>a.parts.map(n=>indexOf(recipe,n)).filter(i=>rec
 const nameOf=(recipe,i)=>{ const n=recipe.parts[i].name; return n&&indexOf(recipe,n)===i?n:i; };
 // A new area for part i. Legs that are two parts share one.
 export function newArea(recipe,i){ const S=W.solids(recipe), o=W.otherSide(S,W.twins(S),i); return {parts:[i,...(o<0?[]:[o])].map(k=>nameOf(recipe,k)),amount:0,soft:SOFT,strokes:[]}; }
+// Takes part i in, or leaves it out if it was in. Its other side goes along. False if it is the only one.
+export function togglePart(recipe,a,i){ const has=partsOf(recipe,a), both=newArea(recipe,i).parts.map(n=>indexOf(recipe,n)), next=has.includes(i)?has.filter(k=>!both.includes(k)):[...has,...both.filter(k=>!has.includes(k))]; if(!next.length) return false; a.parts=next.map(k=>nameOf(recipe,k)); return true; }
 // 1 in the middle of a stroke, 0 at its edge.
 export function fall(d,soft){ if(d>=1) return 0; const s=clamp(soft,.02,1), t=(1-d)/s; return t>=1?1:t*t*(3-2*t); }
 /* What a brush can reach on an area's parts. Paint stays on the skin it was put on: not on skin facing away
@@ -39,7 +43,7 @@ export function reach(a,w,room){ const k=a.amount*(a.flip?1-w:w); return k<0?(ro
 
 /* Where the skin faces, from the solid itself rather than the triangles, so a rough and a fine skin
    agree. Measured a little apart, which also evens out creases. */
-function surface(recipe,i){ const p=recipe.parts[i], f=field(shapeList(p.shapes,'Part '+(i+1)),p.blend??.03);
+function surface(recipe,ids){ const F=ids.map(i=>field(shapeList(recipe.parts[i].shapes,'Part '+(i+1)),recipe.parts[i].blend??.03)), f=F.length===1?F[0]:q=>{ let d=1e9; for(const g of F) d=Math.min(d,g(q)); return d; };
   return h=>{ const e=h*.008, deep=h*MOST*1.4; return (x,y,z,extrude)=>{ const g=[f([x+e,y,z])-f([x-e,y,z]),f([x,y+e,z])-f([x,y-e,z]),f([x,y,z+e])-f([x,y,z-e])], l=Math.hypot(...g)||1, n=extrude?[extrude[0]*(clamp(x/(h*.01),-1,1)),extrude[1],extrude[2]]:g.map(v=>v/l);
       // Well short of half way to the other side, or thin bodies crumple.
       let t=deep; for(let k=0;k<14&&-f([x-n[0]*t,y-n[1]*t,z-n[2]*t])<t*.55;k++) t*=.75; return [...n,t*.65]; }; }; }
@@ -50,18 +54,18 @@ function heading(a,at){ const d=[0,0,0]; let side=1; for(const s of a.strokes) i
    feather. Gives for each area a list like it, of null or {on, w, N, room} by point: whether the area
    reaches it at all, how strongly it is painted, which way it goes, how deep it can.
    all: also work out N and room where nothing is painted (for painting on). memo: kept between calls. */
-export function measure(recipe,list,{all=false,memo}={}){ const S=W.solids(recipe), h=W.extent(S).h, onto=recipe.parts.map((p,i)=>p.layerOf===undefined?i:indexOf(recipe,p.layerOf)), go=new Map(), follow=k=>{ if(!go.has(k)) go.set(k,W.follower(S,k<0?undefined:k)); return go.get(k); }, solid=new Set(S.filter(o=>!o.a.cut).map(o=>o.part)), faces=new Map(), facing=i=>{ if(!faces.has(i)) faces.set(i,surface(recipe,i)(h)); return faces.get(i); };
+export function measure(recipe,list,{all=false,memo}={}){ const S=W.solids(recipe), h=W.extent(S).h, onto=recipe.parts.map((p,i)=>p.layerOf===undefined?i:indexOf(recipe,p.layerOf)), go=new Map(), follow=k=>{ if(!go.has(k)) go.set(k,W.follower(S,k<0?undefined:k)); return go.get(k); }, solid=new Set(S.filter(o=>!o.a.cut).map(o=>o.part)), faces=new Map(), facing=i=>{ if(!faces.has(i)) faces.set(i,surface(recipe,i.split(',').map(Number))(h)); return faces.get(i); };
   return (recipe.areas||[]).map(a=>{ const mains=partsOf(recipe,a).filter(i=>solid.has(i)), res=list.map(()=>null); if(!mains.length) return res;
-    const way=a.extrude?heading(a,(x,y,z)=>facing(mains[0])(x,y,z)):null;
-    const G=gate(recipe,a), spot=(i,x,y,z)=>{ const w=painted(a,x,y,z,G), e=a.flip?1-w:w; return e>0||all?[w,...facing(i)(x,y,z,way)]:[w,0,0,0,0]; };
+    const G=gate(recipe,a), way=a.extrude?heading(a,G.normal):null, slim=i=>S.every(o=>o.part!==i||o.a.cut||W.thin(o.s)<h*.015), thick=mains.filter(i=>!slim(i)), body=i=>thick.length&&!thick.includes(i)?thick.join():String(i);
+    const spot=(i,x,y,z)=>{ const w=painted(a,x,y,z,G), e=a.flip?1-w:w; return e>0||all?[w,...facing(body(i))(x,y,z,way)]:[w,0,0,0,0]; };
     // Smaller parts that sit on this one, straight or on top of each other: where each shape's group goes.
     const ride=new Map(); for(const main of mains) for(const g of W.riders(S,main,h)){ if(g.ids.some(i=>ride.has(i)||mains.includes(S[i].part))) continue; let best=1/0, q, j; for(const i of g.ids) for(const p of W.points(S[i].s)) for(const k of g.on){ const o=S[k], b=Math.min(W.boxAway(o.a,p),o.b?W.boxAway(o.b,p):1/0); if(b>best) continue; const d=Math.min(o.a.d(p),o.b?o.b.d(p):1/0); if(d<best){ best=d; q=p; j=k; } }
-      if(!q) continue; let r; if(S[j].part===main) r=spot(main,...q); else r=ride.get(j); if(!r) continue; if(g.middle){ r=[...r]; r[1]=0; } for(const i of g.ids) ride.set(i,r); }
+      if(!q) continue; let r; if(mains.includes(S[j].part)) r=spot(S[j].part,...q); else r=ride.get(j); if(!r) continue; if(g.middle){ r=[...r]; r[1]=0; } for(const i of g.ids) ride.set(i,r); }
     list.forEach((o,li)=>{ const n=o.P.length/3, under=onto[o.part], own=mains.includes(under), cards=new Uint8Array(n); if(!own&&!o.cards?.length&&!S.some((s,i)=>s.part===under&&ride.has(i))) return;
       const R={on:new Uint8Array(n),w:new Float32Array(n),N:new Float32Array(n*3),room:new Float32Array(n)}; let any=false; const set=(v,r,side=1)=>{ R.on[v]=1; R.w[v]=r[0]; R.N[v*3]=r[1]*side; R.N[v*3+1]=r[2]; R.N[v*3+2]=r[3]; R.room[v]=r[4]; any=true; };
       const passenger=(x,y,z,k)=>{ const f=follow(k)([x,y,z])[0], r=f&&ride.get(f[0]); return r?[r,f[1]]:null; };
       for(const [from,to,root] of o.cards||[]){ cards.fill(1,from,to); let i=recipe.parts[o.part].attach!==undefined?indexOf(recipe,recipe.parts[o.part].attach):solid.has(o.part)?o.part:-1; if(!solid.has(i)){ const f=follow(-1)(root)[0]; i=f?S[f[0]].part:-1; } const r=mains.includes(i)?[spot(i,...root),1]:i<0?null:passenger(...root,i); if(r) for(let v=from;v<to;v++) set(v,...r); }
-      const key=memo&&own&&!a.extrude&&all?o.key:null; let kept=key&&memo.get(key);
+      const key=memo&&own&&!a.extrude&&all&&body(under)===String(under)?o.key:null; let kept=key&&memo.get(key);
       if(solid.has(under)) for(let v=0;v<n;v++){ if(cards[v]) continue; const x=o.P[v*3], y=o.P[v*3+1], z=o.P[v*3+2]; if(!own){ const r=passenger(x,y,z,under); if(r) set(v,...r); continue; }
         if(kept){ set(v,[painted(a,x,y,z,G,()=>[kept.N[v*3],kept.N[v*3+1],kept.N[v*3+2]]),kept.N[v*3],kept.N[v*3+1],kept.N[v*3+2],kept.room[v]]); continue; } set(v,spot(under,x,y,z)); }
       if(key&&!kept) memo.set(key,{N:R.N.slice(),room:R.room.slice()}); if(any) res[li]=R; }); return res; }); }
