@@ -45,14 +45,22 @@ body.spots=[{...G,turn:[-55,0,0],shapes:mine},{...copy(G),joint:'Twin hip',turn:
 /* ---- poses ---- from the user's three drawings. The viewer is at +z, so the viewer's left is -x. */
 const J=joints.flatMap(j=>j.mirror?[1,-1].map(s=>({...j,name:j.name+(s>0?' L':' R'),at:[j.at[0]*s,j.at[1],j.at[2]],parent:joints.find(p=>p.name===j.parent).mirror?j.parent+(s>0?' L':' R'):j.parent})):[j]), q3=(x,y,z)=>new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z)), v=a=>new THREE.Vector3(...a);
 // A paw on the floor: toes that way, sole down. The twin's paws are upside down at rest.
-const paw=(toe,twin,lift=0)=>{ const z=v(toe).normalize(), y=v([0,twin?-1:1,0]), x=y.clone().cross(z).normalize(), q=q3(x,y,z); return (lift?new THREE.Quaternion().setFromAxisAngle(x,(twin?1:-1)*lift*Math.PI/180).multiply(q):q).toArray(); };
+const paw=(toe,twin,lift=0,up=[0,1,0])=>{ const u=v(up).normalize(), z=v(toe); z.addScaledVector(u,-z.dot(u)).normalize(); const y=u.multiplyScalar(twin?-1:1), x=y.clone().cross(z).normalize(), q=q3(x,y,z); return (lift?new THREE.Quaternion().setFromAxisAngle(x,(twin?1:-1)*lift*Math.PI/180).multiply(q):q).toArray(); };
 // Each leg: where its hock goes (`hock`, or `from` the hip), where the knee points, and what the paw does.
 const pose=(name,trunk,legsAt,tails,part=.5)=>{ const S={}; for(const [n,t] of Object.entries(trunk)) S[n]=t.length===4?{q:t}:{turn:t}; const base=aim(J,S).at;
   for(const [n,l] of Object.entries(legsAt)){ const [tw,s]=[n.startsWith('Twin'),n.slice(-1)], N=k=>(tw?'Twin '+k.toLowerCase():k)+' '+s, h=base[N('Hip')]; S[N('Thigh')]={reach:l.hock||h.map((x,i)=>x+l.from[i]),pole:l.knee,fold:true,twist:l.twist}; S[N('Hock')]=l.paw?{q:l.paw}:{to:l.foot[0],face:[[0,0,1],l.foot[1]]}; if(l.toes) S[N('Ball')]={q:l.toes}; }
   for(let i=0;i<8;i++){ const {world}=aim(J,S); for(const n of Object.keys(legsAt)){ const tw=n.startsWith('Twin'), s=n.slice(-1), N=k=>(tw?'Twin '+k.toLowerCase():k); S[N('Hip')+' '+s]={q:new THREE.Quaternion(...world[N('Hips')]).slerp(new THREE.Quaternion(...world[N('Thigh')+' '+s]),part).toArray()}; } }
   for(const [n,dirs] of Object.entries(tails)) dirs.forEach((d,i)=>S[n+' '+(i+1)]={to:d}); return {name,spec:S}; };
+// Sit and rest, from the user's fourth sketch: a side view. One sits with his knees up, his back curves up and over, and the other's legs rest on his thighs.
+// `sink` moves each resting paw along the thigh's own up, until it touches without going in. Made facing +z, then turned so his side faces the viewer.
+const rest=(sink=[0,0])=>{ const trunk={Hips:[-26,0,0],Belly:[6,0,0],Waist:[40,0,0],'Twin belly':[74,0,0],'Twin hips':[105,0,0]}, tails={Tail:[[.05,.1,-1],[.05,.4,-1],[0,1,-.7]],'Twin tail':[[0,.5,.85],[0,1,.25],[0,1,-.12]]}, sit={}, f=f4;
+  for(const [n,s] of [['L',1],['R',-1]]) sit['Hip '+n]={hock:[s*.29,f+.055,.41],knee:[s*.7,1,.1],paw:paw([s*.3,0,1],0,48),toes:paw([s*.3,0,1])};
+  const {at}=aim(J,pose('',trunk,sit,tails).spec), legsAt={...sit}, ups=[];
+  [['L',1],['R',-1]].forEach(([n,s],i)=>{ const h=v(at['Hip '+n]), k=v(at['Knee '+n]), d=k.clone().sub(h).normalize(), u=v([s*.1,1,0]); u.addScaledVector(d,-u.dot(d)).normalize(); const o=h.clone().lerp(k,1.45).addScaledVector(u,.13+sink[i]), toe=d.clone().negate().add(v([s*.12,0,0])).toArray(); ups.push(u);
+    legsAt['Twin hip '+n]={hock:o.toArray(),knee:[s*1,-.15,-.6],paw:paw(toe,1,34,u.toArray()),toes:paw(toe,1,0,u.toArray())}; });
+  const p=pose('Sit and rest',trunk,legsAt,tails); return {...p,yaw:-90,ups}; };
 const T=a=>new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.map(x=>x*Math.PI/180),'YXZ')), side=T([0,90,0]).multiply(T([90,0,0])).toArray();
-const f1=.09, f2=.6, f3=H-.66;
+const f1=.09, f2=.6, f3=H-.66, f4=.6;
 const POSES=[
  pose('Standing',{Hips:[4,0,-5],Belly:[2,0,-1],Waist:[0,0,3],'Twin belly':[-2,0,3],'Twin hips':[-3,0,0]},{
    'Hip R':{hock:[-.29,f1+.215,.0],knee:[-.75,0,.8],paw:paw([-.6,0,.8])}, 'Hip L':{hock:[.27,f1+.215,.05],knee:[.35,0,1],paw:paw([.22,0,1])},
@@ -65,11 +73,21 @@ const POSES=[
  pose('All fours',Object.fromEntries(['Waist','Belly','Hips','Twin belly','Twin hips'].map(n=>[n,side])),{
    'Hip L':{hock:[-.26,f3+.215,-.09],knee:[1,0,0],paw:paw([1,0,.12])}, 'Twin hip L':{hock:[.26,f3+.215,-.09],knee:[-1,0,0],paw:paw([-1,0,.12],1)},
    'Hip R':{from:[-.42,-.19,.12],knee:[.3,-1,.1],foot:[[-.7,-.7,.1],[.7,-.7,0]]}, 'Twin hip R':{from:[.42,-.22,.12],knee:[-.3,-1,.1],foot:[[.75,-.65,.1],[-.65,-.75,0]]}},
-   {Tail:[[-.8,.75,0],[-.25,1,0],[.6,.85,0]],'Twin tail':[[.95,-.15,0],[1,-.3,0],[.9,.4,0]]})];
+   {Tail:[[-.8,.75,0],[-.25,1,0],[.6,.85,0]],'Twin tail':[[.95,-.15,0],[1,-.3,0],[.9,.4,0]]}),
+ rest()];
 
 const made=()=>build({...R,format:'3d-editor-maths',version:1}), O=made(), JB=O.joints, all=O.map((o,i)=>({id:i,name:o.name,m:o,follow:o.follow??'auto',skin:o.skin&&{P:Float32Array.from(o.skin.P),j:o.skin.j,w:o.skin.w},morph:o.morph}));
 const FLOOR=Math.min(...O.map(o=>{ let y=9; for(let i=1;i<o.P.length;i+=3) y=Math.min(y,o.P[i]); return y; })), POSED=[], a=new THREE.Vector3(); R.poses=[];
-for(const p of POSES){ const {joints:q,world}=aim(J,p.spec), k=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes||[]), low={}, out={}; k.root.updateMatrixWorld(true); k.skeleton.update();
+// Fit the resting paws: how far each is above the sitter's leg, measured on the skin along the thigh's own up.
+{ const b=O.find(o=>o.name==='Body'), W=b.skin, leg=new Set(JB.flatMap((j,i)=>/^(Hip|Thigh|Knee) [LR]$/.test(j.name)?[i]:[])), sink=[0,0], k=O[0].P, C=.012;
+  const own=i=>{ let m=0; for(let c=1;c<4;c++) if(W.w[i*4+c]>W.w[i*4+m]) m=c; return leg.has(W.j[i*4+m]); };
+  for(let t=0;t<6;t++){ const p=rest(sink), {joints:q}=aim(J,p.spec), m=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes||[]); m.root.updateMatrixWorld(true); m.skeleton.update(); const gaps=[];
+    p.ups.forEach((u,i)=>{ const s=i?-1:1, e=v([1,0,0]).addScaledVector(u,-u.x).normalize(), g=u.clone().cross(e), top=new Map(), key=a=>Math.round(a.dot(e)/C)+','+Math.round(a.dot(g)/C); let gap=9;
+      for(const {id,mesh} of m.parts) if(O[id].name==='Body') for(let n=0;n<mesh.geometry.attributes.position.count;n++) if(own(n)){ mesh.getVertexPosition(n,a); if(a.x*s>0){ const c=key(a), h=a.dot(u); if(!(top.get(c)>h)) top.set(c,h); } }
+      for(const {id,mesh} of m.parts) if(/^Twin (feet|pads)$/.test(O[id].name)) for(let n=0;n<mesh.geometry.attributes.position.count;n++){ mesh.getVertexPosition(n,a); const h=top.get(key(a)); if(a.x*s>0&&h!==undefined) gap=Math.min(gap,a.dot(u)-h); }
+      gaps.push(gap); if(gap<9) sink[i]-=gap-.001; }); console.log('resting paws above the thigh',gaps.map(g=>g.toFixed(4)).join(' ')); if(gaps.every(g=>Math.abs(g-.001)<.002)) break; }
+  POSES[POSES.length-1]=rest(sink); }
+for(const p of POSES){ const {joints:q}=aim(J,p.spec); if(p.yaw) q.Waist=new THREE.Quaternion().setFromAxisAngle(v([0,1,0]),p.yaw*Math.PI/180).multiply(new THREE.Quaternion(...(q.Waist||[0,0,0,1]))).toArray().map(x=>+x.toFixed(4)); const k=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes||[]), low={}, out={}; k.root.updateMatrixWorld(true); k.skeleton.update();
   for(const {id,mesh} of k.parts){ const n=mesh.geometry.attributes.position.count, Q=new Float32Array(n*3); let y=9; for(let i=0;i<n;i++){ mesh.getVertexPosition(i,a); a.toArray(Q,i*3); y=Math.min(y,a.y); } low[O[id].name]=y; out[O[id].name]=Q; }
   const lo=Math.min(...Object.values(low)); console.log(p.name,'above the floor:',Object.entries(low).map(([n,y])=>n+' '+(y-lo).toFixed(3)).join(', ')); const most=JB.map(j=>[j.name,q[j.name]?2*Math.acos(Math.min(1,Math.abs(q[j.name][3])))*180/Math.PI:0]).sort((x,y)=>y[1]-x[1]).slice(0,5); console.log('  biggest turns',most.map(([n,d])=>n+' '+d.toFixed(0)).join(', '));
   POSED.push(out); R.poses.push({name:p.name,joints:q,move:[0,+(FLOOR-lo).toFixed(4),0]}); }
