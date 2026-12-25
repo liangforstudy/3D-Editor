@@ -25,7 +25,7 @@ const lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), add=(a,b)=>a.map((v,i)=>v+b[i]),
 // The two sitting poses of Thin cat and the Dalmatian (merge.mjs has what each number means), measured again for these two.
 export const legsOut=J=>{ const S={Hips:{turn:[-2,0,0]},Spine:{turn:[8,0,0]},Chest:{turn:[12,0,0]},'Cat neck':{turn:[2,0,0]},'Cat head':{turn:[-4,0,-3]},'Dog neck':{turn:[6,0,0]},'Dog head':{turn:[0,0,3]},
     'Cat tail 2':{to:[-.4,-.08,-.9]},'Cat tail 3':{to:[-.7,0,-.7]},'Cat tail 4':{to:[-.95,.03,-.3]},'Dog tail 2':{to:[.3,.05,-.95]},'Dog tail 3':{to:[.3,.5,-.8]}}, X=Math.sin(38*Math.PI/180), Z=Math.cos(38*Math.PI/180), down=.59;
-  const each=f=>{ f('Cat',-1,{hip:-.02,shin:-.2,tail:-.3,along:.62,out:.03,over:.165,hand:[-.25,-.3],palm:[.65,0,-.76]}); f('Dog',1,{hip:-.02,shin:-.2,tail:-.92,along:.62,out:.03,over:.135,hand:[-.25,-.3],palm:[-1,0,0]}); };
+  const each=f=>{ f('Cat',-1,{hip:-.02,shin:-.2,tail:-.3,along:.62,out:.03,over:.165,hand:[-.25,-.3],palm:[.65,0,-.76]}); f('Dog',1,{hip:-.02,shin:-.39,tail:-.92,along:.62,out:.03,over:.135,hand:[-.25,-.3],palm:[-1,0,0]}); };
   each((n,s,o)=>{ S[n+' hip']={to:[s*X,o.hip,Z]}; S[n+' knee']={to:[s*X,o.shin,Z]}; S[n+' hock']={to:[s*X*.85,.42,Z*.85]}; S[n+' tail 1']={to:[s*.25,o.tail,-.95]}; }); const {at}=aim(J,S);
   each((n,s,o)=>{ const m=lerp(at[n+' hip'],at[n+' knee'],o.along); S[n+' shoulder']={reach:[m[0]+s*o.out,m[1]+o.over,m[2]-.05],pole:[s*.8,0,-1]}; S[n+' elbow']={twist:s*45}; S[n+' wrist']={to:[s*o.hand[0],o.hand[1],1],face:[o.palm,[-s*.1,-1,0]]}; });
   return {name:'Sit, legs out',joints:{...aim(J,S).joints,...shut},move:[0,-down,0]}; };
@@ -38,7 +38,7 @@ export const kneesOut=J=>{ const roll={Cat:-25,Dog:35}, pole=[1,.2,0], part={Cat
   const EARS={'Dog ear R':[0.1024,0.0132,-0.335,0.9365],'Dog ear tip R':[-0.0275,0.0734,-0.0788,0.9938],'Cat ear L':[-0.0397,0.4077,0.2102,0.8877]};
   return {name:'Sit, knees out',joints:{...aim(J,S).joints,...EARS,...shut},move:[0,-down,0]}; };
 export const HANDS=new URL('merge-medium-dog-hands.json',import.meta.url);
-export const recipe=()=>fillFur(calm(sideBySide(CAT({name:'Cat',side:'R',wide:TAPER}),DOG({name:'Dog',side:'L',wide:TAPER}),{name:'Medium sized cat and Dalmatian',top:1.52,poses:J=>[
+export const recipe=()=>fillFur(calm(sideBySide(CAT({name:'Cat',side:'R',wide:TAPER}),DOG({name:'Dog',side:'L',wide:TAPER}),{name:'Medium sized cat and Dalmatian',top:1.52,loose:/ tail (?!tip)| (knee|hock|toes)$/,poses:J=>[
   {name:'Standing',joints:shut},{name:'Mouth open',joints:{}},
   {name:'Cheek to cheek',joints:{'Cat neck':[0,0,-3],'Cat head':[2,0,-9],'Cat ear L':[-20,45,35],'Dog neck':[0,0,3],'Dog head':[4,0,12],...shut}},
   {name:'Look apart',joints:{'Cat neck':[0,-8,0],'Cat head':[0,-24,0],'Dog neck':[0,8,0],'Dog head':[0,26,0],...shut}},
