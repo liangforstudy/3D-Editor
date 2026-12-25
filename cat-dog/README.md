@@ -2,6 +2,6 @@
 
 https://liangforstudy.github.io/3D-Editor/cat-dog/
 
-The Thin cat and the Dalmatian as one creature: slide the line between them, sit them down, watch them merge and pull apart, with a hard or a soft divide. A page of its own, not part of the app.
+The Thin cat and the Dalmatian, or the Thin cat and the Medium sized cat, as one creature: slide the line between them, sit them down, watch them merge and pull apart, with a hard or a soft divide. A page of its own, not part of the app.
 
-Made from the `merging-characters` branch. Don't edit it here: follow `tools/catdog/README.md` on that branch, then copy `out/catdog/index.html` over `index.html`.
+Made from the `merging-characters` branch. Don't edit it here: follow `tools/catdog/README.md` on that branch, then copy everything in `out/page/` here.

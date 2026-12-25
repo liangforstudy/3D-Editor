@@ -28936,6 +28936,9 @@
      "Chest"
     ],
     "free": [
+     "Cat knee",
+     "Cat hock",
+     "Cat toes",
      "Cat tail 1",
      "Cat tail 2",
      "Cat tail 3",
@@ -62645,6 +62648,9 @@
      "Chest"
     ],
     "free": [
+     "Dog knee",
+     "Dog hock",
+     "Dog toes",
      "Dog tail 1",
      "Dog tail 2",
      "Dog tail 3"
