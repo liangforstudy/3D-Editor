@@ -3,7 +3,7 @@
 import fs from 'fs'; const here=new URL('.',import.meta.url), out=new URL('../../out/squish/',import.meta.url), to=new URL('live/',out); fs.mkdirSync(to,{recursive:true});
 let s=fs.readFileSync(new URL('film.mjs',here),'utf8'); const a=s.indexOf('async ({data,'), b=s.indexOf('},{data,W,H,LINE:'); if(a<0||b<0) throw Error('film.mjs has changed'); s=s.slice(a,b+1);
 const swap=(x,y)=>{ if(s.split(x).length!==2) throw Error('not found: '+x); s=s.replace(x,()=>y); };
-swap("await import('three')","await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')"); swap('SQUASH0})=>','SQUASH0},canvas)=>'); swap('antialias:true,preserveDrawingBuffer:true','antialias:true,canvas');
+swap("await import('three')","await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')"); swap('WAVES0})=>','WAVES0},canvas)=>'); swap('antialias:true,preserveDrawingBuffer:true','antialias:true,canvas');
 const d=JSON.parse(fs.readFileSync(new URL('data.json',out))); for(const m of d){ m.T=''; for(const k of ['D','fi','fa','dk','spot']) delete m.body[k]; }
 const grid=JSON.parse(fs.readFileSync(new URL('grid.json',out))), gpu=fs.readFileSync(new URL('gpu.mjs',here),'utf8').replace('export const gpu','const gpu');
 // one file: the characters sit in the page as text, so it also opens straight from Files
