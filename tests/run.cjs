@@ -125,6 +125,14 @@ await ok('coming back to Safari: a shifted page or old height is put right',asyn
     i.blur(); document.getElementById('ask').hidden=true; await wait(1300); Object.defineProperty(window,'visualViewport',{configurable:true,value:vv}); window.scrollTo=was;
     Object.defineProperty(window,'innerHeight',{configurable:true,value:real-90}); await back(); o.canvas=document.querySelector('#view canvas').clientHeight; delete window.innerHeight; Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>vv.height}); await back(); await wait(1300); o.canvasBack=document.querySelector('#view canvas').clientHeight; o.end=dock(); return o; });
   const H=r.real; assert.deepEqual(r,{real:H,start:H,shorter:[false,H-100],shifted:[true,H],focusedNoKeyboard:[true,H],keyboard:[false,H],canvas:H-90,canvasBack:H,end:H}); await boot(); });
+await ok('coming back from a tab with its keyboard open: a leftover keyboard height or a late shift is put right',async()=>{ await boot();
+  const r=await p.evaluate(async()=>{ const wait=t=>new Promise(r=>setTimeout(r,t)), dock=()=>Math.round(document.getElementById('dock').getBoundingClientRect().bottom), vv=window.visualViewport, real=innerHeight, was=window.scrollTo; let calls=0, top=0;
+    const fake=h=>Object.defineProperty(window,'visualViewport',{configurable:true,value:{height:h,scale:1,get offsetTop(){return top;},offsetLeft:0}}); window.scrollTo=()=>{ calls++; top=0; }; const o={real};
+    fake(real-330); document.dispatchEvent(new Event('visibilitychange')); await wait(1400); o.leftover=dock();
+    fake(real); await wait(1300); calls=0; top=200; await wait(2300); o.late=calls>0;                       // Safari shifts it without a word
+    const c=document.querySelector('#view canvas'), touch=n=>{ const e=new Event(n?'touchstart':'touchend',{bubbles:true}); e.touches=Array(n); c.dispatchEvent(e); }; touch(1); calls=0; top=200; await wait(2300); o.duringStroke=calls>0; touch(0); await wait(2300); o.afterStroke=calls>0;
+    Object.defineProperty(window,'visualViewport',{configurable:true,value:vv}); window.scrollTo=was; await wait(1200); o.end=dock(); return o; });
+  const H=r.real; assert.deepEqual(r,{real:H,leftover:H,late:true,duringStroke:false,afterStroke:true,end:H}); await boot(); });
 await ok('buttons never move the toolbar or the object list',async()=>{ await start('Sphere'); await mode('Settings'); await p.setInputFiles('#fRef',root+'/icons/icon-192.png'); await p.waitForFunction(()=>__app.Refs.count===1);
   // Clicked from the page: Playwright's own tap scrolls the button into view first.
   const bad=await p.evaluate(()=>{ const t=document.getElementById('tools'), at={}, bad=[], tab=m=>document.querySelector(`#modes [data-mode=${m}]`).click(), modes=['sculpt','model','texture','rig','settings'];

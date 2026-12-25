@@ -506,6 +506,9 @@ setMode('sculpt');
 const SAID={saved:'\u2713 Saved',saving:'Saving\u2026',bad:'! Not saved'}; let said=null;
 function saveSign(){ let s=Proj.state; if(op==='tool'&&s==='saved') s='saving'; if(s===said) return; said=s; const e=$('saved'); e.hidden=!s; e.dataset.s=s; e.textContent=SAID[s]||''; }
 renderer.setAnimationLoop(now=>{ saveSign(); if(Proj.open) return; if(Play.on) return Play.tick(now); step(); R.tick(); wireTick(); O.dressAll(); Mth.tick(performance.now()); renderer.render(scene,camera); Chibi.render(); });
-if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
+if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/';
+  // For 30 seconds after coming back: Safari's own numbers, for a screenshot if the page has slid up (fit.js).
+  const box=document.createElement('pre'); box.id='fitNums'; box.hidden=true; document.body.append(box); let until=0; const show=()=>{ box.hidden=performance.now()>until; if(!box.hidden){ box.textContent=fitReport(); setTimeout(show,300); } };
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; const on=!box.hidden; until=performance.now()+3e4; if(!on) show(); }); }
 tryDo(resumeBuild);
 window.__app={Mth,scene,Play,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
