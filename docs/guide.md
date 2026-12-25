@@ -127,6 +127,13 @@ When a recipe builds, its shapes pop in one by one (tap to skip). **Settings ›
 ## Sculpt the maths
 **Maths** (first tab) changes the shapes a character was built from, not the finished skin. **Grab** drags the shapes under your finger; both sides change together, and joints, spots, eyes and glasses come along. **Inflate** makes shapes thicker for as long as you hold, **Clay** lays a new shape along your stroke, **Smooth** softens the joins; Invert turns each around (thinner, carve, sharper). **Handles** changes one shape: white dots move it, teal ones size it, gold turns it, and Numbers has sliders. A rough skin follows, with glass, brass and gloss showing live; **Surface** changes them. **Done** builds the full model in the background. If you had sculpted or painted the old one, it is left alone and the new one becomes its own project. Works on examples and anything made with Build from maths.
 
+### What shows
+On the right edge in Maths, whichever tool you use:
+- **Shapes** and **Skin**: drag to set how strongly each shows. Tap one to hide it and see the other in full; tap it again to get both back as they were. Area always shows only the skin.
+- **Front** and **Side** turn to those views.
+
+**Start over** and **Export JSON** are under **More**, at the end of the tool row.
+
 ### Painting an area
 **Area** (in Maths) changes only the spot you paint, without touching the shapes under it.
 1. Tap **Area** and brush over the skin. Pink shows how strong the area is there; **Strength** sets how much each stroke adds, **Invert** rubs it out.
@@ -135,7 +142,7 @@ When a recipe builds, its shapes pop in one by one (tap to skip). **Settings ›
 
 **Add parts** lets nearby body parts grow and shrink with the area: turn it on, tap the parts (they turn teal; tap again to leave one out), then turn it off. Added parts change wherever the paint reaches them, and you can paint further onto them. Rings and other thin parts follow the skin they lie on. **Flip area** then counts all of them.
 
-Painting on a part that isn't in the area starts another area. **New area**, **Next area** and **Delete area** manage them. Both sides change together, and Export JSON includes the areas.
+Painting on a part that isn't in the area starts another area. **New area**, **Next area** and **Delete area**, under the sliders, manage them. Both sides change together, and Export JSON includes the areas.
 
 ## Reference images
 
