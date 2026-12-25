@@ -14,7 +14,7 @@ Written 2026-12-25. Status: the user stopped here. The work is on the branch `me
 The user keeps both.
 
 ## Left to do, in the user's order
-1. ~~The A variant.~~ Done 2026-12-25: `PATTERN=A` in `tools/squish/film.mjs`. Waiting for the user's verdict.
+1. ~~The A variant.~~ Done 2026-12-25: `PATTERN=A` in `tools/squish/film.mjs`. The user prefers the realistic horse's squash and stretch to the clay motion: `STYLE=spring` (see `tools/squish/README.md`), filmed with A, waiting for the verdict.
 2. **Sitting poses for the merged pair.**
    - **Pose A**: legs spread out, as in the Dalmatian dog's "Sit, legs out" (`tools/examples/dalmatian-dog.mjs`).
    - **Pose B**: the user's sitting reference picture: knees out to the sides, soles forward, hands together in front between the feet, heads cheek to cheek and tilted together. Use the pose only. The picture is in the user's chat, not in the repo.
