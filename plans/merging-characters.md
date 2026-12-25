@@ -34,3 +34,6 @@ The user keeps both.
 - In the app: a Merge slider. Today's sliders move points in straight lines and can't melt two bodies, so it needs stored in-between shapes or live melting. Test on the iPhone first.
 - Arms and legs in the film.
 - Both on all fours; a head at each end; taur (Chonk cat below, Thin cat above); then frog and macaw. Not the dolphin (glass container).
+
+## Twin slider (the user's idea, 2026-12-25)
+Slide the line towards the dog and a twin of the same cat is revealed; towards the cat, a twin of the dog. Built as a test page, standing only: `tools/twins/README.md`. The user wants the Medium sized cat as the second cat later.
