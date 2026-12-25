@@ -190,8 +190,7 @@ Unfinished features can be tried without touching the live app. Each test versio
 | [/play/](https://liangforstudy.github.io/3D-Editor/play/) | the animation player |
 | [/dalmatian/](https://liangforstudy.github.io/3D-Editor/dalmatian/) | the dalmatian's dog body |
 | [/growing-spots/](https://liangforstudy.github.io/3D-Editor/growing-spots/) | spots that grow in as he bends |
-| [/merging/](https://liangforstudy.github.io/3D-Editor/merging/) | the cat and the dalmatian merging and pulling apart, with keyframed sliders. A page of its own, without the app or a gallery |
-| [/twins/](https://liangforstudy.github.io/3D-Editor/twins/) | the merged cat and dalmatian with a slider that moves the line between them, to reveal a twin of either one. A page of its own, without the app or a gallery |
+| [/cat-dog/](https://liangforstudy.github.io/3D-Editor/cat-dog/) | the cat and the dalmatian as one creature. **Slide**: move the line between them until either one turns into a twin of the other, standing or sitting. **Merge**: watch them merge and pull apart, with keyframed sliders. **Divide** goes from a hard line to a soft one. A page of its own, without the app or a gallery. The old `/merging/` and `/twins/` addresses lead here |
 | [/spirit-paws/](https://liangforstudy.github.io/3D-Editor/spirit-paws/) | the snow leopard's magic hands and paws as blue ghost, gold glow and fire. Also a page of its own |
 
 Each one's README says which branch it was made from.
