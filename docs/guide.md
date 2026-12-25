@@ -191,6 +191,7 @@ Unfinished features can be tried without touching the live app. Each test versio
 | [/dalmatian/](https://liangforstudy.github.io/3D-Editor/dalmatian/) | the dalmatian's dog body |
 | [/growing-spots/](https://liangforstudy.github.io/3D-Editor/growing-spots/) | spots that grow in as he bends |
 | [/merging/](https://liangforstudy.github.io/3D-Editor/merging/) | the cat and the dalmatian merging and pulling apart, with keyframed sliders. A page of its own, without the app or a gallery |
+| [/spirit-paws/](https://liangforstudy.github.io/3D-Editor/spirit-paws/) | the snow leopard's magic hands and paws as blue ghost, gold glow and fire. Also a page of its own |
 
 Each one's README says which branch it was made from.
 
