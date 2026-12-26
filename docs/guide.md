@@ -192,6 +192,7 @@ Unfinished features can be tried without touching the live app. Each test versio
 | [/growing-spots/](https://liangforstudy.github.io/3D-Editor/growing-spots/) | spots that grow in as he bends |
 | [/cat-dog/](https://liangforstudy.github.io/3D-Editor/cat-dog/) | the thin cat and the dalmatian as one creature, or the thin cat and the medium sized cat (**Thin cat with**, at the top). **Slide**: move the line between them until either one turns into a twin of the other, standing or sitting. **Merge**: watch them merge and pull apart, with keyframed sliders. **Divide** goes from a hard line to a soft one. A page of its own, without the app or a gallery. The old `/merging/` and `/twins/` addresses lead here |
 | [/spirit-paws/](https://liangforstudy.github.io/3D-Editor/spirit-paws/) | the snow leopard's magic hands and paws as blue ghost, gold glow and fire. Also a page of its own |
+| [/spirit-paws-extras/](https://liangforstudy.github.io/3D-Editor/spirit-paws-extras/) | the same, with moods, a look for each paw, attacks and the slither. Also a page of its own |
 | [/portal/](https://liangforstudy.github.io/3D-Editor/portal/) | two dalmatians going through an invisible portal, head first or rear first, and coming out conjoined. A flat sketch on a page of its own |
 
 Each one's README says which branch it was made from.
