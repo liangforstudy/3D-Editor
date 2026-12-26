@@ -8,6 +8,9 @@ o=json.load(open('pose.json')); P=np.array(o['P']).reshape(-1,3); F=np.array(o['
 M=np.array(o['M']).reshape(-1,4,4).transpose(0,2,1); B=np.einsum('nk,nkab->nab',w,M[si]); R=B[:,:3,:3]; Q=np.einsum('nab,nb->na',R,P)+B[:,:3,3]; Ri=np.linalg.inv(R)
 # [y, z] in the folded pose: the red line, from her tummy to behind her cat chest. The ends run on into the skin already there.
 LINE=np.array([[.534,.239],[.494,.199],[.451,.159],[.411,.119],[.371,.078],[.339,-.002],[.330,-.082],[.330,-.163],[.345,-.244],[.356,-.324],[.373,-.405],[.394,-.485]])
+# The user's second drawing: her whole outline from the side, as [y, z] again. TOP is her back from the shoulders, BOTTOM her underside from the throat.
+TOP=np.array([[0.787,0.755],[0.807,0.725],[0.834,0.696],[0.86,0.666],[0.876,0.636],[0.885,0.607],[0.883,0.577],[0.883,0.548],[0.881,0.518],[0.881,0.489],[0.881,0.459],[0.883,0.43],[0.881,0.4],[0.883,0.371],[0.883,0.341],[0.878,0.312],[0.873,0.282],[0.87,0.253],[0.865,0.223],[0.86,0.194],[0.854,0.164],[0.848,0.135],[0.843,0.105],[0.838,0.076],[0.829,0.046],[0.821,0.017],[0.814,-0.013],[0.803,-0.042],[0.788,-0.072],[0.802,-0.101],[0.812,-0.131],[0.825,-0.16],[0.836,-0.19],[0.845,-0.22],[0.853,-0.249],[0.86,-0.279],[0.865,-0.308],[0.871,-0.338],[0.874,-0.367],[0.878,-0.397],[0.878,-0.426],[0.878,-0.456],[0.876,-0.485],[0.873,-0.515],[0.869,-0.544],[0.862,-0.574],[0.856,-0.603],[0.848,-0.633],[0.838,-0.662]])
+BOTTOM=np.array([[0.645,0.835],[0.616,0.805],[0.594,0.776],[0.576,0.746],[0.561,0.717],[0.546,0.687],[0.535,0.658],[0.526,0.628],[0.516,0.599],[0.512,0.569],[0.507,0.54],[0.505,0.51],[0.505,0.481],[0.499,0.451],[0.498,0.422],[0.499,0.392],[0.501,0.363],[0.499,0.333],[0.497,0.304],[0.488,0.274],[0.479,0.245],[0.459,0.215],[0.439,0.186],[0.42,0.156],[0.399,0.127],[0.386,0.097],[0.368,0.068],[0.352,0.038],[0.341,0.009],[0.33,-0.02],[0.326,-0.05],[0.326,-0.08],[0.326,-0.109],[0.327,-0.139],[0.337,-0.168],[0.341,-0.198],[0.35,-0.227],[0.357,-0.257],[0.363,-0.286],[0.37,-0.316],[0.377,-0.345],[0.384,-0.375],[0.39,-0.404],[0.394,-0.434],[0.397,-0.464],[0.401,-0.493],[0.403,-0.523],[0.406,-0.552]])
 _,first,back=np.unique(P.round(5),axis=0,return_index=True,return_inverse=True); back=back.ravel(); G=back[F]; p=P[first]; q=Q[first]; n=len(p)
 E=np.unique(np.sort(np.r_[G[:,:2],G[:,1:],G[:,[0,2]]],1),axis=0); E=E[E[:,0]!=E[:,1]]; L=np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1)*(1+400*(abs(p[E]).max(1)[:,0]*0+abs(p[E][:,:,0]).max(1))**1.2)
 g=coo_matrix((np.r_[L,L],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); mid=np.where(abs(p[:,0])<.012)[0]
@@ -27,7 +30,23 @@ A=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),sha
 for _ in range(25): move=.5*move+.5*(A@move)
 # the skin itself is then evened out a little where it creased
 new=q+move; area=(np.linalg.norm(move,axis=1)>.002)[:,None]*s(np.linalg.norm(move,axis=1)/.03)[:,None]
-for _ in range(40): new+=.5*area*((A@new)-new); new-=.0*new
+for _ in range(40): new+=.5*area*((A@new)-new); pass
+# Then every slice of her is stretched to sit between the two drawn lines
+z0=np.arange(-.72,.90,.01); torso=p[:,1]<1.50
+def outline(X,top):
+    v=np.full(len(z0),np.nan); k=np.round((X[:,2]-z0[0])/.01).astype(int)
+    for i in range(len(z0)):
+        y=X[torso&(abs(X[:,2]-z0[i])<.006),1]; y=y[y>.2] if len(y) else y
+        if len(y): v[i]=y.max() if top else y.min()
+    g=~np.isnan(v); return np.interp(z0,z0[g],v[g])
+def shift(line,top,a,b):      # how far the outline has to go, fading out past the ends of the line
+    line=line[np.argsort(line[:,1])]; d=np.interp(z0,line[:,1],line[:,0])-outline(new,top); return gaussian_filter1d(d,3 if r<2 else 2,mode='nearest')*s((z0-a)/.10)*s((b-z0)/.08)
+for r in range(4):      # stretch, evened out over the skin, and again for what is left
+    lo,hi=outline(new,False),outline(new,True); dl,dh=shift(BOTTOM,False,-.60,.83),shift(TOP,True,-.70,.62); at=lambda v:np.interp(new[:,2],z0,v)
+    print('outline off by: under',abs(dl).max().round(3),'at z',z0[abs(dl).argmax()].round(2),' back',abs(dh).max().round(3),'at z',z0[abs(dh).argmax()].round(2))
+    u=s((new[:,1]-at(lo))/np.maximum(.05,at(hi)-at(lo))); keep=1-s((p[:,1]-1.42)/.10); up=keep*(at(dl)*(1-u)+at(dh)*u)
+    for _ in range(40): up=.4*up+.6*(A@up)
+    new[:,1]+=up
 move=new-q
 def normals(X): N=np.zeros_like(X); c=np.cross(X[G[:,1]]-X[G[:,0]],X[G[:,2]]-X[G[:,0]]); [np.add.at(N,G[:,i],c) for i in range(3)]; return N/np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True))
 unit=lambda v:v/np.maximum(1e-9,np.linalg.norm(v,axis=1,keepdims=True)); fix=np.einsum('nab,nb->na',Ri,move[back]); turn=unit(np.einsum('nab,nb->na',Ri,normals(new)[back]))-normals(p)[back]
