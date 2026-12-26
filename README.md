@@ -19,9 +19,9 @@
     <td align="center" width="33%"><img src="docs/images/snow-leopard.jpg" width="260" alt="The snow leopard, an upright body on four legs"></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><b>Dalmatian, dog body</b><br>Something about him looks off...</td>
-    <td align="center" width="33%"><b>Dolphin</b><br>isn’t he cute!?!?!?!</td>
-    <td align="center" width="33%"><b>Snow leopard</b><br>2 cats become one!</td>
+    <td align="center" valign="top" width="33%"><b>Dalmatian, dog body</b><br>Something about him looks off...</td>
+    <td align="center" valign="top" width="33%"><b>Dolphin</b><br>isn’t he cute!?!?!?!</td>
+    <td align="center" valign="top" width="33%"><b>Snow leopard</b><br>2 cats become one!</td>
   </tr>
   <tr>
     <td align="center" width="33%"><img src="docs/images/cat-dalmatian.jpg" width="260" alt="The thin cat and the Dalmatian sharing one body, sitting"></td>
@@ -29,9 +29,9 @@
     <td align="center" width="33%"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><b>Cat and Dalmatian</b><br>Promise me, I'll explain 🙏</td>
-    <td align="center" width="33%"><b>Tree frog</b><br>Loves to swing underneath the trees. Very flexible. Definitely not kermit.</td>
-    <td align="center" width="33%"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
+    <td align="center" valign="top" width="33%"><b>Cat and Dalmatian</b><br>Promise me, I'll explain 🙏</td>
+    <td align="center" valign="top" width="33%"><b>Tree frog</b><br>Loves to swing underneath the trees. Very flexible. Definitely not kermit.</td>
+    <td align="center" valign="top" width="33%"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
   </tr>
 </table>
 
