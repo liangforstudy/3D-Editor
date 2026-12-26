@@ -53,6 +53,7 @@ Each opens on its own page and leaves your projects alone.
 - **[Cat and dog](https://liangforstudy.github.io/3D-Editor/cat-dog/):** slide between two characters, or watch them merge and pull apart
 - **[Spirit paws](https://liangforstudy.github.io/3D-Editor/spirit-paws-extras/):** the snow leopard's magic hands and paws, in ghost, gold and fire
 - **[Invisible portal](https://liangforstudy.github.io/3D-Editor/portal/):** two dalmatians go in, and come out conjoined
+- **[Experiments](https://liangforstudy.github.io/3D-Editor/experiments/):** the conjoined dalmatians' legs learn to get up by themselves
 - **[More test versions](docs/guide.md#test-versions)**
 
 ## Get started
