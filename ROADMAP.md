@@ -144,7 +144,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] A foot or a tail can go in too, when the mouth is within range
 - [ ] Not while he is eating or drinking
 - [ ] He can feel it coming (yawning or singing): his mouth always shuts before the paw gets there. He gives the paw a surprised stare, then turns to whoever did it with an unamused face
-- [ ] Liked by the user: the Dalmatian doesn't mind and just starts chewing; the cat is disgusted. With a tail, he bites down and finds out it's his own. Still open: how this fits with the mouth always shutting in time
+- [ ] Liked by the user: the Dalmatian doesn't mind and just starts chewing; the cat is disgusted. With a tail, he bites down and finds out it's his own. Sometimes he catches the tail, sometimes he doesn't (the user, 2026-12-26)
 - [ ] Works for a merged pair and for two separate characters
 - [ ] Eating: from a metal or plastic pet bowl with his name on it, "cat" or "dog"
 - [ ] Drinking: a takeaway drink through a straw. His cheek muscles do part of the sucking
@@ -158,6 +158,12 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] A cat sometimes starts hissing
 - [ ] Whoever comes in is someone else, the second character, also when a merged pair is on the bed
 - [ ] He freaks out because it's funny: no other reason needed
+
+## 17. Ordering food
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] They sit on chairs at a table with a red cloth, like in a high class restaurant
+- [ ] The cat is asleep on the table, on top of his folded arms, ears facing down
+- [ ] The dog, to the cat's right, is asking for a waiter: a menu in front of him, held in one paw, while the other paw reaches up in the air
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
