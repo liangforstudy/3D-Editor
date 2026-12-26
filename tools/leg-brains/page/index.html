@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Leg brains test</title>
+<link rel="icon" href="data:,"><meta name="claude:search" content="A live 3D physics toy: two Dalmatians joined at the waist, only their legs and tails, balancing on a fire-engine red floor. A small trained brain keeps him on his feet by feel alone. Set the mood of each leg, how close the two dogs are, how patient and how tired they get, and watch him wave, kick, wag, topple, tumble, stand on all fours or sit down to rest. Tap him to push him.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+(()=>{ // keeps the page in place when coming back to it in iOS Safari
+  const d=document.documentElement; let w=innerWidth, h=innerHeight;
+  const vis=()=>{ const v=window.visualViewport; return v&&v.height>0?{h:v.height*v.scale,top:v.offsetTop,left:v.offsetLeft,zoom:v.scale>1.01}:{h:innerHeight,top:0,left:0,zoom:false}; };
+  function fit(back){ const v=vis(), H=Math.round(v.h)+'px'; if(d.style.getPropertyValue('--appH')!==H) d.style.setProperty('--appH',H);
+    if(!v.zoom&&(scrollX||scrollY||v.top>1||v.left>1)) scrollTo(0,0);
+    for(const n of [d,document.body]) if(n&&n.scrollTop) n.scrollTop=0;
+    if(innerWidth!==w||innerHeight!==h){ w=innerWidth; h=innerHeight; if(back) dispatchEvent(new Event('resize')); } }
+  const back=()=>{ fit(true); requestAnimationFrame(()=>fit(true)); for(const t of [150,500,1200]) setTimeout(fit,t,true); };
+  for(const t of ['pageshow','focus','orientationchange']) addEventListener(t,e=>{ if(e.target===window||e.target===document) back(); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) back(); });
+  addEventListener('resize',()=>fit()); addEventListener('DOMContentLoaded',()=>fit());
+  if(window.visualViewport) for(const t of ['resize','scroll']) visualViewport.addEventListener(t,()=>fit());
+  fit();
+})();
+</script>
+<style>
+:root{color-scheme:dark;--bg:#1a1514;--panel:#241d1b;--line:#43352f;--ink:#fbf4ee;--dim:#c9b8ad;--acc:#ff7a5c;--blue:#6fa3e8;--yellow:#f2b632}
+*{box-sizing:border-box;min-width:0}
+html,body{height:var(--appH,100%);overflow:hidden;margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+#hapSw,#hapLb{position:fixed}
+#app{height:100%;display:flex;flex-direction:column;overflow:hidden}
+#view{position:relative;flex:1 1 0;min-height:15%;overflow:hidden;background:#b93424}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;text-shadow:0 1px 3px #5a120a}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}#sub{font-size:14px;margin:3px 0 0;color:#ffe6dc}
+#right{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;flex:none}
+#bars{display:grid;grid-template-columns:auto 52px;gap:3px 6px;align-items:center;margin-top:4px}#bars i{height:7px;border-radius:4px;background:#5a120a99;overflow:hidden;display:block}#bars b{display:block;height:100%;width:100%;border-radius:4px;transform-origin:left}
+#acts{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center}
+button{font:600 15px/1.15 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active{filter:brightness(1.25)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+#acts button{background:#1a1514d9;border-color:#ffffff30;flex:0 1 auto}
+#msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:#b93424;font-size:17px}#msg[hidden]{display:none}
+#bar{width:180px;height:8px;border-radius:4px;background:#5a120a}#bar b{display:block;height:100%;width:3%;background:#fff;border-radius:4px}
+#split{flex:none;height:44px;background:#1f1816;border:solid var(--line);border-width:1px 0;cursor:row-resize;touch-action:none;display:grid;place-items:center}
+#split::before{content:"";width:36px;height:4px;border-radius:2px;background:#8f7d73}#split.dragging::before{background:#3a8ee8}
+#panel{flex:0 0 auto;height:var(--ph,404px);max-height:85%;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:8px 12px 6px;flex:none}
+.seg button{border-color:transparent;background:transparent;color:var(--dim);padding:6px 4px}.seg button.on{background:#3a2d29;color:var(--ink);border-color:var(--line)}
+.tab{flex:1 1 auto;padding:2px 16px calc(12px + env(safe-area-inset-bottom));overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.tab[hidden]{display:none}
+#t-scenes{overflow:hidden;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;padding-top:4px}#t-scenes[hidden]{display:none}
+#t-scenes button{min-height:58px;text-align:left;padding:8px 12px}#t-scenes small{display:block;font-weight:400;font-size:13px;color:var(--dim);margin-top:2px}#t-scenes button.on{border-color:var(--acc)}
+.sl{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:8px}
+.sl label{font-size:15px;grid-column:1;grid-row:1;margin-top:4px}.sl label::before{content:"";display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:7px;background:var(--c,transparent)}.sl:not([style]) label::before{display:none}
+.sl .val{grid-column:2;grid-row:1;text-align:right;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sl .rs{grid-column:3;grid-row:1;min-height:32px;min-width:40px;padding:0 8px;font-size:17px;line-height:1;margin:2px 0;background:transparent;color:#ff7a5c66;border:1px solid #ffffff22;border-radius:10px}
+.sl.changed .rs{color:var(--acc);border-color:var(--acc)}.sl:not(.changed) .rs{cursor:default}
+.sl input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:44px;grid-column:1/-1;grid-row:2;margin:0;touch-action:pan-y;font-size:16px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#5b4840}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#5b4840}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:14px;background:#fff;border:0;box-shadow:0 1px 4px #0008}input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:14px;background:#fff;border:0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:15px}.sw input{width:28px;height:28px;accent-color:var(--acc);margin:8px}
+.hapOv{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}
+button:disabled>.hapOv,.seg button.on>.hapOv{pointer-events:none}
+html.drag *{-webkit-user-select:none;user-select:none}
+@media(min-width:820px){#app{flex-direction:row}#view{height:100%}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
+@media(max-height:700px) and (max-width:819px){#panel{height:var(--ph,330px)}}
+</style></head><body>
+<input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
+<div id="app">
+ <div id="view"><canvas id="cv" aria-label="The two dogs' legs. Drag to look round, tap him to push him."></canvas>
+  <div id="hud"><div><h1 id="state">Leg brains</h1><p id="sub"></p></div><div id="right"><span id="fps"></span><div id="bars"></div></div></div>
+  <div id="acts"><button id="bPush">Push</button><button id="bHelp">Help him up</button><button id="bPause">Pause</button><button id="bReset">Start again</button></div>
+  <div id="msg"><div id="msgT">Loading the two dogs</div><div id="bar"><b></b></div></div>
+ </div>
+ <div id="split" role="separator" aria-label="Drag to resize the view"></div>
+ <div id="panel">
+  <div class="seg" id="tabs"><button data-t="scenes" class="on">Scenes</button><button data-t="moods">Moods</button><button data-t="together">Together</button><button data-t="look">View</button></div>
+  <div class="tab" id="t-scenes"></div><div class="tab" id="t-moods" hidden></div><div class="tab" id="t-together" hidden></div><div class="tab" id="t-look" hidden></div>
+ </div>
+</div>
+<script type="module" src="page.js"></script>
+<script>
+(function(){ // a haptic tick on every button tap (iPhone switch trick)
+ const CHOSEN=".seg", ANDROID_TICK_MS=8;
+ const tapDoesNothing=b=>b.disabled||b.hasAttribute("data-nohaptic")||b.getAttribute("aria-disabled")==="true"||(b.classList.contains("rs")&&!b.closest(".sl.changed"))||(b.classList.contains("on")&&!!b.closest(CHOSEN));
+ const HAP_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const scrolls=b=>{for(let n=b.parentElement;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);if(/auto|scroll/.test(c.overflowX+c.overflowY))return true}return false};
+ const scrolling=b=>{for(let n=b.parentElement;n&&n!==document.body;n=n.parentElement){const c=getComputedStyle(n);if(/auto|scroll/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1||/auto|scroll/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1)return true}return false};
+ function hapAdd(b){if(!HAP_IOS||b.hasAttribute("data-nohaptic")||b.querySelector(":scope>.hapOv")||scrolls(b))return;
+  const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.className="hapOv";i.tabIndex=-1;i.setAttribute("aria-hidden","true");
+  const cs=getComputedStyle(b);if(cs.position==="static")b.style.position="relative";i.style.clipPath="inset(0 round "+(cs.borderRadius||"0")+")";b.appendChild(i)}
+ if(HAP_IOS){document.querySelectorAll("button").forEach(hapAdd);
+  new MutationObserver(ms=>{for(const m of ms){if(m.target.tagName==="BUTTON")hapAdd(m.target);for(const n of m.addedNodes)if(n.nodeType===1){if(n.tagName==="BUTTON")hapAdd(n);else if(n.querySelector&&n.querySelector("button"))n.querySelectorAll("button").forEach(hapAdd)}}}).observe(document.body,{childList:true,subtree:true})}
+ document.addEventListener("click",e=>{if(!e.isTrusted||!e.target.closest)return;const btn=e.target.closest("button");if(!btn||tapDoesNothing(btn)||scrolling(btn))return;
+  try{if(navigator.vibrate){navigator.vibrate(ANDROID_TICK_MS);return}}catch(_){}
+  if(e.target.classList&&e.target.classList.contains("hapOv")){try{btn.focus({preventScroll:true})}catch(_){}return}
+  const f=document.activeElement;try{document.getElementById("hapLb").click()}catch(_){}try{if(f&&f.focus)f.focus({preventScroll:true})}catch(_){}},true);
+})();
+</script>
+</body></html>
