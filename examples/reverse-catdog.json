@@ -372,7 +372,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1215, 0.252, -0.0655],
-     "size": [0.0351, 0.042, 0.0482],
+     "size": [0.0298, 0.042, 0.0482],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -386,7 +386,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1202, 0.275, -0.0675],
-     "size": [0.0348, 0.042, 0.0303],
+     "size": [0.0296, 0.042, 0.0303],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -400,7 +400,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1257, 0.298, -0.0393],
-     "size": [0.0391, 0.042, 0.0515],
+     "size": [0.0364, 0.042, 0.0515],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -798,7 +798,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1215, 1.708, -0.0655],
-     "size": [0.0351, 0.042, 0.0482],
+     "size": [0.0298, 0.042, 0.0482],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -812,7 +812,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1202, 1.685, -0.0675],
-     "size": [0.0348, 0.042, 0.0303],
+     "size": [0.0296, 0.042, 0.0303],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -826,7 +826,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1257, 1.662, -0.0393],
-     "size": [0.0391, 0.042, 0.0515],
+     "size": [0.0364, 0.042, 0.0515],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -884,6 +884,62 @@
      "at": [0.128, 1.57, 0.0027],
      "size": [0.0528, 0.042, 0.0726],
      "blend": 0.026,
+     "mirror": true,
+     "joint": [
+      "Twin hip",
+      "Twin thigh",
+      "Twin knee",
+      "Twin hock"
+     ],
+     "reach": 0.06
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.1525, 0.212, -0.064],
+     "size": [0.0125, 0.021, 0.018],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Thigh",
+      "Knee",
+      "Hock"
+     ],
+     "reach": 0.06
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.0865, 0.226, -0.06],
+     "size": [0.0125, 0.021, 0.018],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Thigh",
+      "Knee",
+      "Hock"
+     ],
+     "reach": 0.06
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.1525, 1.748, -0.064],
+     "size": [0.0125, 0.021, 0.018],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Twin hip",
+      "Twin thigh",
+      "Twin knee",
+      "Twin hock"
+     ],
+     "reach": 0.06
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.0865, 1.734, -0.06],
+     "size": [0.0125, 0.021, 0.018],
+     "blend": 0.018,
      "mirror": true,
      "joint": [
       "Twin hip",
@@ -1895,7 +1951,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1215, 0.252, -0.0655],
-     "size": [0.0326, 0.042, 0.0448],
+     "size": [0.0277, 0.042, 0.0448],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -2076,6 +2132,32 @@
       "Hock",
       "Ball"
      ]
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.151, 0.198, -0.064],
+     "size": [0.0125, 0.026, 0.019],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Thigh",
+      "Knee",
+      "Hock"
+     ]
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.088, 0.212, -0.06],
+     "size": [0.0125, 0.026, 0.019],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Hip",
+      "Thigh",
+      "Knee",
+      "Hock"
+     ]
     }
    ],
    "paint": [
@@ -2227,7 +2309,7 @@
     {
      "type": "ellipsoid",
      "at": [0.1215, 1.708, -0.0655],
-     "size": [0.0326, 0.042, 0.0448],
+     "size": [0.0277, 0.042, 0.0448],
      "blend": 0.026,
      "mirror": true,
      "joint": [
@@ -2407,6 +2489,32 @@
      "joint": [
       "Twin hock",
       "Twin ball"
+     ]
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.151, 1.762, -0.064],
+     "size": [0.0125, 0.026, 0.019],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Twin hip",
+      "Twin thigh",
+      "Twin knee",
+      "Twin hock"
+     ]
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.088, 1.748, -0.06],
+     "size": [0.0125, 0.026, 0.019],
+     "blend": 0.018,
+     "mirror": true,
+     "joint": [
+      "Twin hip",
+      "Twin thigh",
+      "Twin knee",
+      "Twin hock"
      ]
     }
    ],

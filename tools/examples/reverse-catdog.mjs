@@ -43,6 +43,12 @@ const his=B.paint.find(p=>p.layer==='Spots').shapes.filter(s=>mid(s)[1]<H&&Math.
   for(const r of radii) for(let k=0;k<400;k++){ const t=rnd()*sum; let a=0,b=n-1; while(a<b){ const m=a+b>>1; cum[m]<t?a=m+1:b=m; } const p=V(F[a*3]); if(p[1]-r<H||clear(p)||p[1]>2*H-.24||taken.some(([q,s])=>dist(p,q)<s+r+.013+.03*(1-k/400))) continue; taken.push([p,r]); out.push({type:'sphere',at:p.map(x=>+x.toFixed(4)),r:+r.toFixed(4)}); break; }
   console.log('his spots',radii.length,'twin\'s own',out.length); body.paint=[{...INK,shapes:[...his,...out]}]; }
 { const f=parts.find(p=>p.name==='Twin feet').paint[0], q=f.shapes.flatMap(s=>s.mirror?[{...s,mirror:undefined},{...copy(s),mirror:undefined,...Object.fromEntries(['at','from','to'].filter(k=>s[k]).map(k=>[k,[-s[k][0],s[k][1],s[k][2]]]))}]:[s]); f.shapes=q.filter((_,i)=>i%3!==1).map(copy); }
+/* ---- ankles (the user, 2026-12-27) ---- a slimmer tendon above the heel, and a soft ankle bone on each side: the inner one sits a little higher. Made after the spots, so his spots stay where they were. */
+{ const slim=l=>{ for(const s of l) if(s.at&&s.size&&s.mirror){ const y=Math.min(s.at[1],2*H-s.at[1]); if(y>.24&&y<.31) s.size=[+(s.size[0]*(y<.29?.85:.93)).toFixed(4),s.size[1],s.size[2]]; } };
+  const J=['Hip','Thigh','Knee','Hock'], bone=(at,size)=>({type:'ellipsoid',at,size,blend:.018,mirror:true,joint:J,reach:.06}), ankle=[bone([.1525,.212,-.064],[.0125,.021,.018]),bone([.0865,.226,-.06],[.0125,.021,.018])];
+  // the paw's own skin swells a little too, just below, so there is no step where it begins
+  const under=ankle.map(s=>({type:s.type,at:[+(s.at[0]+(s.at[0]>.12?-.0015:.0015)).toFixed(4),+(s.at[1]-.014).toFixed(4),s.at[2]],size:[.0125,.026,.019],blend:.018,mirror:true,joint:J}));
+  slim(body.shapes); for(const n of ['Feet','Twin feet']) slim(parts.find(p=>p.name===n).shapes); body.shapes.push(...ankle,...ankle.map(s=>flip(s))); parts.find(p=>p.name==='Feet').shapes.push(...under); parts.find(p=>p.name==='Twin feet').shapes.push(...under.map(s=>flip(s))); }
 body.spots=[{...G,turn:[-55,0,0],shapes:mine},{...copy(G),joint:'Twin hip',turn:[55,0,0],shapes:hisGrow}];
 
 /* ---- poses ---- from the user's three drawings. The viewer is at +z, so the viewer's left is -x. */
