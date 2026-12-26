@@ -26,7 +26,7 @@
   <tr>
     <td align="center" width="33%"><img src="docs/images/cat-dalmatian.jpg" width="260" alt="The thin cat and the Dalmatian sharing one body, sitting"></td>
     <td align="center" width="33%"><img src="docs/images/frog.jpg" width="260" alt="The tree frog, with round glasses"></td>
-    <td align="center" width="33%"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
+    <td align="center" width="33%"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The ugly cat, with shaggy fur and reflective stripes"></td>
   </tr>
   <tr>
     <td align="center" valign="top" width="33%"><b>Conjoined friends</b><br>Promise me, I'll explain 🙏</td>

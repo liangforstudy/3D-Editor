@@ -4,7 +4,7 @@
 // At rest he stands in a T-pose, so on all fours +y is forwards, +z (his belly) is down and -z is up.
 import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs';
 const [,,IN,OUT]=process.argv, R=JSON.parse(fs.readFileSync(IN)), part=n=>R.parts.find(p=>p.name===n);
-R.name='Dalmatian, dog body'; R.about+=' The Dog body slider turns his body into a real dalmatian\'s and Paws does his hands; both work in any pose.';
+R.name='Dalmatian'; R.about+=' The Dog body slider turns his body into a real dalmatian\'s and Paws does his hands; both work in any pose.';
 
 /* ---- a joint at the knuckles, so toes can lie flat with the wrist up ---- */
 const K=[.655,1.24,-.0145], mid=s=>s.at||(s.points?s.points[s.points.length>>1]:s.from);

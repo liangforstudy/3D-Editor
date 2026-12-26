@@ -1,5 +1,8 @@
 # Done
 
+## Names (2026-12-26)
+- [x] Medium sized cat is Ugly cat, Cat and Dalmatian is Conjoined friends, Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
+
 ## Merged characters (2026-12-25 to 2026-12-26)
 - [x] Examples: Cat and Dalmatian, Medium sized cat and Dalmatian, Cat centaur, Reverse catdog
 - [x] One [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/) instead of three separate pieces: the slider, the three poses, and merging and pulling apart

@@ -105,7 +105,7 @@ A project can hold many objects (a body, eyes, glasses, a tail), each one separa
 ## The File menu
 
 - **New project from:** start from another shape
-- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the three cats, the snow leopard, the cat centaur, the reverse catdog, and the Thin cat and the Medium sized cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
+- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the three cats, the snow leopard, the cat centaur, the reverse catdog, and the Thin cat (*Conjoined friends*) and the Ugly cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
 - **Bring in:** **Import model** (GLB, FBX, DAE, OBJ) and **Build from maths** add to the open project. **Open project** adds a project file as its own gallery card
 - **Take out:** **Save project**, **Export GLB**, **Export chibi GLB**, **Export OBJ**
 - **Clear:** **Delete everything** in the open project (Undo brings it back)
@@ -135,7 +135,7 @@ They belong to the project and are saved in its file.
 
 ## Bones and poses
 
-Each character has one skeleton, and all its parts follow it. There is no automatic rigging: a recipe can bring its bones, otherwise you tap them in. Every example comes with its own, except the plain *Dalmatian*.
+Each character has one skeleton, and all its parts follow it. There is no automatic rigging: a recipe can bring its bones, otherwise you tap them in. Every example comes with its own, except *Dalmatian, standing*.
 
 - **Add joint**, **Move joint**, **Name joint**, **Copy to other side**, **Delete joint**
 - **Pose**: drag a joint and the bone above it swings. **Twist** turns a bone on its own length.
@@ -145,7 +145,7 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 
 ### Model poses
 **Rig › Model poses** holds:
-- **Saved poses:** buttons that set every joint and slider at once, as one undo step. **+ Save pose** keeps the current one. Try **All fours**, **Real dog** or **Puppy sit** on *Dalmatian, dog body*.
+- **Saved poses:** buttons that set every joint and slider at once, as one undo step. **+ Save pose** keeps the current one. Try **All fours**, **Real dog** or **Puppy sit** on *Dalmatian*.
 - **+ Slider:** an expression or body change with a 0 to 100% slider, like a smile, a blink or the dalmatian's **Dog body**. Sculpt it with the brushes on the posed model, then tap **Done**.
 - **Play all sliders:** the sliders move by themselves, there and back, as one undo step.
 - **+ Fix pose:** a correction for the way the selected joint is turned now. It comes in by itself whenever that joint turns that way.
@@ -153,7 +153,7 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 The model itself never changes. GLB files carry sliders as morph targets (a pose fix becomes a plain slider there).
 
 ### Growing spots
-Spots that come as a joint bends and are gone when it is straight, like the ones on the rump of *Dalmatian, dog body*. To add your own:
+Spots that come as a joint bends and are gone when it is straight, like the ones on the rump of *Dalmatian*. To add your own:
 1. Bend a joint first, with **Pose** or **Model poses**.
 2. Tap **Rig › Add spot**, then tap the skin for a round spot, or drag for a longer one. With **Mirror** on, its twin is made too.
 3. Tap a spot to pick it, and drag it to move it. **Size**, **Colour**, **Edge** (Painted or Smooth), **Grows with** (which joint) and **Delete** are in the panel.
