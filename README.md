@@ -19,9 +19,9 @@
     <td align="center"><img src="docs/images/snow-leopard.jpg" width="260" alt="The snow leopard, an upright body on four legs"></td>
   </tr>
   <tr>
-    <td align="center"><b>Dalmatian, dog body</b><br>one slider turns him into a real dog, in any pose</td>
+    <td align="center"><b>Dalmatian, dog body</b><br>Something about him looks off...</td>
     <td align="center"><b>Dolphin</b><br>isn’t he cute!?!?!?!</td>
-    <td align="center"><b>Snow leopard</b><br>slithers in the Animate tab</td>
+    <td align="center"><b>Snow leopard</b><br>2 cats become one!</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/cat-dalmatian.jpg" width="260" alt="The thin cat and the Dalmatian sharing one body, sitting"></td>
@@ -29,7 +29,7 @@
     <td align="center"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
   </tr>
   <tr>
-    <td align="center"><b>Cat and Dalmatian</b><br>two characters sharing one body</td>
+    <td align="center"><b>Cat and Dalmatian</b><br>Promise me, Ill explain 🙏</td>
     <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
     <td align="center"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
   </tr>
