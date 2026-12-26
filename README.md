@@ -1,7 +1,7 @@
 <h1 align="center">3D Editor</h1>
 
 <p align="center">
-  <b>Sculpt, model, paint and rig characters in your browser. Made for iPhone and iPad touch, and works on a PC too.</b>
+  <b>Sculpt, model, paint, rig and animate characters in your browser. Made for iPhone and iPad touch, and works on a PC too.</b>
 </p>
 
 <p align="center">
@@ -23,14 +23,44 @@
     <td align="center"><b>Dalmatian, dog body</b><br>one slider turns him into a real dog, in any pose</td>
     <td align="center"><b>Dolphin</b><br>a see-through glass belly with brass fittings</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/images/snow-leopard.jpg" width="260" alt="The snow leopard, an upright body on four legs"></td>
+    <td align="center"><img src="docs/images/cat-dalmatian.jpg" width="260" alt="The thin cat and the Dalmatian sharing one body, sitting"></td>
+    <td align="center"><img src="docs/images/macaw.jpg" width="260" alt="The blue and gold macaw"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Snow leopard</b><br>slithers in the Animate tab</td>
+    <td align="center"><b>Cat and Dalmatian</b><br>two characters sharing one body</td>
+    <td align="center"><b>Macaw</b><br>the mascot, with feathers and bones</td>
+  </tr>
 </table>
 
-<p align="center">All three, and more, are in the app under <b>File › Examples</b>.</p>
+<p align="center">All six, and more, are in the app under <b>File › Examples</b>.</p>
 
-> [!NOTE]
-> **Made by an artist with AI coding tools.** The ideas, the characters and every decision are a person's; most of the code is written with Claude.
+## What it does
 
-Open the app in Safari, then **Share › Add to Home Screen** to use it full screen. Nothing to install and no account: your work saves by itself in the browser.
+- **Sculpt** like clay, or **Model** with faces
+- **Texture:** paint in layers, and make parts glass, brass or glossy
+- **Rig:** bones, saved poses and expression sliders
+- **Animate:** play a character's saved moves
+- **Build from maths:** turn a recipe file into a model, shape by shape
+- **Gallery:** every project saves by itself. Import GLB, FBX, DAE and OBJ; export GLB and OBJ
+
+## Try the experiments
+
+Each opens on its own page and leaves your projects alone.
+
+- **[Cat and dog](https://liangforstudy.github.io/3D-Editor/cat-dog/):** slide between two characters, or watch them merge and pull apart
+- **[Spirit paws](https://liangforstudy.github.io/3D-Editor/spirit-paws-extras/):** the snow leopard's magic hands and paws, in ghost, gold and fire
+- **[Invisible portal](https://liangforstudy.github.io/3D-Editor/portal/):** two dalmatians go in, and come out conjoined
+- **[More test versions](docs/guide.md#test-versions)**
+
+## Get started
+
+Open the app in Safari, then **Share › Add to Home Screen** to use it full screen. Nothing to install and no account.
+
+Your work is kept in that one browser, and Safari can clear it after 7 days without a visit. Use **File › Save project** now and then to keep a copy.
+
 What every button does, how to build a character from a recipe, bones and poses, and the limits are in the **[guide](docs/guide.md)**.
 
 [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Done](DONE.md) · [Recipe format](MATHS.md) · MIT
