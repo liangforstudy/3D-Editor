@@ -128,10 +128,31 @@ Open questions
 Needs: tongues that can come out (check each model), and a reach test for each head and paw. Who owns which body part is also being worked out for the reverse catdog's legs (branch `leg-brains`), so share it.
 
 ## 14. Karaoke
-The user's idea, 2026-12-26. Talk it through with the user before building.
-- [ ] They take turns to sing. The other one doesn't like it: a hand covers his ear, eyes shut
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] They take turns to sing. The other one doesn't like it: a hand covers his ear, eyes shut. He always hates it and never gets used to it
+- [ ] Works for a merged pair and for two separate characters
+- [ ] Sound: made-up howls and meows to a tune
 
-Needs: a mouth that opens on whoever sings (the Medium sized cat has none yet), and eyes that close.
+Other agents do these (the user, 2026-12-26):
+- **Music:** the howls and meows
+- **Faces and expressions**, for sections 14 to 16. Needed: eyes that shut fully, and a mouth that opens on the Medium sized cat, who has none yet
+- **Fingers and feet paws**
+
+## 15. A paw in the mouth
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] When one yawns, sings, or opens his mouth at random for no purpose, the other cheekily puts a paw in it
+- [ ] A foot or a tail can go in too, when the mouth is within range
+- [ ] Not while he is eating or drinking
+- [ ] Eating: from a metal or plastic pet bowl with his name on it, "cat" or "dog"
+- [ ] Drinking: a takeaway drink through a straw. His cheek muscles do part of the sucking
+
+## 16. Newspaper scene
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] A room with a door and a bed. Maybe physics for the bed
+- [ ] One of them, merged already or not, is on the bed reading a newspaper
+- [ ] The newspaper moves like paper, maybe a cloth simulation underneath
+- [ ] The other opens the door and comes in. The one on the bed freaks out and jumps up; he lets go of the newspaper and it flies off to the side
+- [ ] A cat sometimes starts hissing
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
