@@ -1,5 +1,16 @@
 # Done
 
+## Merged characters (2026-12-25 to 2026-12-26)
+- [x] Examples: Cat and Dalmatian, Medium sized cat and Dalmatian, Cat centaur, Reverse catdog
+- [x] One [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/) instead of three separate pieces: the slider, the three poses, and merging and pulling apart
+- [x] The dog has the cat's chest, belly and hips when they are merged, in his own spotted skin
+- [x] Two of the same: the second one is his real other half, with his own marks
+
+## Animate tab and new characters (2026-12-24 to 2026-12-25)
+- [x] Animate tab: plays a character's saved animations. First one: the snow leopard's slither
+- [x] Examples: Chonk cat, Thin cat, Medium sized cat and Snow leopard, with fur versions of the Thin and Medium sized cats
+- [x] Dolphin v2 and v3
+
 ## Example folders (2026-12-25)
 - [x] File > Examples: one folder per character, latest version at the top
 - [x] Rig > Overlay: its examples use the same folders (2026-12-25)

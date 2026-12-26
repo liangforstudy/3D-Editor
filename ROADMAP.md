@@ -97,13 +97,7 @@ Like Mixmo and the realistic horse: every brush stroke is recorded, so the model
 - [ ] Reuse the animation timeline
 
 ## 12. Merging characters
-The Thin cat and the Dalmatian as one body with two heads. Work is on the branch `merging-characters` (plan: `plans/merging-characters.md` there).
-- [ ] Bring the three separate pieces together into one: the twin slider (`twins/`), the posed pair (Standing, Sit legs out, Sit knees out) and the merging animation (`merging/`)
-- [ ] **Waits for the item above:** the dog gets the cat's body, in all three at once
-  - Chest, belly and hips take the cat's shape. The dog keeps his own head, arm, leg, hand, foot and tail, joined smoothly at the neck, shoulder, hip and tail
-  - His skin stays as it is: white with spots, smooth, no fur tufts
-  - Twin slider: the cat's body all the way along, "Two dogs" included
-  - Only the merged versions change, not the Dalmatian or the Thin cat on their own
+The code is on the branch `merging-characters`.
 
 **Merge any two** (the user's plan, 2026-12-26: [plan](plans/merge-any-two.md); not started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
 - [ ] Choose who goes in slot A and slot B. They stand on their own sides, then press Merge. Both can be the same character

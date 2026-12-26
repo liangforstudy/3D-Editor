@@ -2,7 +2,7 @@
 
 Everything about the 3D Editor that is not on the [front page](../README.md): how to use it, what every part of the app does, its limits and what is coming next.
 
-**Contents:** [Getting started](#getting-started) · [Workspaces](#workspaces) · [Objects](#objects) · [Paint and surfaces](#paint-and-surfaces) · [Projects and the gallery](#projects-and-the-gallery) · [The File menu](#the-file-menu) · [Build from maths](#build-from-maths) · [Reference images](#reference-images) · [Bones and poses](#bones-and-poses) · [Chibi twin](#chibi-twin) · [Test versions](#test-versions) · [Limits](#limits) · [Roadmap](#roadmap)
+**Contents:** [Getting started](#getting-started) · [Workspaces](#workspaces) · [Objects](#objects) · [Paint and surfaces](#paint-and-surfaces) · [Projects and the gallery](#projects-and-the-gallery) · [The File menu](#the-file-menu) · [Build from maths](#build-from-maths) · [Reference images](#reference-images) · [Bones and poses](#bones-and-poses) · [Animate](#animate) · [Chibi twin](#chibi-twin) · [Test versions](#test-versions) · [Limits](#limits) · [Roadmap](#roadmap)
 
 ## Getting started
 
@@ -105,7 +105,7 @@ A project can hold many objects (a body, eyes, glasses, a tail), each one separa
 ## The File menu
 
 - **New project from:** start from another shape
-- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the cats, the snow leopard, and the Thin cat and the Medium sized cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
+- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the three cats, the snow leopard, the cat centaur, the reverse catdog, and the Thin cat and the Medium sized cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
 - **Bring in:** **Import model** (GLB, FBX, DAE, OBJ) and **Build from maths** add to the open project. **Open project** adds a project file as its own gallery card
 - **Take out:** **Save project**, **Export GLB**, **Export chibi GLB**, **Export OBJ**
 - **Clear:** **Delete everything** in the open project (Undo brings it back)
@@ -135,7 +135,7 @@ They belong to the project and are saved in its file.
 
 ## Bones and poses
 
-Each character has one skeleton, and all its parts follow it. There is no automatic rigging: a recipe can bring its bones, otherwise you tap them in. The macaws, the frog, the dolphin and the rigged dalmatians come with theirs.
+Each character has one skeleton, and all its parts follow it. There is no automatic rigging: a recipe can bring its bones, otherwise you tap them in. Every example comes with its own, except the plain *Dalmatian*.
 
 - **Add joint**, **Move joint**, **Name joint**, **Copy to other side**, **Delete joint**
 - **Pose**: drag a joint and the bone above it swings. **Twist** turns a bone on its own length.
@@ -210,18 +210,21 @@ Each one's README says which branch it was made from.
 
 ## Roadmap
 
-The full checklist is in [ROADMAP.md](../ROADMAP.md), and finished items move to [DONE.md](../DONE.md). In short, in suggested order:
+The full checklist is in [ROADMAP.md](../ROADMAP.md), and finished items move to [DONE.md](../DONE.md). In short:
 
-1. **Objects and Melt:** easier hidden objects, families of objects, and Melt to blend separate parts into one skin
-2. **Image textures:** UV unwrap and painting into images
-3. **Rigging:** weight painting, joint limits, fingers
-4. **Animation:** a touch timeline with keyframes, and the dalmatian walking on all fours
-5. **Sculpting:** masking, more brushes, mirror for every brush
-6. **Files:** save to GitHub, STL export for 3D printing
-7. **Growing body parts** for Mixmo and the realistic horse
-8. **Stroke recording:** rewind and replay a sculpt like a video, then export it
-9. **Textures:** bake paint for game engines, layer blend modes
-10. **References and maths:** crop a reference sheet, edit a recipe in the app
-11. **Video editing**
+**The app**
+- **Objects and Melt:** easier hidden objects, families of objects, and Melt to blend separate parts into one skin
+- **Painting:** image textures, layer blend modes, baking paint for game engines
+- **Rigging and animation:** weight painting, joint limits, and a touch timeline with keyframes
+- **Sculpting:** masking, more brushes, mirror for every brush
+- **Stroke recording:** rewind and replay a sculpt like a video, then export it
+- **Files:** save to GitHub, STL export for 3D printing with a print check
+- **References and maths:** crop a reference sheet, edit a recipe in the app
+- **Video editing**
 
-Coming soon outside that list: characters merging into one (like a two-headed creature), and face rigging for every character.
+**The characters**
+- **Merge any two:** choose two characters and watch them merge ([plan](../plans/merge-any-two.md))
+- **Scenes:** grooming, karaoke, a paw in the mouth, the newspaper, ordering food
+- **Better characters:** fur, feathers and wind, faces, hands and paws
+- **The dolphin's aquarium**, and clothes
+- **Growing body parts** for Mixmo and the realistic horse
