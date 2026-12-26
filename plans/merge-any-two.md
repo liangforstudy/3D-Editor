@@ -1,6 +1,6 @@
 # PLAN: merge any two
 
-The user's plan, 2026-12-26. Written, not started. It grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), so merging stays in one place. The code is on the branch `merging-characters` (`tools/catdog/README.md` there says how the page is made).
+The user's plan, 2026-12-26. Written, not started: the user said not to start yet. It grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), so merging stays in one place. The code is on the branch `merging-characters` (`tools/catdog/README.md` there says how the page is made).
 
 ## Decided by the user (2026-12-26)
 - You choose who goes in **slot A** and **slot B**. They stand on their own sides, then you press **Merge**.
@@ -62,7 +62,7 @@ The merged body faces us, so its left arm belongs to B and its right arm to A.
 ## Full body merge
 - Apart, each is a whole character with both arms, both legs and his own hips and chest.
 - They step together, touch, and the join spreads from the shoulders down to the hips, with today's squash, stretch and patterns.
-- Each has an inner arm and an inner leg that the merged body doesn't. **Proposed, not decided:** they sink into the body as it closes, as the snow leopard's do, and grow back out when they pull apart.
+- Each has an inner arm and an inner leg that the merged body doesn't. **Decided by the user (2026-12-26):** they sink into the body as it closes, as the snow leopard's do, and grow back out when they pull apart.
 - Two whole characters are heavy for a phone, so a lighter version must be tried on the iPhone early.
 
 ## Steps
@@ -76,5 +76,4 @@ Each one is shown to the user before the next, on a test page. The live page cha
 - [ ] 7. More merge patterns
 
 ## Still to decide
-- What happens to the inner arm and leg (see Full body merge)
 - Smooth or choppy: decided from the rough test
