@@ -143,6 +143,9 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] When one yawns, sings, or opens his mouth at random for no purpose, the other cheekily puts a paw in it
 - [ ] A foot or a tail can go in too, when the mouth is within range
 - [ ] Not while he is eating or drinking
+- [ ] He can feel it coming (yawning or singing): his mouth always shuts before the paw gets there. He gives the paw a surprised stare, then turns to whoever did it with an unamused face
+- [ ] Liked by the user: the Dalmatian doesn't mind and just starts chewing; the cat is disgusted. With a tail, he bites down and finds out it's his own. Still open: how this fits with the mouth always shutting in time
+- [ ] Works for a merged pair and for two separate characters
 - [ ] Eating: from a metal or plastic pet bowl with his name on it, "cat" or "dog"
 - [ ] Drinking: a takeaway drink through a straw. His cheek muscles do part of the sucking
 
@@ -153,6 +156,8 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] The newspaper moves like paper, maybe a cloth simulation underneath
 - [ ] The other opens the door and comes in. The one on the bed freaks out and jumps up; he lets go of the newspaper and it flies off to the side
 - [ ] A cat sometimes starts hissing
+- [ ] Whoever comes in is someone else, the second character, also when a merged pair is on the bed
+- [ ] He freaks out because it's funny: no other reason needed
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
