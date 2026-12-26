@@ -30,7 +30,7 @@
   </tr>
   <tr>
     <td align="center"><b>Cat and Dalmatian</b><br>Promise me, I'll explain 🙏</td>
-    <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
+    <td align="center"><b>Tree frog</b><br>Loves to swing underneath the trees. Very flexible. Definitely not kermit.</td>
     <td align="center"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
   </tr>
 </table>
