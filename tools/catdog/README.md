@@ -9,19 +9,21 @@
 ```
 export NODE_OPTIONS=--max-old-space-size=5500
 # for each pair; put `export PAIR=two-cats` first for the two cats (out/twocats, out/squish-cats)
-node tools/catdog/prep.mjs          # both halves in all poses -> out/catdog/Cat.json, Dog.json
-node tools/catdog/slide.mjs         # partners, packed small   -> out/catdog/slide.json
+node tools/catdog/prep.mjs          # all four halves in all poses -> out/catdog/CatR.json, CatL.json, DogL.json, DogR.json
+node tools/catdog/slide.mjs         # partners, packed small   -> out/catdog/slide-R.json, slide-L.json
 node tools/squish/prep.mjs 1.5      # the busts                -> out/squish/data.json
 node tools/squish/grid.mjs          #                          -> out/squish/grid.json
 # then once
-node tools/catdog/page.mjs          # -> out/page/: index.html, and two .json files of models for each pair
+node tools/catdog/page.mjs          # -> out/page/: index.html, and three .json files of models for each pair
 ```
 Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads only the pair that is picked. `#cats`, `#dog`, `#cats-merge` and `#dog-merge` at the end of the address open a pair and a scene.
 
 ## How it works
 - **The dog has the cat's chest, belly and hips** (the user, 2026-12-25), with his own white, spotted, smooth skin and his own head, arm, leg and tail: `catTrunk` in `tools/examples/merge.mjs`, used by the posed pair, the twins and the busts.
 - **Width:** as wide as one character at the hips, flowing out to the shoulders (`TAPER` in `merge.mjs`). The busts stand straight when apart and take that shape as they merge (`slim` in `film.mjs`).
-- **Halves:** `prep.mjs` builds each character as a pair with himself. The twin is that half mirrored in the page.
+- **Halves:** `prep.mjs` builds each character as a pair with himself, right half (R, the viewer's left) and left half (L). **The twin is his real other half, not a flipped copy (the user, 2026-12-26)**: own spots, hair and head, only the pose is mirrored. Right goes with right and left with left, so every point still has a partner. In `match.mjs` and `slide.mjs` the R halves are mirrored to be matched, and the page mirrors them back.
+- **Spots at the middle:** `after` in `half` (`merge.mjs`). Each half is moved outwards a little, so a spot near the middle came out twice. The second half now draws it where the first one has it, and the first one looks the same as before.
+- **Thin cat's left side has marks of his own (the user, 2026-12-26: "not symmetrical, for comparability")**: `tools/examples/thin-cat-sides.mjs`, from the shoulders down. Used only when his left half is built, so the merged pairs and his own entries in Examples don't have them.
 - **Morph, not wipe:** `match.mjs` lays eyes, nose, ears, claws and the outline of the head on each other, so every point has a partner, about 3 mm off on average. `way.x` is the place along the sweep, the same for both. Near the line each point moves over to its partner, so at the line both are one shape, and each is drawn on its own side. Down an arm, a leg, a tail or an ear the line runs as a ring, root to tip.
 - **Arms:** the two hold them differently, so the whole arm swings on shoulder, elbow, wrist and knuckles (`swing` in `page.html`), both characters' arms always in the same pose. Before, points went straight across and the arm was sheared near the line. Sitting, the cat and the dog hold the leg from different sides, so on the way the hand lifts over it: `lift` in `WHO`, metres for each pose. Too much of it puts Medium's hand into his belly.
 - **Forearm and hand** share one wrist (`fitted`): each piece is laid exactly on both its joints, or the hand looks like a loose cuff. Each arm turns by its own numbers (`limb`).
