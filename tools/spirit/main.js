@@ -285,12 +285,16 @@ const GAIT={run:{jog:[0,0,0,.5,.5,0],gallop:[0,0,.50,.62,0,.11]},run6:{jog:[0,.5
 const running=()=>S.move==='run'||S.move==='run6';
 function plan(dt){ const W=body.want, A=body.act, R=running(), Z=WHOLE[S.move]; if(gait.was!==S.move){ gait.was=S.move; gait.since=0; for(const l of limbs) l.planted=false; } gait.since+=dt; gait.rail=R||Z?smooth(0,.4,gait.since):0; Object.assign(W,{front:0,hips:0,arch:0,lean:0,fold:0,tail:0});
   if(R){ const six=S.move==='run6', g=gait.g=smooth(.42,.9,avg('speed')), T_=mix(.62,.56,g); body.beat=((body.beat||0)+dt/T_)%1; gait.reach=mix(.15,.27,g); gait.duty=mix(.46,.27,g); gait.speed=2*gait.reach/(gait.duty*T_); const c=o=>Math.cos(6.2832*(body.beat-o)), j=Math.cos(12.566*(body.beat-.1));
-    W.front=-.03+g*.085*c(.17)+(1-g)*.018*j-(six?.10:0); W.hips=-.02+g*.080*c(.72)+(1-g)*.018*j; W.arch=g*(.12+.34*c(.96)); W.lean=six?0:mix(.18,.52,g)+g*.07*c(.6); W.fold=six?1.12+.07*g*c(.55):.14*g; W.tail=mix(.35,1.0,g)+g*.10*c(.3); }
+    W.front=-.03+g*.085*c(.17)+(1-g)*.018*j; W.hips=-.02+g*.080*c(.72)+(1-g)*.018*j; W.arch=g*(.12+.34*c(.96)); W.lean=mix(.36,1.20,g)+g*.05*c(.6); W.fold=0;      // on four she leans into it, head up
+    if(six){ W.front=-.19+g*.055*c(.17)+(1-g)*.014*j; W.hips=-.08+g*.075*c(.72)+(1-g)*.014*j; W.arch=.33+g*.24*c(.96); W.lean=0; W.fold=1+.03*g*c(.55); }      // on six her human half stays long and level, and the cat half does the curling and stretching
+    W.tail=mix(.35,1.0,g)+g*.10*c(.3); }
   else if(Z){ const k=between(Z.body,(moveT/Z.every)%1,6); W.front=k[1]; W.hips=k[2]; W.arch=k[3]; W.lean=k[4]; W.tail=k[5]; }
   if(TEST?.hold){ Object.assign(W,TEST.hold); Object.assign(A,W); }      // test pictures: one pose, held still
   body.whip+=((R?1:0)-body.whip)*(1-Math.exp(-dt*5)); const q=gait.rail>=1?1:Math.max(1-Math.exp(-dt*8),gait.rail*gait.rail*.5); for(const k in A) A[k]+=(W[k]*(1-front_.f)-A[k])*q; }
 // where a running paw is: along (forward of its middle), up, and whether it's planted
 function stride(l){ const G_=GAIT[S.move], g=gait.g, u=((body.beat-mix(G_.jog[l.i],G_.gallop[l.i],g))%1+1)%1, d=gait.duty, r=gait.reach; if(u<d) return {z:r-2*r*u/d,y:0,down:true,u:0}; const x=(u-d)/(1-d), m=2*r*(1-d)/d, h=x*x*(3-2*x), carry=(x*x*x-2*x*x+x)*-m+(x*x*x-x*x)*-m; return {z:-r+2*r*h+carry*.55,y:Math.sin(Math.PI*x**.85)*mix(.10,.20,g),down:false,u:x}; }
+// where her shoulder is now
+const chest_=byBone.get(named('Chest')); function shoulder(l,o){ return o.set(.20*l.sx,1.385,-.055).sub(chest_.rest).applyQuaternion(chest_.q).add(chest_.x); }
 const phase=(A,l)=>((moveT/A.every+(l.i?A.apart:0)+.12)%1+1)%1;
 function keyed(K,u){ for(let i=1;i<K.length;i++) if(u<=K[i][0]){ const a=K[i-1], b=K[i], x=(u-a[0])/(b[0]-a[0]), f=b[8]===1?x**2.4:b[8]===2?1-(1-x)**1.7:x*x*(3-2*x); return b.map((v,j)=>j&&j<8?mix(a[j],v,f):0); } return K.at(-1); }
 function target(l,out){ const s=clock+l.ph, dn=(l.k===2?hips_:front_).f, A=ATTACK[S.move]; out.copy(l.home); l.pose.set(0,0,0); l.wantFist=0; if(l.grab){ out.copy(l.grab); return; } out.x+=Math.sin(s*.9)*.012; out.y+=Math.sin(s*1.25)*.016; out.z+=Math.cos(s*.75)*.012;
@@ -298,9 +302,9 @@ function target(l,out){ const s=clock+l.ph, dn=(l.k===2?hips_:front_).f, A=ATTAC
   if(dn>0){ if(l.k===0){ out.x+=.05*l.sx*dn; out.y-=.36*dn; out.z+=.10*dn; } else { out.x+=.17*l.sx*dn; out.z+=(l.k===1?.13:0)*dn; } }
   if(A&&l.k===0){ const k=keyed(A.keys,phase(A,l)); out.x+=k[1]*l.sx; out.y+=k[2]; out.z+=k[3]; l.pose.set(k[4],k[5]*l.sx,k[6]*l.sx).multiplyScalar(Math.PI/180); l.wantFist=k[7]; }
   else if(A){ out.y-=.012; out.x+=.02*l.sx; out.z+=l.k===1?.03:-.03; }                                                                                         // the other four brace
-  else if(WHOLE[S.move]){ const Z=WHOLE[S.move], k=between(l.k===0?Z.hands:l.k===1?Z.front:Z.back,(moveT/Z.every)%1,4), up=mix(1,.25,smooth(.02,.0,k[1]+.08)); out.x=l.home.x+(l.k?.03*l.sx:.05*l.sx*smooth(0,.4,Math.abs(k[1]))); out.y=(l.k?l.home.y:out.y)+k[1]*(l.k?1:1); out.z=(l.k?l.home.z:out.z)+k[2]; l.pose.x=k[3]*Math.PI/180; }
+  else if(WHOLE[S.move]){ const Z=WHOLE[S.move], k=between(l.k===0?Z.hands:l.k===1?Z.front:Z.back,(moveT/Z.every)%1,4), up=mix(1,.25,smooth(.02,.0,k[1]+.08)); out.x=l.home.x+(l.k?.03*l.sx:.05*l.sx*smooth(0,.4,Math.abs(k[1]))); out.y=(l.k?l.home.y:out.y)+k[1]*(l.k?1:1); out.z=(l.k?l.home.z:out.z)+k[2]; if(!l.k) out.z+=clamp(shoulder(l,v3).z+.055,-.3,.45)*smooth(0,.3,Math.abs(body.act.front)+Math.abs(body.act.hips)); l.pose.x=k[3]*Math.PI/180; }      // her hands go where her shoulders go
   else if(running()){ const six=S.move==='run6';
-    if(l.k===0&&!six){ out.x+=.05*l.sx; out.y+=-.02+body.act.front+.03*Math.cos(6.2832*(body.beat-.1*l.i)); out.z+=-.10-.10*gait.g; l.pose.set(-1.30,-.5*l.sx,0); }      // on four her hands glide beside her, flames trailing behind
+    if(l.k===0&&!six){ shoulder(l,v3); const g=gait.g, w=6.2832*(body.beat-.13*l.i), t=clock*17+l.i*2.1; out.x=v3.x+.075*l.sx+.012*g*Math.sin(t*.61); out.y=v3.y+mix(-.12,.0,g)+.022*Math.cos(w)+.010*g*Math.sin(t); out.z=v3.z-mix(.28,.37,g); l.pose.set(mix(.85,1.50,g)+.10*g*Math.sin(t+.9)+.06*Math.cos(w-.8),0,(.10+.08*g*Math.sin(t*.61+1))*l.sx); }      // on four her hands are thrown straight back from her shoulders, trailing in the wind, fingers last
     else { const p=TEST?.hold?{z:0,y:0,down:true,u:0}:stride(l), low=FLOOR-BOT[l.k]; out.x=l.home.x*(l.k===0?.60:mix(1,.82,gait.g)); out.z=(l.k===0?.70:l.home.z+(l.k===2?.07:.05)*gait.g)+p.z;
       if(l.k===0){ out.y=FLOOR+.105+p.y; l.pose.set(mix(-1.12,-.35,Math.sin(Math.PI*p.u)),-1.45*l.sx,0); } else { out.y=low+.002+p.y; l.pose.x=p.down?0:Math.sin(Math.PI*Math.min(1,p.u*1.25))*.75*gait.g-(p.u>.8?(p.u-.8)*1.2*gait.g:0); }
       l.step=p.down; } } }
