@@ -147,7 +147,10 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   const poses=()=>chOf(cur())?.poses||[], anims=()=>chOf(cur())?.anims||[];
   function addPose(name){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
     edit(()=>{ const c=chOf(cur()), J=c.joints, o=J.find(j=>j.parent<0)?.o; c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined).map(s=>[s.id,s.value]))}]; }); return n; }
-  function usePose(name){ const p=poses().find(p=>p.name===name); if(!p) return; edit(()=>{ const c=chOf(cur()); c.joints.forEach(j=>{ j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; }); }
+  function strike(p){ edit(()=>{ const c=chOf(cur()); c.joints.forEach(j=>{ j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; }); }
+  function usePose(name){ const p=poses().find(p=>p.name===name); if(p) strike(p); }
+  // The pose he was built in. Sliders that a pose sets go back to 0 too; one that no pose uses is left alone.
+  function restPose(){ if(chOf(cur())) strike({q:{},shapes:Object.fromEntries(poses().flatMap(p=>Object.keys(p.shapes)).map(id=>[id,0]))}); }
   function changePose(name,to){ edit(()=>{ const c=chOf(cur()); if(to===null) c.poses=c.poses.filter(p=>p.name!==name); else if(!c.poses.some(p=>p.name===to)) c.poses.find(p=>p.name===name).name=to; }); }
   // The object's shapes with what has been sculpted so far.
   function sculpted(){ const {d,start,pose,M,old,id}=held, n=E.snapshot(); if(n.nV!==d.nV||n.nF!==d.nF) throw Error('The mesh itself changed, so this shape can\'t be kept.');
@@ -158,7 +161,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     if(keep) edit(()=>{ if(h.was) chOf(cur()).joints=h.fix; find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
-  return {painted,dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,anims,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
+  return {painted,dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,anims,addPose,usePose,restPose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
     bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },

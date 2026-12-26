@@ -187,7 +187,6 @@ export function createRig({E,scene,camera,toast,onChange,host}){
     joints.splice(i,1); joints.forEach(j=>{ if(j.parent>i) j.parent--; }); return p>i?p-1:p; }
   function del(){ if(sel<0||!joints.length) return toast('Select a joint first.'); const before=get(), k=st.mirror?twin(sel,host().middle()):-1, other=joints[k]?.id; let p=drop(sel);
     if(other!==undefined){ const pid=joints[p]?.id, n=joints.findIndex(j=>j.id===other); drop(n); p=joints.findIndex(j=>j.id===pid); } sel=joints.length?Math.min(Math.max(p,0),joints.length-1):-1; push(before); refresh(); }
-  function resetPose(){ const before=get(); joints.forEach(j=>{ j.q=[0,0,0,1]; delete j.o; }); push(before); refresh(); }
   function rename(name){ name=String(name||'').trim().slice(0,36); if(!name||!joints[sel]) return; const before=get(), k=joints.findIndex(q=>q.id===joints[sel].m); if(k>=0) pairNames(sel,k,name); else joints[sel].name=unique(name,sel); push(before); }
   // Give the selected joint and everything below it a mirrored copy, where there is none yet.
   function copyAcross(){ if(sel<0) return toast('Select a joint first.'); const before=get(), mid=host().middle(), to=new Map(), todo=[sel]; let n=0;
@@ -201,7 +200,7 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
   // Other growing spots on one part, without building the skin again.
   function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
-  return {wear,turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,resetPose,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
+  return {wear,turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
     setTool(t){ if((t==='pose'||t==='twist'||t==='spot')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
     show(v){ active=v; grp.visible=v; host()?.light(v); refresh(); }};
 }
