@@ -19,3 +19,6 @@ A test page for the snow leopard's magic hands and paws: blue ghost, gold glow a
 - **The fist** is made in `prep.py` (`fist`). `python3 tools/spirit/fist-check.py` draws it, with anything that passes through the palm in magenta.
 
 To update the live page, copy `out/spirit/index.html` to `spirit-paws-extras/index.html` on `main`.
+
+## Folded down (Run on 6)
+`tuck.mjs` folds her in the page and writes where every point lands; `tuck.py` then reshapes her underside to follow the line the user drew (`LINE` in it) and adds the result to `data.json`. It fades in with `body.act.fold`, so standing is unchanged. `prep.py` writes `data.json` afresh, so after it run: make, tuck.mjs, tuck.py, make. In the app this would be an automatic shape (`match`, see MATHS.md) on the Fold joint; not made yet.
