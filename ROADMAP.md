@@ -168,6 +168,21 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] The cat is asleep on the table, his head resting on his folded arms like a regular cat, ears facing down. His face can be seen: eyes closed, sleeping peacefully
 - [ ] The dog, to the cat's right, is asking for a waiter: a menu in front of him, held in one paw, while the other paw reaches up in the air
 
+## 18. Better characters
+The user's notes, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] Fur on the Thin cat and the Medium sized cat: it looks like clumps now
+- [ ] Feathers on the macaw
+- [ ] The tree frog needs improving too (ask the user what)
+- [ ] Fur and feathers that can move in the wind
+- [ ] Snow leopard taur: better face, paws and hands. Reuse whatever the face, finger and paw work has made by then
+
+## 19. The dolphin is an aquarium
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] His body is an aquarium: the seabed shows through the glass, with 2 seaweeds sticking out of it
+- [ ] A smaller dolphin inside controls the bigger dolphin he is in
+- [ ] Water in the belly: the pooltoy water simulation (Mixmo), a basic wave on the surface, or both. The basic wave is the fallback
+- [ ] To get out, the big dolphin's head opens like a lid. The hinge is on his right side
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
