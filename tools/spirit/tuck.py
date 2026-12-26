@@ -1,6 +1,6 @@
 # Reshapes her underside for when she is folded down, along the line the user drew: python3 tools/spirit/tuck.py
 # Order after a change to her: prep, make, tuck.mjs, tuck.py, make.
-import os; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../out/spirit'))
+import os,sys; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); os.chdir(os.path.join(HERE,'../../out/spirit'))
 import json,base64,numpy as np
 from scipy.sparse import coo_matrix,diags; from scipy.sparse.csgraph import dijkstra; from scipy.spatial import cKDTree; from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
@@ -31,6 +31,7 @@ for _ in range(25): move=.5*move+.5*(A@move)
 # the skin itself is then evened out a little where it creased
 new=q+move; area=(np.linalg.norm(move,axis=1)>.002)[:,None]*s(np.linalg.norm(move,axis=1)/.03)[:,None]
 for _ in range(40): new+=.5*area*((A@new)-new); pass
+def normals(X): N=np.zeros_like(X); c=np.cross(X[G[:,1]]-X[G[:,0]],X[G[:,2]]-X[G[:,0]]); [np.add.at(N,G[:,i],c) for i in range(3)]; return N/np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True))
 # Then every slice of her is stretched to sit between the two drawn lines
 z0=np.arange(-.72,.90,.01); torso=p[:,1]<1.50
 def outline(X,top):
@@ -40,15 +41,22 @@ def outline(X,top):
         if len(y): v[i]=y.max() if top else y.min()
     g=~np.isnan(v); return np.interp(z0,z0[g],v[g])
 def shift(line,top,a,b):      # how far the outline has to go, fading out past the ends of the line
-    line=line[np.argsort(line[:,1])]; d=np.interp(z0,line[:,1],line[:,0])-outline(new,top); return gaussian_filter1d(d,3 if r<2 else 2,mode='nearest')*s((z0-a)/.10)*s((b-z0)/.08)
-for r in range(4):      # stretch, evened out over the skin, and again for what is left
-    lo,hi=outline(new,False),outline(new,True); dl,dh=shift(BOTTOM,False,-.60,.83),shift(TOP,True,-.70,.62); at=lambda v:np.interp(new[:,2],z0,v)
-    print('outline off by: under',abs(dl).max().round(3),'at z',z0[abs(dl).argmax()].round(2),' back',abs(dh).max().round(3),'at z',z0[abs(dh).argmax()].round(2))
-    u=s((new[:,1]-at(lo))/np.maximum(.05,at(hi)-at(lo))); keep=1-s((p[:,1]-1.42)/.10); up=keep*(at(dl)*(1-u)+at(dh)*u)
-    for _ in range(40): up=.4*up+.6*(A@up)
-    new[:,1]+=up
+    line=line[np.argsort(line[:,1])]; d=np.interp(z0,line[:,1],line[:,0])-outline(new,top); return gaussian_filter1d(d,2.5,mode='nearest')*s((z0-a)/.10)*s((b-z0)/.08)
+def fit(n):
+    global new
+    for r in range(n):      # stretch, evened out over the skin, and again for what is left
+        lo,hi=outline(new,False),outline(new,True); dl,dh=shift(BOTTOM,False,-.60,.83),shift(TOP,True,-.70,.62); at=lambda v:np.interp(new[:,2],z0,v)
+        print('outline off by: under',abs(dl).max().round(3),'at z',z0[abs(dl).argmax()].round(2),' back',abs(dh).max().round(3),'at z',z0[abs(dh).argmax()].round(2))
+        u=s((new[:,1]-at(lo))/np.maximum(.05,at(hi)-at(lo))); keep=1-s((p[:,1]-1.42)/.10); up=keep*(at(dl)*(1-u)+at(dh)*u)
+        for _ in range(40): up=.4*up+.6*(A@up)
+        new[:,1]+=up
+fit(3)
+# small pits and streaks where the skin bunched up are evened out, then the lines are met once more
+from even import even
+lo,hi=outline(new,False),outline(new,True); yc=np.interp(new[:,2],z0,gaussian_filter1d((lo+hi)/2,6)); N=normals(new); use=p[:,1]<1.50; use&=new[:,1]>.25
+wt=s((new[:,2]+.22)/.14)*s((.76-new[:,2])/.08)*(1-s((p[:,1]-1.42)/.07)); x,y=even(new[:,2],new[:,0],new[:,1]-yc,(N[:,0],N[:,1]),use,wt,(-.24,.80),size=(.012,9),times=4,finish=(.011,7)); new=np.c_[x,y+yc,new[:,2]]
+fit(3)
 move=new-q
-def normals(X): N=np.zeros_like(X); c=np.cross(X[G[:,1]]-X[G[:,0]],X[G[:,2]]-X[G[:,0]]); [np.add.at(N,G[:,i],c) for i in range(3)]; return N/np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True))
 unit=lambda v:v/np.maximum(1e-9,np.linalg.norm(v,axis=1,keepdims=True)); fix=np.einsum('nab,nb->na',Ri,move[back]); turn=unit(np.einsum('nab,nb->na',Ri,normals(new)[back]))-normals(p)[back]
 on=s(np.linalg.norm(fix,axis=1)/.004); turn*=on[:,None]; print('points moved',int((on>0).sum()),'furthest',np.linalg.norm(fix,axis=1).max().round(3))
 S=float(abs(fix).max()); b=lambda a:base64.b64encode(a.tobytes()).decode(); out=json.load(open('data.json')); out['tuck']=dict(s=S,p=b(np.round(fix/S*32767).astype('<i2')),n=b(np.round(turn/2*127).astype('i1'))); json.dump(out,open('data.json','w'),separators=(',',':'))

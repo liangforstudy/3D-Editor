@@ -1,5 +1,6 @@
 # Packs her body and the paw shapes for the page: python3 tools/spirit/prep.py  (needs numpy scipy trimesh fast-simplification rtree)
-import os; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../out/spirit'))
+import os; HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../out/spirit'))
+import sys; sys.path.insert(0,HERE)
 import json,base64,numpy as np,trimesh,fast_simplification as fs
 from scipy.spatial import cKDTree
 ps={p['name']:p for p in json.load(open('m.json'))}; pads={p['name']:p for p in json.load(open('pads.json'))}
@@ -26,6 +27,11 @@ for j in joints: j['s']={'Front':1.0,'Back':1.18}.get(j['n'],j['s'])      # wher
 print('length',far.max().round(2),[(j['n'],j['s']) for j in joints if ' L' not in j['n'] and ' R' not in j['n']])
 def wear(name,P):      # the app lists the points in another order, so they are matched by place
     p=SP[name]; d,k=cKDTree((np.array(p['P']).reshape(-1,3)-off)/sc).query(P); print('  ',name,'matched within',d.max().round(4)); return dict(si=b64(np.array(p['si']).reshape(-1,4)[k].astype('u1')),sw=b64(np.round(np.array(p['sw']).reshape(-1,4)[k]*255).astype('u1')))
+def smoothed(P,F):      # her sides and back, where the arms went in: the edges of the closed-up arms are evened away. Her chest and tummy stay
+    from even import even,s
+    _,first,back=np.unique(P.round(5),axis=0,return_index=True,return_inverse=True); back=back.ravel(); p=P[first].copy(); G=back[F]; N=np.zeros_like(p); c=np.cross(p[G[:,1]]-p[G[:,0]],p[G[:,2]]-p[G[:,0]]); [np.add.at(N,G[:,i],c) for i in range(3)]; N/=np.maximum(1e-12,np.linalg.norm(N,axis=1,keepdims=True))
+    mid=-.015; ang=abs(np.degrees(np.arctan2(p[:,0],p[:,2]-mid))); w=s((ang-42)/22)*s((p[:,1]-(.93+.05*s((ang-85)/40)))/(.09+.13*s((ang-85)/40)))*s((1.45-p[:,1])/.07)*(p[:,2]>-.24); x,z=even(p[:,1],p[:,0],p[:,2]-mid,(N[:,0],N[:,2]),p[:,2]>-.24,w,(.90,1.48))
+    p[:,0]=x; p[:,2]=z+mid; return p[back]
 def pack(P,F,C=None):
     lo=P.min(0); s=np.maximum(np.ptp(P,axis=0),1e-6); q=np.round((P-lo)/s*65535).astype('<u2'); d=dict(lo=lo.round(6).tolist(),s=s.round(6).tolist(),p=b64(q),i=b64(F.astype('<u2' if len(P)<65536 else '<u4')),n=len(P))
     if C is not None: d['c']=b64(np.round(np.sqrt(np.clip(C,0,1))*255).astype('u1'))
@@ -35,7 +41,7 @@ for n in ['Body','Eyes','Nose','Paw pads','Whiskers']:
     P,F=arr(ps[n]); C=np.array(ps[n]['C']).reshape(-1,3)
     if n=='Body':
         P2,F2=fs.simplify(P.astype('f4'),F.astype('i4'),target_count=118000); _,k=cKDTree(P).query(P2); C=C[k]; P,F=P2.astype(float),F2; print('body',len(P),len(F))
-    out['body'].append(dict(name=n,shine=(ps[n].get('finish') or {}).get('shine',.2),**pack(P,F,C),**wear(n,P),far=b64(np.round(along(P)/3*65535).clip(0,65535).astype('<u2'))))
+    out['body'].append(dict(name=n,shine=(ps[n].get('finish') or {}).get('shine',.2),**pack(smoothed(P,F) if n=='Body' else P,F,C),**wear(n,P),far=b64(np.round(along(P)/3*65535).clip(0,65535).astype('<u2'))))
 # Closing the ghost hand: her real hand's weights and finger joints, turned one after the other
 J={j['n']:np.array(j['p']) for j in joints}; idx={j['n']:i for i,j in enumerate(joints)}; hd=SL['hands'][0]; HT=cKDTree(real(np.array(hd['P']).reshape(-1,3))); HI=np.array(hd['si']).reshape(-1,4); HW=np.array(hd['sw']).reshape(-1,4)
 def turn(axis,deg,at): R=trimesh.transformations.rotation_matrix(np.radians(deg),axis); T=np.eye(4); T[:3,3]=at; U=np.eye(4); U[:3,3]=-np.array(at); return T@R@U
