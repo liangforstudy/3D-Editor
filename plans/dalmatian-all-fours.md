@@ -14,6 +14,10 @@ Written 2026-12-23 against commit 4e9b7b0. Status: steps 1 and 2 built (dog body
 
 A collar joint shares the arm's swing, which removed the ridge on his shoulders; Puppy sit was then fitted to the sheet by search. While a slider changes his body, `js/floor.js` keeps whatever touches the floor on it (recipe key `ground`), in any pose. The moves can use the same code when Dog body runs during a move.
 
+Spots (2026-12-23): `tools/examples/spots.mjs` measures how the skin stretches in every saved pose and reshapes each spot at rest, so none turns into a streak. It runs at the end of `dalmatian-dog.mjs`, so a new pose or body change only needs that script run again.
+
+Growing spots (2026-12-23, branch `growing-spots`, merged into the live app on 2026-12-25; the /growing-spots/ test page is an older copy): the 20 extra spots on his rump and thighs grow as each hip bends (from 27 to 67 degrees) and are gone when he stands, because that skin is bunched up standing. The user asked for them to grow from nothing, and for spots to grow in at the end of the pop-in too. Code: `js/spots.js`; recipe keys `spots` on a part and `"grow": true` on paint. Rig > Add spot (also live, `js/spot-tool.js`) lets the user add, move, size, colour and delete such spots by hand on any character with bones; each follows a chosen bent joint. For the walk: keep the hips bent past 67 degrees through a step, or the spots will pulse.
+
 ## Asked for by the user
 - Walks on all fours, with a clean morph into a real dog's body shape while he is on all fours.
 - Sits when he chooses to, either like a dog or like an anthro dog.

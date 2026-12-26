@@ -224,6 +224,7 @@ The full checklist is in [ROADMAP.md](../ROADMAP.md), and finished items move to
 
 **The characters**
 - **Merge any two:** choose two characters and watch them merge ([plan](../plans/merge-any-two.md))
+- **The Dalmatian's story:** a lost jungle temple, a firefighting cat, and a ring that makes them one
 - **Scenes:** grooming, karaoke, a paw in the mouth, the newspaper, ordering food
 - **Better characters:** fur, feathers and wind, faces, hands and paws
 - **The dolphin's aquarium**, and clothes

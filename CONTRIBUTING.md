@@ -65,6 +65,7 @@ Static files, no build step. three.js comes from the jsDelivr CDN.
 - `examples/`: example recipes and pictures; `tools/`: measuring drawings, building and scoring characters, pictures
 - `tests/`: the tests, grouped by part of the app (`tests/pick.mjs`)
 - `plans/`: written plans for bigger features
+- `docs/`: the guide, and notes on how things were built ([Animate tab](docs/animate-tab.md), [building characters with Opus 4.8](docs/building-characters.md))
 - `viewer/`: the standalone DAE / FBX viewer
 
 Every geometry edit goes through the engine's shared paths (`updateLocal`, `recordBegin/End`, `snapshot/commit`), or normals, picking and undo fall out of sync.

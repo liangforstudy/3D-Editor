@@ -75,7 +75,7 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 - [ ] Try it in Mixmo, then plan the horse separately: his body is built by code, not a GLB
 
 ## 8. Stroke recording
-Like Mixmo and the realistic horse: every brush stroke is recorded, so the model can be rewound and played back like a video.
+[Plan](plans/stroke-recording.md). Like Mixmo and the realistic horse: every brush stroke is recorded, so the model can be rewound and played back like a video.
 - [ ] Record each stroke (tool, settings, path, pressure) as it is made
 - [ ] Pop-in video: made frame by frame from the player (js/player.js)
 - [ ] Undone strokes are recorded too; Show strokes draws the paths, which blend into the exact result
@@ -90,14 +90,14 @@ Like Mixmo and the realistic horse: every brush stroke is recorded, so the model
 
 ## 10. References and maths
 - [ ] Crop one area from a reference sheet (front, side and back on one image)
-- [ ] Edit a maths recipe in the app and rebuild in place
+- [ ] Edit a maths recipe in the app and rebuild in place ([plan](plans/sculpt-the-maths.md))
 
 ## 11. Video editing
 - [ ] Decide scope
 - [ ] Reuse the animation timeline
 
 ## 12. Merging characters
-The code is on the branch `merging-characters`.
+The code is on the branch `merging-characters`. Notes: [merging characters](plans/merging-characters-notes.md), [reverse catdog](plans/reverse-catdog.md), [leg brains](plans/leg-brains.md).
 
 **Merge any two** (the user's plan, 2026-12-26: [plan](plans/merge-any-two.md); not started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
 - [ ] Choose who goes in slot A and slot B. They stand on their own sides, then press Merge. Both can be the same character
@@ -106,7 +106,7 @@ The code is on the branch `merging-characters`.
 - [ ] More merge patterns, besides hard, soft and the slider between them
 
 ## 13. Grooming (licking)
-The user's idea, 2026-12-26. Talk the open questions through with the user before building.
+The user's idea, 2026-12-26 ([plan](plans/grooming.md)). Talk the open questions through with the user before building.
 - [ ] Licking animations: he brings a paw up to his mouth, or bends down to the spot, and grooms himself. Only spots he can really reach
 - [ ] The cat and the dog groom in their own ways
 - [ ] Merged characters: each head controls his own side. Where the cat and dog slider stands decides whose side a body part is, so it also changes who may groom it and how
@@ -168,7 +168,7 @@ The user's notes, 2026-12-26. Not started: talk it through with the user before 
 - [ ] Feathers on the macaw
 - [ ] Tree frog: another agent will compare him with the user's original reference sheet. Maybe also smoother, shinier skin that looks glossy and wet
 - [ ] Fur and feathers that can move in the wind
-- [ ] Snow leopard taur: better face, paws and hands. Reuse whatever the face, finger and paw work has made by then
+- [ ] Snow leopard taur: better face, paws and hands. Reuse whatever the face, finger and paw work has made by then. Her magic hands and paws have [their own plan](plans/spirit-paws.md)
 
 ## 19. The dolphin is an aquarium
 The user's idea, 2026-12-26. Not started: talk it through with the user before building.
@@ -186,6 +186,19 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] Animations for putting them on, taking them off, folding them and putting them on a shelf
 - [ ] Follow the user's own plan in [Mixmo's roadmap](https://github.com/liangforstudy/mixmo/blob/main/roadmap.md), PF-3c: dressing and undressing, then five choices (fold and shelve; fold and leave; toss at the ground; just drop; toss in the air). Folding there is set fold poses, not loose cloth. Its W8 is real clothes. Build once and share
 - [ ] Coming to rest by itself (proposed): loose cloth until it lies still, then he lays it flat and smooths it, which eases it into the first fold pose
+
+## 21. The Dalmatian's story: the ring in the temple
+The user's story, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] The Dalmatian is an explorer. Deep in the jungle he looks for a lost, Mayan-styled temple, and a mysterious ring said to give great strength to whoever wields it
+- [ ] On the way he meets a firefighting cat, and gets jumpscared because he thinks the cat is a monster
+- [ ] In the end they both find the temple
+- [ ] The dog touches the ring. What it really does is make the two of them conjoined
+- [ ] The temple gives them trials, to prove they are worthy of this new form before they can leave
+
+Open questions
+- Which cat is the firefighting cat? The [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/) uses the Thin cat, but the Chonk cat was the one first called "Firefighter cat"
+- What are the trials?
+- Can they pull apart after the ring, as they can on the cat and dog page, or only once they have passed the trials?
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
