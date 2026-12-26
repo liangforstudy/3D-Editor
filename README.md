@@ -20,30 +20,28 @@
   </tr>
   <tr>
     <td align="center"><b>Dalmatian, dog body</b><br>one slider turns him into a real dog, in any pose</td>
-    <td align="center"><b>Dolphin</b><br>a see-through glass belly with brass fittings</td>
+    <td align="center"><b>Dolphin</b><br>isn’t he cute!?!?!?!</td>
     <td align="center"><b>Snow leopard</b><br>slithers in the Animate tab</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/cat-dalmatian.jpg" width="260" alt="The thin cat and the Dalmatian sharing one body, sitting"></td>
     <td align="center"><img src="docs/images/macaw.jpg" width="260" alt="The blue and gold macaw"></td>
-    <td align="center"><img src="docs/images/snow-leopard-floating.jpg" width="260" alt="The snow leopard's floating form, a long body and tail with no arms or legs"></td>
+    <td align="center"><img src="docs/images/frog.jpg" width="260" alt="The tree frog, with round glasses"></td>
   </tr>
   <tr>
     <td align="center"><b>Cat and Dalmatian</b><br>two characters sharing one body</td>
     <td align="center"><b>Macaw</b><br>feathered wings and tail</td>
-    <td align="center"><b>Snow leopard, floating</b><br>her other form, body and tail only</td>
+    <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/frog.jpg" width="260" alt="The tree frog, with round glasses"></td>
     <td align="center"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
   </tr>
   <tr>
-    <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
     <td align="center"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
   </tr>
 </table>
 
-<p align="center">All eight, and more, are in the app under <b>File › Examples</b>.</p>
+<p align="center">All seven, and more, are in the app under <b>File › Examples</b>.</p>
 
 ## What it does
 
