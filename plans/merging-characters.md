@@ -13,6 +13,11 @@ Built the same day, waiting for the user's verdict. `node tools/examples/merge.m
 - Hands: `tools/examples/merge-hands-cats.json`, made with `HANDS=merge-hands-cats.json` in front of `rest-hands.mjs`.
 - **Bug found here that the cat and dog still has:** close to the middle the shared spine holds on to the cat's shin and heel, so in "Sit, legs out" a pointed cone sticks out under his heel. The two cats use `loose` in `sideBySide` for it. The same setting fixes the cat and dog, but then the page has to be built again for them.
 
+## Live since 2026-12-26: arm 4 and real other halves
+The user said to put it live, with arm 4 as the live arm. Arms 1 to 3 stay in their own branches (`arm-swing-lift`, 3ba2501, `arm-swing-draft`): don't delete them.
+- The second dog or cat is his real other half (all four halves are built), with his own spots, marks and hair on body and head. The second dog's spots are version 2, the user's pick. See "How it works" in `tools/catdog/README.md`.
+- The page's models are now `*-right.json` and `*-left.json` beside `*-busts.json`; the old `*-halves.json` are gone.
+
 ## Arms and thigh, 2026-12-26: DONE and live
 **To any agent working on the arm warp: it is already fixed, please don't build it again.** The user said to push this one, 2026-12-26. The code is in 3ba2501 on this branch.
 - **The arm warp on the Slide scene (reported by the user) is fixed**, for both pairs: the whole arm swings on its joints, see "The arms" in `tools/catdog/page.html`. The swing keeps time with the leg, so the hand holds the leg that is there. Around 25% in "Sit, knees out", while the ankle itself changes, hand and ankle still cross for a moment.
