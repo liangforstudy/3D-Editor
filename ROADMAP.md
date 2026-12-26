@@ -113,11 +113,10 @@ The user's idea, 2026-12-26. Talk the open questions through with the user befor
 - [ ] Their relationship changes this: he may groom the other anyway, who gets annoyed and watches helplessly, or that is how a fight starts
 - [ ] The asking shows in body language (a glance, an ear flick). The more body language, the better
 - [ ] The cat is neat: licks his paw, then wipes his face in slow, even strokes. The dog is messy: big sloppy licks and some nibbling at an itch
-- [ ] Licking the other's head when it is low enough: while he stoops to groom himself, idles, or does something else
+- [ ] Licking the other's head when it is low enough: while he stoops to groom himself, idles, or does something else. The first time is a surprise; after a few times the other simply ignores it
+- [ ] Fights stay silly: head bumps, a paw pushing the other's face away, a tug of war, then both sulk. They can also try to pull themselves apart, like before they were merged
 
 Open questions
-- Is a head lick asked for first, or is it a surprise?
-- How far does a fight go?
 - Start with one character alone, or with the merged pair?
 
 Needs: tongues that can come out (check each model), and a reach test for each head and paw. Who owns which body part is also being worked out for the reverse catdog's legs (branch `leg-brains`), so share it.
