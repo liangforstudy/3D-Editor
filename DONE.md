@@ -65,9 +65,9 @@
 - [x] Each project keeps its own reference images, chibi settings and view, in the browser and in project files
 - [x] Fixed: on iPhone, lists and toolbars could not be scrolled by dragging from a button (the haptic switches caught the finger)
 
-## Examples and mascot v2 (2026-12-22)
+## Examples and macaw v2 (2026-12-22)
 - [x] File > Examples: macaw v2, macaw v1, tree frog and dalmatian, with pictures; each opens as its own project
-- [x] Macaw mascot v2, built from the front / side / back sheet
+- [x] Macaw v2, built from the front / side / back sheet
 - [x] Fixed: feathers were built inside out
 
 ## Dalmatian: one skin (2026-12-23)

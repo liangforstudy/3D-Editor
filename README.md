@@ -14,13 +14,13 @@
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/images/dalmatian.jpg" width="260" alt="The Dalmatian, standing"></td>
     <td align="center"><img src="docs/images/dalmatian-dog.jpg" width="260" alt="The Dalmatian on all fours, with a real dog's body"></td>
+    <td align="center"><img src="docs/images/dalmatian.jpg" width="260" alt="The Dalmatian, standing"></td>
     <td align="center"><img src="docs/images/dolphin.jpg" width="260" alt="The dolphin, with a glass belly and brass fittings"></td>
   </tr>
   <tr>
-    <td align="center"><b>Dalmatian</b><br>sculpted, painted and rigged</td>
     <td align="center"><b>Dalmatian, dog body</b><br>one slider turns him into a real dog, in any pose</td>
+    <td align="center"><b>Dalmatian</b><br>sculpted, painted and rigged</td>
     <td align="center"><b>Dolphin</b><br>a see-through glass belly with brass fittings</td>
   </tr>
   <tr>
@@ -31,7 +31,7 @@
   <tr>
     <td align="center"><b>Snow leopard</b><br>slithers in the Animate tab</td>
     <td align="center"><b>Cat and Dalmatian</b><br>two characters sharing one body</td>
-    <td align="center"><b>Macaw</b><br>the mascot, with feathers and bones</td>
+    <td align="center"><b>Macaw</b><br>feathered wings and tail</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/images/snow-leopard-floating.jpg" width="260" alt="The snow leopard's floating form, a long body and tail with no arms or legs"></td>
