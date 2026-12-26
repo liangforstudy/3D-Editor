@@ -29,7 +29,7 @@
     <td align="center"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
   </tr>
   <tr>
-    <td align="center"><b>Cat and Dalmatian</b><br>Promise me, Ill explain 🙏</td>
+    <td align="center"><b>Cat and Dalmatian</b><br>Promise me, I'll explain 🙏</td>
     <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
     <td align="center"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
   </tr>
