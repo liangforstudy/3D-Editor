@@ -159,7 +159,7 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 
 - **Add joint**, **Move joint**, **Name joint**, **Copy to other side**, **Delete joint**
 - **Pose**: drag a joint and the bone above it swings. **Twist** turns a bone on its own length.
-- **Mirror** does the other side as you go. **Reset pose** puts him back.
+- **Mirror** does the other side as you go. **Reset pose** puts him back in the pose he was built in, along with any sliders his saved poses use. **T-pose**, the first button in **Model poses**, is the same thing.
 - **Hide joints** clears the skeleton away so a pose can be judged.
 - In **Objects**, each part follows the nearest bones, one joint only, or nothing.
 
