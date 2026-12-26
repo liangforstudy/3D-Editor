@@ -78,6 +78,7 @@ export async function createSim({load,wasm,xml,brains,roll,poses,rand=Math.rando
     else if(S.state==='four'||sits(S.state)){ hold(aim(S.state,S.bottom),.12); for(let l=0;l<4;l++){ S.doing[l]='working together'; obey(l,before); } if(S.state==='four') want[1]+=.03*Math.sin(S.t*1.7); }
     else if(S.state==='heap'){ for(let l=0;l<4;l++){ idle(l); S.doing[l]=S.stamina[l]<.3?'worn out':S.doing[l]; S.strength[l]*=.35; } want[0]=want[1]=want[10]=want[11]=0; }
     else if(lift){ const to=lift.to==='stand'?new Float32Array(20):aim(lift.to,lift.side); hold(to,lift.to==='stand'?1:.1); for(let l=0;l<4;l++) S.doing[l]='getting into place'; }
+    if(S.wag&&(S.state==='stand'||S.state==='four')) for(const w of [0,1]){ const j=clamp((S.mood[2*w]+S.mood[2*w+1])/2-.75,0,.25)*4; if(j) want[10*w+1]+=(S.state==='four'?.06:.15)*j*Math.sin(wagAt[w]); }      // so happy that his hips swing along
     // muscles
     for(let i=0;i<20;i++){ const l=i%10<2?-1:(i%10-2>>2)+2*(i/10|0), w=i/10|0, k=l<0?(S.strength[2*w]+S.strength[2*w+1])/2:S.strength[l]; V.g[NG*i]=g0[i]*k; V.b[NB*i+1]=-g0[i]*k; V.f[2*i]=-f0[i]*k; V.f[2*i+1]=f0[i]*k; V.c[i]=want[i]; }
     tails(); }
