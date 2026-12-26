@@ -190,15 +190,13 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 ## 21. The Dalmatian's story: the ring in the temple
 The user's story, 2026-12-26. Not started: talk it through with the user before building.
 - [ ] The Dalmatian is an explorer. Deep in the jungle he looks for a lost, Mayan-styled temple, and a mysterious ring said to give great strength to whoever wields it
-- [ ] On the way he meets a firefighting cat, and gets jumpscared because he thinks the cat is a monster
+- [ ] On the way he meets a firefighting cat, and gets jumpscared because he thinks the cat is a monster. All 3 cats (Thin, Chonk and Medium sized) can fight fires
 - [ ] In the end they both find the temple
 - [ ] The dog touches the ring. What it really does is make the two of them conjoined
-- [ ] The temple gives them trials, to prove they are worthy of this new form before they can leave
+- [ ] The temple gives them trials, to prove they are worthy of this new form before they can leave. They can pull apart only once they have passed the trials
 
 Open questions
-- Which cat is the firefighting cat? The [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/) uses the Thin cat, but the Chonk cat was the one first called "Firefighter cat"
 - What are the trials?
-- Can they pull apart after the ring, as they can on the cat and dog page, or only once they have passed the trials?
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
