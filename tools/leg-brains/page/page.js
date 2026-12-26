@@ -37,15 +37,17 @@ $('bars').innerHTML=['Blue L','Blue R','Yellow L','Yellow R'].map((n,i)=>`<span>
   const end=()=>{ if(!on) return; on=false; sp.classList.remove('dragging'); root.classList.remove('drag'); try{ localStorage.setItem(key(),p); }catch{} }; sp.addEventListener('pointerup',end); sp.addEventListener('pointercancel',end); }
 
 /* ---- loading ---- */
-const sizes={'mujoco.wasm':6143410,'skin.bin':5675664}; const got={};
+const sizes={'mujoco.wasm':6143410,'skin-data.json':7567566}; const got={};
 async function file(n,as='arrayBuffer'){ const r=await fetch(n); if(!r.ok) throw Error(n+' did not load'); if(!sizes[n]||!r.body) return r[as](); const rd=r.body.getReader(), parts=[]; let t=0; for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); t+=value.length; got[n]=t; msg('Loading the two dogs',Object.values(got).reduce((a,b)=>a+b,0)/Object.values(sizes).reduce((a,b)=>a+b,0)); } const o=new Uint8Array(t); let k=0; for(const p of parts){ o.set(p,k); k+=p.length; } return o.buffer; }
+// numbers packed as text, because some viewers won't pass plain data files on
+const packed=async n=>{ const s=atob(JSON.parse(new TextDecoder().decode(await file(n))).base64), o=new Uint8Array(s.length); for(let i=0;i<s.length;i++) o[i]=s.charCodeAt(i); return o.buffer; };
 let THREE, look=null, draw=null;
 async function start(){
-  const [{default:load},wasm,xml,stand,tumble,poses]=await Promise.all([import('./mujoco.js'),file('mujoco.wasm'),file('body.xml','text'),file('stand.bin'),file('roll.json','json').catch(()=>null),file('poses.json','json')]);
+  const [{default:load},wasm,xml,stand,tumble,poses]=await Promise.all([import('./mujoco.js'),file('mujoco.wasm'),file('body.xml','text'),packed('stand-data.json'),file('roll.json','json').catch(()=>null),file('poses.json','json')]);
   sim=await createSim({load,wasm:new Uint8Array(wasm),xml,brains:{stand},roll:tumble,poses}); apply();
   try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
   catch{ msg("Can't download the 3D part (three.js). Check your connection and reload. The simulation is still running."); }
-  if(THREE){ const [skin,meta]=await Promise.all([file('skin.bin'),file('skin.json','json')]); stage(skin,meta); $('msg').hidden=true; }
+  if(THREE){ const [skin,meta]=await Promise.all([packed('skin-data.json'),file('skin.json','json')]); stage(skin,meta); $('msg').hidden=true; }
   window.lab={sim,val,apply,cam:v=>stage.cam?.(v)}; requestAnimationFrame(frame); }
 
 /* ---- the stage ---- */
