@@ -5,6 +5,7 @@
  {"character": "Dalmatian", "name": "Dalmatian", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
  {"character": "Dalmatian", "name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},
  {"character": "Dalmatian", "name": "Dalmatian, standing", "file": "dalmatian.json", "picture": "dalmatian.jpg"},
+ {"character": "Dalmatian", "name": "Dalmatian opus 4.8", "file": "dalmatian-opus-4.8.json", "picture": "dalmatian-opus-4.8.jpg"},
  {"character": "Dolphin", "name": "Dolphin v3", "file": "dolphin-v3.json", "picture": "dolphin-v3.jpg"},
  {"character": "Dolphin", "name": "Dolphin v2", "file": "dolphin-v2.json", "picture": "dolphin-v2.jpg"},
  {"character": "Dolphin", "name": "Dolphin v1", "file": "dolphin.json", "picture": "dolphin.jpg"},

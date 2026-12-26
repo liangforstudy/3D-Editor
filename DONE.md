@@ -4,6 +4,9 @@
 - [x] Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
 - [x] The README calls the Medium sized cat Ugly cat, and Cat and Dalmatian Conjoined friends; the app keeps their own names
 
+## Dalmatian opus 4.8 (2026-12-27)
+- [x] Examples: the Dalmatian that Claude Opus 4.8 made, last in the Dalmatian folder. No bones or poses
+
 ## Merged characters (2026-12-25 to 2026-12-26)
 - [x] Examples: Cat and Dalmatian, Medium sized cat and Dalmatian, Cat centaur, Reverse catdog
 - [x] One [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/) instead of three separate pieces: the slider, the three poses, and merging and pulling apart
