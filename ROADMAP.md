@@ -184,11 +184,14 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] To get out, the big dolphin's head opens like a lid. The hinge is on his right side
 - [ ] Out of the big dolphin, the small one can stay on land but can't go anywhere. The user will decide more about him later
 - [ ] The big dolphin can swim, without his clothes
+- [ ] When the red dolphin lies down, the seabed follows gravity and brings the seaweed with it
 
 ## 20. Clothes
 The user's idea, 2026-12-26. Not started: talk it through with the user before building.
 - [ ] The big dolphin can wear clothes, and so can others, like the Dalmatian
 - [ ] Animations for putting them on, taking them off, folding them and putting them on a shelf
+- [ ] Follow the user's own plan in [Mixmo's roadmap](https://github.com/liangforstudy/mixmo/blob/main/roadmap.md), PF-3c: dressing and undressing, then five choices (fold and shelve; fold and leave; toss at the ground; just drop; toss in the air). Folding there is set fold poses, not loose cloth. Its W8 is real clothes. Build once and share
+- [ ] Coming to rest by itself (proposed): loose cloth until it lies still, then he lays it flat and smooths it, which eases it into the first fold pose
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
