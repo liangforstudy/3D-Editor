@@ -2,7 +2,11 @@
 
 https://liangforstudy.github.io/3D-Editor/experiments/
 
-Pages of their own, not part of the app. For now: the legs of the Reverse catdog (two Dalmatians joined at the waist), moved by small trained brains.
+Pages of their own, not part of the app. `index.html` is the list, with a picture for each.
+
+The first three keep their own folders and addresses, and are only linked from here: [`../cat-dog/`](../cat-dog/), [`../spirit-paws-extras/`](../spirit-paws-extras/) and [`../portal/`](../portal/). Their pictures (`cat-dog.jpg`, `spirit-paws.jpg`, `portal.jpg`) are screenshots of those pages.
+
+The other two are the legs of the Reverse catdog (two Dalmatians joined at the waist), moved by small trained brains:
 
 - `getting-up/`: he gets up out of a heap. **Four legs** (belly down, half strength), **Bow** (one bum up, the other dog flat) and **Backwards** (his first alt attempt, on three legs).
 - `leg-brains/`: the first test page, with scenes, moods and tumbling. In it he can't get up by himself; an unseen hand lifts him.
