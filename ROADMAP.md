@@ -172,16 +172,23 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 The user's notes, 2026-12-26. Not started: talk it through with the user before building.
 - [ ] Fur on the Thin cat and the Medium sized cat: it looks like clumps now
 - [ ] Feathers on the macaw
-- [ ] The tree frog needs improving too (ask the user what)
+- [ ] Tree frog: another agent will compare him with the user's original reference sheet. Maybe also smoother, shinier skin that looks glossy and wet
 - [ ] Fur and feathers that can move in the wind
 - [ ] Snow leopard taur: better face, paws and hands. Reuse whatever the face, finger and paw work has made by then
 
 ## 19. The dolphin is an aquarium
 The user's idea, 2026-12-26. Not started: talk it through with the user before building.
 - [ ] His body is an aquarium: the seabed shows through the glass, with 2 seaweeds sticking out of it
-- [ ] A smaller dolphin inside controls the bigger dolphin he is in
+- [ ] A smaller, blue dolphin inside controls the bigger red one. He uses the 2 seaweeds like levers to get around the outside world (the big one copying his swimming is not canon)
 - [ ] Water in the belly: the pooltoy water simulation (Mixmo), a basic wave on the surface, or both. The basic wave is the fallback
 - [ ] To get out, the big dolphin's head opens like a lid. The hinge is on his right side
+- [ ] Out of the big dolphin, the small one can stay on land but can't go anywhere. The user will decide more about him later
+- [ ] The big dolphin can swim, without his clothes
+
+## 20. Clothes
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] The big dolphin can wear clothes, and so can others, like the Dalmatian
+- [ ] Animations for putting them on, taking them off, folding them and putting them on a shelf
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
