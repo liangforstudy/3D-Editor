@@ -10,4 +10,10 @@ A test page for the snow leopard's magic hands and paws: blue ghost, gold glow a
 3. `node tools/spirit/make.mjs` writes `out/spirit/index.html`, one file.
 4. `node tools/spirit/shot.mjs` takes test pictures with a stepped clock.
 
-`main.js` has the simulation and the drawing, `page.html` the layout and controls. Moods are the `MOODS` table near the top of `main.js`: each picks a look and turns its settings up or down. Changes of look go through `changeLook`: heat climbs the old paw before it catches fire, and fire burns out before anything replaces it.
+`main.js` has the simulation and the drawing, `page.html` the layout and controls. Moods are the `MOODS` table near the top of `main.js`: each picks a look and turns its settings up or down. Each paw has its own look, mood and hide (`PAWS`), so every setting is worked out per paw (`val(name, paw)`).
+
+- **Her body** is posed in `bend`. One wave runs from the crown of her head to her tail tip (`far`, measured over her skin in `prep.py`), and the glow uses the same wave. `DOWN` and `RISE` say when each part starts to go down or get up: front first.
+- **Swipe, Punch and Clap** are the `ATTACK` table: a few moments for each hand. `land` makes the ring, sparks and shake.
+- **The fist** is made in `prep.py` (`fist`). `python3 tools/spirit/fist-check.py` draws it, with anything that passes through the palm in magenta.
+
+To update the live page, copy `out/spirit/index.html` to `spirit-paws-extras/index.html` on `main`.
