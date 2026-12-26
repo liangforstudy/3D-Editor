@@ -60,6 +60,9 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 ## 6. Files
 - [ ] Save chosen projects to a private GitHub repo, like the Pixel Art App, sharing its connection if possible
 - [ ] STL export for 3D printing
+  - Exports the pose on screen, at a height you choose in mm
+  - Print check (proposed: the app does it by itself, without Claude): holes, loose floating parts, parts too thin to print, a flat enough base to stand on, steep overhangs. Problem spots light up on the model
+  - STL has no colours. 3MF could come later for colour printers
 
 ## 7. Growing body parts
 For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](https://github.com/liangforstudy/fireship-fable-5-2-horse-with-addons). Needs Melt shape and bones (1b, 1c). The look (decided): the part stretches out of the skin like a bud, staying one continuous skin throughout.
