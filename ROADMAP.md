@@ -198,6 +198,21 @@ The user's story, 2026-12-26. Not started: talk it through with the user before 
 Open questions
 - What are the trials?
 
+## 22. Resting on each other
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] The conjoined pair rests, each leaning onto the other's back and head
+- [ ] In the "Sit, legs out" pose
+- [ ] Both have their eyes shut and their mouths relaxed, a little open
+
+Needs: eyes that shut, and a mouth that opens on the Medium sized cat (see section 14, faces). Resting on a back needs working out, as the pair shares one body: heads and shoulders may be all that can lean.
+
+## 23. Happy birthday
+The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+- [ ] The other one wishes them a happy birthday, in a sitting, legs out pose
+
+Open questions
+- Who is the birthday wish for: the other head, or whoever is watching?
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
