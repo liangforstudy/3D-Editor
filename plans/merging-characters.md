@@ -13,10 +13,10 @@ Built the same day, waiting for the user's verdict. `node tools/examples/merge.m
 - Hands: `tools/examples/merge-hands-cats.json`, made with `HANDS=merge-hands-cats.json` in front of `rest-hands.mjs`.
 - **Bug found here that the cat and dog still has:** close to the middle the shared spine holds on to the cat's shin and heel, so in "Sit, legs out" a pointed cone sticks out under his heel. The two cats use `loose` in `sideBySide` for it. The same setting fixes the cat and dog, but then the page has to be built again for them.
 
-## Arms and thigh, 2026-12-26 (on the branch, not live: ask first)
+## Arms and thigh, 2026-12-26: DONE and live
+**To any agent working on the arm warp: it is already fixed, please don't build it again.** The user said to push this one, 2026-12-26. The code is in 3ba2501 on this branch.
 - **The arm warp on the Slide scene (reported by the user) is fixed**, for both pairs: the whole arm swings on its joints, see "The arms" in `tools/catdog/page.html`. The swing keeps time with the leg, so the hand holds the leg that is there. Around 25% in "Sit, knees out", while the ankle itself changes, hand and ankle still cross for a moment.
 - **The dog's thigh** in "Sit, legs out": the fold underneath is gone (`thigh` in `CATDOG`'s `loose`).
-- To go live: `out/page/` to `cat-dog/` on `main`, and `examples/cat-dalmatian.json` made again for the thigh.
 
 ## Cat centaur (the taur)
 Built 2026-12-25, waiting for the user's verdict: `node tools/examples/cat-centaur.mjs out.json`. Chonk cat on all fours, Thin cat from the waist up, one skin, a clean colour line round the waist. Chonk cat's half has a slimmer chest and narrower shoulders, but his front legs and paws keep their size (both asked for by the user, 2026-12-25): `SLIM` in the script sets how much. 62 bones, about 363,000 triangles, poses Standing, Snarl, Prowl, Sitting, Rearing up and Look back. One tail, Chonk cat's. It needs nothing new in the app, so the recipe opens in the live one. Live in Examples since 2026-12-25 as Cat centaur v1 (first build), v2 (whole front smaller) and v3 (slim chest and shoulders, first legs), for the user to compare; the pick is open. Not tried on an iPhone.
