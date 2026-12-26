@@ -33,9 +33,19 @@
     <td align="center"><b>Cat and Dalmatian</b><br>two characters sharing one body</td>
     <td align="center"><b>Macaw</b><br>the mascot, with feathers and bones</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/images/snow-leopard-floating.jpg" width="260" alt="The snow leopard's floating form, a long body and tail with no arms or legs"></td>
+    <td align="center"><img src="docs/images/frog.jpg" width="260" alt="The tree frog, with round glasses"></td>
+    <td align="center"><img src="docs/images/medium-sized-cat.jpg" width="260" alt="The medium sized cat, with shaggy fur and reflective stripes"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Snow leopard, floating</b><br>her other form, body and tail only</td>
+    <td align="center"><b>Tree frog</b><br>built from front and side drawings</td>
+    <td align="center"><b>Medium sized cat</b><br>shaggy fur, reflective stripes</td>
+  </tr>
 </table>
 
-<p align="center">All six, and more, are in the app under <b>File › Examples</b>.</p>
+<p align="center">All nine, and more, are in the app under <b>File › Examples</b>.</p>
 
 ## What it does
 

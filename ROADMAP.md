@@ -102,6 +102,12 @@ The Thin cat and the Dalmatian as one body with two heads. Work is on the branch
   - Twin slider: the cat's body all the way along, "Two dogs" included
   - Only the merged versions change, not the Dalmatian or the Thin cat on their own
 
+**Merge any two** (the user's plan, 2026-12-26; being talked through, not started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
+- [ ] Choose who goes in slot A and slot B. They stand on their own sides, then press Merge
+- [ ] Two ways to watch it: bust (head and shoulders, as today) and full body
+- [ ] Moving between the three poses instead of switching: to sit, his left hand paw reaches down and he lowers himself; to get up, his legs unfold and he pushes himself up
+- [ ] More merge patterns, besides hard, soft and the slider between them
+
 ## 13. Grooming (licking)
 The user's idea, 2026-12-26. Talk the open questions through with the user before building.
 - [ ] Licking animations: he brings a paw up to his mouth, or bends down to the spot, and grooms himself. Only spots he can really reach
