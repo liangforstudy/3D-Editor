@@ -162,7 +162,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 ## 17. Ordering food
 The user's idea, 2026-12-26. Not started: talk it through with the user before building.
 - [ ] They sit on chairs at a table with a red cloth, like in a high class restaurant
-- [ ] The cat is asleep on the table, on top of his folded arms, ears facing down
+- [ ] The cat is asleep on the table, his head resting on his folded arms like a regular cat, ears facing down. His face can be seen: eyes closed, sleeping peacefully
 - [ ] The dog, to the cat's right, is asking for a waiter: a menu in front of him, held in one paw, while the other paw reaches up in the air
 
 ## Fixes
