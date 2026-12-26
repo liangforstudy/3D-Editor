@@ -127,6 +127,12 @@ Open questions
 
 Needs: tongues that can come out (check each model), and a reach test for each head and paw. Who owns which body part is also being worked out for the reverse catdog's legs (branch `leg-brains`), so share it.
 
+## 14. Karaoke
+The user's idea, 2026-12-26. Talk it through with the user before building.
+- [ ] They take turns to sing. The other one doesn't like it: a hand covers his ear, eyes shut
+
+Needs: a mouth that opens on whoever sings (the Medium sized cat has none yet), and eyes that close.
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
