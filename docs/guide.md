@@ -165,7 +165,7 @@ They only show on the posed model, and a GLB keeps them as posed.
 
 ## Animate
 
-The **Animate** tab plays a character's saved animations. Try it: **File › Examples**, open the snow leopard with her arms, then **Animate › Slither**.
+The **Animate** tab plays a character's saved animations. Try it: **File › Examples**, open the snow leopard with her arms, then **Animate › Slither**. If a character has no animations yet, the tab says so, and points to **Rig › Model poses** if he has poses.
 - **Play / Pause**, **Stop**, **Position** and **Speed** are in its panel. **Move along** slides the floor back, so she seems to travel.
 - If she is in another form, her sliders get there first, then the movement starts.
 - It only shows a pose. Nothing in your model changes, and there is nothing to undo.

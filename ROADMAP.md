@@ -102,6 +102,22 @@ The Thin cat and the Dalmatian as one body with two heads. Work is on the branch
   - Twin slider: the cat's body all the way along, "Two dogs" included
   - Only the merged versions change, not the Dalmatian or the Thin cat on their own
 
+## 13. Grooming (licking)
+The user's idea, 2026-12-26. Talk the open questions through with the user before building.
+- [ ] Licking animations: he brings a paw up to his mouth, or bends down to the spot, and grooms himself. Only spots he can really reach
+- [ ] The cat and the dog groom in their own ways
+- [ ] Merged characters: each head controls his own side. Where the cat and dog slider stands decides whose side a body part is, so it also changes who may groom it and how
+- [ ] Asking first: to groom the other's side, he asks him in his mind. If the other says yes, he grooms it. It works both ways
+- [ ] The same rules for every merged character in the future whose heads can groom each other, not only the cat and dog
+
+Open questions
+- What happens on a no: does he stop, sulk, or ask again later?
+- Can we see the asking (a glance, an ear flick, a thought bubble), or is it silent?
+- How do the cat's and the dog's grooming differ?
+- Start with one character alone, or with the merged pair?
+
+Needs: tongues that can come out (check each model), and a reach test for each head and paw. Who owns which body part is also being worked out for the reverse catdog's legs (branch `leg-brains`), so share it.
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
