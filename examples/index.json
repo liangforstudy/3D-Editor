@@ -13,14 +13,14 @@
  {"character": "Thin cat", "name": "Thin cat", "file": "thin-cat.json", "picture": "thin-cat.jpg"},
  {"character": "Thin cat", "name": "Thin cat, open mouth, bald", "file": "thin-cat-open-bald.json", "picture": "thin-cat-open-bald.jpg"},
  {"character": "Thin cat", "name": "Thin cat, bald", "file": "thin-cat-bald.json", "picture": "thin-cat-bald.jpg"},
- {"character": "Conjoined friends", "name": "Conjoined friends", "file": "cat-dalmatian.json", "picture": "cat-dalmatian.jpg"},
- {"character": "Ugly cat and Dalmatian", "name": "Ugly cat and Dalmatian", "file": "medium-dalmatian.json", "picture": "medium-dalmatian.jpg"},
+ {"character": "Cat and Dalmatian", "name": "Cat and Dalmatian", "file": "cat-dalmatian.json", "picture": "cat-dalmatian.jpg"},
+ {"character": "Medium sized cat and Dalmatian", "name": "Medium sized cat and Dalmatian", "file": "medium-dalmatian.json", "picture": "medium-dalmatian.jpg"},
  {"character": "Reverse catdog", "name": "Reverse catdog", "file": "reverse-catdog.json", "picture": "reverse-catdog.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v3", "file": "cat-centaur-v3.json", "picture": "cat-centaur-v3.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v2", "file": "cat-centaur-v2.json", "picture": "cat-centaur-v2.jpg"},
  {"character": "Cat centaur", "name": "Cat centaur v1", "file": "cat-centaur-v1.json", "picture": "cat-centaur-v1.jpg"},
- {"character": "Ugly cat", "name": "Ugly cat", "file": "medium-sized-cat.json", "picture": "medium-sized-cat.jpg"},
- {"character": "Ugly cat", "name": "Ugly cat, bald", "file": "medium-sized-cat-bald.json", "picture": "medium-sized-cat-bald.jpg"},
+ {"character": "Medium sized cat", "name": "Medium sized cat", "file": "medium-sized-cat.json", "picture": "medium-sized-cat.jpg"},
+ {"character": "Medium sized cat", "name": "Medium sized cat, bald", "file": "medium-sized-cat-bald.json", "picture": "medium-sized-cat-bald.jpg"},
  {"character": "Snow leopard", "name": "Snow leopard, arms", "file": "snow-leopard-arms.json", "picture": "snow-leopard-arms.jpg"},
  {"character": "Snow leopard", "name": "Snow leopard", "file": "snow-leopard.json", "picture": "snow-leopard.jpg"}
 ]

@@ -132,7 +132,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 
 Other agents do these (the user, 2026-12-26):
 - **Music:** the howls and meows
-- **Faces and expressions**, for sections 14 to 16. Needed: eyes that shut fully, and a mouth that opens on the Ugly cat, who has none yet
+- **Faces and expressions**, for sections 14 to 16. Needed: eyes that shut fully, and a mouth that opens on the Medium sized cat, who has none yet
 - **Fingers and feet paws**
 
 ## 15. A paw in the mouth
@@ -164,7 +164,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 
 ## 18. Better characters
 The user's notes, 2026-12-26. Not started: talk it through with the user before building.
-- [ ] Fur on the Thin cat and the Ugly cat: it looks like clumps now
+- [ ] Fur on the Thin cat and the Medium sized cat: it looks like clumps now
 - [ ] Feathers on the macaw
 - [ ] Tree frog: another agent will compare him with the user's original reference sheet. Maybe also smoother, shinier skin that looks glossy and wet
 - [ ] Fur and feathers that can move in the wind

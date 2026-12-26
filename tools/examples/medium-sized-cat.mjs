@@ -1,4 +1,4 @@
-// Ugly cat (was Medium sized cat; files keep the old name), measured from a front / side / back sheet.
+// Medium sized cat, measured from a front / side / back sheet.
 //   node tools/examples/medium-sized-cat.mjs out.json [bald]      bald: the body under the fur, with no hair
 // The body is the drawn outline trimmed by the depth of its fur (about .04 down the back, .01
 // elsewhere). The hair goes on top as its own parts, so any of it can be hidden or removed.
@@ -258,4 +258,4 @@ if(!BALD){
 // Saved poses, in Rig > Model poses. The tail turns round the upright axis, to match either drawn side.
 const tailTo=s=>({'Tail 2':[0,-14*s,0],'Tail 3':[0,-38*s,0],'Tail 4':[0,-26*s,0]});
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:tailTo(1)},{name:'Tail to his right',joints:tailTo(-1)}];
-save(process.argv[2]||'medium-sized-cat.json',{name:'Ugly cat'+(BALD?', bald':''),detail:.0052,joints,parts,poses});
+save(process.argv[2]||'medium-sized-cat.json',{name:'Medium sized cat'+(BALD?', bald':''),detail:.0052,joints,parts,poses});

@@ -23,9 +23,9 @@ The user's plan, 2026-12-26. Written, not started: the user said not to start ye
 | A + B | Bust today | Full body | What is missing |
 |---|---|---|---|
 | Thin cat + Dalmatian | yes | no | full body |
-| Thin cat + Ugly cat | yes | no | full body |
-| Ugly cat + Dalmatian | no | no | both; the merged model is in Examples |
-| Two Dalmatians, two Thins, two Ugly cats | no | no | both; the merged bodies are already on the Slide scene |
+| Thin cat + Medium sized cat | yes | no | full body |
+| Medium sized cat + Dalmatian | no | no | both; the merged model is in Examples |
+| Two Dalmatians, two Thins, two Mediums | no | no | both; the merged bodies are already on the Slide scene |
 | Anyone + Tree frog, then Macaw | no | no | everything. The frog has no tail; the macaw has wings and tail feathers |
 
 A pair that isn't ready is greyed out in the slots, with "Not ready yet". Each new pair is fitted by hand.
@@ -70,8 +70,8 @@ Each one is shown to the user before the next, on a test page. The live page cha
 - [ ] 1. Rough test: Thin cat + Dalmatian sit down and get up, in both sits, left paw and right paw. Shown smooth and choppy, to choose
 - [ ] 2. Full body merge, Thin cat + Dalmatian, checked on the iPhone
 - [ ] 3. Slots A and B, Swap, Bust / Full body, with the two pairs that work today
-- [ ] 4. Two of the same: Dalmatians, Thins, Ugly cats
-- [ ] 5. Ugly cat + Dalmatian
+- [ ] 4. Two of the same: Dalmatians, Thins, Mediums
+- [ ] 5. Medium sized cat + Dalmatian
 - [ ] 6. Tree frog, then Macaw
 - [ ] 7. More merge patterns
 

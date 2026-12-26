@@ -1,7 +1,8 @@
 # Done
 
 ## Names (2026-12-26)
-- [x] Medium sized cat is Ugly cat, Cat and Dalmatian is Conjoined friends, Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
+- [x] Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
+- [x] The README calls the Medium sized cat Ugly cat, and Cat and Dalmatian Conjoined friends; the app keeps their own names
 
 ## Merged characters (2026-12-25 to 2026-12-26)
 - [x] Examples: Cat and Dalmatian, Medium sized cat and Dalmatian, Cat centaur, Reverse catdog
