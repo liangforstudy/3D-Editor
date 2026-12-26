@@ -1,7 +1,7 @@
 // Two characters on one body, side by side: node tools/examples/merge.mjs [out.json] [cat-dalmatian | two-cats]
 // Takes two finished recipes, keeps one arm, leg and tail and the whole head of each, lines the bodies up (`fit`) and
 // joins them with the builder's `split`. A new pair needs a new entry in PAIRS: where each character's joints should go.
-import fs from 'fs'; import {field,shapeList,splitBody,splitTop} from '../../js/maths.js'; import {save} from '../kit.mjs'; import * as THREE from 'three'; import {aim} from './aim.mjs'; import {ownSides} from './thin-cat-sides.mjs'; import {secondSpots} from './second-dog-spots.mjs';
+import fs from 'fs'; import {field,shapeList,splitBody,splitTop} from '../../js/maths.js'; import {save} from '../kit.mjs'; import * as THREE from 'three'; import {aim} from './aim.mjs'; import {ownSides} from './thin-cat-sides.mjs'; import {secondSpots} from './second-dog-spots.mjs'; import {secondThin,secondMedium} from './second-cats.mjs';
 const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), len=a=>Math.hypot(...a), lerp=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), r4=x=>Math.round(x*1e4)/1e4, clone=o=>JSON.parse(JSON.stringify(o));
 const GROUP=n=>/^(Shoulder|Elbow|Wrist|Knuckle|Finger|Index|Middle|Ring|Pinky|Little|Thumb)/.test(n)?'arm':/^(Hip|Thigh|Knee|Hock|Ankle|Toe)(?!s$)/.test(n)||n==='Toes'?'leg':/^Tail/.test(n)?'tail':/^(Head|Jaw|Ear)/.test(n)?'head':'trunk';
 
@@ -136,15 +136,15 @@ export function catTrunk(dog,cat){ const body=h=>h.parts.find(p=>p.name===h.name
 
 // One half of each, on whichever side it is asked for.
 // His left half has marks of its own, so his two sides can be told apart; the merged pairs in Examples use his right one.
-const CAT=(o)=>half(thigh((o.side==='L'?ownSides:R=>R)(load('thin-cat-open'))),{belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Thigh:[.0334,-.04,.0435],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]},...o});
+const CAT=(o)=>half(thigh((o.side==='L'?R=>(o.after?secondThin:R=>R)(ownSides(R)):R=>R)(load('thin-cat-open'))),{belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1.5,fine:1.4,rest:1.5},fit:{Hips:[.05,-.05,.06],Spine:[.05,-.05,.075],Chest:[.05,-.05,-.03],Neck:[.065,-.05,-.1],Head:[.15,.03,-.186],Shoulder:[.05,-.05,-.1],Hip:[.035,-.045,.055],Thigh:[.0334,-.04,.0435],Knee:[.03,-.03,.02],Hock:[.03,-.01,0],Toes:[.03,0,0],'Ear tip in':[.222,.1,-.16],'Tail 1':[.06,-.05,.06],'Tail 3':[.09,-.03,.05],'Tail tip':[.13,-.01,.05]},...o});
 // The second dog (`after`) has his own random spots on head, neck, ears and tail. SPOTS=<number> in front of node picks others.
-export const SEED=+(process.env.SPOTS||4);
+export const SEED=+(process.env.SPOTS||2);
 const DOG=(o)=>catTrunk(half(thigh(flop(grip((o.after?R=>secondSpots(R,SEED):R=>R)(load('dalmatian-open'))))),{spots:'Spots',stiff:1.7,heavy:{Body:1.2,fine:1.3,Claws:2.2,Glasses:1.35,rest:1.5},scale:1.05,down:true,fit:{Hips:[.05,.036,0],Neck:[.09,.036,0],Head:[.15,.036,0],Shoulder:[.075,.036,0],Elbow:[.14,.036,0],Wrist:[.2,.036,.02],Hip:[.035,.036,0],Thigh:[.035,.0307,0],Knee:[.035,.02,0],Hock:[.035,.006,0],Toes:[.03,0,0],'Tail 1':[.05,.036,0],'Tail tip':[.12,.036,0]},...o}),CAT({...o,name:o.name}));
 // Two hunched cats: both keep their hunch. Thin moves back and down a little, Medium up. Neither borrows the other's trunk.
 export const FITS={THIN:{Hips:[.05,-.06,-.04],Spine:[.05,-.055,-.04],Chest:[.05,-.04,-.065],Neck:[.05,-.035,-.085],Head:[.155,.01,-.08],Shoulder:[.05,-.04,-.085],Hip:[.035,-.055,-.035],Thigh:[.034,-.05,-.035],Knee:[.03,-.035,-.035],Hock:[.03,-.01,-.03],Toes:[.03,0,-.03],'Ear tip in':[.227,.08,-.054],'Tail 1':[.06,-.06,-.04],'Tail 3':[.09,-.04,-.05],'Tail tip':[.15,-.01,-.05]},
   MEDIUM:{Hips:[.05,.05,.02],Spine:[.05,.045,.02],Chest:[.05,.035,.025],Neck:[.09,.03,.02],Head:[.205,.03,-.02],Shoulder:[.05,.035,.02],Hip:[.035,.045,.02],Thigh:[.035,.038,.02],Knee:[.03,.028,.015],Hock:[.03,.01,0],Toes:[.03,0,0],'Ear tip in':[.24,.045,-.03],'Tail 1':[.07,.05,.02],'Tail 3':[.13,.02,0],'Tail tip':[.2,0,0]}};
 export const THIN=o=>CAT({slim:undefined,throat:[1.54,.37],snout:[1.4,.36],fit:FITS.THIN,heavy:{Body:1.65,fine:1.5,rest:1.5},...o});
-export const MEDIUM=o=>half(thigh(load('medium-sized-cat')),{chin:1.31,snout:[1.31,.26],heavy:{Body:.95,fine:1.3,Eyelids:1.4,Ears:1.45,Hands:1.4,Eyes:1.4,rest:1.35},fit:FITS.MEDIUM,...o});
+export const MEDIUM=o=>half(thigh((o.after?secondMedium:R=>R)(load('medium-sized-cat'))),{chin:1.31,snout:[1.31,.26],heavy:{Body:.95,fine:1.3,Eyelids:1.4,Ears:1.45,Hands:1.4,Eyes:1.4,rest:1.35},fit:FITS.MEDIUM,...o});
 export const HALF={CAT,DOG,THIN,MEDIUM};
 // As wide as one character at the hips and legs, flowing smoothly out to the two-headed width at the shoulders (the user, 2026-12-25).
 export const TAPER={Hips:0,Hip:0,Thigh:0,Knee:0,Hock:0,Toes:0,Spine:.3,Chest:.85};
