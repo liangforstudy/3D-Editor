@@ -1,0 +1,17 @@
+    2s   0.01M got up   0% in 0.0 s | reward -0.08 spread 0.61
+   62s   0.18M got up   0% in 0.0 s | reward -0.00 spread 0.52
+  123s   0.35M got up   0% in 0.0 s | reward 0.28 spread 0.47
+  184s   0.52M got up   0% in 0.0 s | reward 0.82 spread 0.45
+  245s   0.70M got up   0% in 0.0 s | reward 1.09 spread 0.42
+  305s   0.87M got up   0% in 0.0 s | reward 1.38 spread 0.39
+  365s   1.04M got up   0% in 0.0 s | reward 1.43 spread 0.37
+  426s   1.21M got up   0% in 0.0 s | reward 1.66 spread 0.36
+  486s   1.39M got up  53% in 5.6 s | reward 1.92 spread 0.35
+  546s   1.51M got up   0% in 0.0 s | reward 1.99 spread 0.34
+  606s   1.65M got up   0% in 0.0 s | reward 1.91 spread 0.34
+  668s   1.82M got up   6% in 6.8 s | reward 1.86 spread 0.35
+  728s   2.00M got up   0% in 0.0 s | reward 1.94 spread 0.36
+  788s   2.16M got up   0% in 0.0 s | reward 2.04 spread 0.36
+  848s   2.32M got up   0% in 0.0 s | reward 2.06 spread 0.36
+  909s   2.46M got up   0% in 0.0 s | reward 2.19 spread 0.36
+  969s   2.62M got up   0% in 0.0 s | reward 2.23 spread 0.35
