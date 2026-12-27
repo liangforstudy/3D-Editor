@@ -1,5 +1,5 @@
 // The page: draws the two dogs on top of the physics, and connects the sliders to their mind (sim.js).
-import {createSim,DT,TAPE,RUNS,runs,mark,kept,keptTail,keptSim,keptRow,cut} from './sim.js';
+import {createSim,DT,TAPE,RUNS,mark,kept,keptTail,keptSim,keptRow,cut} from './sim.js';
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, BLUE='#6fa3e8', YELLOW='#f2b632';
 const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').firstElementChild.style.width=Math.max(3,done*100)+'%'; $('bar').hidden=done===undefined; };
 
@@ -40,7 +40,7 @@ let paused=false, past=null;      // past: which kept pose is on show, or null f
 let saved=null;      // a saved pose on show, instead of the recording
 const pause=p=>{ paused=p; if(!p) saved=null; $('bPause').textContent=p?'▶':'❚❚'; $('bPause').setAttribute('aria-label',p?'Play':'Pause'); $('bPause').title=(p?'Play':'Pause')+' (Space)'; };
 let clip=null, inA=null, outB=null;      // clip: a saved animation that is open instead of the recording. inA, outB: the start and end you set
-const tape=()=>clip?clip.tape:TAPE, noRange=()=>{ inA=outB=null; }; TAPE.busy=()=>!clip&&(inA!==null||outB!==null);      // a start or end you set is never recorded over
+const tape=()=>clip?clip.tape:TAPE, noRange=()=>{ inA=outB=null; }; TAPE.busy=()=>!clip&&(inA!==null||outB!==null);      // a start or end you set is never thrown away
 const live=()=>{ past=saved=null; if(clip){ clip=null; noRange(); reelDraw(); } }, go=i=>{ saved=null; const r=tape(); past=clamp(Math.round(i),r.from,r.n-1); if(!clip&&past>=r.n-1) past=null; };
 const hop=k=>{ if(!sim) return; pause(true); if(past===null&&k>0) return; go((past??tape().n-1)+k); };
 for(const [id,k] of [['bBack',-1],['bOn',1]]){ const b=$(id); let wait=0, held=false; const stop=()=>{ clearTimeout(wait); clearInterval(wait); wait=0; };      // tap: one pose. Hold: keeps going.
@@ -275,7 +275,7 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
 /* ---- every frame ---- */
 let was=0, owed=0, frames=0, since=0;
 const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow'],tail:['Propped up!','Trying to get up'],crab:['Crab!','Trying to get up'],two:['On two feet!','Trying to get up']};
-function words(){ if(clip&&!saved){ $('state').textContent=clip.name; $('sub').textContent=(past*DT).toFixed(1)+' of '+((clip.tape.n-1)*DT).toFixed(1)+' s'; return; } if(saved){ $('state').textContent=saved.name; $('sub').textContent=saved.want?'A pose you like':'A pose you don\'t want'; return; } const S=past===null?sim.S:kept(past).S, one=past===null?sim:keptSim(past), [yes,no]=SAY[WAYS[one.way].kind||one.way], tail=S.up&&S.tail?', on his tail':'', when=[one===sim?'':WAYS[one.way].name,one===sim&&S.age===val.age?'':one.copies[S.age].name].filter(Boolean).map(x=>x+' · ').join(''); $('state').textContent=S.ouch?'Ouch, his knee!':S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=sim.S.tries?`${sim.S.ups} of ${sim.S.tries} tries${runs().length>RUNS?' · first '+RUNS+' kept':''}`:''; }
+function words(){ if(clip&&!saved){ $('state').textContent=clip.name; $('sub').textContent=(past*DT).toFixed(1)+' of '+((clip.tape.n-1)*DT).toFixed(1)+' s'; return; } if(saved){ $('state').textContent=saved.name; $('sub').textContent=saved.want?'A pose you like':'A pose you don\'t want'; return; } const S=past===null?sim.S:kept(past).S, one=past===null?sim:keptSim(past), [yes,no]=SAY[WAYS[one.way].kind||one.way], tail=S.up&&S.tail?', on his tail':'', when=[one===sim?'':WAYS[one.way].name,one===sim&&S.age===val.age?'':one.copies[S.age].name].filter(Boolean).map(x=>x+' · ').join(''); $('state').textContent=S.ouch?'Ouch, his knee!':S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=sim.S.tries?`${sim.S.ups} of ${sim.S.tries} tries${TAPE.from>0?' · last '+RUNS+' kept':''}`:''; }
 function frame(t){ requestAnimationFrame(frame); const gap=Math.min(.1,(t-was)/1000||0); was=t; if(!paused){ owed+=gap*val.speed; let k=0; while(owed>=DT&&k++<4){ if(past===null) sim.step(); else if(clip&&past>=clip.tape.n-1){ if(film){ film.end(); break; } go(0); } else go(past+1); owed-=DT; } if(k>4) owed=0; }
   if(draw){ stage.pose(); stage.circle(); stage.gizmo(); draw(); } player(); frames++; if(t-since>500){ $('fps').textContent=Math.round(frames*1000/(t-since))+' fps'; frames=0; since=t; } if(frames%6===0) words(); }
 start().catch(e=>{ console.error(e); msg("This couldn't start: "+e.message+'. Reload to try again.'); });

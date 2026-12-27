@@ -159,6 +159,7 @@ He then practised from zero for 45 minutes on floors picked at random, from 0.25
 
 - **The recorder:** both getting-up pages now keep every pose, 50 a second. Going back shows the kept pose; nothing is worked out again. The idea comes from the replay recorder in the realistic horse. Checked on 1,200 poses: no difference at all.
 - One pose is 432 bytes, so a minute takes 1.3 MB. The recordings may use 250 MB in all, which is more than 3 hours. After that the oldest go first.
+- **Since 28 December 2026** only the last 5 rounds are kept, the one he is in now included. Older ones are thrown away. (Before, the first 9 were kept, plus the newest.)
 - **The bug:** after a while the page's new heaps were broken, and he started from his standing pose instead of a random one. The drops were easier than they should have been. It is fixed, and every score "in the page's own code" above was measured again. They hardly changed. The scores from training were never affected.
 
 ## 9. Poses worth keeping, and one to avoid
