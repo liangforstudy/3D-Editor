@@ -278,7 +278,7 @@ The **On two feet** button (28 December 2026). He gets up straight onto blue's t
 **How:** three parts take turns. One brain gets him up, a second one catches him, and a balance formula (the reflex) holds him still once he is nearly steady. If he falls, the first brain starts again. Details: [two-feet/](two-feet/README.md).
 
 - **In training, 400 fresh heaps, 8 s each:** standing at the end in 87 to 88%, up after 1.3 s. Yellow's longest push is 0.14 s on average. The tails carry about 2 N of his 420 N.
-- **In the page, 100 heaps:** up 100 times, still standing at 10 s 96 times. The page gives him 12 s to try, so a fall costs him less.
+- **In the page, 100 heaps:** up 100 times, still standing at 10 s 96 times. He had 10 s here instead of 8, so more time to recover from a fall.
 
 ![Four tries, from a heap onto two feet](pictures/two-feet.jpg)
 
