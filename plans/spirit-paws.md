@@ -67,3 +67,17 @@ Everything in the list below is in it too. Claude's choices, not confirmed:
 
 ## To bring it into the app
 - It needs the paw shapes prepared when the character is built, and a way to run only while the ghost paws show. Check the phone's speed first.
+
+## New layout and new movement, live on the extras page since 2026-12-27
+**Layout, for new users:** four tabs at the bottom, Moves, Look, Paws, Scene. It opens on Moves. The Moves icon is one of four cat taurs, two of them drawn by the user: random each visit, or picked under Scene > Icon. Swipe, Punch, Clap, Slam and Jump play once a tap. Tips are under "?", and Start over asks first.
+
+**The user's rules for how she moves:**
+- In the slither the front of her cat half never leaves the floor. The lower she goes, the more of her front touches, down to her chest, while she looks at what's in front of her.
+- No bulging belly when she lowers.
+- Standing while doing moves, her paws are on the floor.
+- Run on 6: her whole upper body slides back, and curls and stretches with each stride.
+- Run to slither: she dives like a penguin. Touching the ground slows her down, she slithers very fast to keep her momentum, then slowly gets up to the angle set in Front up, never mechanically.
+- Slither to run: the same in reverse, a surge forward.
+- Her tail flows behind her smoothly. A hard limit on how far each tail bone turns made it snap from pose to pose: don't do that again.
+
+**Still open:** a small patch in the crease under the tail stretches to about 3.5 times. Stand to Slither still goes down the old way. The main app does not have any of this.
