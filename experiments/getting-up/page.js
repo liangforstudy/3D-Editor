@@ -11,7 +11,8 @@ const WAYS={ fours:{name:'Four legs',xml:'body-fours.xml',copies:'copies-fours.j
   a:{name:'Round A',kind:'fours',xml:'body-round-a.xml',copies:'copies-round-a.json',power:.5},      // less sliding, same grip as before
   b:{name:'Round B',kind:'fours',xml:'body-round-b.xml',copies:'copies-round-b.json',power:.5},
   crab:{name:'Crab',kind:'crab',xml:'body-round-a.xml',copies:'copies-crab.json',power:.5},
-  slow:{name:'Slow',kind:'fours',xml:'body-round-a.xml',copies:'copies-slow.json',first:'copies-bow.json',power:.5} };      // one pair up first (the bow), then the other      // less sliding, more grip: pads 1.5, fur 1.2
+  slow:{name:'Slow',kind:'fours',xml:'body-round-a.xml',copies:'copies-slow.json',first:'copies-bow.json',power:.5},
+  calm:{name:'Calmer',kind:'fours',xml:'body-round-a.xml',copies:'copies-calmer.json',first:'copies-bow.json',ease:.88,power:.5} };      // one pair up first (the bow), then the other      // less sliding, more grip: pads 1.5, fur 1.2
 const KEY='gettingUp.v3', store={get(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } },set(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch{} }};
 const pct=v=>Math.round(v*100)+'%'; let copies=[];
 const SL={ age:["How long they've been merged",0,16,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], floor:['Floor',.2,1.6,.05,1,v=>v<.35?'slippery tiles':v<.6?'smooth wood':v<.85?'worn floor':v<1.2?'dry floor':'carpet'], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
@@ -29,7 +30,7 @@ function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL
 for(const k in TG) $(k).addEventListener('change',e=>{ val[k]=e.target.checked; apply(); });
 // Change what he does: a fresh body and brains, a new heap.
 let busy=0; const sims={};
-async function get(k){ const w=WAYS[k]; if(!sims[k]){ const [xml,brains,bows]=await Promise.all([file(w.xml,'text'),file(w.copies,'json'),w.first&&file(w.first,'json')]); if(!sims[k]){ const s=await createSim({mj:engine,xml,brains,way:w.kind||k,first:bows?.at(-1)}); s.copies=brains; s.way=k; sims[k]=s; } } return sims[k]; }
+async function get(k){ const w=WAYS[k]; if(!sims[k]){ const [xml,brains,bows]=await Promise.all([file(w.xml,'text'),file(w.copies,'json'),w.first&&file(w.first,'json')]); if(!sims[k]){ const s=await createSim({mj:engine,xml,brains,way:w.kind||k,first:bows?.at(-1),ease:w.ease}); s.copies=brains; s.way=k; sims[k]=s; } } return sims[k]; }
 async function way(k,fresh){ const w=WAYS[k], me=++busy; await get(k); if(me!==busy) return;
   const other=sim&&sim!==sims[k]; live(); sim=sims[k]; copies=sim.copies; val.way=k; const last=copies.length-1, ageRow=$('age').closest('.sl'); $('age').max=last; ageRow.dataset.def=w.start??last; ageRow.hidden=!last; $('power').closest('.sl').dataset.def=w.power; if(fresh){ val.age=w.start??last; val.power=w.power; } val.age=Math.min(val.age,last);
   for(const b of document.querySelectorAll('[data-way]')){ b.classList.toggle('on',b.dataset.way===k); b.setAttribute('aria-pressed',b.dataset.way===k); } apply(); mark(other?'change':'new',other?w.name+' · '+copies[val.age].name:'New heap'); sim.drop(); }

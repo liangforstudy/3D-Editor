@@ -21,7 +21,7 @@ const UPK=[.25,.13,.35,.5,1.1,.5,.35,.5,1.1,.5], DNK=[.25,.13,.35,1.02,.17,.5,.3
 function net(c){ const SIZE=[c.layers[0].d.length>165200?389:386,160,96,10];      // the newer brains also feel which way is up
   const un=({s,d})=>{ const b=atob(d), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer),v=>v*s/32767); }, L=[0,1,2].map(l=>({w:un(c.layers[2*l]),b:un(c.layers[2*l+1]),y:new Float32Array(SIZE[l+1])}));
   return x=>{ L.forEach(({w,b,y},l)=>{ const n=x.length; for(let i=0,k=0;i<y.length;i++){ let s=b[i]; for(let j=0;j<n;j++) s+=w[k++]*x[j]; y[i]=l<2?Math.tanh(s):s; } x=y; }); return x; }; }
-export async function createSim({mj,xml,brains,way,first,rand=Math.random}){
+export async function createSim({mj,xml,brains,way,first,ease,rand=Math.random}){
   const M=mj.MjModel.from_xml_string(xml), D=new mj.MjData(M), think=brains.map(net), bow=first&&net(first), gauss=()=>Math.sqrt(-2*Math.log(rand()+1e-12))*Math.cos(6.283185*rand());
   let V; const views=()=>{ if(!V||!V.q.length) V={q:D.qpos,v:D.qvel,c:D.ctrl,s:D.sensordata,x:D.xmat,p:D.xpos,h:D.xquat,g:M.actuator_gainprm,b:M.actuator_biasprm,f:M.actuator_forcerange,r:M.geom_friction}; return V; }; views();
   const nu=M.nu, trn=Array.from(M.actuator_trnid), jq=[], jv=[], act={}, body={}; for(let i=0;i<nu;i++){ jq.push(M.jnt_qposadr[trn[2*i]]); jv.push(M.jnt_dofadr[trn[2*i]]); act[M.actuator(i).name]=i; } for(let b=0;b<M.nbody;b++) body[M.body(b).name]=b;
@@ -30,7 +30,8 @@ export async function createSim({mj,xml,brains,way,first,rand=Math.random}){
   const legOfMuscle=Object.fromEntries(['BL','BR','TL','TR'].flatMap((l,n)=>['hipR','hipP','knee','hock'].map(j=>[act[l[0]+j+l[1]],n]))), sore=[0,0,0,0];      // seconds each leg stays weak after an ouch
   const muscles=()=>{ for(const i of limbs){ const s=S.sore?sore[legOfMuscle[i]]||0:0, k=S.power*(1-.75*Math.min(1,s/.3)); V.g[NG*i]=g0[NG*i]*k; V.b[NB*i+1]=-g0[NG*i]*k; V.f[2*i]=f0[2*i]*k; V.f[2*i+1]=f0[2*i+1]*k; } for(let i=0;i<r0.length;i+=3) V.r[i]=r0[i]*S.floor; };      // the floor's grip
   function feel(w,f){ const {q,v,s}=V, o=22*w; for(let i=0;i<10;i++){ const a=VIEW[w][i]; f[i]=q[jq[a]]; f[10+i]=.1*v[jv[a]]; f[20+i]=order[w][i]; } for(let i=0;i<4;i++) f[30+i]=s[o+i]/300; for(let i=0;i<3;i++){ const g=w&&i?-1:1; f[34+i]=g*s[o+4+i]/500; f[37+i]=g*s[o+7+i]/150; } for(let i=0;i<8;i++) f[40+i]=(s[o+10+i]+(i<4?s[o+18+i]:0))/300; for(let i=0;i<FR;i++) f[i]=clamp(f[i],-4,4); }
-  function drive(w,a){ for(let i=0;i<10;i++){ const u=order[w][i]=clamp(a[i],-2,2), y=soft[w][i]=.5*soft[w][i]+.5*u; V.c[VIEW[w][i]]=y*(y>0?UPK[i]:DNK[i]); } }
+  function drive(w,a){ for(let i=0;i<10;i++){ const u=order[w][i]=clamp(a[i],-2,2), k=ease&&bow&&!bowing?ease:.5, y=soft[w][i]=k*soft[w][i]+(1-k)*u;      // ease: muscles that change their push more slowly, once the second pair is getting up
+      V.c[VIEW[w][i]]=y*(y>0?UPK[i]:DNK[i]); } }
   function run(){ for(const w of [0,1]){ V.c[back[2*w]]=V.c[10*w]; V.c[back[2*w+1]]=V.c[10*w+1]; V.c[tail[2*w]]=T[w].lift; } for(let k=0;k<5;k++){ for(const w of [0,1]) V.c[tail[2*w+1]]=T[w].amp*Math.sin(6.283*T[w].hz*(clock+=.002)+w); mj.mj_step(M,D); views(); } }
   function low(D1=D){ mj.mj_kinematics(M,D1); views(); const z=D1.geom_xpos, R=D1.geom_xmat, s=M.geom_size, t=M.geom_type, c=M.geom_contype; let lo=9; for(let g=1;g<M.ngeom;g++) if(c[g]) lo=Math.min(lo,z[3*g+2]-s[3*g]-(t[g]===3?Math.abs(R[9*g+8])*s[3*g+1]:0)); return lo; }
   const tailGeoms=[]; for(let g=1;g<M.ngeom;g++) if(/tail/.test(M.body(M.geom_bodyid[g]).name)) tailGeoms.push(g);

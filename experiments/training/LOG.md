@@ -238,9 +238,21 @@ Top row: the second half, starting from the bow. The two rows below are from a p
 
 Files: `getup/slow/`.
 
+### Calmer: the same getup with slower muscles
+
+The **Calmer** button. Slow stays as it was ("good enough, it gives more personality").
+
+- **What makes him calmer is his muscles, not practice.** Once the second pair starts to get up, each muscle changes its push about four times more slowly. Slow's own brain copes with that straight away.
+- In the page, 40 heaps: hips rise at up to 0.71 m/s (Slow 1.06), up 38 times, in 2.6 s.
+- The first practices with it broke him within minutes. Cause: while the trainer warmed up, nothing changed, so it took its steps to be too small and made them bigger and bigger, up to 80 times. The first real change then wrecked him. Fixed in `getup/calmer/g.c`. This probably spoiled the earlier restarts in this section too.
+
+![Slow above, Calmer below](pictures/calmer.jpg)
+
+Files: `getup/calmer/`.
+
 ## Next
 
-- A slow getup that really is slow, and that uses his knees for a push.
+- Practice for Calmer: fewer hard knee landings, flatter paws, a push from the knee.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
 ## Not tested
