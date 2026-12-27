@@ -5,27 +5,33 @@ const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').fir
 
 /* ---- controls ---- */
 // The ways he can get up. Each has its own body, saved brains and usual strength.
-const WAYS={ fours:{name:'Four legs',xml:'body-fours.xml',copies:'copies-fours.json',power:.5}, bow:{name:'Bow',xml:'body-fours.xml',copies:'copies-bow.json',power:.5}, back:{name:'Backwards',xml:'body-backwards.xml',copies:'copies-backwards.json',power:1} };
-const KEY='gettingUp.v2', store={get(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } },set(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch{} }};
+const HISTORY=window.ATTEMPTS, WAYS=HISTORY||{ fours:{name:'Four legs',xml:'body-fours.xml',copies:'copies-fours.json',power:.5}, bow:{name:'Bow',xml:'body-fours.xml',copies:'copies-bow.json',power:.5}, back:{name:'Backwards',xml:'body-backwards.xml',copies:'copies-backwards.json',power:1} };
+const KEY=HISTORY?'attempts.v1':'gettingUp.v2', store={get(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } },set(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch{} }};
 const pct=v=>Math.round(v*100)+'%'; let copies=[];
 const SL={ age:["How long they've been merged",0,14,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], floor:['Floor',.2,1.6,.05,1,v=>v<.35?'slippery tiles':v<.6?'smooth wood':v<.85?'worn floor':v<1.2?'dry floor':'carpet'], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
 const TG={ again:['Drop him again by himself',true], who:['Colour them blue and yellow',false] };
-const val={...Object.fromEntries(Object.entries(SL).map(([k,s])=>[k,s[4]])),...Object.fromEntries(Object.entries(TG).map(([k,s])=>[k,s[1]])),body:false,follow:true,way:'fours'}; { const o=store.get(); for(const k in val) if(typeof o[k]===typeof val[k]&&(!SL[k]||o[k]>=SL[k][1]&&o[k]<=SL[k][2])) val[k]=o[k]; if(!WAYS[val.way]) val.way='fours'; }
-$('t-all').insertAdjacentHTML('beforeend',`<div class="seg" role="group" aria-label="What he does">${Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}</button>`).join('')}</div>`);
+const val={...Object.fromEntries(Object.entries(SL).map(([k,s])=>[k,s[4]])),...Object.fromEntries(Object.entries(TG).map(([k,s])=>[k,s[1]])),body:false,follow:true,way:Object.keys(WAYS)[0]}; { const o=store.get(); for(const k in val) if(typeof o[k]===typeof val[k]&&(!SL[k]||o[k]>=SL[k][1]&&o[k]<=SL[k][2])) val[k]=o[k]; if(!WAYS[val.way]) val.way=Object.keys(WAYS)[0]; }
+if(!HISTORY) $('t-all').insertAdjacentHTML('beforeend',`<div class="seg" role="group" aria-label="What he does">${Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}</button>`).join('')}</div>`);
+else { // the history page: pick an attempt, then how long he had practised
+  $('t-pick').innerHTML=Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}<small>${w.small}</small></button>`).join('');
+  for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab); }
+function tab(t){ for(const b of document.querySelectorAll('[data-tab]')){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-pressed',b.dataset.tab===t); $('t-'+b.dataset.tab).hidden=b.dataset.tab!==t; } }
+function chips(){ if(!HISTORY||!copies.length) return; const box=$('times'); if(box.dataset.for!==val.way){ box.dataset.for=val.way; $('about').textContent=WAYS[val.way].about; box.innerHTML=copies.map((c,i)=>`<button type="button" data-age="${i}">${c.name}</button>`).join(''); for(const b of box.children) b.onclick=()=>{ if(b.classList.contains('on')) return; val.age=+b.dataset.age; apply(); sim?.same(); pause(false); }; }
+  for(const b of box.children){ const on=+b.dataset.age===val.age; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); } }
 for(const [k,[name,lo,hi,step,def]] of Object.entries(SL)) $('t-all').insertAdjacentHTML('beforeend',`<div class="sl" data-def="${def}"><label for="${k}">${name}</label><input type="range" id="${k}" min="${lo}" max="${hi}" step="${step}" value="${val[k]}"><span class="val" id="${k}V"></span></div>`);
 for(const [k,[name]] of Object.entries(TG)) $('t-all').insertAdjacentHTML('beforeend',`<label class="sw" for="${k}"><span>${name}</span><input type="checkbox" id="${k}"></label>`);
 let sim=null, saving=0;
 for(const row of document.querySelectorAll('.sl')){ const r=row.querySelector('input'), b=document.createElement('button'); b.className='rs'; b.type='button'; b.textContent='↺'; b.title='Reset to default'; b.setAttribute('aria-label','Reset '+row.querySelector('label').textContent); row.mark=()=>row.classList.toggle('changed',Math.abs(+r.value-row.dataset.def)>1e-9);
   b.onclick=()=>{ if(!row.classList.contains('changed')) return; r.value=row.dataset.def; for(const t of ['input','change']) r.dispatchEvent(new Event(t,{bubbles:true})); }; row.insertBefore(b,r); r.addEventListener('input',()=>{ val[r.id]=+r.value; apply(); });
   r.addEventListener('change',()=>{ if(r.id!=='speed'){ sim?.same(); pause(false); } }); }      // the same heap again, so you can compare
-function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL[k][5](val[k]); $(k).closest('.sl').mark(); } for(const k in TG) $(k).checked=val[k]; if(sim){ sim.S.age=val.age; sim.S.power=val.power; sim.S.floor=val.floor; sim.S.again=val.again; } look?.(); clearTimeout(saving); saving=setTimeout(()=>store.set(val),300); }
+function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL[k][5](val[k]); $(k).closest('.sl').mark(); } for(const k in TG) $(k).checked=val[k]; chips(); if(sim){ sim.S.age=val.age; sim.S.power=val.power; sim.S.floor=val.floor; sim.S.again=val.again; } look?.(); clearTimeout(saving); saving=setTimeout(()=>store.set(val),300); }
 for(const k in TG) $(k).addEventListener('change',e=>{ val[k]=e.target.checked; apply(); });
 // Change what he does: a fresh body and brains, a new heap.
 let busy=0; const sims={};
-async function way(k,fresh){ const w=WAYS[k], me=++busy; if(!sims[k]){ const [xml,brains]=await Promise.all([file(w.xml,'text'),file(w.copies,'json')]); sims[k]=await createSim({mj:engine,xml,brains,way:k}); sims[k].copies=brains; } if(me!==busy) return;
-  sim=sims[k]; copies=sim.copies; val.way=k; const last=copies.length-1, ageRow=$('age').closest('.sl'); $('age').max=last; ageRow.dataset.def=last; ageRow.hidden=!last; $('power').closest('.sl').dataset.def=w.power; if(fresh){ val.age=last; val.power=w.power; } val.age=Math.min(val.age,last);
+async function way(k,fresh){ const w=WAYS[k], me=++busy; if(!sims[k]){ const [xml,brains]=await Promise.all([file(w.xml,'text'),file(w.copies,'json')]); sims[k]=await createSim({mj:engine,xml,brains,way:w.kind||k}); sims[k].copies=brains; } if(me!==busy) return;
+  sim=sims[k]; copies=sim.copies; val.way=k; const last=copies.length-1, ageRow=$('age').closest('.sl'); $('age').max=last; ageRow.dataset.def=last; ageRow.hidden=!last||!!HISTORY; $('power').closest('.sl').dataset.def=w.power; if(fresh){ val.age=w.start??last; val.power=w.power; } val.age=Math.min(val.age,last);
   for(const b of document.querySelectorAll('[data-way]')){ b.classList.toggle('on',b.dataset.way===k); b.setAttribute('aria-pressed',b.dataset.way===k); } apply(); if(fresh) sim.drop(); }
-for(const b of document.querySelectorAll('[data-way]')) b.onclick=()=>{ if(!engine||b.classList.contains('on')) return; way(b.dataset.way,true).catch(e=>{ $('sub').textContent="Couldn't load that one. Check your connection and tap again."; }); pause(false); };
+for(const b of document.querySelectorAll('[data-way]')) b.onclick=()=>{ if(!engine||b.classList.contains('on')) return; way(b.dataset.way,true).then(()=>{ if(HISTORY) tab('age'); }).catch(e=>{ $('sub').textContent="Couldn't load that one. Check your connection and tap again."; }); pause(false); };
 let paused=false; const pause=p=>{ paused=p; $('bPause').textContent=p?'Play':'Pause'; };
 $('bPause').onclick=()=>pause(!paused); $('bNew').onclick=()=>{ sim?.drop(); pause(false); }; $('bSame').onclick=()=>{ sim?.same(); pause(false); }; $('bPush').onclick=()=>{ const a=Math.random()*6.28; sim?.push(Math.cos(a),Math.sin(a)); pause(false); };
 
@@ -45,7 +51,7 @@ const packed=async n=>{ const s=atob(JSON.parse(new TextDecoder().decode(await f
 let THREE, look=null, draw=null, engine=null;
 async function start(){
   const [{default:load},wasm]=await Promise.all([import('../shared/mujoco.js'),file('mujoco.wasm')]);
-  engine=await load({wasmBinary:new Uint8Array(wasm)}); await way(val.way);
+  engine=await load({wasmBinary:new Uint8Array(wasm)}); await way(val.way,!store.get().way);
   try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
   catch{ msg("Can't download the 3D part (three.js). Check your connection and reload. The simulation is still running."); }
   if(THREE){ const [skin,meta]=await Promise.all([packed('skin-data.json'),file('skin.json','json')]); stage(skin,meta); $('msg').hidden=true; }
@@ -98,8 +104,8 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
 
 /* ---- every frame ---- */
 let was=0, owed=0, frames=0, since=0;
-const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow']};
-function words(){ const S=sim.S, [yes,no]=SAY[val.way]; $('state').textContent=S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?'':S.up?`It took ${S.took.toFixed(1)} s`:`${S.t.toFixed(1)} s`; $('score').textContent=S.tries?`${S.ups} of ${S.tries} tries`:''; }
+const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow'],tail:['Propped up!','Trying to get up']};
+function words(){ const S=sim.S, [yes,no]=SAY[WAYS[val.way].kind||val.way], tail=HISTORY&&S.up&&S.tail?', on his tail':'', when=HISTORY?copies[val.age].name+' · ':''; $('state').textContent=S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=S.tries?`${S.ups} of ${S.tries} tries`:''; }
 function frame(t){ requestAnimationFrame(frame); const gap=Math.min(.1,(t-was)/1000||0); was=t; if(!paused){ owed+=gap*val.speed; let k=0; while(owed>=DT&&k++<4){ sim.step(); owed-=DT; } if(k>4) owed=0; }
   if(draw){ stage.pose(); draw(); } frames++; if(t-since>500){ $('fps').textContent=Math.round(frames*1000/(t-since))+' fps'; frames=0; since=t; } if(frames%6===0) words(); }
 start().catch(e=>{ console.error(e); msg("This couldn't start: "+e.message+'. Reload to try again.'); });

@@ -2,7 +2,7 @@
 
 What was tried, in order, with the numbers and what went wrong. All of it is the Reverse catdog's legs: two Dalmatians joined at the waist, four legs, two tails, no heads.
 
-**Watch the results:** [Getting up](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) and the [Leg brains test](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md).
+**Watch the results:** [Getting up](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) the [Attempt history](https://liangforstudy.github.io/3D-Editor/experiments/attempts/), where you can play the saved copies of every attempt below from section 3 on, and the [Leg brains test](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md).
 
 ## How it works, in short
 
@@ -40,9 +40,31 @@ Trained 25 minutes more, now with wagging tails, kicks, weaker legs and pushes:
 - **Tumbling never worked as a trained brain.** On the page it is a rhythm tied to how far he has turned, found by trial and error.
 - **The verdict:** he tiptoes and steps too often, and he shouldn't float up to stand. In this page an unseen hand still lifts him. That led to the next step.
 
-## 3. Getting up by himself, backwards
+## 3. Getting up by himself, on his tail
 
-Both dogs learn together, dropped in a heap, with nothing to lift them. 200 fresh heaps:
+The very first try at getting up, with nothing to lift him. His tails were firm then, and he found out he could lean on one **like a third leg**. 16 minutes of practice, a copy saved every minute.
+
+In the page's own code, 16 drops each:
+
+| Practice | Holds himself up | Tail on the floor |
+|---|---|---|
+| first try | 0 | 0 |
+| 2, 3 and 4 minutes | 16 of 16 | 16 of 16 |
+| 5 minutes | 16 of 16 | 10 of 16 |
+| 8 minutes | 16 of 16 | 2 of 16 |
+| 16 minutes | 16 of 16 | 3 of 16 |
+
+- He uses the tail while he is still clumsy, then mostly grows out of it.
+- **What happened to it:** it was treated as cheating at the time. The tails were made soft, training started again, and this attempt was left out of the log. That was a mistake: it is an idea worth keeping.
+- **The body here is a close copy.** The original file was overwritten. The brains are the original ones.
+- **For later:** a switch for whether the tail counts as a leg, and a three-legged dog with 0 to 2 tails.
+- Brains: `getup/tail/`.
+
+![Leaning on his tail](pictures/tail.jpg)
+
+## 4. Getting up by himself, backwards
+
+Trained again from zero, now with soft tails. 200 fresh heaps:
 
 | Practice | Gets up |
 |---|---|
@@ -52,13 +74,13 @@ Both dogs learn together, dropped in a heap, with nothing to lift them. 200 fres
 | 15 minutes | 98%, in 0.9 s |
 
 - He found out by himself to plant one of the other dog's legs and stretch out the other as a counterweight. He ends up on three legs.
-- **Fixed on the way:** his back folded about 160 degrees at one point, so it now bends over four joints, at most about 28 degrees each. He propped himself up on his tails, so the tails are now soft.
+- **Fixed on the way:** his back folded about 160 degrees at one point, so it now bends over four joints, at most about 28 degrees each. The soft tails can no longer hold him up (see section 3).
 - **Strength**, 40 heaps each: 100% takes 0.8 s, 70% 1.2 s, 50% 3.2 s. At 40% it takes 7.2 s and only 57% make it.
 - **The verdict:** smooth, but he gets up from the wrong side (bent over backwards), and his paws are at an angle. Measured: tipped about 30 degrees. Kept as his "first alt attempt", the **Backwards** button.
 
 ![Getting up backwards](pictures/backwards.jpg)
 
-## 4. A happy accident: the bow (27 December 2026)
+## 5. A happy accident: the bow (27 December 2026)
 
 The first training for four legs got stuck: after 16 minutes, still 0% up. One dog had his bum in the air and the other lay flat.
 
@@ -67,7 +89,7 @@ The first training for four legs got stuck: after 16 minutes, still 0% up. One d
 
 ![The bow](pictures/bow.jpg)
 
-## 5. Getting up onto four legs
+## 6. Getting up onto four legs
 
 Two changes: points for how high **both** hips are, and ankles that can tip sideways, with points for flat paws. Half strength. Fresh heaps (24 each, 200 for the last):
 
@@ -85,13 +107,13 @@ Two changes: points for how high **both** hips are, and ankles that can tip side
 
 ![Learning to get up onto four legs](pictures/four-legs.jpg)
 
-## 6. Different floors
+## 7. Different floors
 
 Until now the grip was the same for everything (paw pads, fur and floor). The page now has a **Floor** slider: 0.2 is slippery tiles, 1 is the dry floor he learned on, 1.6 is carpet.
 
 He then practised from zero for 45 minutes on floors picked at random, from 0.25 to 1.6. The strict test wants all four paws *carrying weight* for a second. 100 heaps each:
 
-| Floor grip | Section 5's brain, dry floor only | After 45 minutes on mixed floors |
+| Floor grip | Section 6's brain, dry floor only | After 45 minutes on mixed floors |
 |---|---|---|
 | 0.25, slippery tiles | 1% | 60% |
 | 0.4, smooth wood | 40% | 80% |
@@ -123,5 +145,5 @@ He then practised from zero for 45 minutes on floors picked at random, from 0.25
 
 ## Not tested
 
-- The real speed on an iPhone. All numbers come from a computer.
+- **Speed on an iPhone:** the pages ran smoothly on an iPhone on 27 December 2026, before the Floor slider was added. The newer pages have not been tried there. All numbers in this log come from a computer.
 - **Bow** and **Backwards** never practised on other floors.
