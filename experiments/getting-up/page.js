@@ -8,7 +8,7 @@ const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').fir
 const WAYS={ fours:{name:'Four legs',xml:'body-fours.xml',copies:'copies-fours.json',power:.5}, bow:{name:'Bow',xml:'body-fours.xml',copies:'copies-bow.json',power:.5}, back:{name:'Backwards',xml:'body-backwards.xml',copies:'copies-backwards.json',power:1} };
 const KEY='gettingUp.v2', store={get(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } },set(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch{} }};
 const pct=v=>Math.round(v*100)+'%'; let copies=[];
-const SL={ age:["How long they've been merged",0,14,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
+const SL={ age:["How long they've been merged",0,14,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], floor:['Floor',.2,1.6,.05,1,v=>v<.35?'slippery tiles':v<.6?'smooth wood':v<.85?'worn floor':v<1.2?'dry floor':'carpet'], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
 const TG={ again:['Drop him again by himself',true], who:['Colour them blue and yellow',false] };
 const val={...Object.fromEntries(Object.entries(SL).map(([k,s])=>[k,s[4]])),...Object.fromEntries(Object.entries(TG).map(([k,s])=>[k,s[1]])),body:false,follow:true,way:'fours'}; { const o=store.get(); for(const k in val) if(typeof o[k]===typeof val[k]&&(!SL[k]||o[k]>=SL[k][1]&&o[k]<=SL[k][2])) val[k]=o[k]; if(!WAYS[val.way]) val.way='fours'; }
 $('t-all').insertAdjacentHTML('beforeend',`<div class="seg" role="group" aria-label="What he does">${Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}</button>`).join('')}</div>`);
@@ -18,7 +18,7 @@ let sim=null, saving=0;
 for(const row of document.querySelectorAll('.sl')){ const r=row.querySelector('input'), b=document.createElement('button'); b.className='rs'; b.type='button'; b.textContent='↺'; b.title='Reset to default'; b.setAttribute('aria-label','Reset '+row.querySelector('label').textContent); row.mark=()=>row.classList.toggle('changed',Math.abs(+r.value-row.dataset.def)>1e-9);
   b.onclick=()=>{ if(!row.classList.contains('changed')) return; r.value=row.dataset.def; for(const t of ['input','change']) r.dispatchEvent(new Event(t,{bubbles:true})); }; row.insertBefore(b,r); r.addEventListener('input',()=>{ val[r.id]=+r.value; apply(); });
   r.addEventListener('change',()=>{ if(r.id!=='speed'){ sim?.same(); pause(false); } }); }      // the same heap again, so you can compare
-function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL[k][5](val[k]); $(k).closest('.sl').mark(); } for(const k in TG) $(k).checked=val[k]; if(sim){ sim.S.age=val.age; sim.S.power=val.power; sim.S.again=val.again; } look?.(); clearTimeout(saving); saving=setTimeout(()=>store.set(val),300); }
+function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL[k][5](val[k]); $(k).closest('.sl').mark(); } for(const k in TG) $(k).checked=val[k]; if(sim){ sim.S.age=val.age; sim.S.power=val.power; sim.S.floor=val.floor; sim.S.again=val.again; } look?.(); clearTimeout(saving); saving=setTimeout(()=>store.set(val),300); }
 for(const k in TG) $(k).addEventListener('change',e=>{ val[k]=e.target.checked; apply(); });
 // Change what he does: a fresh body and brains, a new heap.
 let busy=0; const sims={};

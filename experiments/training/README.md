@@ -1,6 +1,6 @@
 # Leg brains
 
-A physics simulation of the Reverse catdog's legs, with small brains that learned to move them. The plan and the results are in the project note "PLAN - leg brains (reverse catdog)".
+A physics simulation of the Reverse catdog's legs, with small brains that learned to move them. **What was tried, with numbers and pictures: [LOG.md](LOG.md).**
 
 **The test page is `../leg-brains/`**, and getting up is `../getting-up/`. `sim.js` is the body and mind (moods, patience, stamina, tails, friendly poses), `page.js` the drawing and the controls.
 
@@ -12,4 +12,4 @@ A physics simulation of the Reverse catdog's legs, with small brains that learne
 
 MuJoCo is Google DeepMind's, Apache-2.0. `../shared/mujoco.js` has a small change, noted at its top.
 
-`getup/` is learning to get up backwards, `getup/fours/` getting up onto four legs, and the bow.
+`getup/` is learning to get up backwards, `getup/fours/` getting up onto four legs, and the bow. `getup/floor/` is practice on different floors.

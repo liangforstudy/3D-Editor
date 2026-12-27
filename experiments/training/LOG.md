@@ -1,0 +1,127 @@
+# Tests and training, step by step
+
+What was tried, in order, with the numbers and what went wrong. All of it is the Reverse catdog's legs: two Dalmatians joined at the waist, four legs, two tails, no heads.
+
+**Watch the results:** [Getting up](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) and the [Leg brains test](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md).
+
+## How it works, in short
+
+- **The body** is a physics model with his real joint positions, and guessed weight and thickness. Muscles pull on the joints. Nothing is animated by hand.
+- **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small network, and both dogs use the same one from their own side.
+- **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist. He doesn't know which way is up.
+- **Learning by practice.** He starts by thrashing about at random. Whatever earns more points (here: getting higher, belly down, paws flat) he does more often. A brain is saved every so often, so you can see him clumsy as well as practised.
+- **Nothing lifts him.** Each body is the counterweight to the other.
+- **Testing** uses fresh tries he hasn't practised on. "Got up 98%" means 98 of 100 tries.
+
+## 1. Can he stand at all? (26 December 2026)
+
+The bottom dog stands while the top dog's legs wave about at random. 200 tries of 10 seconds each.
+
+| Brain | Lasts, on average | Still standing at 10 s |
+|---|---|---|
+| None, only stiff muscles | 1.6 s | 0% |
+| Feels only his legs, 19 minutes of training | 9.6 s | 93.5% |
+| Also knows which way is up, 9 minutes | 9.9 s | 99% |
+
+So he can stand without a sense of up. It is only harder to learn.
+
+**Wagging tails** make it harder. That brain had never practised with a wagging tail: no wag 94%, 1 to 2 wags a second 93%, 4 a second 84.5%, 5 a second 82%.
+
+## 2. The first test page
+
+Trained 25 minutes more, now with wagging tails, kicks, weaker legs and pushes:
+
+| How wild it gets | Before | After |
+|---|---|---|
+| gentle | 88.5% | 98% |
+| medium | 25.5% | 56.5% |
+| wildest | 1% | 13% |
+
+- **Tumbling never worked as a trained brain.** On the page it is a rhythm tied to how far he has turned, found by trial and error.
+- **The verdict:** he tiptoes and steps too often, and he shouldn't float up to stand. In this page an unseen hand still lifts him. That led to the next step.
+
+## 3. Getting up by himself, backwards
+
+Both dogs learn together, dropped in a heap, with nothing to lift them. 200 fresh heaps:
+
+| Practice | Gets up |
+|---|---|
+| first try | 0% |
+| 4 minutes | 0.5% |
+| 4.5 minutes | 45.5% |
+| 15 minutes | 98%, in 0.9 s |
+
+- He found out by himself to plant one of the other dog's legs and stretch out the other as a counterweight. He ends up on three legs.
+- **Fixed on the way:** his back folded about 160 degrees at one point, so it now bends over four joints, at most about 28 degrees each. He propped himself up on his tails, so the tails are now soft.
+- **Strength**, 40 heaps each: 100% takes 0.8 s, 70% 1.2 s, 50% 3.2 s. At 40% it takes 7.2 s and only 57% make it.
+- **The verdict:** smooth, but he gets up from the wrong side (bent over backwards), and his paws are at an angle. Measured: tipped about 30 degrees. Kept as his "first alt attempt", the **Backwards** button.
+
+![Getting up backwards](pictures/backwards.jpg)
+
+## 4. A happy accident: the bow (27 December 2026)
+
+The first training for four legs got stuck: after 16 minutes, still 0% up. One dog had his bum in the air and the other lay flat.
+
+- **Why:** the points counted how high the *waist* was, and one bum up already lifts it halfway.
+- The pose was too good to throw away, so that brain is kept as the **Bow** button (`getup/fours/poses/bow-and-flop.bin`). Of 40 tries, 20 ended with one dog's bum up and 20 with the other's. It is meant for resting and playing.
+
+![The bow](pictures/bow.jpg)
+
+## 5. Getting up onto four legs
+
+Two changes: points for how high **both** hips are, and ankles that can tip sideways, with points for flat paws. Half strength. Fresh heaps (24 each, 200 for the last):
+
+| Practice | Gets up |
+|---|---|
+| first try | 0% |
+| 3 minutes | 25% |
+| 5 minutes | 88% |
+| 7.5 minutes | 100% |
+| 15 minutes | 100%, in 1.7 s |
+
+- Paws are now 1 degree off flat on average, 5 at worst. The sharpest bend in the back was 26 degrees.
+- It works from any side. In a separate 40 tries, 7 started on his back and 25 on his side, and all 40 ended up standing.
+- **A catch in the testing:** with the random wriggle he has while learning, the score drops to 0%, though he stays up. A paw lifts for a moment and the strict count starts again. So these numbers are without the wriggle.
+
+![Learning to get up onto four legs](pictures/four-legs.jpg)
+
+## 6. Different floors
+
+Until now the grip was the same for everything (paw pads, fur and floor). The page now has a **Floor** slider: 0.2 is slippery tiles, 1 is the dry floor he learned on, 1.6 is carpet.
+
+He then practised from zero for 45 minutes on floors picked at random, from 0.25 to 1.6. The strict test wants all four paws *carrying weight* for a second. 100 heaps each:
+
+| Floor grip | Section 5's brain, dry floor only | After 45 minutes on mixed floors |
+|---|---|---|
+| 0.25, slippery tiles | 1% | 60% |
+| 0.4, smooth wood | 40% | 80% |
+| 0.7, worn floor | 97% | 99% |
+| 1, dry floor | 100% | 100% |
+| 1.6, carpet | 100% | 100% |
+
+**That looks like a big win, but it isn't.** Looking closer at slippery tiles, over 40 tries:
+
+| | Dry floor only | Mixed floors |
+|---|---|---|
+| Hips stay high | 100% | 100% |
+| All four paws touching the floor | 100% | 100% |
+| Tilt of the paws, on average | 1 degree | 4 degrees |
+| Tries with a paw tipped over 15 degrees | 0 | 12 |
+
+- The first brain already got up on slippery tiles. One paw just carried too little weight for the strict test.
+- Mixed floors taught him to put weight on all four paws, but tipped some of them.
+- **So the page keeps the first brain**, which has the flatter paws. The other one is saved in `getup/floor/`.
+- In the page's own code he was up in 40 of 40 drops on every floor tried (0.2, 0.3, 0.5 and 1).
+- **Lesson:** check a score against the picture before believing it.
+
+![On slippery tiles, both brains](pictures/floor.jpg)
+
+## Next
+
+- More grip on the paw pads and the fur, then practice again from zero.
+- After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
+
+## Not tested
+
+- The real speed on an iPhone. All numbers come from a computer.
+- **Bow** and **Backwards** never practised on other floors.
