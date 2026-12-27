@@ -127,7 +127,7 @@ const rd=new T.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:tru
    itself: 1 far on its own side of the line, 0 far on the other side. Every point moves towards its partner by that much, so at the line both skins are one
    and the same shape, and each is drawn only on its own side. Eyes and noses also mix their colours. way: along, head, kind (0 skin, 1 eyes and nose, 2 what the other hasn't got, 3 fur), chance.
    The soft divide only changes colours, and lets the cat's tufts carry on over the dog in the colour of his skin. */
-const VERT=`attribute vec3 rest,rest2,apart,other,apart2,stem,normal2,color2; attribute vec4 way; attribute vec4 limb; attribute vec4 leg; uniform mat4 AQ[4],BQ[4],AL[4],BL[4]; uniform float LINE,HLINE,SGN,ME,APART,MID,uSoft; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
+const VERT=`attribute vec3 rest,rest2,apart,other,apart2,stem,normal2,color2; attribute vec4 way; attribute vec4 limb; attribute vec4 leg; uniform mat4 AQ[4],BQ[4],AL[4],BL[4]; uniform float LINE,HLINE,CLEAR,SGN,ME,APART,MID,uSoft; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest; float ss(float x){x=clamp(x,0.,1.);return x*x*(3.-2.*x);}
 // legs: how much a point is leg. The sweep runs down a leg from the hip to the toe paws, and gets there together with the fingertips.
 float legs(){ return (leg.y+leg.w)*.5; }
 float own(){ float x=way.x*SGN, b=.5+(LINE-x)*ME/mix(.2,.1,legs()), h=.5+(HLINE-x)*ME/.28; return mix(clamp(b,0.,1.),clamp(h,0.,1.),way.y); }
@@ -141,14 +141,14 @@ vec3 legA(vec3 p){ if(leg.y<=0.) return p; vec4 w=shins(leg.x); vec3 r=vec3(0.);
 vec3 legB(vec3 p){ if(leg.w<=0.) return p; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(BL[k]*vec4(p,1.)).xyz; return mix(p,r,leg.w); }
 vec3 tiltA(vec3 n){ n=turnA(n); if(leg.y<=0.) return n; vec4 w=shins(leg.x); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(AL[k])*n); return mix(n,r,leg.y); }
 vec3 tiltB(vec3 n){ n=turnB(n); if(leg.w<=0.) return n; vec4 w=shins(leg.z); vec3 r=vec3(0.); for(int k=0;k<4;k++) r+=w[k]*(mat3(BL[k])*n); return mix(n,r,leg.w); }
-vec3 place(vec3 p){ float r=own(), k=ss(r), past=(way.x*SGN-LINE)*mix(1.,2.7,legs()); vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
+vec3 place(vec3 p){ float r=own(), k=ss(r), past=(way.x*SGN-LINE)*mix(1.,2.7,legs())-CLEAR; vOwn=way.z>1.5&&k>.5?1.:r; vPast=past; vHead=way.y; vKind=way.z; vC2=color2; vRest=way.z>2.5?rest:mix(rest2,rest,k); vRest.x*=SGN; vY=rest.y;
   vec3 q=legA(armA(p+apart*APART)), o=legB(armB(p+other+apart2*APART)); q=mix(o,q,k); float g=way.z>1.5?ss((r-.5)*mix(8.,2.4,way.y)):1.;
   if(way.z>2.5&&uSoft>0.&&way.y<.4){ float beyond=past*ME; if(beyond<=0.) g=max(g,ss(uSoft*2.)); else { g=ss((uSoft*1.25*(1.-beyond/.21)-way.w)*5.)*(1.-beyond*2.2); vOwn=g>.02?1.:0.; } }
   if(way.z<.5) vOwn-=step(rest.x,-.008)*step(rest.y,1.5)*MID; return q-tiltA(stem)*(1.-g); }
 `;
 const FRAG=SOFTP+`uniform vec3 CUT,CUTTOP; uniform float ME; varying float vOwn,vY,vPast,vHead,vKind; varying vec3 vC2,vRest;
 `;
-const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', half=side<0?RIGHT:LEFT, u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},AL:{value:[0,1,2,3].map(()=>new T.Matrix4())},BL:{value:[0,1,2,3].map(()=>new T.Matrix4())},AQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},BQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(P.cut[cat?0:1])},CUTTOP:{value:new T.Color(P.top[cat?0:1])}};
+const POSES=['Standing','Sit, legs out','Sit, knees out'], one=(name,side)=>{ const cat=name==='Cat', half=side<0?RIGHT:LEFT, u={uSoft:SOFTU,LINE:{value:0},HLINE:{value:0},CLEAR:{value:0},AL:{value:[0,1,2,3].map(()=>new T.Matrix4())},BL:{value:[0,1,2,3].map(()=>new T.Matrix4())},AQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},BQ:{value:[0,1,2,3].map(()=>new T.Matrix4())},SGN:{value:side},ME:{value:cat?1:-1},APART:{value:0},MID:{value:0},CUT:{value:new T.Color(P.cut[cat?0:1])},CUTTOP:{value:new T.Color(P.top[cat?0:1])}};
   const hook=m=>{ m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=VERT+s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=mix(way.z>1.5?tiltA(normal2):tiltB(normal2),tiltA(normal),ss(own())); objectNormal.x*=1.-(1.-ss(abs(rest.x)/.03))*ss((1.56-rest.y)/.06); objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=place(position);').replace('#include <color_vertex>','#include <color_vertex>\nif(way.z>.5&&way.z<1.5) vColor=mix(color2,color,ss(own()));');
     s.fragmentShader=FRAG+s.fragmentShader.replace('void main() {','void main() { if(vOwn<(uSoft>0.&&vHead<.5?.47:.5)) discard;'); if(!m.isMeshDepthMaterial) s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  if(uSoft>0.&&vHead<.99&&(vKind<.5||vKind>2.5)){ float a=uSoft*(1.-vHead); vec3 c=ME>0.?vColor:vC2, d=ME>0.?vC2:vColor; float t=softLine(vPast,vRest,a,.002); vec3 z=blendSkin(c,d,t,a); if(vKind<.5) z=mix(z,vec3(.012,.011,.012),strays(vPast,vRest,a)*(1.-t)); diffuseColor.rgb=mix(diffuseColor.rgb,z,smoothstep(0.,.12,a)); }`).replace('#include <opaque_fragment>','if(!gl_FrontFacing) outgoingLight=(vY>1.5?CUTTOP:CUT);\n#include <opaque_fragment>'); }; return m; };
@@ -158,10 +158,11 @@ const W={cat:one('Cat',-1),dog:one('Dog',1),cat2:one('Cat',1),dog2:one('Dog',-1)
 const floor=new T.Mesh(new T.CircleGeometry(4,64),new T.MeshStandardMaterial({color:0x7a848c})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true;
 sc.add(floor,new T.HemisphereLight(0xffffff,0x8a8580,1.3)); const sun=new T.DirectionalLight(0xffffff,2.2); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-1.5,right:1.5,top:1.8,bottom:-1.2}); sun.shadow.normalBias=.012; sc.add(sun,sun.target);
 
-const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, HEAD=-.32, MEET=.075;
+const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, END=.64, CLEAR=.3, HEAD=-.32, MEET=.075;
+// CLEAR: the soft divide reaches this much further than the line, so at either end its fade, spots and tufts are pushed on past the fingertips and nothing of the other one is left.
 // The body's line starts in the middle. The head's starts outside the head and has caught up by MEET, because at 0 both heads are whole.
 const set=v=>{ const s=Math.abs(v)/100, side=v<0?-1:1, L=END*s, H=L<MEET?HEAD+(MEET-HEAD)*Math.pow(L/MEET,.7):L, room=smooth(s/.1);
-  for(const k in W){ const {u,bend}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=room;
+  for(const k in W){ const {u,bend}=W[k], left=u.SGN.value>0, swept=left===(v>0)&&v!==0; u.LINE.value=L*side; u.CLEAR.value=side*CLEAR*smooth((s-.7)/.3); u.HLINE.value=swept?H*side:left?-9:9; u.MID.value=smooth(L/.06); u.APART.value=room;
     const cat=u.ME.value>0, [at,long,late]=P.when[NOW], f=swept?smooth(Math.pow(Math.max(0,(L-at)/long),late)):0, twin=k.endsWith('2'), mine=twin?1-f:f, me=cat?'Cat':'Dog', you=cat?'Dog':'Cat', t=cat?mine:1-mine, Z=swing(bend.arm[NOW],t), Y=step(bend.leg[NOW],t); for(let j=0;j<4;j++){ u.AQ.value[j].copy(Z[me][j]); u.BQ.value[j].copy(Z[you][j]); u.AL.value[j].copy(Y[me][j]); u.BL.value[j].copy(Y[you][j]); } }
   W.cat2.m.visible=v>0||(SOFTU.value>0&&v>-100); W.dog2.m.visible=v<0||(!!P.furry&&SOFTU.value>0&&v<100); W.dog.m.visible=v<100; W.cat.m.visible=v>-100; };
 
