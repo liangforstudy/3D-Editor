@@ -1,0 +1,18 @@
+{
+  "weight": 20,
+  "bones": [
+    {"name": "body",  "from": [-0.28, 0, 0.5], "to": [0.28, 0, 0.5], "thick": 0.1},
+    {"name": "tail",  "parent": "body",  "from": [-0.32, 0, 0.55], "to": [-0.6, 0, 0.7], "thick": 0.02, "limp": true,
+      "joints": [{"turns": "y", "min": -60, "max": 60, "strength": 2}]},
+
+    {"name": "front thigh", "parent": "body", "mirror": true, "from": [0.25, 0.12, 0.47], "to": [0.22, 0.12, 0.26], "thick": 0.04,
+      "joints": [{"turns": "x", "min": -40, "max": 70, "strength": 50}, {"turns": "y", "min": -80, "max": 80, "strength": 60}]},
+    {"name": "front shin", "parent": "front thigh", "mirror": true, "from": [0.22, 0.12, 0.26], "to": [0.26, 0.12, 0.04], "thick": 0.03, "foot": true,
+      "joints": [{"turns": "y", "min": -90, "max": 60, "strength": 50}]},
+
+    {"name": "back thigh", "parent": "body", "mirror": true, "from": [-0.25, 0.12, 0.47], "to": [-0.2, 0.12, 0.26], "thick": 0.045,
+      "joints": [{"turns": "x", "min": -40, "max": 70, "strength": 50}, {"turns": "y", "min": -80, "max": 80, "strength": 60}]},
+    {"name": "back shin", "parent": "back thigh", "mirror": true, "from": [-0.2, 0.12, 0.26], "to": [-0.26, 0.12, 0.04], "thick": 0.03, "foot": true,
+      "joints": [{"turns": "y", "min": -60, "max": 90, "strength": 50}]}
+  ]
+}

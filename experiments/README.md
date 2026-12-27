@@ -19,6 +19,6 @@ The other two are the legs of the Reverse catdog (two Dalmatians joined at the w
 - **The player** on V2 and V3 records every pose: drag the strip to go back, **−1** and **+1** move one pose (hold to keep going), **Live** returns to now. The code is in `getting-up/sim.js` (`rec`, `past`).
 - `leg-brains/` (**Dog-Dog test V1**): the first test page, with scenes, moods and tumbling. In it he can't get up by himself; an unseen hand lifts him.
 - `shared/`: what both pages use. The physics is MuJoCo 4.2.0 (Google DeepMind, Apache-2.0; `mujoco.js` has a small change, noted at its top). The skin comes from `examples/reverse-catdog.json`.
-- `training/`: the training code, and brains saved from the first try on. **[LOG.md](training/LOG.md) tells the story of every test, with numbers and pictures**; its README explains the files. Work goes on in the branch `leg-brains`, folder `tools/leg-brains/`.
+- `training/`: the training code, and brains saved from the first try on. **[LOG.md](training/LOG.md) tells the story of every test, with numbers and pictures**; its README explains the files. **[your-own-model](training/your-own-model/README.md) is a guide and a small kit for teaching your own model.** Work goes on in the branch `leg-brains`, folder `tools/leg-brains/`.
 
 `getting-up/copies-*.json` are the brains from `training/`, rounded and packed as text.

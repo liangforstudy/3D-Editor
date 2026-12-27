@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Watch him practise</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#1a1514;color:#fbf4ee;font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column}#view{flex:1;min-height:0;position:relative}canvas{display:block;width:100%;height:100%;touch-action:none}
+#say{position:absolute;left:14px;top:12px;font-size:18px;font-weight:600;max-width:80%}
+#bar{padding:10px 16px calc(12px + env(safe-area-inset-bottom));max-width:640px;width:100%;margin:auto}label{display:flex;justify-content:space-between}input{width:100%;height:44px;accent-color:#ff7a5c;margin:0}
+.b{display:flex;gap:8px}button{flex:1;min-height:44px;border-radius:12px;border:1px solid #43352f;background:#2b2320;color:inherit;font:600 15px system-ui}
+</style></head><body>
+<div id="view"><canvas id="cv"></canvas><div id="say">Loading</div></div>
+<div id="bar"><label for="age"><span>How long he has practised</span><span id="ageV"></span></label><input type="range" id="age" min="0" value="0" step="1"><div class="b"><button id="drop">Drop him</button><button id="push">Push</button></div></div>
+<script type="module">
+// Shows body.xml moved by the brains in brains/page.json. Nothing here is about one creature: it reads everything from those two files.
+const $=i=>document.getElementById(i), say=t=>$('say').textContent=t, get=async(f,as)=>{ const r=await fetch(f); if(!r.ok) throw Error(f+' is missing'); return r[as](); };
+const floats=s=>{ const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return new Float32Array(u.buffer); }, clip=(x,a,b)=>x<a?a:x>b?b:x;
+// MuJoCo's page files. If you copy this folder somewhere else, copy ../../shared/mujoco.js and mujoco.wasm too and change this line.
+const SHARED='../../shared/';
+try{
+  const [{default:load},wasm,xml,J]=await Promise.all([import(SHARED+'mujoco.js'),get(SHARED+'mujoco.wasm','arrayBuffer'),get('body.xml','text'),get('brains/page.json','json')]);
+  const mj=await load({wasmBinary:new Uint8Array(wasm)}), M=mj.MjModel.from_xml_string(xml), D=new mj.MjData(M), nu=M.nu, trn=M.actuator_trnid, jr=Array.from(M.jnt_range), jq=[], jv=[], lo=[], hi=[];
+  for(let i=0;i<nu;i++){ const j=trn[2*i]; jq.push(M.jnt_qposadr[j]); jv.push(M.jnt_dofadr[j]); lo.push(jr[2*j]); hi.push(jr[2*j+1]); }
+  const brains=J.copies.map(c=>({w:c.w.map(floats),b:c.b.map(floats)})), order=new Float64Array(nu), soft=new Float64Array(nu); let old=[], age=brains.length-1, limp=0, thrash=[], tall=0;
+  mj.mj_forward(M,D); tall=D.xpos[5];
+  const think=x=>{ const {w,b}=brains[age]; for(let l=0;l<w.length;l++){ const n=x.length, y=new Float64Array(b[l].length); for(let i=0,k=0;i<y.length;i++){ let s=b[l][i]; for(let j=0;j<n;j++) s+=w[l][k++]*x[j]; y[i]=l<w.length-1?Math.tanh(s):s; } x=y; } return x; };
+  const body=()=>{ const q=D.qpos, v=D.qvel, s=D.sensordata; return [...jq.map(a=>q[a]),...jv.map(a=>.1*v[a]),...Array.from(s,z=>Math.min(z/J.heavy,3))]; };
+  const drop=()=>{ mj.mj_resetData(M,D); const g=()=>Math.sqrt(-2*Math.log(Math.random()+1e-12))*Math.cos(6.283*Math.random()), r=[g(),g(),g(),g()], n=Math.hypot(...r), q=D.qpos; for(let i=0;i<4;i++) q[3+i]=r[i]/n; q[2]=tall+.4; jq.forEach((a,i)=>q[a]=lo[i]+(hi[i]-lo[i])*(.2+.6*Math.random())); thrash=J.scale.map(s=>g()*s); limp=75; mj.mj_forward(M,D); };
+  const step=()=>{ const c=D.ctrl;
+    if(limp>0){ limp--; for(let i=0;i<nu;i++) c[i]=clip(thrash[i]*(limp<34?.5:1),lo[i],hi[i]); if(!limp){ const q=D.qpos; for(let i=0;i<nu;i++) order[i]=soft[i]=clip(q[jq[i]]/J.scale[i],-1.5,1.5); old=body(); } }
+    else { const now=body(), R=D.xmat, v=D.qvel, up=J.sense_up?[R[15],R[16],R[17],.2*v[3],.2*v[4],.2*v[5]]:[0,0,0,0,0,0], a=think([...now,...old,...order,...up].map(x=>clip(x,-5,5))); old=now; for(let i=0;i<nu;i++){ order[i]=clip(a[i],-1.5,1.5); soft[i]=.5*soft[i]+.5*order[i]; c[i]=clip(soft[i]*J.scale[i],lo[i],hi[i]); } }
+    for(let k=0;k<J.steps;k++) mj.mj_step(M,D); if(!Number.isFinite(D.qpos[2])) drop(); };
+  const slider=$('age'), show=()=>$('ageV').textContent=J.copies[age].name; slider.max=age; slider.value=age; show(); slider.oninput=()=>{ age=+slider.value; show(); }; slider.onchange=drop; $('drop').onclick=drop; $('push').onclick=()=>{ const a=Math.random()*6.28, v=D.qvel; v[0]+=1.2*Math.cos(a); v[1]+=1.2*Math.sin(a); };
+  let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }catch{ throw Error("Can't download three.js. Check your connection"); }
+  const R=new T.WebGLRenderer({canvas:$('cv'),antialias:true}), sc=new T.Scene(), cam=new T.PerspectiveCamera(36,1,.05,60); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; sc.background=new T.Color('#b93424'); sc.fog=new T.Fog('#b93424',6,14);
+  sc.add(new T.HemisphereLight('#fff6ee','#c4604a',2)); const sun=new T.DirectionalLight('#fff',2.2); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sc.add(sun,sun.target); const floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({color:'#c33a29'})); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; sc.add(floor); const grid=new T.GridHelper(60,120,'#a92d1f','#a92d1f'); grid.position.y=.002; sc.add(grid);
+  const parts=[], gs=Array.from(M.geom_size), gt=Array.from(M.geom_type); for(let g=1;g<M.ngeom;g++){ const m=new T.Mesh(gt[g]===3?new T.CapsuleGeometry(gs[3*g],2*gs[3*g+1],6,16).rotateX(Math.PI/2):new T.SphereGeometry(gs[3*g],20,14),new T.MeshStandardMaterial({color:['#f4efe8','#6fa3e8','#f2b632','#9fd08a'][M.geom_bodyid[g]===1?0:/right/.test(M.body(M.geom_bodyid[g]).name)?1:/left/.test(M.body(M.geom_bodyid[g]).name)?2:3]})); m.castShadow=true; m.matrixAutoUpdate=false; const G=new T.Group(); G.add(m); sc.add(G); parts.push([g,m]); }
+  const place=()=>{ const p=D.geom_xpos, X=D.geom_xmat; for(const [g,m] of parts){ const a=X.subarray?X.subarray(9*g,9*g+9):X.slice(9*g,9*g+9), x=p[3*g], y=p[3*g+1], z=p[3*g+2]; m.matrix.set(a[3],a[4],a[5],y, a[6],a[7],a[8],z, a[0],a[1],a[2],x, 0,0,0,1); } };
+  let yaw=.8, pitch=.2, far=Math.max(2,tall*5), hold=null; const cv=$('cv'), mid=new T.Vector3(0,tall*.6,0); cv.onpointerdown=e=>{ hold=[e.clientX,e.clientY]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove=e=>{ if(!hold) return; yaw-=(e.clientX-hold[0])*.008; pitch=clip(pitch+(e.clientY-hold[1])*.006,.02,1.4); hold=[e.clientX,e.clientY]; }; cv.onpointerup=cv.onpointercancel=()=>hold=null; cv.addEventListener('wheel',e=>{ far=clip(far*Math.exp(e.deltaY*.001),.6,20); e.preventDefault(); },{passive:false});
+  const size=()=>{ const w=$('view').clientWidth, h=$('view').clientHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); draw(); };
+  const draw=()=>{ place(); const q=D.qpos; mid.x+=(q[1]-mid.x)*.08; mid.z+=(q[0]-mid.z)*.08; const f=far*Math.max(1,.8/cam.aspect); cam.position.set(mid.x+Math.sin(yaw)*Math.cos(pitch)*f,mid.y+Math.sin(pitch)*f,mid.z+Math.cos(yaw)*Math.cos(pitch)*f); cam.lookAt(mid); sun.position.set(mid.x+1.5,4,mid.z+2); sun.target.position.copy(mid); R.render(sc,cam); };
+  drop(); addEventListener('resize',size); size(); let was=0, owed=0; const every=t=>{ requestAnimationFrame(every); owed+=Math.min(.1,(t-was)/1000||0); was=t; let k=0; const dt=J.steps*M.opt.timestep; while(owed>=dt&&k++<6){ step(); owed-=dt; } if(k>6) owed=0; draw(); say(limp?'Dropped':D.xpos[5]>.8*tall?"He's up!":'Trying to get up'); }; requestAnimationFrame(every); window.lab={step,drop,D,tall,get limp(){ return limp; },set age(a){ age=a; }};
+}catch(e){ console.error(e); say("This couldn't start: "+e.message); }
+</script></body></html>

@@ -2,7 +2,7 @@
 
 What was tried, in order, with the numbers and what went wrong. All of it is the Reverse catdog's legs: two Dalmatians joined at the waist, four legs, two tails, no heads.
 
-**Watch the results:** [Dog-Dog test V2](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) the [Dog-Dog test V3](https://liangforstudy.github.io/3D-Editor/experiments/attempts/), where you can play the saved copies of every attempt below from section 3 on, and the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md).
+**Watch the results:** [Dog-Dog test V2](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) the [Dog-Dog test V3](https://liangforstudy.github.io/3D-Editor/experiments/attempts/), where you can play the saved copies of every attempt below from section 3 on, and the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md). To do this with your own model, see [the guide](your-own-model/README.md).
 
 ## How it works, in short
 
