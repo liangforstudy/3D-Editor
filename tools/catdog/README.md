@@ -3,7 +3,8 @@
 **The one place for the merged characters: Thin cat with the Dalmatian, or with the Medium sized cat** (the buttons at the top). (the user, 2026-12-25: "it looks like this cat dog is now in 3 different places"). On the user's site: liangforstudy.github.io/3D-Editor/cat-dog/, the folder `cat-dog/` on `main`. It replaced `/merging/` and `/twins/`, whose addresses now lead there. Not part of the app.
 
 - **Slide:** the whole creature, Standing or in either sitting pose. **Move the line** towards the dog or the cat and a twin of him comes out.
-- **Merge:** the busts on the board, 1st / 3rd / 10th time, with the keyframed squash and stretch and skin waves. **The user wants this scene kept as busts; only the model in it was updated.** Its controls are `merge.js`, the scene is `tools/squish/film.mjs` with `gpu.mjs`.
+- **Bust** (was called Merge): the busts on the board, 1st / 3rd / 10th time, with the keyframed squash and stretch and skin waves. **The user wants this scene kept as busts; only the model in it was updated.** Its controls are `merge.js`, the scene is `tools/squish/film.mjs` with `gpu.mjs`.
+- **Full body** (2026-12-28, cat and dog only): both whole characters step together, tug, merge and pull apart. See `full/README.md`. Same buttons as Bust, with settings of its own.
 - **Divide, hard to soft** (the user: one slider for both scenes): 0 is pattern A, the clean straight line. 100 is pattern F: clay fingers, a fade, the dog's spots shrinking into the cat, his tufts thinning out over the dog in the colour of the skin they grow from. Heads and necks stay unmixed. All in `soft.mjs`.
 
 ```
@@ -13,10 +14,11 @@ node tools/catdog/prep.mjs          # all four halves in all poses -> out/catdog
 node tools/catdog/slide.mjs         # partners, packed small   -> out/catdog/slide-R.json, slide-L.json
 node tools/squish/prep.mjs 1.5      # the busts                -> out/squish/data.json
 node tools/squish/grid.mjs          #                          -> out/squish/grid.json
+node tools/catdog/full/prep.mjs     # the whole bodies, cat and dog only -> out/full/cat-dog.json
 # then once
 node tools/catdog/page.mjs          # -> out/page/: index.html, and three .json files of models for each pair
 ```
-Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads only the pair that is picked. `#cats`, `#dog`, `#cats-merge` and `#dog-merge` at the end of the address open a pair and a scene.
+Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads only the pair that is picked. `#cats`, `#dog`, `#cats-merge`, `#dog-merge` and `#dog-full` at the end of the address open a pair and a scene.
 
 ## How it works
 - **The dog has the cat's chest, belly and hips** (the user, 2026-12-25), with his own white, spotted, smooth skin and his own head, arm, leg and tail: `catTrunk` in `tools/examples/merge.mjs`, used by the posed pair, the twins and the busts.

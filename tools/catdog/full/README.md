@@ -1,0 +1,24 @@
+# Full body: the cat and the dog merge as whole characters
+
+The third tab of the cat and dog page. The Bust tab stays as it was (the user, 2026-12-28).
+
+- `whole.mjs` both whole characters, from the same recipes as the merged pair (`both` in `half`, `tools/examples/merge.mjs`)
+- `prep.mjs` builds and packs them: `out/full/cat-dog.json`
+- `scene.js` the scene. `acting.mjs` puts the busts' timing, faces and squash and stretch into it from `tools/squish/film.mjs`, so there is one copy of those
+- `BODY` in `scene.js`: arms, bows, dips, tails and steps for each of the six animations. `POSE`: the arm poses
+
+## The user's rules (2026-12-28)
+- **Inner arms:** squashed flat like pancakes between the bodies, then sunk in. While flat they stay hidden between the two; the flat look is never shown.
+- **Pulling apart:** the hands come out last. They stay sunk in the other one's side while the arm straightens, and the fingertips slip out at the end.
+- **Inner legs:** the user's sergal life cycle from Mixmo, backwards. They join into one third leg, half cat and half dog, **with its paw**. It lifts and swings out behind as a third tail, and by then the paw is absorbed. It shrinks to a stub and sinks in.
+- **The third tail is split exactly down the middle.**
+- **First time:** they push at each other's head and body with the free arm.
+
+## Checks
+```
+node tools/catdog/full/stills.mjs a.jpg 0:3.4,0:9.5@30     # scene:second, @turns the view
+PARTS=1 node tools/catdog/full/stills.mjs ...              # every body part in its own colour (the user's tip), to see what goes through what
+node tools/catdog/full/check.mjs                           # how deep arms go into bodies or each other, every tenth of a second
+node tools/catdog/full/jumps.mjs                           # the fastest joints, to find jumps
+```
+Known: up to 8 cm for the dog's upper arm close to the shoulder at 2.8 s of the first pull apart; a ragged fold in the dog's armpit when he pushes hard. Not tried on an iPhone by Claude.

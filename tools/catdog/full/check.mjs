@@ -1,0 +1,5 @@
+// Looks for arms that go through a body or through each other, at every tenth of a second of all six animations: node tools/catdog/full/check.mjs
+import {open} from '../../lib.mjs'; import {full} from './acting.mjs'; import {SOFT} from '../soft.mjs';
+const b=await open({width:300,height:300}); await b.page.goto(b.url+'tools/blank');
+const r=await b.page.evaluate(async([url,code])=>{ const d=await (await fetch(url)).json(), F=await new Function('d','c',`const SOFTU={value:0}; ${code}\nreturn fullScene(d,c,64,64);`)(d,document.createElement('canvas')); F.G.check=[]; F.G.dry=true; const out=[]; let T0=0; F.SCENES.forEach(([len],si)=>{ const top={}; for(let t=0;t<len-.01;t+=.1){ F.frame(T0+t); for(const [a,b,u,deep] of F.G.check){ const k=a+' '+b; if(!(deep<=(top[k]?.[0]??0))) top[k]=[+deep.toFixed(3),+t.toFixed(1),u]; } } out.push([si,Object.entries(top).filter(([,v])=>!(v[0]<=.008)).map(([k,v])=>`${k}: ${(v[0]*100).toFixed(1)} cm deep at ${v[1]} s`)]); T0+=len; }); return out; },[b.url+'out/full/cat-dog.json','const SOFTP=`'+SOFT+'`;'+full()]);
+for(const [s,l] of r) console.log('scene',s,l.length?l.join(' | '):'clean'); console.log(b.errors); await b.close();

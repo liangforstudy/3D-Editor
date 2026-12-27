@@ -1,6 +1,7 @@
-// The Merge scene's controls (from the merging page of 2026-12-25). It runs the first time that scene is opened. The scene itself is tools/squish/film.mjs with gpu.mjs.
-const msg=$('msg'), KEY='squash-and-waves', NAME=['1st time','3rd time','10th time'], WHAT=['squash and stretch','skin waves'];
-let ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const start=[], len=[];
+// The controls of the Bust and the Full body scene (from the merging page of 2026-12-25). Runs once for each, the first time it is opened; `o` says which: its elements ($), where its settings are kept, its home view and how it starts.
+// The Bust scene itself is tools/squish/film.mjs with gpu.mjs, the Full body scene full/scene.js. Each has its own settings; both start from the user's own numbers.
+const {$}=o, msg=$('msg'), KEY=o.key, NAME=['1st time','3rd time','10th time'], WHAT=['squash and stretch','skin waves'];
+let S=null, ready=false, cur=2, part=0, hold=0, again=true, pos=0, playing=true, slow=false, last=0, dirty=true, drag=false; const start=[], len=[];
 // F.s squash and stretch, F.w waves, F.d wave direction (1 in, -1 out), each for the six animations: 1st merge, 1st apart, 3rd merge... A value is {v} or, keyframed, {v,k:[[seconds,value,way],...]}; way: 0 linear, 1 smooth, 2 hold, up to the next one
 const DEF=/*DEF*/; // the user's own numbers, from settings.json
 let F=JSON.parse(JSON.stringify(DEF)); const same=(a,b)=>a.k||b.k?JSON.stringify(a.k)===JSON.stringify(b.k):a.v===b.v;
@@ -50,17 +51,17 @@ for(let k=0;k<2;k++){ let stroke=false; const r=$('i'+k);
   for(const n of ['pointerup','pointercancel','lostpointercapture']) c.addEventListener(n,e=>{ if(e.pointerId!==id) return; id=null; if(moved) save(); key=null; }); }
 $('din').onclick=()=>way(1); $('dout').onclick=()=>way(-1); $('undo').onclick=()=>step(past,next); $('redo').onclick=()=>step(next,past);
 $('copy').onclick=async()=>{ const t=JSON.stringify(F,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v); try{ await navigator.clipboard.writeText(t); $('copied').textContent='Copied. Paste it in the chat.'; $('out').hidden=true; }catch{ $('out').hidden=false; $('out').value=t; $('out').select(); $('copied').textContent='Copy this text:'; } };
-addEventListener('resize',()=>show()); show();
+addEventListener('resize',()=>show()); show(); o.built?.();
 $('play').onclick=()=>{ if(!playing&&ready&&pos>=len[cur*2+part]-.002) pos=0; hold=0; play(!playing); }; $('loop').onclick=()=>{ again=!again; $('loop').setAttribute('aria-pressed',again); }; $('slow').onclick=()=>{ slow=!slow; $('slow').setAttribute('aria-pressed',slow); };
 const seek=$('seek'); seek.addEventListener('pointerdown',()=>drag=true); for(const e of ['pointerup','pointercancel','change']) seek.addEventListener(e,()=>drag=false);
 seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*end(); hold=0; dirty=true; } });
-const loop=T=>{ requestAnimationFrame(loop); if($('merge').hidden){ last=T; return; } const dt=Math.min(.25,(T-last)/1000); last=T; if(!ready) return;
+const loop=T=>{ requestAnimationFrame(loop); if(o.root.hidden){ last=T; return; } const dt=Math.min(.25,(T-last)/1000); last=T; if(!ready) return;
   const n=now(), E=end(); glide(dt);
   if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
-  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; SQUASH[n]=val(F.s[n],pos)/100; WAVES[n]=val(F.w[n],pos)/100; WAVEDIR[n]=F.d[n]; frame(start[n]+pos); follow(); $('lab').textContent=SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
+  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; S.SQUASH[n]=val(F.s[n],pos)/100; S.WAVES[n]=val(F.w[n],pos)/100; S.WAVEDIR[n]=F.d[n]; S.frame(start[n]+pos); follow(); $('lab').textContent=S.SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
 // the turntable: one finger turns and tilts it, two fingers zoom
-const HOME={az:.1,el:.035,di:3.95}, O={...HOME}, cv=$('cv'), P=new Map(); let grip=0, spin=0, moved=0;
-const see=()=>{ O.el=Math.max(-.08,Math.min(1.3,O.el)); O.di=Math.max(1.7,Math.min(6,O.di)); $('front').hidden=Math.abs(Math.sin((O.az-HOME.az)/2))<.01&&Math.abs(O.el-HOME.el)<.01&&Math.abs(O.di-HOME.di)<.02; dirty=true; };
+const HOME=o.home, O={...HOME}, cv=$('cv'), P=new Map(); let grip=0, spin=0, moved=0;
+const see=()=>{ O.el=Math.max(-.08,Math.min(1.3,O.el)); O.di=Math.max(1.7,Math.min(o.farthest,O.di)); $('front').hidden=Math.abs(Math.sin((O.az-HOME.az)/2))<.01&&Math.abs(O.el-HOME.el)<.01&&Math.abs(O.di-HOME.di)<.02; dirty=true; };
 const gap=()=>{ const [a,b]=[...P.values()]; return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)); };
 // only the first two fingers count, so a stray touch can't take over; after a zoom the finger left behind does nothing until all are lifted
 cv.addEventListener('pointerdown',e=>{ if(P.size>1||grip===3||e.button) return; e.preventDefault(); cv.focus({preventScroll:true}); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); cv.setPointerCapture(e.pointerId); grip=P.size; spin=0; });
@@ -72,8 +73,7 @@ const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.mi
 cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
-try{ await new Promise(r=>setTimeout(r,30)); const {data,grid}=await unzip('busts'); globalThis.SOFTG=SOFTP; globalThis.SOFTU=SOFTU; grid.forEach((g,i)=>data[i].grid=g); globalThis.FASTGPU=gpu; globalThis.redrawMerge=()=>{ dirty=true; };
-  globalThis.LIVE=true; globalThis.__merge={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; globalThis.ORBIT=O; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)), W=Math.round(w*d); await setup({data,W,H:Math.round(h*d),LINE:true,SPRING:true,SQUASH0:F.s.map(()=>0),WAVES0:F.w.map(()=>0),WAVEDIR0:[...F.d]},$('cv'));
-  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
+try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); S=await o.start($('cv'),Math.round(w*d),Math.round(h*d),O,F);
+  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
 catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);
