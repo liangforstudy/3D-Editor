@@ -78,7 +78,7 @@ export async function createSim({mj,xml,brains,way,first,rand=Math.random}){
   const padsXY=(q,leg)=>{ const s=look(q).g; return paws[leg].pads.map(g=>[s[3*g],s[3*g+1]]); }, padGoals=(leg,at)=>paws[leg].pads.map((g,i)=>({geom:g,to:[at[i][0],at[i][1],PAD],w:[.6,.6,1.4]})), padLow=(q,leg)=>{ const s=look(q).g; return Math.min(...paws[leg].pads.map(g=>s[3*g+2]))-PAD; }, padOff=(q,leg)=>{ const s=look(q).g; return Math.max(...paws[leg].pads.map(g=>Math.abs(s[3*g+2]-PAD))); };
   // His knees: leaning or pushing on one is fine. One that lands at more than 1 m/s gives an ouch.
   const knees=['BshinL','BshinR','TshinL','TshinR'].map(n=>body[n]), kneeWas=[9,9,9,9]; let hurt=0;
-  function knock(){ const p=V.p; hurt=Math.max(0,hurt-DT); knees.forEach((b,i)=>{ const z=p[3*b+2]-.06; if(z<.012&&kneeWas[i]>=.012&&kneeWas[i]<9&&(kneeWas[i]-z)/DT>1){ hurt=1; S.ouches=(S.ouches||0)+1; } kneeWas[i]=z; }); S.ouch=hurt>0; }
+  function knock(){ const p=V.p; hurt=Math.max(0,hurt-DT); knees.forEach((b,i)=>{ const z=p[3*b+2]-.082; if(z<.012&&kneeWas[i]>=.012&&kneeWas[i]<9&&(kneeWas[i]-z)/DT>1){ hurt=1; S.ouches=(S.ouches||0)+1; } kneeWas[i]=z; }); S.ouch=hurt>0; }
   const calm=()=>{ kneeWas.fill(9); hurt=0; S.ouch=false; };
   const liveStep=step, api={S,M,D,past,hinges,hinge,floorGap,bodies:body,under,look,reach,flatAt,padsXY,padGoals,padLow,padOff,tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
     step(){ const before=S.state; liveStep(); if(before!=='drop'&&S.state==='drop') calm(); else knock(); if(before!=='drop'&&S.state==='drop') mark('auto','Dropped again'); keep(); },
