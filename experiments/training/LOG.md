@@ -287,12 +287,12 @@ The **On two feet** button (28 December 2026). He gets up straight onto blue's t
 
 ### Yellow bends his knee and pushes
 
-The copy **Bends and pushes** on the slider of the **On two feet** button. **Stiff legs** is the older one, kept to compare.
+The copy **Bends his knee** on the slider of the **On two feet** button (it was called Bends and pushes for one morning). **Stiff legs** is the older one, kept to compare.
 
 - **Points alone did nothing.** He never tried a bent landing by himself, so there was nothing to reward (6 minutes).
 - **What worked: a spring in yellow's knee.** A plain rule, not learned: the knee bends before the foot lands, gives way for a moment, then straightens. Then 25 minutes of practice with it.
 
-| When a yellow foot touches (averages) | Stiff legs | Bends and pushes |
+| When a yellow foot touches (averages) | Stiff legs | Bends his knee |
 |---|---|---|
 | Knee bend as he lands | 7° | 36° |
 | Sinks further by | 7° | 20° |
@@ -306,7 +306,33 @@ In the page: 199 of 200 heaps up, 188 still standing at 10 s, in about 2 s (Stif
 
 Top: a typical touch before. Bottom: one of the best now. A picture every 0.04 s; the yellow foot lands in the fourth.
 
-**Half solved.** He bends, but the push is still weak. The foot is only down for about 0.14 s and leaves the floor before the leg has straightened, most likely because the back and hips whip yellow up first. Idea for the next round, not started: hips and back wait until the leg has pushed.
+**Half solved.** He bends, but the push is still weak. The foot is only down for about 0.14 s and leaves the floor before the leg has straightened. The next part solves most of that.
+
+### A real push
+
+The copy **Bends and pushes**, the one the page opens on.
+
+| The same 200 fresh heaps, 8 s each | Bends his knee | Bends and pushes |
+|---|---|---|
+| Tries with a real bend and push | 39% | 94% |
+| Ends up on two feet | 80% | 88% |
+| Hard knee landings per try | 0.7 | 0.5 |
+| Springs up at | 2.25 m/s | 2.15 m/s |
+
+A real bend and push: the knee bends to more than 23°, by at least 10° after the foot lands, and then straightens by at least 15° while the body rises. In the page: 99 of 100 heaps up, 96 still standing at 10 s, in 2.0 s.
+
+![Three typical tries](pictures/two-feet-push.jpg)
+
+A picture every 0.04 s; the knee is bent most in the fifth.
+
+- **Why the push was weak:** it was too hard and too fast. It peaked at about 600 N (their whole weight is 420 N) and lasted 0.1 s. That is a hop, so he was in the air before the knee could straighten.
+- **What worked: slower muscles for blue and the back** until they are up, the same trick as in Calmer. Yellow's leg then has real work to do.
+- **And a loophole closed.** The spring only counted a foot that had been in the air for 0.06 s. A foot already on the floor stayed stiff, and practice made more of that. Now every touch counts.
+- About 35 minutes of practice with both.
+
+**What didn't work:** letting the hips and the back wait until the leg had pushed (the foot stayed down no longer, and he fell more when the back waited); a softer spring; points against springing up (8 minutes, no change).
+
+**Not solved:** they still spring up fast.
 
 **What didn't work**
 
@@ -320,7 +346,7 @@ Top: a typical touch before. Bottom: one of the best now. A picture every 0.04 s
 
 **Training of the getup onto four legs stopped on 27 December 2026: the goal is reached.** Ideas left for later:
 
-- **On two feet:** yellow's hips and the back wait until his leg has pushed (see section 13). Not started.
+- **On two feet:** a slower rise (they still spring up at about 2 m/s, see section 13). Not started.
 - A real push from the knee. His knees touch the floor, but he doesn't use them to get up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
