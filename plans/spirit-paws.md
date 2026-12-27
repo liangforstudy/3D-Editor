@@ -81,3 +81,13 @@ Everything in the list below is in it too. Claude's choices, not confirmed:
 - Her tail flows behind her smoothly. A hard limit on how far each tail bone turns made it snap from pose to pose: don't do that again.
 
 **Still open:** a small patch in the crease under the tail stretches to about 3.5 times. Stand to Slither still goes down the old way. The main app does not have any of this.
+
+## Colour designs, live on the extras page since 2026-12-28
+**Decided by the user, 2026-12-28:** use only the looks there are (blue, gold, fire); Fire to ice and Split in half can also be reversed; in Diagonal and Odd one out you choose the position, or leave it random. Favourites: Police (blue and fire swapping) and Rainbow (the three looks going round, with fire going out and lighting again). Wanted it straight on the live page.
+- Paws, Designs: Random, Traffic lights, Fire to ice, Split in half, Diagonal, Odd one out, Police, Rainbow. In the code: `DESIGNS`.
+- Traffic lights: fire is red, blue is green, gold is amber. The pairs light in turn; the others are dim (coals).
+- **Run on 4:** the smoke and flames of her hands are drawn forward to her shoulders, like a forearm of smoke (the user's wish). In the code: `back4`.
+- Claude's choices, not confirmed: a look or mood picked by hand takes those paws out of the design; with some paws picked, only those change; Random only reshuffles when tapped; changes every 3 s (Police, Traffic lights) or 5 s (Rainbow), 2 to 12 s, with a Stop button; paws light and burn out faster in Police (2.2 times).
+- Not timed on the user's iPhone yet.
+
+**Next, new looks one at a time, to be talked through first (the user's ideas):** Frost, an icy blue (today's blue looks ghostly, not icy; it stays as it is); Water, a misty paw made of water; Earth, green like grass, with earthly energy. Not sure about pink and purple. Claude suggests starting with Frost.
