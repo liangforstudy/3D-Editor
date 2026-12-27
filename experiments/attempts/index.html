@@ -33,6 +33,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}#sub{font-size:14px;m
 #stage{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 #track{position:relative;z-index:3;flex:none;height:44px;margin:-28px 0 -4px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}#track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 #track::before,#track::after{content:"";position:absolute;left:0;top:26px;height:5px;background:#5b4840;width:100%}#track::after{width:calc(var(--at,1)*100%);background:var(--acc)}#track.hold::before,#track.hold::after{top:23px;height:11px}#track:focus-within::before{outline:2px solid var(--acc)}
+#marks{position:absolute;left:0;top:16px;width:100%;height:24px;z-index:1;pointer-events:none}#tip{position:absolute;bottom:42px;transform:translateX(-50%);padding:5px 10px;border-radius:9px;background:#1a1514;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}#tip[hidden]{display:none}
 #play{flex:none;display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel)}#play span{flex:1 1 0}#play button{flex:0 1 auto;min-width:44px;height:44px;padding:0 4px;font-size:15px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#play span~button{font-size:12px;width:50px}#bLive{width:62px;font-size:13px!important}#bLive.past{border-color:var(--acc)}
 button{font:600 15px/1.15 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:active{filter:brightness(1.25)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
@@ -71,7 +72,7 @@ html.drag *{-webkit-user-select:none;user-select:none}
   <div id="hud"><div><h1 id="state">Getting up</h1><p id="sub"></p></div><div id="right"><span id="fps"></span><div id="score"></div></div></div>
   <div id="msg"><div id="msgT">Loading the two dogs</div><div id="bar"><b></b></div></div>
  </div>
-  <div id="track"><input type="range" id="scrub" min="0" max="1" value="1" step="1" aria-label="Go back in the recording"></div>
+  <div id="track"><input type="range" id="scrub" min="0" max="1" value="1" step="1" aria-label="Go back in the recording"><canvas id="marks" aria-hidden="true"></canvas><div id="tip" hidden></div></div>
   <div id="play"><button id="bBack" aria-label="One pose back. Hold to keep going">−1</button><button id="bPause" aria-label="Pause">❚❚</button><button id="bOn" aria-label="One pose on. Hold to keep going">+1</button><button id="bLive">Live</button><span></span><button id="bNew">New heap</button><button id="bSame">Same heap</button><button id="bPush">Push</button></div>
  </div>
  <div id="split" role="separator" aria-label="Drag to resize the view"></div>

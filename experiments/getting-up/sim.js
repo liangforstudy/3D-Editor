@@ -1,7 +1,14 @@
 // Two dogs joined at the waist, getting up out of a heap. Physics: MuJoCo. Both dogs use the same trained brain, each for his own two legs.
 // They feel their joints, paws, what they lie on and the tug at the waist, and tell each other everything. Neither knows which way is up. Nothing lifts them.
 export const DT=.02;
-export const ROOM=250e6, CHUNK=1500, POOL=[];      // the recordings may take 250 MB in all, so the whole page stays well under 512 MB; then the oldest 30 seconds go first
+export const ROOM=250e6, CHUNK=1500;      // the recording may take 250 MB, so the whole page stays well under 512 MB; then the oldest goes first
+// One recording for everything that happens on the page, whichever attempt it is. marks: where something changed.
+export const TAPE={chunks:[],marks:[],from:0,n:0,bytes:0};
+export const mark=(kind,label)=>TAPE.marks.push({i:TAPE.n,kind,label});
+const where=i=>{ i=clamp(i,TAPE.from,TAPE.n-1); let a=0, b=TAPE.chunks.length-1; while(a<b){ const m=(a+b+1)>>1; if(TAPE.chunks[m].from<=i) a=m; else b=m-1; } const c=TAPE.chunks[a]; return [c,clamp(i-c.from,0,c.used-1)]; };
+export const kept=i=>{ const [c,k]=where(i); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),i); };
+export const keptTail=(i,back,w)=>{ const [c,k]=where(i), j=Math.max(0,k-back); return c.sim.tail(c.d.subarray(c.W*j,c.W*j+c.W),w); };
+export const keptSim=i=>where(i)[0].sim;
 const VIEW=[[0,1,2,3,4,5,6,7,8,9],[10,11,16,17,18,19,12,13,14,15]], LAG=[0,2,5,12], FR=48, SIZE=[386,160,96,10], clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const UPK=[.25,.13,.35,.5,1.1,.5,.35,.5,1.1,.5], DNK=[.25,.13,.35,1.02,.17,.5,.35,1.02,.17,.5];      // how far an order can move each joint
 function net(c){ const un=({s,d})=>{ const b=atob(d), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer),v=>v*s/32767); }, L=[0,1,2].map(l=>({w:un(c.layers[2*l]),b:un(c.layers[2*l+1]),y:new Float32Array(SIZE[l+1])}));
@@ -31,14 +38,16 @@ export async function createSim({mj,xml,brains,way,rand=Math.random}){
     const hb=V.p[3*body.Bpelvis+2], ht=V.p[3*body.Tpelvis+2], hi=Math.max(hb,ht), lo=Math.min(hb,ht), ok=way==='back'?V.x[9*body.Bpelvis+8]>.6&&V.q[2]>.7:way==='fours'?lo>.5&&V.x[9*body.waist+6]<-.75:way==='tail'?V.q[2]>.4:hi>.33&&lo<.25, down=way==='back'?V.q[2]<.5:way==='fours'?lo<.35:way==='tail'?V.q[2]<.3:hi<.25; if(way==='tail'){ const now=tailDown(); S.tail=now||S.tail&&S.t-S.tailAt<1; if(now) S.tailAt=S.t; } S.good=ok?S.good+1:0; if(!S.up&&S.good>=25){ if(!S.fell) S.ups++; S.up=true; S.took=S.t-.5; S.wait=0; } else if(S.up&&down){ S.up=false; S.fell=true; }
     S.wait+=DT; if(S.again&&(S.up?S.wait>4:S.t>(S.fell?20:12))) drop(); if(!Number.isFinite(V.q[2])||Math.abs(V.v[2])>40) drop(); }
   // The recorder: every step's pose is kept as it was. Going back only puts a kept pose on show, on a second copy of the body: nothing is worked out again, and the live one waits untouched.
-  const NQ=M.nq, W=NQ+8+7, D2=new mj.MjData(M), rec={chunks:[],from:0,n:0}, pel=[body.Bpelvis,body.Tpelvis], tl=[body.Btail,body.Ttail], row=new Float64Array(W);
+  const NQ=M.nq, W=NQ+8+7, D2=new mj.MjData(M), pel=[body.Bpelvis,body.Tpelvis], tl=[body.Btail,body.Ttail], row=new Float64Array(W);
   function keep(){ const q=V.q, h=V.h; for(let i=0;i<NQ;i++) row[i]=q[i];
     for(const w of [0,1]){ const a=4*pel[w], b=4*tl[w], [A,X,Y,Z,B,x,y,z]=[h[a],-h[a+1],-h[a+2],-h[a+3],h[b],h[b+1],h[b+2],h[b+3]]; row[NQ+4*w]=A*B-X*x-Y*y-Z*z; row[NQ+4*w+1]=A*x+X*B+Y*z-Z*y; row[NQ+4*w+2]=A*y-X*z+Y*B+Z*x; row[NQ+4*w+3]=A*z+X*y-Y*x+Z*B; }      // how each tail stands on its hips, for the whip
     row.set([S.state==='drop'?0:1,S.t,+S.up,+S.fell,S.took,+!!S.tail,S.age],NQ+8);
-    let c=rec.chunks[rec.chunks.length-1]; if(!c||c.used===CHUNK){ c={d:new Float64Array(CHUNK*W),used:0}; rec.chunks.push(c); POOL.push([rec,c.d.byteLength]); let all=POOL.reduce((s,[,b])=>s+b,0); while(all>ROOM&&POOL.length>1){ const [r,b]=POOL.shift(); r.chunks.shift(); r.from+=CHUNK; all-=b; } } c.d.set(row,W*c.used++); rec.n++; }
-  const at=i=>{ i=clamp(i,rec.from,rec.n-1)-rec.from; const c=rec.chunks[Math.floor(i/CHUNK)], k=i%CHUNK; return c.d.subarray(W*k,W*k+W); };
-  let shown=-1; const past=i=>{ const r=at(i); if(shown!==i){ D2.qpos.set(r.subarray(0,NQ)); mj.mj_kinematics(M,D2); shown=i; } const s=r.subarray(NQ+8); let p=D2.xpos, h=D2.xquat; if(!p.length) p=D2.xpos;      // MuJoCo's memory can grow while asking, which empties the first list
+    let c=TAPE.chunks[TAPE.chunks.length-1]; if(!c||c.sim!==api||c.used===CHUNK){ c={sim:api,W,d:new Float64Array(CHUNK*W),used:0,from:TAPE.n}; TAPE.chunks.push(c); TAPE.bytes+=c.d.byteLength;
+      while(TAPE.bytes>ROOM&&TAPE.chunks.length>1){ TAPE.bytes-=TAPE.chunks.shift().d.byteLength; TAPE.from=TAPE.chunks[0].from; TAPE.marks=TAPE.marks.filter(m=>m.i>=TAPE.from); } } c.d.set(row,W*c.used++); TAPE.n++; }
+  let shown=-1; const past=(r,i)=>{ if(shown!==i){ D2.qpos.set(r.subarray(0,NQ)); mj.mj_kinematics(M,D2); shown=i; } const s=r.subarray(NQ+8); let p=D2.xpos, h=D2.xquat; if(!p.length) p=D2.xpos;      // MuJoCo's memory can grow while asking, which empties the first list
     return {p,h,S:{state:s[0]?'try':'drop',t:s[1],up:!!s[2],fell:!!s[3],took:s[4],tail:!!s[5],age:s[6]}}; };
-  const liveStep=step, record=()=>{ liveStep(); keep(); };
-  drop(); keep(); return {S,M,D,rec,past,tailAt:(i,w)=>at(i).subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },step:record,drop,same,push(dx,dy,h=1){ const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
+  const liveStep=step, api={S,M,D,past,tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
+    step(){ const before=S.state; liveStep(); if(before!=='drop'&&S.state==='drop') mark('auto','Dropped again'); keep(); },
+    drop(){ drop(); keep(); }, same(){ same(); keep(); }, push(dx,dy,h=1){ const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
+  drop(); return api;
 }

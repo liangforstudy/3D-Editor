@@ -1,5 +1,5 @@
 // The page: draws the two dogs on top of the physics, and connects the sliders to their mind (sim.js).
-import {createSim,DT,POOL} from './sim.js';
+import {createSim,DT,TAPE,mark,kept,keptTail,keptSim} from './sim.js';
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, BLUE='#6fa3e8', YELLOW='#f2b632';
 const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').firstElementChild.style.width=Math.max(3,done*100)+'%'; $('bar').hidden=done===undefined; };
 
@@ -16,39 +16,45 @@ else { // the history page: pick an attempt, then how long he had practised
   $('t-pick').innerHTML=Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}<small>${w.small}</small></button>`).join('');
   for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab); }
 function tab(t){ for(const b of document.querySelectorAll('[data-tab]')){ b.classList.toggle('on',b.dataset.tab===t); b.setAttribute('aria-pressed',b.dataset.tab===t); $('t-'+b.dataset.tab).hidden=b.dataset.tab!==t; } }
-function chips(){ if(!HISTORY||!copies.length) return; const box=$('times'); if(box.dataset.for!==val.way){ box.dataset.for=val.way; $('about').textContent=WAYS[val.way].about; box.innerHTML=copies.map((c,i)=>`<button type="button" data-age="${i}">${c.name}</button>`).join(''); for(const b of box.children) b.onclick=()=>{ if(b.classList.contains('on')) return; val.age=+b.dataset.age; live(); apply(); sim?.same(); pause(false); }; }
+function chips(){ if(!HISTORY||!copies.length) return; const box=$('times'); if(box.dataset.for!==val.way){ box.dataset.for=val.way; $('about').textContent=WAYS[val.way].about; box.innerHTML=copies.map((c,i)=>`<button type="button" data-age="${i}">${c.name}</button>`).join(''); for(const b of box.children) b.onclick=()=>{ if(b.classList.contains('on')) return; val.age=+b.dataset.age; live(); apply(); if(sim){ mark('change',WAYS[val.way].name+' · '+copies[val.age].name); sim.same(); } pause(false); }; }
   for(const b of box.children){ const on=+b.dataset.age===val.age; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); } }
 for(const [k,[name,lo,hi,step,def]] of Object.entries(SL)) $('t-all').insertAdjacentHTML('beforeend',`<div class="sl" data-def="${def}"><label for="${k}">${name}</label><input type="range" id="${k}" min="${lo}" max="${hi}" step="${step}" value="${val[k]}"><span class="val" id="${k}V"></span></div>`);
 for(const [k,[name]] of Object.entries(TG)) $('t-all').insertAdjacentHTML('beforeend',`<label class="sw" for="${k}"><span>${name}</span><input type="checkbox" id="${k}"></label>`);
 let sim=null, saving=0;
 for(const row of document.querySelectorAll('.sl')){ const r=row.querySelector('input'), b=document.createElement('button'); b.className='rs'; b.type='button'; b.textContent='↺'; b.title='Reset to default'; b.setAttribute('aria-label','Reset '+row.querySelector('label').textContent); row.mark=()=>row.classList.toggle('changed',Math.abs(+r.value-row.dataset.def)>1e-9);
   b.onclick=()=>{ if(!row.classList.contains('changed')) return; r.value=row.dataset.def; for(const t of ['input','change']) r.dispatchEvent(new Event(t,{bubbles:true})); }; row.insertBefore(b,r); r.addEventListener('input',()=>{ val[r.id]=+r.value; apply(); });
-  r.addEventListener('change',()=>{ if(r.id!=='speed'){ live(); sim?.same(); pause(false); } }); }      // the same heap again, so you can compare
+  r.addEventListener('change',()=>{ if(r.id!=='speed'){ live(); if(sim){ mark(r.id==='age'?'change':'same',r.id==='age'?copies[val.age].name:SL[r.id][0]+' '+SL[r.id][5](val[r.id])); sim.same(); } pause(false); } }); }      // the same heap again, so you can compare
 function apply(){ for(const k in SL){ $(k).value=val[k]; $(k+'V').textContent=SL[k][5](val[k]); $(k).closest('.sl').mark(); } for(const k in TG) $(k).checked=val[k]; chips(); if(sim){ sim.S.age=val.age; sim.S.power=val.power; sim.S.floor=val.floor; sim.S.again=val.again; } look?.(); clearTimeout(saving); saving=setTimeout(()=>store.set(val),300); }
 for(const k in TG) $(k).addEventListener('change',e=>{ val[k]=e.target.checked; apply(); });
 // Change what he does: a fresh body and brains, a new heap.
 let busy=0; const sims={};
-async function way(k,fresh){ const w=WAYS[k], me=++busy; if(!sims[k]){ const [xml,brains]=await Promise.all([file(w.xml,'text'),file(w.copies,'json')]); sims[k]=await createSim({mj:engine,xml,brains,way:w.kind||k}); sims[k].copies=brains; } if(me!==busy) return;
-  live(); sim=sims[k]; copies=sim.copies; val.way=k; const last=copies.length-1, ageRow=$('age').closest('.sl'); $('age').max=last; ageRow.dataset.def=last; ageRow.hidden=!last||!!HISTORY; $('power').closest('.sl').dataset.def=w.power; if(fresh){ val.age=w.start??last; val.power=w.power; } val.age=Math.min(val.age,last);
-  for(const b of document.querySelectorAll('[data-way]')){ b.classList.toggle('on',b.dataset.way===k); b.setAttribute('aria-pressed',b.dataset.way===k); } apply(); if(fresh) sim.drop(); }
+async function way(k,fresh){ const w=WAYS[k], me=++busy; if(!sims[k]){ const [xml,brains]=await Promise.all([file(w.xml,'text'),file(w.copies,'json')]); sims[k]=await createSim({mj:engine,xml,brains,way:w.kind||k}); sims[k].copies=brains; sims[k].way=k; } if(me!==busy) return;
+  const other=sim&&sim!==sims[k]; live(); sim=sims[k]; copies=sim.copies; val.way=k; const last=copies.length-1, ageRow=$('age').closest('.sl'); $('age').max=last; ageRow.dataset.def=last; ageRow.hidden=!last||!!HISTORY; $('power').closest('.sl').dataset.def=w.power; if(fresh){ val.age=w.start??last; val.power=w.power; } val.age=Math.min(val.age,last);
+  for(const b of document.querySelectorAll('[data-way]')){ b.classList.toggle('on',b.dataset.way===k); b.setAttribute('aria-pressed',b.dataset.way===k); } apply(); mark(other?'change':'new',HISTORY||other?w.name+(HISTORY?' · '+copies[val.age].name:''):'New heap'); sim.drop(); }
 for(const b of document.querySelectorAll('[data-way]')) b.onclick=()=>{ if(!engine||b.classList.contains('on')) return; way(b.dataset.way,true).then(()=>{ if(HISTORY) tab('age'); }).catch(e=>{ $('sub').textContent="Couldn't load that one. Check your connection and tap again."; }); pause(false); };
 let paused=false, past=null;      // past: which kept pose is on show, or null for live
 const pause=p=>{ paused=p; $('bPause').textContent=p?'▶':'❚❚'; $('bPause').setAttribute('aria-label',p?'Play':'Pause'); };
-const live=()=>{ past=null; }, go=i=>{ const r=sim.rec; past=clamp(Math.round(i),r.from,r.n-1); if(past>=r.n-1) past=null; };
-const hop=k=>{ if(!sim) return; pause(true); if(past===null&&k>0) return; go((past??sim.rec.n-1)+k); };
+const live=()=>{ past=null; }, go=i=>{ const r=TAPE; past=clamp(Math.round(i),r.from,r.n-1); if(past>=r.n-1) past=null; };
+const hop=k=>{ if(!sim) return; pause(true); if(past===null&&k>0) return; go((past??TAPE.n-1)+k); };
 for(const [id,k] of [['bBack',-1],['bOn',1]]){ const b=$(id); let wait=0, held=false; const stop=()=>{ clearTimeout(wait); clearInterval(wait); wait=0; };      // tap: one pose. Hold: keeps going.
   b.addEventListener('pointerdown',()=>{ held=false; stop(); wait=setTimeout(()=>{ held=true; wait=setInterval(()=>hop(k),70); },380); }); for(const t of ['pointerup','pointercancel','pointerleave']) b.addEventListener(t,stop); b.addEventListener('contextmenu',e=>e.preventDefault());
   b.onclick=()=>{ if(!held) hop(k); held=false; }; }
 $('bLive').onclick=()=>{ live(); pause(false); };
 $('scrub').addEventListener('input',e=>{ if(!sim) return; pause(true); go(+e.target.value); });
-{ const t=$('track'); let on=false; const to=e=>{ if(!sim) return; const b=t.getBoundingClientRect(), r=sim.rec; pause(true); go(r.from+clamp((e.clientX-b.left)/b.width,0,1)*(r.n-1-r.from)); };      // anywhere on the strip, from one edge of the window to the other
+{ const t=$('track'); let on=false; const to=e=>{ if(!sim) return; const b=t.getBoundingClientRect(), r=TAPE; pause(true); const x=clamp((e.clientX-b.left)/b.width,0,1), px=b.width/Math.max(1,r.n-1-r.from); let i=Math.round(r.from+x*(r.n-1-r.from)), best=9; for(const m of r.marks){ const d=Math.abs(m.i-i)*px+(m.kind==='auto'?3:0); if(d<best){ best=d; i=m.i; } } go(i); };      // anywhere on the strip, from one edge of the window to the other
   t.addEventListener('pointerdown',e=>{ if(on) return; on=e.pointerId+1; t.classList.add('hold'); t.setPointerCapture(e.pointerId); to(e); }); t.addEventListener('pointermove',e=>{ if(on===e.pointerId+1) to(e); });
   for(const n of ['pointerup','pointercancel']) t.addEventListener(n,e=>{ if(on===e.pointerId+1){ on=false; t.classList.remove('hold'); } });
   t.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); }      // so a drag from the very edge doesn't flip Safari back a page
 addEventListener('keydown',e=>{ if(e.target.type==='range') return; if(e.key===','||e.key==='ArrowLeft') hop(-1); else if(e.key==='.'||e.key==='ArrowRight') hop(1); });
-const ago=()=>past===null?0:(sim.rec.n-1-past)*DT;
-function player(){ const r=sim.rec, s=$('scrub'); s.min=r.from; s.max=Math.max(r.from+1,r.n-1); s.value=past??r.n-1; $('track').style.setProperty('--at',((past??r.n-1)-r.from)/Math.max(1,r.n-1-r.from)); const a=ago(); $('bLive').textContent=past===null?'Live':a<60?'-'+a.toFixed(a<10?2:1)+' s':'-'+Math.floor(a/60)+':'+String(Math.floor(a%60)).padStart(2,'0'); $('bLive').classList.toggle('past',past!==null); }
-$('bPause').onclick=()=>pause(!paused); $('bNew').onclick=()=>{ live(); sim?.drop(); pause(false); }; $('bSame').onclick=()=>{ live(); sim?.same(); pause(false); }; $('bPush').onclick=()=>{ live(); const a=Math.random()*6.28; sim?.push(Math.cos(a),Math.sin(a)); pause(false); };
+const ago=()=>past===null?0:(TAPE.n-1-past)*DT;
+// The markers: a gap where he is dropped again by himself, a flag where you changed something.
+const FLAG={new:'#fff',same:'#6fa3e8',change:'#f2b632'}; let drawn='';
+function marks(){ const c=$('marks'), w=$('track').clientWidth, hold=$('track').classList.contains('hold'), r=TAPE, key=[w,r.n,r.from,r.marks.length,hold].join(); if(key===drawn||!w) return; drawn=key; const d=Math.min(devicePixelRatio,3); if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(24*d); }
+  const g=c.getContext('2d'), px=w/Math.max(1,r.n-1-r.from), y=hold?7:10, h=hold?11:5; g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,24); let last=-99; g.fillStyle='#1a1514'; for(const m of r.marks) if(m.kind==='auto'){ const x=(m.i-r.from)*px; if(x-last<6) continue; last=x; g.fillRect(x-1,y,2,h); }
+  for(const m of r.marks) if(m.kind!=='auto'){ const x=clamp((m.i-r.from)*px,3.5,w-3.5); g.fillStyle='#1a1514'; g.fillRect(x-2,y,4,h); g.beginPath(); g.moveTo(x-5,y-9); g.lineTo(x+5,y-9); g.lineTo(x+5,y-3.5); g.lineTo(x,y+1.5); g.lineTo(x-5,y-3.5); g.fill(); g.fillStyle=FLAG[m.kind]; g.fillRect(x-1,y,2,h); g.beginPath(); g.moveTo(x-3.5,y-7.5); g.lineTo(x+3.5,y-7.5); g.lineTo(x+3.5,y-4); g.lineTo(x,y-.5); g.lineTo(x-3.5,y-4); g.fill(); } }
+function tip(){ const t=$('tip'), hold=$('track').classList.contains('hold'); let m=null; if(hold||past!==null) for(const k of TAPE.marks) if(k.i<=(past??TAPE.n-1)) m=k; t.hidden=!hold||!m; if(t.hidden) return; t.textContent=m.label; const w=$('track').clientWidth, x=((past??TAPE.n-1)-TAPE.from)/Math.max(1,TAPE.n-1-TAPE.from)*w, half=t.offsetWidth/2+6; t.style.left=clamp(x,half,w-half)+'px'; }
+function player(){ marks(); tip(); const r=TAPE, s=$('scrub'); s.min=r.from; s.max=Math.max(r.from+1,r.n-1); s.value=past??r.n-1; $('track').style.setProperty('--at',((past??r.n-1)-r.from)/Math.max(1,r.n-1-r.from)); const a=ago(); $('bLive').textContent=past===null?'Live':a<60?'-'+a.toFixed(a<10?2:1)+' s':'-'+Math.floor(a/60)+':'+String(Math.floor(a%60)).padStart(2,'0'); $('bLive').classList.toggle('past',past!==null); }
+$('bPause').onclick=()=>pause(!paused); $('bNew').onclick=()=>{ live(); if(sim){ mark('new','New heap'); sim.drop(); } pause(false); }; $('bSame').onclick=()=>{ live(); if(sim){ mark('same','Same heap'); sim.same(); } pause(false); }; $('bPush').onclick=()=>{ live(); const a=Math.random()*6.28; sim?.push(Math.cos(a),Math.sin(a)); pause(false); };
 
 /* ---- the divider ---- */
 { const sp=$('split'), root=document.documentElement, wide=()=>matchMedia('(min-width:820px)').matches, key=()=>'gettingUp.split'+(wide()?'W':''); let on=false, p=null;
@@ -70,7 +76,7 @@ async function start(){
   try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
   catch{ msg("Can't download the 3D part (three.js). Check your connection and reload. The simulation is still running."); }
   if(THREE){ const [skin,meta]=await Promise.all([packed('skin-data.json'),file('skin.json','json')]); stage(skin,meta); $('msg').hidden=true; }
-  window.lab={get sim(){ return sim; },way,val,hop,go,live,pause,get past(){ return past; },mb:()=>POOL.reduce((s,[,b])=>s+b,0)/1e6,apply,cam:v=>stage.cam?.(v)}; requestAnimationFrame(frame); }
+  window.lab={get sim(){ return sim; },way,val,hop,go,live,pause,get past(){ return past; },TAPE,mb:()=>TAPE.bytes/1e6,apply,cam:v=>stage.cam?.(v)}; requestAnimationFrame(frame); }
 
 /* ---- the stage ---- */
 function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true}); R.setPixelRatio(Math.min(devicePixelRatio,2)); R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -96,7 +102,7 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
   look=()=>{ geo.setAttribute('color',val.who?tinted:plain); mesh.visible=!val.body; for(const c of caps){ c.material.colorWrite=c.material.depthWrite=val.body; } }; look();
 
   const tv=new THREE.Vector3(), tq=new THREE.Quaternion(), wq=new THREE.Quaternion(), e=new THREE.Euler();
-  const pose=()=>{ const now=past??sim.rec.n-1, {p,h}=sim.past(now), B=n=>{ const b=bodies[n]; return [V3(p[3*b],p[3*b+1],p[3*b+2],new THREE.Vector3()),Qn(h[4*b],h[4*b+1],h[4*b+2],h[4*b+3],new THREE.Quaternion())]; };
+  const pose=()=>{ const now=past??TAPE.n-1, {p,h}=kept(now), B=n=>{ const b=bodies[n]; return [V3(p[3*b],p[3*b+1],p[3*b+2],new THREE.Vector3()),Qn(h[4*b],h[4*b+1],h[4*b+2],h[4*b+3],new THREE.Quaternion())]; };
     group.forEach((G,b)=>{ V3(p[3*b],p[3*b+1],p[3*b+2],G.position); Qn(h[4*b],h[4*b+1],h[4*b+2],h[4*b+3],G.quaternion); });
     const W=B('waist'), rest=n=>tv.fromArray(J[at[n]].p), waist=new THREE.Vector3().fromArray(J[at.Waist].p), set=(n,pos,q)=>{ const b=bone[at[n]]; b.position.copy(pos); b.quaternion.copy(q); };
     set('Waist',W[0],W[1]);
@@ -104,7 +110,7 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
       const be=B(k+'belly'); set(N('Hips'),pel[0],pel[1]); set(N('Belly'),be[0],be[1]);
       for(const s of 'LR'){ const th=B(k+'thigh'+s), sh=B(k+'shin'+s), fo=B(k+'foot'+s), to=B(k+'toe'+s), hip=new THREE.Vector3().fromArray(J[at[N('Hip')+' '+s]].p); set(N('Hip')+' '+s,th[0],pel[1].clone().slerp(th[1],.5)); place(N('Thigh')+' '+s,hip,th[0],th[1]); set(N('Knee')+' '+s,sh[0],sh[1]); set(N('Hock')+' '+s,fo[0],fo[1]); set(N('Ball')+' '+s,to[0],to[1]); place(N('Toes')+' '+s,new THREE.Vector3().fromArray(J[at[N('Ball')+' '+s]].p),to[0],to[1]); }
       // tail: the physics moves its root; the rest of it follows a moment later, so it whips
-      const t=B(k+'tail'), H=k=>Qn(...sim.tailAt(now-k,w),new THREE.Quaternion()), H0=H(0); const name=['Tail 1','Tail 2','Tail 3','Tail tip'].map(N); let P=t[0].clone(), q=t[1].clone(); set(name[0],P,q);
+      const t=B(k+'tail'), H=k=>Qn(...keptTail(now,k,w),new THREE.Quaternion()), H0=H(0); const name=['Tail 1','Tail 2','Tail 3','Tail tip'].map(N); let P=t[0].clone(), q=t[1].clone(); set(name[0],P,q);
       for(let i=1;i<4;i++){ const a=new THREE.Vector3().fromArray(J[at[name[i]]].p).sub(tv.fromArray(J[at[name[i-1]]].p)); P=P.clone().add(a.applyQuaternion(q)); const lag=H0.clone().invert().multiply(H(i*3)), curl=new THREE.Quaternion().slerp(H0,.22); q=q.clone().multiply(new THREE.Quaternion().slerp(lag,.45)).multiply(curl); set(name[i],P,q); } } };
 
   // camera: drag to look round, pinch or scroll to zoom, tap him to push him
@@ -120,7 +126,7 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
 /* ---- every frame ---- */
 let was=0, owed=0, frames=0, since=0;
 const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow'],tail:['Propped up!','Trying to get up']};
-function words(){ const S=past===null?sim.S:sim.past(past).S, [yes,no]=SAY[WAYS[val.way].kind||val.way], tail=HISTORY&&S.up&&S.tail?', on his tail':'', when=HISTORY?copies[S.age].name+' · ':''; $('state').textContent=S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=sim.S.tries?`${sim.S.ups} of ${sim.S.tries} tries`:''; }
+function words(){ const S=past===null?sim.S:kept(past).S, one=past===null?sim:keptSim(past), [yes,no]=SAY[WAYS[one.way].kind||one.way], tail=HISTORY&&S.up&&S.tail?', on his tail':'', when=(HISTORY?[one===sim?'':WAYS[one.way].name,one.copies[S.age].name]:[one===sim?'':WAYS[one.way].name]).filter(Boolean).map(x=>x+' · ').join(''); $('state').textContent=S.state==='drop'?'Dropped in a heap':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=sim.S.tries?`${sim.S.ups} of ${sim.S.tries} tries`:''; }
 function frame(t){ requestAnimationFrame(frame); const gap=Math.min(.1,(t-was)/1000||0); was=t; if(!paused){ owed+=gap*val.speed; let k=0; while(owed>=DT&&k++<4){ if(past===null) sim.step(); else go(past+1); owed-=DT; } if(k>4) owed=0; }
   if(draw){ stage.pose(); draw(); } player(); frames++; if(t-since>500){ $('fps').textContent=Math.round(frames*1000/(t-since))+' fps'; frames=0; since=t; } if(frames%6===0) words(); }
 start().catch(e=>{ console.error(e); msg("This couldn't start: "+e.message+'. Reload to try again.'); });
