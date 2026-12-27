@@ -31,3 +31,6 @@ To update the live page, copy `out/spirit/index.html` to `spirit-paws-extras/ind
 - Lying down has its own three shapes, at Front up 50%, 25% and 0% (`lay.mjs`, `lay.py`): one smooth sweep from her tummy to her belly, so her cat chest never bulges out (the user's rule). They are added after posing, in the shader. Order after a change: make, tuck.mjs, tuck.py, make, lay.mjs, lay.py, make.
 - Between a run and the slither: `body.go` (`start`, `stage`, and the end of `plan`). `dive` lands her front to back like a penguin and slides, with Front up only rising afterwards; `surge` is the way back. `STAGE` has when each part lands or lifts. Tapping another move halfway blends from wherever she is.
 - `tail.py` spreads the bend at the base of her tail over more skin. Once, on a fresh data.json: prep, tail.py, make, tuck.mjs, tuck.py, make, lay.mjs, lay.py, make.
+
+## Colour designs (2026-12-28)
+`DESIGNS` near the top of `main.js`: each gives every paw one of the three looks (`at`). Those with `hold` keep changing (`changes`), and `quick` makes their paws light and burn out faster. `S.dz` is the one in use, with the paws it runs (`who`). A look or mood picked by hand takes its paws out of it. In Run on 4 the smoke of her hands is drawn forward to her shoulders (`back4`).
