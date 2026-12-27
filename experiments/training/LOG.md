@@ -226,9 +226,13 @@ Top row: the second half, starting from the bow. The two rows below are from a p
 - Starting from the bow: he dropped flat first, then got up as usual.
 - Ending the try when he dropped: he learned to hold the bow and never moved.
 - **What worked:** starting some tries partway between his bow and his stand, and giving most of the points to the lower pair.
-- More practice afterwards broke him within a minute: one leg up, balancing on the other, toppling over. The trainer made its first changes after a restart about three times too big. With that fixed he no longer broke at once, but 20 minutes more made him springier, so it isn't used.
+- More practice afterwards broke him within a minute: one leg up, balancing on the other, toppling over. The trainer made its first changes after a restart about three times too big. With that fixed he no longer broke at once, but 20 minutes more made him springier, so it isn't used. Found later: an old rule meant to be off ("the second pair waits") was still on, and grew stricter every time he did well. That probably did much of the damage.
 
 **Knees.** Leaning or pushing on a kneecap is allowed, a hard landing hurts. His knees could always touch the floor, and he feels it. In the page, a knee landing at more than 1 m/s says "Ouch, his knee!", in every attempt. The practice with these rules (`g-with-knees.c`) is the one that got springier, so the brains in the page haven't learned them. The Slow brain didn't put a knee down in 40 tries from the bow.
+
+**The favourite so far: "Animation 2", from Slow at 4 minutes.** "The most personality I've seen so far": he falls twice and keeps trying until he's up. The exact poses are in `animations-picked.json`. Keep that copy (`getup/slow/copies/s-015.bin`): a steadier brain falls less, so it would lose this.
+
+![He gets up, topples over, and gets up again](pictures/keeps-trying.jpg)
 
 Files: `getup/slow/`.
 
