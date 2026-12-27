@@ -8,7 +8,7 @@ Pages of their own, not part of the app. `index.html` is the list, with a pictur
 
 **Editing `index.html` by hand (or as Claude):** fetch first, since the list may have been changed in the browser. Keep the two `CARDS` marker lines and the markup between them as it is; the editor rewrites that part.
 
-**Moving thumbnail on Cat and dog** (`preview.js`): with a mouse, moving across the card runs from two dogs to two cats in eleven frames; without one, it shows a random one of nine stills. The frames are in `cat-dog/`, one folder for each pose: keyframes 1, 15, 24, 31, 37, 41, 45, 52, 59, 67 and 81 of the sprite strip, which is the page's slider at (keyframe - 41) x 2.05, with both ends pushed to 100.
+**Moving thumbnail on Cat and dog** (`preview.js`): with a mouse, the line between them follows it from anywhere on the page, from two dogs on the left to two cats on the right, in eleven frames; without one, it shows a random one of nine stills. The frames are in `cat-dog/`, one folder for each pose: keyframes 1, 15, 24, 31, 37, 41, 45, 52, 59, 67 and 81 of the sprite strip, which is the page's slider at (keyframe - 41) x 2.05, with both ends pushed to 100.
 
 The first three keep their own folders and addresses, and are only linked from here: [`../cat-dog/`](../cat-dog/), [`../spirit-paws-extras/`](../spirit-paws-extras/) and [`../portal/`](../portal/). Their pictures (`cat-dog.jpg`, `spirit-paws.jpg`, `portal.jpg`) are screenshots of those pages.
 
