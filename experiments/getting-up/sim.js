@@ -4,9 +4,12 @@ export const DT=.02;
 export const ROOM=250e6, CHUNK=1500;      // the recording may take 250 MB, so the whole page stays well under 512 MB; then the oldest goes first
 // One recording for everything that happens on the page, whichever attempt it is. marks: where something changed.
 export const TAPE={chunks:[],marks:[],from:0,n:0,bytes:0};
-export const mark=(kind,label)=>TAPE.marks.push({i:TAPE.n,kind,label});
+// Every marker starts a run. The first 9 runs are kept. A later one is there only while it is the newest: the next run takes its place.
+export const RUNS=9, runs=()=>[...new Set(TAPE.marks.map(m=>m.i))];
+function rewind(i){ const C=TAPE.chunks; while(C.length&&C[C.length-1].from>=i) TAPE.bytes-=C.pop().d.byteLength; if(C.length) C[C.length-1].used=Math.min(C[C.length-1].used,i-C[C.length-1].from); TAPE.n=i; TAPE.marks=TAPE.marks.filter(m=>m.i<i); TAPE.id='again'+(+String(TAPE.id||'').slice(5)+1); }
+export const mark=(kind,label)=>{ const r=runs(); if(r.length>RUNS&&r[r.length-1]!==TAPE.n&&!TAPE.busy?.()) rewind(r[RUNS]); TAPE.marks.push({i:TAPE.n,kind,label}); };
 const where=(i,T=TAPE)=>{ i=clamp(i,T.from,T.n-1); let a=0, b=T.chunks.length-1; while(a<b){ const m=(a+b+1)>>1; if(T.chunks[m].from<=i) a=m; else b=m-1; } const c=T.chunks[a]; return [c,clamp(i-c.from,0,c.used-1)]; };
-export const kept=(i,T)=>{ const [c,k]=where(i,T); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),(T?.id||'')+':'+i); };
+export const kept=(i,T)=>{ const [c,k]=where(i,T); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),((T||TAPE).id||'')+':'+i); };
 export const keptTail=(i,back,w,T)=>{ const [c,k]=where(i,T), j=Math.max(0,k-back); return c.sim.tail(c.d.subarray(c.W*j,c.W*j+c.W),w); };
 // the numbers of one kept pose, and how the tails stood a moment before (they whip)
 export const keptRow=(i,T)=>{ const [c,k]=where(i,T); return {row:Array.from(c.d.subarray(c.W*k,c.W*k+c.W)),whip:[3,6,9].map(b=>[0,1].map(w=>Array.from(keptTail(i,b,w,T)))),sim:c.sim}; };
