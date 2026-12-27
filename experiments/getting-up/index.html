@@ -34,7 +34,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}#sub{font-size:14px;m
 #track{position:relative;z-index:3;flex:none;height:44px;margin:-28px 0 -4px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}#track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 #track::before,#track::after{content:"";position:absolute;left:0;top:26px;height:5px;background:#5b4840;width:100%}#track::after{width:calc(var(--at,1)*100%);background:var(--acc)}#track.hold::before,#track.hold::after{top:23px;height:11px}#track:focus-within::before{outline:2px solid var(--acc)}
 #marks{position:absolute;left:0;top:16px;width:100%;height:24px;z-index:1;pointer-events:none}#tip{position:absolute;bottom:42px;transform:translateX(-50%);padding:5px 10px;border-radius:9px;background:#1a1514;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none}#tip[hidden]{display:none}
-#play{flex:none;display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel)}#play span{flex:1 1 0}#play button{flex:0 1 auto;min-width:44px;height:44px;padding:0 4px;font-size:15px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#play span~button{font-size:12px;width:50px}#bLive{width:62px;font-size:13px!important}#bLive.past{border-color:var(--acc)}
+#play{flex:none;display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel)}#play span{flex:1 1 0}#play button{flex:0 1 auto;min-width:44px;height:44px;padding:0 4px;font-size:15px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#play span~button{font-size:12px;width:50px}#bLive{width:62px;font-size:13px!important;white-space:nowrap;letter-spacing:-.02em}#bLive.past{border-color:var(--acc)}
 button{font:600 15px/1.15 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:active{filter:brightness(1.25)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
 #msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:#b93424;font-size:17px}#msg[hidden]{display:none}
@@ -63,14 +63,16 @@ html.drag *{-webkit-user-select:none;user-select:none}
 @media(min-width:820px){#app{flex-direction:row}#stage{height:100%}#play{padding:6px 12px;gap:6px}#play span~button{font-size:15px;width:auto;padding:0 14px}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
 @media(max-height:700px) and (max-width:819px){#panel{height:var(--ph,330px)}}
 .tab .seg{display:flex;gap:2px;margin:0 -8px}.tab .seg button{flex:1 1 auto;min-width:min-content;padding:4px 5px;font-size:14px;line-height:1.15}
-#bBook{width:100%;margin:8px 0 4px}#play #bSave{font-size:12px;width:46px}
-.pt{display:flex;gap:8px;align-items:center;justify-content:space-between}.pt b{font-size:16px}#pOne .pt button{flex:1}#t-poses p{margin:6px 0;font-size:14px;color:var(--dim)}#pNote:empty{display:none}#t-poses #pNote{color:var(--ink)}
-#pOne{padding:8px 0 12px}#pOne[hidden]{display:none}#pName{width:100%;height:44px;font:600 16px system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:6px}#pWant,#pTool,#pSide{margin:0!important}#pSide[hidden],#pOver[hidden]{display:none}#pSay{display:block;width:100%;min-height:64px;font:400 16px/1.35 system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:2px 0 6px;resize:vertical}
+#bBook,#bClips{flex:1;margin:8px 0 4px}#play #bSave{font-size:12px;width:46px}
+.pt{display:flex;gap:8px;align-items:center;justify-content:space-between}.pt b{font-size:16px}#pOne .pt button{flex:1}#t-poses p,#t-clips p{margin:6px 0;font-size:14px;color:var(--dim)}#pNote:empty,#cNote:empty{display:none}#t-poses #pNote,#t-clips #cNote{color:var(--ink)}
+#pOne{padding:8px 0 12px}#pOne[hidden]{display:none}#pName,#cName{width:100%;height:44px;font:600 16px system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:6px}#pWant,#cWant,#pTool,#pSide{margin:0!important}#pSide[hidden],#pOver[hidden]{display:none}#pSay,#cSay{display:block;width:100%;min-height:64px;font:400 16px/1.35 system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:2px 0 6px;resize:vertical}
 .pc{display:flex;gap:8px;align-items:center;margin-bottom:6px}.pc b{flex:none;width:26px;height:26px;border-radius:13px;background:var(--ink);color:var(--bg);text-align:center;line-height:26px;font-size:15px}.pc input{flex:1;height:44px;font:400 16px system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px}.pc button{flex:none;min-width:44px}#pCircles:not(:empty),#pMove{margin-bottom:8px}
 #pJoint label i{display:inline-block;width:12px;height:12px;border-radius:6px;margin-right:7px}#pJoint .sl label::before{display:none}#pJoint .sl{grid-template-columns:1fr auto}
-#pGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding-top:4px}#pGrid button{padding:0 0 6px;overflow:hidden;border-width:2px}#pGrid .pic{display:block;aspect-ratio:1;background:#b93424 center/cover}#pGrid small{display:block;font-size:13px;padding:5px 4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pGrid .on{border-color:#fff}#pGrid .yes small{color:#8fe388}#pGrid .no small{color:#ff8f80}
+#pGrid,#cGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding-top:4px}#pGrid button,#cGrid button{padding:0 0 6px;overflow:hidden;border-width:2px}#pGrid .pic,#cGrid .pic{display:block;aspect-ratio:1;background:#b93424 center/cover}#pGrid small,#cGrid small{display:block;font-size:13px;padding:5px 4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pGrid .on,#cGrid .on{border-color:#fff}#pGrid .yes small,#cGrid .yes small{color:#8fe388}#pGrid .no small,#cGrid .no small{color:#ff8f80}
 @media(max-width:400px){#play{gap:3px;padding:4px}#play button{min-width:40px}#bLive{width:54px}#play span{display:none}#play span~button{width:44px}}
 @media(min-width:820px){#play #bSave{font-size:15px;width:auto;padding:0 14px}}
+#t-clips .pt{margin-bottom:8px}#t-clips .pt button{flex:1}#t-clips .pt:first-child button{flex:none}#cOne{border-top:1px solid var(--line);padding-top:10px}#cOne[hidden],#cBackLive[hidden]{display:none}#cBackLive{width:100%;margin-bottom:8px}
+html.filming #cv{object-fit:contain}html.filming #track,html.filming #play{pointer-events:none;opacity:.4}
 </style></head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
 <div id="app">
@@ -96,6 +98,19 @@ html.drag *{-webkit-user-select:none;user-select:none}
     <div id="pMove" hidden><p id="pMHint"></p><div class="seg" id="pSide" hidden><button type="button" data-mine="0">As it was</button><button type="button" data-mine="1">My version</button></div><div id="pJoint"></div><div class="pt"><button type="button" id="pUndo">Undo</button><button type="button" id="pFloor">Put on floor</button><button type="button" id="pOver">Start over</button></div></div>
     <div class="pt"><button type="button" id="pCopy">Copy for Claude</button><button type="button" id="pDel">Delete</button></div></div>
    <div id="pGrid"></div>
+  </div>
+  <div class="tab" id="t-clips" hidden>
+   <div class="pt"><button type="button" id="cBack">‹ Settings</button><b>Animations</b><button type="button" id="cOpen" data-nohaptic>Open 3D file</button></div><input type="file" id="cPick" hidden>
+   <p id="cNote" role="status"></p>
+   <p id="cRange"></p>
+   <div class="pt"><button type="button" id="cIn" title="Set start (I)">Set start</button><button type="button" id="cOut" title="Set end (O)">Set end</button><button type="button" id="cKeep" disabled>Save</button></div>
+   <div id="cOne" hidden><input type="text" id="cName" maxlength="40" aria-label="Name of this animation" autocomplete="off"><p id="cFrom"></p>
+    <div class="seg" id="cWant"><button type="button" data-want="1">✓ I like it</button><button type="button" data-want="0">✕ Don't want</button></div>
+    <textarea id="cSay" rows="2" maxlength="1000" placeholder="Note about this animation" aria-label="Note about this animation"></textarea>
+    <div class="pt"><button type="button" id="cFile">Share 3D file</button><button type="button" id="cVideo">Make video</button></div><p>The 3D file opens here again with every pose. A video is only for watching.</p>
+    <div class="pt"><button type="button" id="cCopy">Copy for Claude</button><button type="button" id="cDel">Delete</button></div></div>
+   <button type="button" id="cBackLive" hidden>Back to the live dogs</button>
+   <div id="cGrid"></div>
   </div>
  </div>
 </div>

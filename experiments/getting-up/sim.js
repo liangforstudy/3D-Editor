@@ -5,12 +5,14 @@ export const ROOM=250e6, CHUNK=1500;      // the recording may take 250 MB, so t
 // One recording for everything that happens on the page, whichever attempt it is. marks: where something changed.
 export const TAPE={chunks:[],marks:[],from:0,n:0,bytes:0};
 export const mark=(kind,label)=>TAPE.marks.push({i:TAPE.n,kind,label});
-const where=i=>{ i=clamp(i,TAPE.from,TAPE.n-1); let a=0, b=TAPE.chunks.length-1; while(a<b){ const m=(a+b+1)>>1; if(TAPE.chunks[m].from<=i) a=m; else b=m-1; } const c=TAPE.chunks[a]; return [c,clamp(i-c.from,0,c.used-1)]; };
-export const kept=i=>{ const [c,k]=where(i); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),i); };
-export const keptTail=(i,back,w)=>{ const [c,k]=where(i), j=Math.max(0,k-back); return c.sim.tail(c.d.subarray(c.W*j,c.W*j+c.W),w); };
+const where=(i,T=TAPE)=>{ i=clamp(i,T.from,T.n-1); let a=0, b=T.chunks.length-1; while(a<b){ const m=(a+b+1)>>1; if(T.chunks[m].from<=i) a=m; else b=m-1; } const c=T.chunks[a]; return [c,clamp(i-c.from,0,c.used-1)]; };
+export const kept=(i,T)=>{ const [c,k]=where(i,T); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),(T?.id||'')+':'+i); };
+export const keptTail=(i,back,w,T)=>{ const [c,k]=where(i,T), j=Math.max(0,k-back); return c.sim.tail(c.d.subarray(c.W*j,c.W*j+c.W),w); };
 // the numbers of one kept pose, and how the tails stood a moment before (they whip)
-export const keptRow=i=>{ const [c,k]=where(i); return {row:Array.from(c.d.subarray(c.W*k,c.W*k+c.W)),whip:[3,6,9].map(b=>[0,1].map(w=>Array.from(keptTail(i,b,w)))),sim:c.sim}; };
-export const keptSim=i=>where(i)[0].sim;
+export const keptRow=(i,T)=>{ const [c,k]=where(i,T); return {row:Array.from(c.d.subarray(c.W*k,c.W*k+c.W)),whip:[3,6,9].map(b=>[0,1].map(w=>Array.from(keptTail(i,b,w,T)))),sim:c.sim}; };
+export const keptSim=(i,T)=>where(i,T)[0].sim;
+// a stretch of the recording, copied out: one piece for each attempt it runs through
+export const cut=(a,b,T=TAPE)=>{ const out=[]; for(const c of T.chunks){ const s=Math.max(a,c.from), e=Math.min(b,c.from+c.used-1); if(e<s) continue; const d=c.d.slice(c.W*(s-c.from),c.W*(e-c.from+1)), l=out[out.length-1]; if(l&&l.way===c.sim.way){ const j=new Float64Array(l.d.length+d.length); j.set(l.d); j.set(d,l.d.length); l.d=j; } else out.push({way:c.sim.way,W:c.W,d}); } return out; };
 const VIEW=[[0,1,2,3,4,5,6,7,8,9],[10,11,16,17,18,19,12,13,14,15]], LAG=[0,2,5,12], FR=48, SIZE=[386,160,96,10], clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const UPK=[.25,.13,.35,.5,1.1,.5,.35,.5,1.1,.5], DNK=[.25,.13,.35,1.02,.17,.5,.35,1.02,.17,.5];      // how far an order can move each joint
 function net(c){ const un=({s,d})=>{ const b=atob(d), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer),v=>v*s/32767); }, L=[0,1,2].map(l=>({w:un(c.layers[2*l]),b:un(c.layers[2*l+1]),y:new Float32Array(SIZE[l+1])}));
