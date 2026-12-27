@@ -213,6 +213,26 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 Open questions
 - Who is the birthday wish for: the other head, or whoever is watching? The user will decide when we get there (2026-12-27)
 
+## 24. The snow leopard throws a fireball
+The user's idea, 2026-12-27, from a video still of her running on 4 that looked like she was "in the middle of a heavy game and about to throw a ball". For the [spirit paws page](https://liangforstudy.github.io/3D-Editor/spirit-paws-extras/). Not started: talk it through with the user before building.
+- [ ] Throw, a new move: she winds up, leaning like in that still, and hurls a fireball from her hand
+- [ ] It bursts where it lands (loved by the user)
+
+Open questions
+- Only from standing, or while running too?
+- What do the blue ghost and gold glow looks throw?
+
+## 25. The snow leopard separates into two cats
+The user's idea, 2026-12-27. Not started: talk it through with the user before building.
+- [ ] She can separate into two cats, and combine again
+- [ ] From idle, from the slither, and from both runs
+
+Open questions
+- Who are the two: a two-legged snow leopard and a four-legged one, or two whole copies of her? The user's earlier ideas were a reveal that she was two cats merged all along, or that she can clone herself
+- Do they keep moving together, and who gets which of the six magic paws?
+
+Could share the pulling apart and squash and stretch from [merging characters](plans/merging-characters-notes.md).
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
