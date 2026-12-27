@@ -22,6 +22,7 @@ The owner wanted to explore the possibilities of a young robot swaying, to find 
 
 - **Getting up after a fall:** the trained brain. It learned by practising from random heaps.
 - **Falling, flopping and being pushed over:** plain physics (MuJoCo).
+- **Getting up onto two feet:** a trained brain gets him up, a second one catches him, and a balance formula holds him still ([section 13](#13-from-a-heap-onto-two-feet)).
 - **Standing on two feet, legs kicking** (planned): the bottom legs are a pose drawn by hand. Code makes the kicks and the counterbalance.
 - **Somersaults from one pair of feet to the other** (planned): key poses drawn by hand, with code filling in between.
 - **Idle on four legs** (planned): animated by hand, starting from how he already stands. Code makes the breathing in the belly they share.
@@ -264,10 +265,38 @@ The **Calmer** button. Slow stays as it was ("good enough, it gives more persona
 
 Files: `getup/calmer/`.
 
+## 13. From a heap onto two feet
+
+The **On two feet** button (28 December 2026). He gets up straight onto blue's two legs, like a person, instead of onto all fours first. Full strength.
+
+**The rules**
+
+- Yellow's legs may push off the floor, but only for a moment (0.3 s), and must then stay off as long.
+- The tails carry almost no weight.
+- A hard landing on a knee hurts.
+
+**How:** three parts take turns. One brain gets him up, a second one catches him, and a balance formula (the reflex) holds him still once he is nearly steady. If he falls, the first brain starts again. Details: [two-feet/](two-feet/README.md).
+
+- **In training, 400 fresh heaps, 8 s each:** standing at the end in 87 to 88%, up after 1.3 s. Yellow's longest push is 0.14 s on average. The tails carry about 2 N of his 420 N.
+- **In the page, 100 heaps:** up 100 times, still standing at 10 s 96 times. The page gives him 12 s to try, so a fall costs him less.
+
+![Four tries, from a heap onto two feet](pictures/two-feet.jpg)
+
+**Not solved: yellow's push looks wrong.** The user's note: when a yellow leg touches the floor, it doesn't bend and push him up. Measured on 61 touches, while blue is halfway up or higher: in 82% the knee is nearly straight as it lands, and it then bends by only 2.5 degrees (typical). A real bend and push happened in 2%. He uses the leg like a stick. No rule ever asked for a bend.
+
+**What didn't work**
+
+- Starting the standing brain from zero: he shuffled or marched on the spot.
+- Teaching a brain to copy the reflex: he fell. The reflex itself had to stay in.
+- A reflex that holds on too long: it makes him fall. It has to let go when he is far from balance.
+- Practising all parts together for longer: best after about 7 minutes, then worse. The best copy is the one in the page.
+- **What worked:** starting from the Backwards brain, first letting yellow help as much as he liked, then taking that help away little by little.
+
 ## Next
 
-**Training stopped here on 27 December 2026: the goal is reached.** Ideas left for later, none of them started here:
+**Training of the getup onto four legs stopped on 27 December 2026: the goal is reached.** Ideas left for later:
 
+- **On two feet:** yellow's legs land bent, sink a little, then push (see section 13). Not started.
 - A real push from the knee. His knees touch the floor, but he doesn't use them to get up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 

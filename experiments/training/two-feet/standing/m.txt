@@ -1,0 +1,17 @@
+    3s   0.01M up  96% (9.8 s) | steps 17.4 small 3.5 len 21 slide 248 wander 264 flat 46% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.60 strict 0.20 reward 2.53 spread 0.27
+   23s   0.07M up  96% (9.8 s) | steps 17.8 small 3.3 len 22 slide 259 wander 284 flat 43% knee 0.00x 0% ouch 0.00 reflex 38% | wild 0.65 strict 0.21 reward 2.36 spread 0.27
+   43s   0.15M up  93% (9.6 s) | steps 17.9 small 3.5 len 22 slide 263 wander 288 flat 43% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.70 strict 0.22 reward 2.65 spread 0.27
+   65s   0.23M up  92% (9.6 s) | steps 18.9 small 3.3 len 23 slide 287 wander 317 flat 40% knee 0.01x 0% ouch 0.01 reflex 34% | wild 0.75 strict 0.24 reward 2.47 spread 0.27
+   89s   0.29M up  89% (9.5 s) | steps 18.4 small 3.7 len 22 slide 289 wander 306 flat 39% knee 0.00x 0% ouch 0.00 reflex 34% | wild 0.80 strict 0.25 reward 2.24 spread 0.27
+  111s   0.33M up  64% (8.3 s) | steps 9.8 small 2.4 len 21 slide 344 wander 276 flat 38% knee 0.00x 0% ouch 0.00 reflex 37% | wild 0.85 strict 0.27 reward 2.21 spread 0.27
+  132s   0.38M up  45% (8.0 s) | steps 10.8 small 2.5 len 23 slide 393 wander 341 flat 36% knee 0.00x 0% ouch 0.00 reflex 38% | wild 0.85 strict 0.25 reward 2.44 spread 0.27
+  155s   0.42M up  51% (8.3 s) | steps 10.7 small 2.7 len 22 slide 397 wander 326 flat 36% knee 0.00x 0% ouch 0.00 reflex 38% | wild 0.85 strict 0.24 reward 2.42 spread 0.27
+  177s   0.44M up  62% (8.7 s) | steps 12.4 small 2.8 len 24 slide 370 wander 328 flat 36% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.85 strict 0.23 reward 2.53 spread 0.27
+  202s   0.47M up  57% (8.4 s) | steps 11.3 small 2.7 len 22 slide 389 wander 327 flat 36% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.85 strict 0.22 reward 2.42 spread 0.27
+  228s   0.50M up  60% (8.6 s) | steps 10.4 small 2.6 len 21 slide 414 wander 320 flat 35% knee 0.00x 0% ouch 0.00 reflex 41% | wild 0.85 strict 0.21 reward 2.55 spread 0.27
+  254s   0.53M up  54% (8.6 s) | steps 11.4 small 2.5 len 24 slide 378 wander 335 flat 35% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.85 strict 0.20 reward 2.44 spread 0.27
+  277s   0.55M up  50% (8.4 s) | steps 10.2 small 2.3 len 22 slide 406 wander 331 flat 36% knee 0.00x 0% ouch 0.00 reflex 37% | wild 0.85 strict 0.19 reward 2.57 spread 0.27
+  302s   0.58M up  61% (8.7 s) | steps 12.1 small 2.3 len 24 slide 383 wander 335 flat 35% knee 0.00x 0% ouch 0.00 reflex 37% | wild 0.85 strict 0.18 reward 2.57 spread 0.27
+  325s   0.60M up  66% (8.7 s) | steps 10.2 small 2.1 len 23 slide 403 wander 314 flat 35% knee 0.00x 0% ouch 0.00 reflex 41% | wild 0.85 strict 0.17 reward 2.78 spread 0.27
+  347s   0.63M up  62% (8.6 s) | steps 10.9 small 2.4 len 22 slide 381 wander 312 flat 37% knee 0.00x 0% ouch 0.00 reflex 39% | wild 0.85 strict 0.16 reward 2.71 spread 0.27
+  371s   0.65M up  65% (8.7 s) | steps 11.9 small 2.5 len 23 slide 373 wander 320 flat 37% knee 0.00x 0% ouch 0.00 reflex 38% | wild 0.85 strict 0.15 reward 2.61 spread 0.27
