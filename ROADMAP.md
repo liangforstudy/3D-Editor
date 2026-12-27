@@ -226,7 +226,8 @@ Open questions
 The user's idea, 2026-12-27. Not started: talk it through with the user before building.
 - [ ] She can separate into two cats, and combine again
 - [ ] From idle, from the slither, and from both runs
-- [ ] The two are a two-legged snow leopard and a four-legged one. Secretly they are the same cat, just like the dog, who can be two-legged and four-legged at the same time whenever he wants (the user, 2026-12-27)
+- [ ] The two are identical twins, one two-legged and one four-legged, each with her own spots and patterns (the user, 2026-12-27; corrected from "secretly the same cat")
+- [ ] Synchronised cats: they blink together and turn their heads at the same moment (loved by the user, 2026-12-27)
 - [ ] The magic hands go to the two-legged one, and the four paws to the four-legged one. The two-legged one also needs magic feet to run on (agreed, 2026-12-27)
 - [ ] New body parts where they join: hips and legs for the two-legged one, a neck and head for the four-legged one
 
