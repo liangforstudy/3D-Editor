@@ -4,6 +4,10 @@ https://liangforstudy.github.io/3D-Editor/experiments/
 
 Pages of their own, not part of the app. `index.html` is the list, with a picture for each.
 
+**Editing the list from the browser:** open https://liangforstudy.github.io/3D-Editor/experiments/#edit (`edit.js`, the same idea as the homepage's `#edit`). It needs a GitHub token with Contents: Read and write on this repo, and uses the homepage's token if that one can write here. Saving is one commit to `main`; new pictures go in `pictures/`.
+
+**Editing `index.html` by hand (or as Claude):** fetch first, since the list may have been changed in the browser. Keep the two `CARDS` marker lines and the markup between them as it is; the editor rewrites that part.
+
 The first three keep their own folders and addresses, and are only linked from here: [`../cat-dog/`](../cat-dog/), [`../spirit-paws-extras/`](../spirit-paws-extras/) and [`../portal/`](../portal/). Their pictures (`cat-dog.jpg`, `spirit-paws.jpg`, `portal.jpg`) are screenshots of those pages.
 
 The other two are the legs of the Reverse catdog (two Dalmatians joined at the waist), moved by small trained brains:
