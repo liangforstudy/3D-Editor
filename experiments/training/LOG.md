@@ -175,9 +175,40 @@ Picked by hand from Four legs, the 15 minute brain. The verdict: "All 4 legs sli
 - **It is a habit, not one bad try.** In 40 fresh tries with the practised brain, each paw slid 84 cm on average while he got up. For 28% of that time three or four paws slid at once.
 - **Why he learned it:** nothing in the points said a paw has to be lifted to move it.
 
+## 11. Two rounds: less sliding, with and without more grip
+
+New rules in both rounds: points off for a paw that slides while it touches the floor, for standing on a tipped paw, and for shooting upwards. He also feels which way is up now. The only difference is the grip:
+
+- **Round A:** 1 on the pads and the fur, as before.
+- **Round B:** 1.5 on the pads, 1.2 on the fur.
+
+**From zero didn't work well, three times:**
+1. With the full rules from the start he lay still. Nothing slides if you don't move.
+2. With gentle rules he got up after 20 minutes, but belly up, like a crab. Height paid the same either way up. That brain is kept in `getup/rounds/crab/`.
+3. With height paying only belly down, it took 21 minutes to click, and he stood on the backs of two paws.
+
+So both rounds start from the practised Four legs brain of section 6, which learned from zero and has flat paws, and then practise 25 minutes. The rules start gentle and get ten times stricter while he keeps getting up.
+
+60 tries each. "At once" means three or four paws sliding at the same time for more than 0.1 second in a try:
+
+| | Before | Round A | Round B |
+|---|---|---|---|
+| Three or four paws slide at once | 100% of tries | **8%** | 17% |
+| Each paw slides, while getting up | 86 cm | 40 cm | **32 cm** |
+| Tilt of the paws at the end, on average | 1.3 degrees | 3.4 | 3.4 |
+| Gets up (200 other tries) | 100% | 99.5% in 1.8 s | 100% in 1.5 s |
+
+- The new rules did most of the work. More grip helped a little: less sliding in all and a bit faster. It was one round each, so small differences may be luck.
+- With more grip but without new practice, he still slid at once in 98% of tries. So grip alone doesn't fix it.
+- **Not solved:** he still springs up, at about 1.2 to 1.3 metres a second, as fast as before. That is the floaty part that is left.
+
+![Both rounds](pictures/rounds.jpg)
+
+![The crab](pictures/crab.jpg)
+
 ## Next
 
-- More grip on the paw pads and the fur, then practice again from zero. Points off for a paw that slides while it touches the floor, for a tipped paw, and for jumping up.
+- Getting up without springing: slower, one pair of legs after the other.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
 ## Not tested

@@ -7,7 +7,9 @@ const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').fir
 // The ways he can get up. Each has its own body, saved brains and usual strength.
 const WAYS={ fours:{name:'Four legs',xml:'body-fours.xml',copies:'copies-fours.json',power:.5}, bow:{name:'Bow',xml:'body-fours.xml',copies:'copies-bow.json',power:.5}, back:{name:'Backwards',xml:'body-backwards.xml',copies:'copies-backwards.json',power:1},
   tail:{name:'On his tail',xml:'body-tail.xml',copies:'copies-tail.json',power:1,start:3},      // he leans on it best at 3 minutes
-  floors:{name:'Different floors',kind:'fours',xml:'body-fours.xml',copies:'copies-floors.json',power:.5} };
+  floors:{name:'Different floors',kind:'fours',xml:'body-fours.xml',copies:'copies-floors.json',power:.5},
+  a:{name:'Round A',kind:'fours',xml:'body-round-a.xml',copies:'copies-round-a.json',power:.5},      // less sliding, same grip as before
+  b:{name:'Round B',kind:'fours',xml:'body-round-b.xml',copies:'copies-round-b.json',power:.5} };      // less sliding, more grip: pads 1.5, fur 1.2
 const KEY='gettingUp.v3', store={get(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } },set(o){ try{ localStorage.setItem(KEY,JSON.stringify(o)); }catch{} }};
 const pct=v=>Math.round(v*100)+'%'; let copies=[];
 const SL={ age:["How long they've been merged",0,16,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], floor:['Floor',.2,1.6,.05,1,v=>v<.35?'slippery tiles':v<.6?'smooth wood':v<.85?'worn floor':v<1.2?'dry floor':'carpet'], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
