@@ -1,0 +1,8 @@
+// Lays her down in the test page at Front up 50% and 0%, and writes where every point lands, for lay.py. Run after make.mjs, from the repo's top folder.
+import fs from 'fs'; import http from 'http'; import {createRequire} from 'module'; const {chromium}=createRequire(import.meta.url)('playwright');
+const html=fs.readFileSync('out/spirit/index.html'), srv=http.createServer((q,r)=>{ r.writeHead(200,{'content-type':'text/html'}); r.end(html); }).listen(0);
+const b=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}), p=await b.newPage({viewport:{width:400,height:700}}); p.setDefaultTimeout(120000);
+await p.route('https://cdn.jsdelivr.net/**',r=>r.fulfill({path:'node_modules/three/'+r.request().url().split('three@0.170.0/')[1],contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
+await p.addInitScript(()=>{ window.__TEST={px:.3,still:true}; }); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(()=>window.__fx);
+for(const lift of [50,25,0]){ const o=await p.evaluate(lift=>{ const f=__fx; f.S.move='slither'; f.api.move(); f.V.all.lift=lift; for(let i=0;i<150;i++) f.step(1/30); const g=f.skin.find(s=>s.name==='Body').g, a=n=>Array.from(g.attributes[n].array); return {P:a('position'),I:Array.from(g.index.array),si:a('skinIndex'),sw:a('skinWeight'),M:Array.from(f.rig.boneMatrices),X:f.line.map(l=>l.x.toArray()),X0:f.line.map(l=>l.rest.toArray()),floor:f.FLOOR}; },lift); fs.writeFileSync(`out/spirit/lay${lift}.json`,JSON.stringify(o)); console.log(lift,o.X.map(x=>x.slice(1).map(v=>v.toFixed(2)).join(',')).join('  ')); }
+await b.close(); srv.close();

@@ -11,6 +11,9 @@ LINE=np.array([[.534,.239],[.494,.199],[.451,.159],[.411,.119],[.371,.078],[.339
 # The user's second drawing: her whole outline from the side, as [y, z] again. TOP is her back from the shoulders, BOTTOM her underside from the throat.
 TOP=np.array([[0.787,0.755],[0.807,0.725],[0.834,0.696],[0.86,0.666],[0.876,0.636],[0.885,0.607],[0.883,0.577],[0.883,0.548],[0.881,0.518],[0.881,0.489],[0.881,0.459],[0.883,0.43],[0.881,0.4],[0.883,0.371],[0.883,0.341],[0.878,0.312],[0.873,0.282],[0.87,0.253],[0.865,0.223],[0.86,0.194],[0.854,0.164],[0.848,0.135],[0.843,0.105],[0.838,0.076],[0.829,0.046],[0.821,0.017],[0.814,-0.013],[0.803,-0.042],[0.788,-0.072],[0.802,-0.101],[0.812,-0.131],[0.825,-0.16],[0.836,-0.19],[0.845,-0.22],[0.853,-0.249],[0.86,-0.279],[0.865,-0.308],[0.871,-0.338],[0.874,-0.367],[0.878,-0.397],[0.878,-0.426],[0.878,-0.456],[0.876,-0.485],[0.873,-0.515],[0.869,-0.544],[0.862,-0.574],[0.856,-0.603],[0.848,-0.633],[0.838,-0.662]])
 BOTTOM=np.array([[0.645,0.835],[0.616,0.805],[0.594,0.776],[0.576,0.746],[0.561,0.717],[0.546,0.687],[0.535,0.658],[0.526,0.628],[0.516,0.599],[0.512,0.569],[0.507,0.54],[0.505,0.51],[0.505,0.481],[0.499,0.451],[0.498,0.422],[0.499,0.392],[0.501,0.363],[0.499,0.333],[0.497,0.304],[0.488,0.274],[0.479,0.245],[0.459,0.215],[0.439,0.186],[0.42,0.156],[0.399,0.127],[0.386,0.097],[0.368,0.068],[0.352,0.038],[0.341,0.009],[0.33,-0.02],[0.326,-0.05],[0.326,-0.08],[0.326,-0.109],[0.327,-0.139],[0.337,-0.168],[0.341,-0.198],[0.35,-0.227],[0.357,-0.257],[0.363,-0.286],[0.37,-0.316],[0.377,-0.345],[0.384,-0.375],[0.39,-0.404],[0.394,-0.434],[0.397,-0.464],[0.401,-0.493],[0.403,-0.523],[0.406,-0.552]])
+# The lines were drawn before her human half slid back (SLIDE in main.js), so the part in front of the waist moves back with it
+import re; SL=float(re.search(r'const SLIDE=([.\d]+)',open(os.path.join(HERE,'main.js'),encoding='utf8').read())[1])
+for l in (LINE,TOP,BOTTOM): l[:,1]-=SL*(lambda x:x*x*(3-2*x))(np.clip((l[:,1]+.14)/.50,0,1))
 _,first,back=np.unique(P.round(5),axis=0,return_index=True,return_inverse=True); back=back.ravel(); G=back[F]; p=P[first]; q=Q[first]; n=len(p)
 E=np.unique(np.sort(np.r_[G[:,:2],G[:,1:],G[:,[0,2]]],1),axis=0); E=E[E[:,0]!=E[:,1]]; L=np.linalg.norm(p[E[:,0]]-p[E[:,1]],axis=1)*(1+400*(abs(p[E]).max(1)[:,0]*0+abs(p[E][:,:,0]).max(1))**1.2)
 g=coo_matrix((np.r_[L,L],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); mid=np.where(abs(p[:,0])<.012)[0]
@@ -45,7 +48,7 @@ def shift(line,top,a,b):      # how far the outline has to go, fading out past t
 def fit(n):
     global new
     for r in range(n):      # stretch, evened out over the skin, and again for what is left
-        lo,hi=outline(new,False),outline(new,True); dl,dh=shift(BOTTOM,False,-.60,.83),shift(TOP,True,-.70,.62); at=lambda v:np.interp(new[:,2],z0,v)
+        lo,hi=outline(new,False),outline(new,True); dl,dh=shift(BOTTOM,False,-.60,.83-SL),shift(TOP,True,-.70,.62-SL); at=lambda v:np.interp(new[:,2],z0,v)
         print('outline off by: under',abs(dl).max().round(3),'at z',z0[abs(dl).argmax()].round(2),' back',abs(dh).max().round(3),'at z',z0[abs(dh).argmax()].round(2))
         u=s((new[:,1]-at(lo))/np.maximum(.05,at(hi)-at(lo))); keep=1-s((p[:,1]-1.42)/.10); up=keep*(at(dl)*(1-u)+at(dh)*u)
         for _ in range(40): up=.4*up+.6*(A@up)
@@ -54,7 +57,7 @@ fit(3)
 # small pits and streaks where the skin bunched up are evened out, then the lines are met once more
 from even import even
 lo,hi=outline(new,False),outline(new,True); yc=np.interp(new[:,2],z0,gaussian_filter1d((lo+hi)/2,6)); N=normals(new); use=p[:,1]<1.50; use&=new[:,1]>.25
-wt=s((new[:,2]+.22)/.14)*s((.76-new[:,2])/.08)*(1-s((p[:,1]-1.42)/.07)); x,y=even(new[:,2],new[:,0],new[:,1]-yc,(N[:,0],N[:,1]),use,wt,(-.24,.80),size=(.012,9),times=4,finish=(.011,7)); new=np.c_[x,y+yc,new[:,2]]
+wt=s((new[:,2]+.22)/.14)*s((.76-SL-new[:,2])/.08)*(1-s((p[:,1]-1.42)/.07)); x,y=even(new[:,2],new[:,0],new[:,1]-yc,(N[:,0],N[:,1]),use,wt,(-.24,.80-SL),size=(.012,9),times=4,finish=(.011,7)); new=np.c_[x,y+yc,new[:,2]]
 fit(3)
 move=new-q
 unit=lambda v:v/np.maximum(1e-9,np.linalg.norm(v,axis=1,keepdims=True)); fix=np.einsum('nab,nb->na',Ri,move[back]); turn=unit(np.einsum('nab,nb->na',Ri,normals(new)[back]))-normals(p)[back]
