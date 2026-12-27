@@ -426,7 +426,8 @@ function endDrag(cancel) {
 
 // ---------- Look ----------
 document.head.append(el('style', { textContent: `
-#edOpen{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:80}
+#edOpen{display:block;min-height:44px;min-width:44px;padding:10px 0;border:0;background:none;color:#ff9a80;font:inherit;text-align:left;text-decoration:underline;cursor:pointer}
+#edOpen:focus-visible{outline:2px solid #ff7a5c;outline-offset:2px}
 .editing #edOpen{display:none}
 .ed-btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid #5a4943;background:#352a27;color:#fbf4ee;font:inherit;font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;touch-action:manipulation}
 .ed-btn.primary{background:#b93424;border-color:#b93424;color:#fff}.ed-btn.armed{background:#fbf4ee;border-color:#fbf4ee;color:#8f1d10}.ed-btn:disabled{opacity:.45;cursor:default}
@@ -454,9 +455,9 @@ a>.ed-handle{position:absolute;top:8px;right:8px}
 ` }));
 
 if (lsGet(OWN_KEY) || lsGet(HOME_KEY)) {   // only a browser that has logged in sees the button
-  const o = btn('Edit'); o.id = 'edOpen';
+  const o = el('button', { type: 'button', id: 'edOpen', textContent: 'Edit' });   // plain text, under the links at the bottom
   o.addEventListener('click', () => { if (location.hash === '#edit') openEditor(); else location.hash = 'edit'; });
-  document.body.append(o);
+  (document.querySelector('main > .d') || document.body).append(o);
 }
 addEventListener('hashchange', () => { if (location.hash === '#edit') openEditor(); });
 if (location.hash === '#edit') openEditor();
