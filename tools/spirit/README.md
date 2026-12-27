@@ -25,7 +25,7 @@ To update the live page, copy `out/spirit/index.html` to `spirit-paws-extras/ind
 
 ## On the floor, and the slide (2026-12-27)
 - `her.position` does nothing to her skin: the bones are placed in the world. Move her in `bend`.
-- Front up (`lift`): 100% is upright, 0% lays her chest on the floor (`LYING`, `LAY`). Her cat half never leaves the floor in the slither.
+- Slither front up (`lift`): 100% is upright, 0% lays her chest on the floor (`LYING`, `LAY`). Her cat half never leaves the floor in the slither.
 - `SLIDE`: how far her human half slides back when folded, so her back skin isn't pulled long. `tuck.py` reads it and moves the drawn lines with it. After changing it: make, tuck.mjs, tuck.py, make. `FLEX` curls and stretches her human half with each stride.
 - The shadow under her is worked out in the floor's own material (`shade`).
 - Lying down has its own three shapes, at Front up 50%, 25% and 0% (`lay.mjs`, `lay.py`): one smooth sweep from her tummy to her belly, so her cat chest never bulges out (the user's rule). They are added after posing, in the shader. Order after a change: make, tuck.mjs, tuck.py, make, lay.mjs, lay.py, make.
