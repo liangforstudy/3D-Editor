@@ -184,7 +184,7 @@ New rules in both rounds: points off for a paw that slides while it touches the 
 
 **From zero didn't work well, three times:**
 1. With the full rules from the start he lay still. Nothing slides if you don't move.
-2. With gentle rules he got up after 20 minutes, but belly up, like a crab. Height paid the same either way up. That brain is kept in `getup/rounds/crab/`.
+2. With gentle rules he got up after 20 minutes, but belly up, like a crab. Height paid the same either way up. That brain is kept in `getup/rounds/crab/`, and is the **Crab** button.
 3. With height paying only belly down, it took 21 minutes to click, and he stood on the backs of two paws.
 
 So both rounds start from the practised Four legs brain of section 6, which learned from zero and has flat paws, and then practise 25 minutes. The rules start gentle and get ten times stricter while he keeps getting up.
@@ -205,6 +205,8 @@ So both rounds start from the practised Four legs brain of section 6, which lear
 ![Both rounds](pictures/rounds.jpg)
 
 ![The crab](pictures/crab.jpg)
+
+- **The verdict:** Round A, because in B his legs stand further apart. A is for quick getups in a game, B for when the two are against each other.
 
 ## Next
 
