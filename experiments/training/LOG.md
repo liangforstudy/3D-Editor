@@ -270,6 +270,8 @@ Files: `getup/calmer/`.
 - A real push from the knee. His knees touch the floor, but he doesn't use them to get up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
+- **The knee getup** (started 27 December 2026, late): his brain gets him onto one knee, hand-made poses take him up with a balance formula helping, his brain keeps him standing. Hidden strings only if he needs them. What is there so far, and the brief for the poses: [balance/](balance/README.md).
+
 ## Not tested
 
 - **Speed on an iPhone:** the pages ran smoothly on an iPhone on 27 December 2026, before the Floor slider was added. The newer pages have not been tried there. All numbers in this log come from a computer.
