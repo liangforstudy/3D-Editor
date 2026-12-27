@@ -33,7 +33,7 @@ async function way(k,fresh){ const w=WAYS[k], me=++busy; if(!sims[k]){ const [xm
   for(const b of document.querySelectorAll('[data-way]')){ b.classList.toggle('on',b.dataset.way===k); b.setAttribute('aria-pressed',b.dataset.way===k); } apply(); mark(other?'change':'new',HISTORY||other?w.name+(HISTORY?' · '+copies[val.age].name:''):'New heap'); sim.drop(); }
 for(const b of document.querySelectorAll('[data-way]')) b.onclick=()=>{ if(!engine||b.classList.contains('on')) return; way(b.dataset.way,true).then(()=>{ if(HISTORY) tab('age'); }).catch(e=>{ $('sub').textContent="Couldn't load that one. Check your connection and tap again."; }); pause(false); };
 let paused=false, past=null;      // past: which kept pose is on show, or null for live
-const pause=p=>{ paused=p; $('bPause').textContent=p?'▶':'❚❚'; $('bPause').setAttribute('aria-label',p?'Play':'Pause'); };
+const pause=p=>{ paused=p; $('bPause').textContent=p?'▶':'❚❚'; $('bPause').setAttribute('aria-label',p?'Play':'Pause'); $('bPause').title=(p?'Play':'Pause')+' (Space)'; };
 const live=()=>{ past=null; }, go=i=>{ const r=TAPE; past=clamp(Math.round(i),r.from,r.n-1); if(past>=r.n-1) past=null; };
 const hop=k=>{ if(!sim) return; pause(true); if(past===null&&k>0) return; go((past??TAPE.n-1)+k); };
 for(const [id,k] of [['bBack',-1],['bOn',1]]){ const b=$(id); let wait=0, held=false; const stop=()=>{ clearTimeout(wait); clearInterval(wait); wait=0; };      // tap: one pose. Hold: keeps going.
@@ -45,7 +45,9 @@ $('scrub').addEventListener('input',e=>{ if(!sim) return; pause(true); go(+e.tar
   t.addEventListener('pointerdown',e=>{ if(on) return; on=e.pointerId+1; t.classList.add('hold'); t.setPointerCapture(e.pointerId); to(e); }); t.addEventListener('pointermove',e=>{ if(on===e.pointerId+1) to(e); });
   for(const n of ['pointerup','pointercancel']) t.addEventListener(n,e=>{ if(on===e.pointerId+1){ on=false; t.classList.remove('hold'); } });
   t.addEventListener('touchstart',e=>e.preventDefault(),{passive:false}); }      // so a drag from the very edge doesn't flip Safari back a page
-addEventListener('keydown',e=>{ if(e.target.type==='range') return; if(e.key===','||e.key==='ArrowLeft') hop(-1); else if(e.key==='.'||e.key==='ArrowRight') hop(1); });
+// Keys: Space plays and pauses, , and . (or the arrows) move one pose. A clicked button lets go of the keyboard, so Space doesn't press it again.
+addEventListener('click',e=>{ const b=e.target.closest?.('button,label,input[type=checkbox]'); if(b&&e.detail>0) document.activeElement?.blur(); });
+addEventListener('keydown',e=>{ if((e.key===' '||e.key==='k')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(BUTTON|A)$/.test(e.target.tagName)&&e.target.type!=='checkbox'){ e.preventDefault(); if(!e.repeat) pause(!paused); return; } if(e.target.type==='range') return; if(e.key===','||e.key==='ArrowLeft') hop(-1); else if(e.key==='.'||e.key==='ArrowRight') hop(1); });
 const ago=()=>past===null?0:(TAPE.n-1-past)*DT;
 // The markers: a gap where he is dropped again by himself, a flag where you changed something.
 const FLAG={new:'#fff',same:'#6fa3e8',change:'#f2b632'}; let drawn='';
