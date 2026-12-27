@@ -235,6 +235,31 @@ Both this and the throw are for later (the user, 2026-12-27).
 
 Could share the pulling apart and squash and stretch from [merging characters](plans/merging-characters-notes.md).
 
+## 26. The two dogs on two feet, drawn by hand
+The user's idea, 2026-12-27, for the [Dog-Dog tests](https://liangforstudy.github.io/3D-Editor/experiments/). Looks matter more than realism here. Not started: the user said to write it down and not to start yet.
+
+First, frantic kicking:
+- [ ] The bottom legs are a hand-drawn pose, like the still tries (1 and 3) in the clip "On two feet"
+- [ ] The upper legs kick frantically, and the lower legs seem to counterbalance them
+
+Then, somersaults:
+- [ ] He somersaults, switching from one dog's two feet to the other's, also by hand
+- [ ] All four feet may touch the floor for a split second as he switches
+- [ ] He lands on his feet: tumbling hurts and tears his skin in the long run
+
+Claude's suggestions, not confirmed
+- [ ] The paws stay pinned while they are on the floor, so they don't slide
+- [ ] The counterbalance comes a moment after each kick: hips swing the other way, he leans, his knees dip
+- [ ] Sliders for how frantic the kicks are and how hard he fights to stay up
+- [ ] Draw half a somersault and turn it over for the other dog: the standing pose and three more (tipping over, both pairs down, pushing off)
+- [ ] Speed from gravity (slow at the top, faster as he falls), and every turn a little different
+- [ ] Real physics takes over when he is pushed, and now and then when he is young and clumsy, so he can still fall
+
+Open questions
+- Who draws the poses: the user in V2 (Save pose, Move joints), or Claude's stand-ins first?
+
+A version with real physics stands on two feet already: about 2 small steps in 10 seconds instead of 42. It isn't on the site. Its training is stopped.
+
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
 - [ ] Move can crease on big drag-back strokes
