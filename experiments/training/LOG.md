@@ -166,9 +166,18 @@ One foot up and Stretching need no training to hold: with his muscles aimed at t
 - **In the air, three of them:** Volleyballing, Pose 9 and Pose 11 are the first moment of a drop, so he can only pass through them.
 - **Pose 13**, curled up with all four feet in the air, rolls over when he tries to hold it.
 
+## 10. A movement to avoid: four paws sliding in
+
+Picked by hand from Four legs, the 15 minute brain. The verdict: "All 4 legs sliding towards the opposite pair, impossible in real life. It makes them floaty." The poses are in `animations-picked.json`.
+
+- In 0.24 seconds all four paws slide 32 to 54 cm along the floor, up to 3 metres a second.
+- **How he gets away with it:** he throws himself upwards first. For that moment there is hardly any weight on his paws, so the floor can't hold them, and he drags all four legs in at once.
+- **It is a habit, not one bad try.** In 40 fresh tries with the practised brain, each paw slid 84 cm on average while he got up. For 28% of that time three or four paws slid at once.
+- **Why he learned it:** nothing in the points said a paw has to be lifted to move it.
+
 ## Next
 
-- More grip on the paw pads and the fur, then practice again from zero.
+- More grip on the paw pads and the fur, then practice again from zero. Points off for a paw that slides while it touches the floor, for a tipped paw, and for jumping up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
 ## Not tested
