@@ -226,10 +226,11 @@ Open questions
 The user's idea, 2026-12-27. Not started: talk it through with the user before building.
 - [ ] She can separate into two cats, and combine again
 - [ ] From idle, from the slither, and from both runs
+- [ ] The two are a two-legged snow leopard and a four-legged one. Secretly they are the same cat, just like the dog, who can be two-legged and four-legged at the same time whenever he wants (the user, 2026-12-27)
+- [ ] The magic hands go to the two-legged one, and the four paws to the four-legged one. The two-legged one also needs magic feet to run on (agreed, 2026-12-27)
+- [ ] New body parts where they join: hips and legs for the two-legged one, a neck and head for the four-legged one
 
-Open questions
-- Who are the two: a two-legged snow leopard and a four-legged one, or two whole copies of her? The user's earlier ideas were a reveal that she was two cats merged all along, or that she can clone herself
-- Do they keep moving together, and who gets which of the six magic paws?
+Both this and the throw are for later (the user, 2026-12-27).
 
 Could share the pulling apart and squash and stretch from [merging characters](plans/merging-characters-notes.md).
 
