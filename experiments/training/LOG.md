@@ -283,7 +283,30 @@ The **On two feet** button (28 December 2026). He gets up straight onto blue's t
 
 ![Four tries, from a heap onto two feet](pictures/two-feet.jpg)
 
-**Not solved: yellow's push looks wrong.** The user's note: when a yellow leg touches the floor, it doesn't bend and push him up. Measured on 61 touches, while blue is halfway up or higher: in 82% the knee is nearly straight as it lands, and it then bends by only 2.5 degrees (typical). A real bend and push happened in 2%. He uses the leg like a stick. No rule ever asked for a bend.
+**Yellow's push looked wrong.** The user's note: when a yellow leg touches the floor, it doesn't bend and push him up. Measured on 61 touches, while blue is halfway up or higher: in 82% the knee is nearly straight as it lands, and it then bends by only 2.5 degrees (typical). A real bend and push happened in 2%. He uses the leg like a stick. No rule ever asked for a bend.
+
+### Yellow bends his knee and pushes
+
+The copy **Bends and pushes** on the slider of the **On two feet** button. **Stiff legs** is the older one, kept to compare.
+
+- **Points alone did nothing.** He never tried a bent landing by himself, so there was nothing to reward (6 minutes).
+- **What worked: a spring in yellow's knee.** A plain rule, not learned: the knee bends before the foot lands, gives way for a moment, then straightens. Then 25 minutes of practice with it.
+
+| When a yellow foot touches (averages) | Stiff legs | Bends and pushes |
+|---|---|---|
+| Knee bend as he lands | 7° | 36° |
+| Sinks further by | 7° | 20° |
+| Straightens by | 5° | 17° |
+| A real bend and push | 1% of touches | 32% of touches |
+| Ends up on two feet, after 8 s | 85% of heaps | 84% of heaps |
+
+In the page: 199 of 200 heaps up, 188 still standing at 10 s, in about 2 s (Stiff legs: 1.4 s).
+
+![A typical touch before, and one of the best now](pictures/two-feet-bend.jpg)
+
+Top: a typical touch before. Bottom: one of the best now. A picture every 0.04 s; the yellow foot lands in the fourth.
+
+**Half solved.** He bends, but the push is still weak. The foot is only down for about 0.14 s and leaves the floor before the leg has straightened, most likely because the back and hips whip yellow up first. Idea for the next round, not started: hips and back wait until the leg has pushed.
 
 **What didn't work**
 
@@ -297,7 +320,7 @@ The **On two feet** button (28 December 2026). He gets up straight onto blue's t
 
 **Training of the getup onto four legs stopped on 27 December 2026: the goal is reached.** Ideas left for later:
 
-- **On two feet:** yellow's legs land bent, sink a little, then push (see section 13). Not started.
+- **On two feet:** yellow's hips and the back wait until his leg has pushed (see section 13). Not started.
 - A real push from the knee. His knees touch the floor, but he doesn't use them to get up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
