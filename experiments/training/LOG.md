@@ -2,7 +2,7 @@
 
 What was tried, in order, with the numbers and what went wrong. All of it is the Reverse catdog's legs: two Dalmatians joined at the waist, four legs, two tails, no heads.
 
-**Watch the results:** [Dog-Dog test V2](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) the [Dog-Dog test V3](https://liangforstudy.github.io/3D-Editor/experiments/attempts/), where you can play the saved copies of every attempt below from section 3 on, and the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/). For the files and how to run them, see [README.md](README.md). To do this with your own model, see [the guide](your-own-model/README.md).
+**Watch the results:** in [Dog-Dog test V2](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) you can play the saved copies of every attempt from section 3 on. [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/) is the first test page. For the files and how to run them, see [README.md](README.md). To do this with your own model, see [the guide](your-own-model/README.md).
 
 ## How it works, in short
 
@@ -146,6 +146,12 @@ He then practised from zero for 45 minutes on floors picked at random, from 0.25
 - **The recorder:** both getting-up pages now keep every pose, 50 a second. Going back shows the kept pose; nothing is worked out again. The idea comes from the replay recorder in the realistic horse. Checked on 1,200 poses: no difference at all.
 - One pose is 432 bytes, so a minute takes 1.3 MB. The recordings may use 250 MB in all, which is more than 3 hours. After that the oldest go first.
 - **The bug:** after a while the page's new heaps were broken, and he started from his standing pose instead of a random one. The drops were easier than they should have been. It is fixed, and every score "in the page's own code" above was measured again. They hardly changed. The scores from training were never affected.
+
+## 9. A pose worth keeping: one foot up
+
+Stretched out flat, with one foot folded up. It turned up by chance while he was being dropped, so no brain does it. It was copied out of the recording, exactly as it was: `poses/one-foot-up.json`.
+
+Without any training he can already hold it: with his muscles aimed at that shape, at half strength, he lay still for 15 seconds, within 4 degrees, with one foot 46 cm up and the others down. Getting into it by himself would need training.
 
 ## Next
 

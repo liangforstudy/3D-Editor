@@ -194,7 +194,7 @@ Unfinished features can be tried without touching the live app. Each test versio
 | [/spirit-paws/](https://liangforstudy.github.io/3D-Editor/spirit-paws/) | the snow leopard's magic hands and paws as blue ghost, gold glow and fire. Also a page of its own |
 | [/spirit-paws-extras/](https://liangforstudy.github.io/3D-Editor/spirit-paws-extras/) | the same, with moods, a look for each paw, attacks and the slither. Also a page of its own |
 | [/portal/](https://liangforstudy.github.io/3D-Editor/portal/) | two dalmatians going through an invisible portal, head first or rear first, and coming out conjoined. A flat sketch on a page of its own |
-| [/experiments/](https://liangforstudy.github.io/3D-Editor/experiments/) | the list of experiments, with pictures: Cat and dog, Spirit paws, Invisible portal, and two dalmatians joined at the waist, moved by small trained brains: getting up out of a heap (**Four legs**, **Bow**, **Backwards**), the history of every attempt, and the first test page |
+| [/experiments/](https://liangforstudy.github.io/3D-Editor/experiments/) | the list of experiments, with pictures: Cat and dog, Spirit paws, Invisible portal, and two dalmatians joined at the waist, moved by small trained brains: getting up out of a heap (**Four legs**, **Bow**, **Backwards**, **On his tail**, **Different floors**), and the first test page |
 
 Each one's README says which branch it was made from.
 
