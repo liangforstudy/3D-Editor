@@ -234,6 +234,8 @@ Top row: the second half, starting from the bow. The two rows below are from a p
 
 ![He gets up, topples over, and gets up again](pictures/keeps-trying.jpg)
 
+**Sore knees** (a switch in the page, off at first): after an ouch, that leg has a quarter of its strength for a second. The brains never practised with it. In 30 heaps each, Round A, Slow and Four legs still got up every time, just slower: 1.8, 2.5 and 1.4 s instead of 1.0, 1.9 and 1.0 s. The ouch itself shows whether the switch is on or off.
+
 Files: `getup/slow/`.
 
 ## Next
