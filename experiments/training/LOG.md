@@ -8,10 +8,11 @@ What was tried, in order, with the numbers and what went wrong. All of it is the
 
 - **The body** is a simple stand-in for the 3D model, made of capsules and balls. Its joints sit in the same places as the model's bones. We don't know what he would really weigh, so we chose a weight that seemed sensible.
 - **How he moves in these tests:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm.)
-- **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small network, and both dogs use the same one from their own side.
+- **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small neural network of about 79,000 numbers (in the getting-up tests; the first standing brain was smaller). Both dogs use the same one, each for his own two legs.
 - **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist.
 - **Which way is up:** the dogs can feel it, but the brains so far weren't given that sense, apart from one test in section 1. The next ones will be.
-- **Learning by practice.** He starts by thrashing about at random. Whatever earns more points (here: getting higher, belly down, paws flat) he does more often. A brain is saved every so often, so you can see him clumsy as well as practised.
+- **Learning by practice.** He starts by thrashing about at random. Whatever earns more points (here: getting higher, belly down, paws flat) he does more often. A brain is saved every so often, so you can see him clumsy as well as practised. This is called reinforcement learning, and the method is PPO. The teacher program is written by Claude.
+- **The tail wag is a sine wave!** Code makes it, not the brain: size × sin(2π × wags per second × time).
 - **Nothing lifts him.** Each body is the counterweight to the other.
 - **Testing** uses fresh tries he hasn't practised on. "Got up 98%" means 98 of 100 tries.
 
