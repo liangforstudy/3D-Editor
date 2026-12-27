@@ -25,7 +25,7 @@ export async function createSim({mj,xml,brains,way,rand=Math.random}){
   function feel(w,f){ const {q,v,s}=V, o=22*w; for(let i=0;i<10;i++){ const a=VIEW[w][i]; f[i]=q[jq[a]]; f[10+i]=.1*v[jv[a]]; f[20+i]=order[w][i]; } for(let i=0;i<4;i++) f[30+i]=s[o+i]/300; for(let i=0;i<3;i++){ const g=w&&i?-1:1; f[34+i]=g*s[o+4+i]/500; f[37+i]=g*s[o+7+i]/150; } for(let i=0;i<8;i++) f[40+i]=(s[o+10+i]+(i<4?s[o+18+i]:0))/300; for(let i=0;i<FR;i++) f[i]=clamp(f[i],-4,4); }
   function drive(w,a){ for(let i=0;i<10;i++){ const u=order[w][i]=clamp(a[i],-2,2), y=soft[w][i]=.5*soft[w][i]+.5*u; V.c[VIEW[w][i]]=y*(y>0?UPK[i]:DNK[i]); } }
   function run(){ for(const w of [0,1]){ V.c[back[2*w]]=V.c[10*w]; V.c[back[2*w+1]]=V.c[10*w+1]; V.c[tail[2*w]]=T[w].lift; } for(let k=0;k<5;k++){ for(const w of [0,1]) V.c[tail[2*w+1]]=T[w].amp*Math.sin(6.283*T[w].hz*(clock+=.002)+w); mj.mj_step(M,D); views(); } }
-  function low(){ mj.mj_kinematics(M,D); views(); const z=D.geom_xpos, R=D.geom_xmat, s=M.geom_size, t=M.geom_type, c=M.geom_contype; let lo=9; for(let g=1;g<M.ngeom;g++) if(c[g]) lo=Math.min(lo,z[3*g+2]-s[3*g]-(t[g]===3?Math.abs(R[9*g+8])*s[3*g+1]:0)); return lo; }
+  function low(D1=D){ mj.mj_kinematics(M,D1); views(); const z=D1.geom_xpos, R=D1.geom_xmat, s=M.geom_size, t=M.geom_type, c=M.geom_contype; let lo=9; for(let g=1;g<M.ngeom;g++) if(c[g]) lo=Math.min(lo,z[3*g+2]-s[3*g]-(t[g]===3?Math.abs(R[9*g+8])*s[3*g+1]:0)); return lo; }
   const tailGeoms=[]; for(let g=1;g<M.ngeom;g++) if(/tail/.test(M.body(M.geom_bodyid[g]).name)) tailGeoms.push(g);
   const tailDown=()=>{ const z=D.geom_xpos, R=D.geom_xmat, s=M.geom_size; return tailGeoms.some(g=>z[3*g+2]-s[3*g]-Math.abs(R[9*g+8])*s[3*g+1]<.004); };
   // A new heap: any way round, dropped from knee height, thrashing for a moment and then limp.
@@ -48,7 +48,10 @@ export async function createSim({mj,xml,brains,way,rand=Math.random}){
       while(TAPE.bytes>ROOM&&TAPE.chunks.length>1){ TAPE.bytes-=TAPE.chunks.shift().d.byteLength; TAPE.from=TAPE.chunks[0].from; TAPE.marks=TAPE.marks.filter(m=>m.i>=TAPE.from); } } c.d.set(row,W*c.used++); TAPE.n++; }
   let shown=-1; const past=(r,i)=>{ if(shown!==i){ D2.qpos.set(r.subarray(0,NQ)); mj.mj_kinematics(M,D2); shown=i; } const s=r.subarray(NQ+8); let p=D2.xpos, h=D2.xquat; if(!p.length) p=D2.xpos;      // MuJoCo's memory can grow while asking, which empties the first list
     return {p,h,S:{state:s[0]?'try':'drop',t:s[1],up:!!s[2],fell:!!s[3],took:s[4],tail:!!s[5],age:s[6]}}; };
-  const liveStep=step, api={S,M,D,past,tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
+  // for bending a saved pose by hand: every hinge, where it sits and which way it turns in the pose on show
+  const hinges=[]; for(let j=0;j<M.njnt;j++) if(M.jnt_type[j]===3) hinges.push({j,name:M.jnt(j).name,q:M.jnt_qposadr[j],lo:range[2*j],hi:range[2*j+1],body:M.jnt_bodyid[j]});
+  const hinge=j=>{ const a=D2.xanchor, x=D2.xaxis; return [a[3*j],a[3*j+1],a[3*j+2],x[3*j],x[3*j+1],x[3*j+2]]; }, floorGap=r=>{ D2.qpos.set(r.subarray(0,NQ)); shown=-1; return low(D2); };
+  const liveStep=step, api={S,M,D,past,hinges,hinge,floorGap,tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
     step(){ const before=S.state; liveStep(); if(before!=='drop'&&S.state==='drop') mark('auto','Dropped again'); keep(); },
     drop(){ drop(); keep(); }, same(){ same(); keep(); }, push(dx,dy,h=1){ const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
   drop(); return api;
