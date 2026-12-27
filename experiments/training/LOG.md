@@ -154,11 +154,17 @@ Picked by hand while watching, and copied out of the recording exactly as they w
 | Pose | Wanted | What it is |
 |---|---|---|
 | One foot up | yes | stretched out flat, one foot folded up |
-| Pose 2 | yes | lying down, with one foot 41 cm up and another 26 cm |
+| Stretching | yes | lying down, with one foot 41 cm up and another 26 cm |
 | Free fall | yes | the first moment of a drop |
 | Paw on its side | **no** | he stands on four legs, but one paw is tipped 36 degrees. The others are tipped 16 to 32. It comes from an early brain, not the practised one. |
 
-One foot up and Pose 2 need no training to hold: with his muscles aimed at the shape, at half strength, he lay still for 15 seconds, within 4 degrees. Getting into them by himself would need training.
+One foot up and Stretching need no training to hold: with his muscles aimed at the shape, at half strength, he lay still for 15 seconds, within 4 degrees. Getting into them by himself would need training.
+
+**Eleven more, all wanted**, are in `poses-picked.json` with their exact numbers: Knocked over (two), Sleeping, Volleyballing, and seven without a name yet (Pose 9 to 15). In the same file is Paw on its side, bent by hand to how it should be.
+
+- **Lying down, seven of them:** he can hold these without training, tested for 15 seconds each: Knocked over (both), Pose 10, 12, 14, 15, and nearly Sleeping, which rolls a bit before it settles.
+- **In the air, three of them:** Volleyballing, Pose 9 and Pose 11 are the first moment of a drop, so he can only pass through them.
+- **Pose 13**, curled up with all four feet in the air, rolls over when he tries to hold it.
 
 ## Next
 

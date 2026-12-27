@@ -71,7 +71,7 @@ html.drag *{-webkit-user-select:none;user-select:none}
 #pGrid,#cGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding-top:4px}#pGrid button,#cGrid button{padding:0 0 6px;overflow:hidden;border-width:2px}#pGrid .pic,#cGrid .pic{display:block;aspect-ratio:1;background:#b93424 center/cover}#pGrid small,#cGrid small{display:block;font-size:13px;padding:5px 4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pGrid .on,#cGrid .on{border-color:#fff}#pGrid .yes small,#cGrid .yes small{color:#8fe388}#pGrid .no small,#cGrid .no small{color:#ff8f80}
 @media(max-width:400px){#play{gap:3px;padding:4px}#play button{min-width:40px}#bLive{width:54px}#play span{display:none}#play span~button{width:44px}}
 @media(min-width:820px){#play #bSave{font-size:15px;width:auto;padding:0 14px}}
-#t-clips .pt{margin-bottom:8px}#t-clips .pt button{flex:1}#t-clips .pt:first-child button{flex:none}#cOne{border-top:1px solid var(--line);padding-top:10px}#cOne[hidden],#cBackLive[hidden]{display:none}#cBackLive{width:100%;margin-bottom:8px}
+#t-clips .pt{margin-bottom:8px}#t-clips .pt button{flex:1}#t-clips .pt:first-child button{flex:none}#pCam,#cCam{width:100%;margin-bottom:8px}#cOne{border-top:1px solid var(--line);padding-top:10px}#cOne[hidden],#cBackLive[hidden]{display:none}#cBackLive{width:100%;margin-bottom:8px}
 html.filming #cv{object-fit:contain}html.filming #track,html.filming #play{pointer-events:none;opacity:.4}
 </style></head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
@@ -96,7 +96,7 @@ html.filming #cv{object-fit:contain}html.filming #track,html.filming #play{point
     <div class="seg" id="pTool"><button type="button" data-tool="circle">Circle</button><button type="button" data-tool="move">Move joints</button></div>
     <div id="pCircle"><p id="pHint"></p><div id="pCircles"></div></div>
     <div id="pMove" hidden><p id="pMHint"></p><div class="seg" id="pSide" hidden><button type="button" data-mine="0">As it was</button><button type="button" data-mine="1">My version</button></div><div id="pJoint"></div><div class="pt"><button type="button" id="pUndo">Undo</button><button type="button" id="pFloor">Put on floor</button><button type="button" id="pOver">Start over</button></div></div>
-    <div class="pt"><button type="button" id="pCopy">Copy for Claude</button><button type="button" id="pDel">Delete</button></div></div>
+    <button type="button" id="pCam">Save this view</button><div class="pt"><button type="button" id="pCopy">Copy for Claude</button><button type="button" id="pDel">Delete</button></div></div>
    <div id="pGrid"></div>
   </div>
   <div class="tab" id="t-clips" hidden>
@@ -108,7 +108,7 @@ html.filming #cv{object-fit:contain}html.filming #track,html.filming #play{point
     <div class="seg" id="cWant"><button type="button" data-want="1">✓ I like it</button><button type="button" data-want="0">✕ Don't want</button></div>
     <textarea id="cSay" rows="2" maxlength="1000" placeholder="Note about this animation" aria-label="Note about this animation"></textarea>
     <div class="pt"><button type="button" id="cFile">Share 3D file</button><button type="button" id="cVideo">Make video</button></div><p>The 3D file opens here again with every pose. A video is only for watching.</p>
-    <div class="pt"><button type="button" id="cCopy">Copy for Claude</button><button type="button" id="cDel">Delete</button></div></div>
+    <button type="button" id="cCam">Save this view</button><div class="pt"><button type="button" id="cCopy">Copy for Claude</button><button type="button" id="cDel">Delete</button></div></div>
    <button type="button" id="cBackLive" hidden>Back to the live dogs</button>
    <div id="cGrid"></div>
   </div>
