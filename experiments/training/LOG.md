@@ -208,9 +208,33 @@ So both rounds start from the practised Four legs brain of section 6, which lear
 
 - **The verdict:** Round A, because in B his legs stand further apart. A is for quick getups in a game, B for when the two are against each other.
 
+## 12. The slow getup, one pair after the other
+
+The **Slow** button. A separate brain, so Round A stays as it is.
+
+- **Two halves.** The Bow brain gets one pair up. Once that has held for half a second, the slow brain takes over and brings up the second pair while the first stays up. A plain rule makes the swap. If he lies flat for a second, the bow starts again.
+- **In the page, 40 heaps:** up 40 times, in 1.9 s (Round A: 1.1 s). One pair gets 28 cm ahead of the other (Round A: 5 cm).
+- **Not solved:** the second half is still quick. His hips rise at up to 1.05 m/s (Round A: 1.3). Both pairs still move up together for 0.7 s at the end, about the same as Round A.
+
+![Before and after a bad restart](pictures/slow.jpg)
+
+Top row: the second half, starting from the bow. The two rows below are from a practice that went wrong (see the end of the list).
+
+**What didn't work**
+
+- Points for one pair being ahead, from a heap: both pairs still rose together.
+- Starting from the bow: he dropped flat first, then got up as usual.
+- Ending the try when he dropped: he learned to hold the bow and never moved.
+- **What worked:** starting some tries partway between his bow and his stand, and giving most of the points to the lower pair.
+- More practice afterwards broke him within a minute: one leg up, balancing on the other, toppling over. The trainer made its first changes after a restart about three times too big. With that fixed he no longer broke at once, but 20 minutes more made him springier, so it isn't used.
+
+**Knees.** Leaning or pushing on a kneecap is allowed, a hard landing hurts. His knees could always touch the floor, and he feels it. In the page, a knee landing at more than 1 m/s says "Ouch, his knee!", in every attempt. The practice with these rules (`g-with-knees.c`) is the one that got springier, so the brains in the page haven't learned them. The Slow brain didn't put a knee down in 40 tries from the bow.
+
+Files: `getup/slow/`.
+
 ## Next
 
-- Getting up without springing: slower, one pair of legs after the other.
+- A slow getup that really is slow, and that uses his knees for a push.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
 ## Not tested
