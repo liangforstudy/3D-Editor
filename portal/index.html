@@ -9,9 +9,9 @@ input[type=range]{width:100%;height:44px;grid-column:1/-1;margin:0;accent-color:
 <div class="seg" role="group" aria-label="Which way they bump into each other"><button type="button" id="mH" aria-pressed="true">Head first</button><button type="button" id="mR" aria-pressed="false">Rear first</button></div>
 <h2>Where they meet</h2><canvas id="a" role="img" aria-label="Two Dalmatians walking into each other head first"></canvas>
 <h2>Somewhere else</h2><canvas id="b" role="img" aria-label="The parts that went in, coming out"></canvas>
-<div class="sl"><label for="d">How far in</label><span class="val" id="v"></span><button class="rs" type="button" aria-label="Reset How far in to default" title="Reset to default">↺</button><input id="d" type="range" min="-0.35" max="2.35" step="0.005" value="0.5"></div>
+<div class="sl"><label for="d">How far in</label><span class="val" id="v"></span><button class="rs" type="button" aria-label="Reset How far in to default" title="Reset to default">↺</button><input id="d" type="range" min="-0.35" max="2.35" step="0.005" value="-0.35"></div>
 <button id="go" type="button">Play</button></main><script>
-const DEF=.5,W=0.5200,$=i=>document.getElementById(i),d=$('d'),im=new Image();
+const DEF=-.35,W=0.5200,$=i=>document.getElementById(i),d=$('d'),im=new Image();
 let rear=false;const END=1/W,FAR=.35;
 // How deep the dogs are, from the nose: 0 noses touch, 1 the waist, END the tail. The middle of the slider is always the waist.
 const depth=u=>{const side=rear?2-u:u;return side<=1?side:side<=2?1+(side-1)*(END-1):END+(side-2)};
