@@ -1,6 +1,7 @@
 // Two dogs joined at the waist, getting up out of a heap. Physics: MuJoCo. Both dogs use the same trained brain, each for his own two legs.
 // They feel their joints, paws, what they lie on and the tug at the waist, and tell each other everything. Neither knows which way is up. Nothing lifts them.
 export const DT=.02;
+export const ROOM=250e6, CHUNK=1500, POOL=[];      // the recordings may take 250 MB in all, so the whole page stays well under 512 MB; then the oldest 30 seconds go first
 const VIEW=[[0,1,2,3,4,5,6,7,8,9],[10,11,16,17,18,19,12,13,14,15]], LAG=[0,2,5,12], FR=48, SIZE=[386,160,96,10], clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const UPK=[.25,.13,.35,.5,1.1,.5,.35,.5,1.1,.5], DNK=[.25,.13,.35,1.02,.17,.5,.35,1.02,.17,.5];      // how far an order can move each joint
 function net(c){ const un=({s,d})=>{ const b=atob(d), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return Float32Array.from(new Int16Array(u.buffer),v=>v*s/32767); }, L=[0,1,2].map(l=>({w:un(c.layers[2*l]),b:un(c.layers[2*l+1]),y:new Float32Array(SIZE[l+1])}));
@@ -8,7 +9,7 @@ function net(c){ const un=({s,d})=>{ const b=atob(d), u=new Uint8Array(b.length)
 export async function createSim({mj,xml,brains,way,rand=Math.random}){
   const M=mj.MjModel.from_xml_string(xml), D=new mj.MjData(M), think=brains.map(net), gauss=()=>Math.sqrt(-2*Math.log(rand()+1e-12))*Math.cos(6.283185*rand());
   let V; const views=()=>{ if(!V||!V.q.length) V={q:D.qpos,v:D.qvel,c:D.ctrl,s:D.sensordata,x:D.xmat,p:D.xpos,h:D.xquat,g:M.actuator_gainprm,b:M.actuator_biasprm,f:M.actuator_forcerange,r:M.geom_friction}; return V; }; views();
-  const nu=M.nu, trn=M.actuator_trnid, jq=[], jv=[], act={}, body={}; for(let i=0;i<nu;i++){ jq.push(M.jnt_qposadr[trn[2*i]]); jv.push(M.jnt_dofadr[trn[2*i]]); act[M.actuator(i).name]=i; } for(let b=0;b<M.nbody;b++) body[M.body(b).name]=b;
+  const nu=M.nu, trn=Array.from(M.actuator_trnid), jq=[], jv=[], act={}, body={}; for(let i=0;i<nu;i++){ jq.push(M.jnt_qposadr[trn[2*i]]); jv.push(M.jnt_dofadr[trn[2*i]]); act[M.actuator(i).name]=i; } for(let b=0;b<M.nbody;b++) body[M.body(b).name]=b;
   const back=['BbellyP','BbellyR','TbellyP','TbellyR'].map(n=>act[n]), tail=['BtailP','BtailY','TtailP','TtailY'].map(n=>act[n]), limbs=[...Array(20).keys(),...back], NG=V.g.length/nu, NB=V.b.length/nu, g0=Array.from(V.g), f0=Array.from(V.f), range=Array.from(M.jnt_range), r0=Array.from(V.r);
   const S={age:brains.length-1,power:1,floor:1,again:true,state:'drop',t:0,up:false,fell:false,took:0,ups:0,tries:0,good:0,wait:0}, hist=[0,1].map(()=>Array.from({length:13},()=>new Float32Array(FR))), order=[0,1].map(()=>new Float32Array(10)), soft=[0,1].map(()=>new Float32Array(10)), x=new Float32Array(386), T=[{},{}]; let heap=null, limp=null, clock=0;
   const muscles=()=>{ for(const i of limbs){ const k=S.power; V.g[NG*i]=g0[NG*i]*k; V.b[NB*i+1]=-g0[NG*i]*k; V.f[2*i]=f0[2*i]*k; V.f[2*i+1]=f0[2*i+1]*k; } for(let i=0;i<r0.length;i+=3) V.r[i]=r0[i]*S.floor; };      // the floor's grip
@@ -29,5 +30,15 @@ export async function createSim({mj,xml,brains,way,rand=Math.random}){
     // What counts: 'back' stands tall on three legs; 'fours' has both hips high and the belly down; 'bow' has one bum up and the other dog flat.
     const hb=V.p[3*body.Bpelvis+2], ht=V.p[3*body.Tpelvis+2], hi=Math.max(hb,ht), lo=Math.min(hb,ht), ok=way==='back'?V.x[9*body.Bpelvis+8]>.6&&V.q[2]>.7:way==='fours'?lo>.5&&V.x[9*body.waist+6]<-.75:way==='tail'?V.q[2]>.4:hi>.33&&lo<.25, down=way==='back'?V.q[2]<.5:way==='fours'?lo<.35:way==='tail'?V.q[2]<.3:hi<.25; if(way==='tail'){ const now=tailDown(); S.tail=now||S.tail&&S.t-S.tailAt<1; if(now) S.tailAt=S.t; } S.good=ok?S.good+1:0; if(!S.up&&S.good>=25){ if(!S.fell) S.ups++; S.up=true; S.took=S.t-.5; S.wait=0; } else if(S.up&&down){ S.up=false; S.fell=true; }
     S.wait+=DT; if(S.again&&(S.up?S.wait>4:S.t>(S.fell?20:12))) drop(); if(!Number.isFinite(V.q[2])||Math.abs(V.v[2])>40) drop(); }
-  drop(); return {S,M,D,get V(){ return views(); },step,drop,same,push(dx,dy,h=1){ const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
+  // The recorder: every step's pose is kept as it was. Going back only puts a kept pose on show, on a second copy of the body: nothing is worked out again, and the live one waits untouched.
+  const NQ=M.nq, W=NQ+8+7, D2=new mj.MjData(M), rec={chunks:[],from:0,n:0}, pel=[body.Bpelvis,body.Tpelvis], tl=[body.Btail,body.Ttail], row=new Float64Array(W);
+  function keep(){ const q=V.q, h=V.h; for(let i=0;i<NQ;i++) row[i]=q[i];
+    for(const w of [0,1]){ const a=4*pel[w], b=4*tl[w], [A,X,Y,Z,B,x,y,z]=[h[a],-h[a+1],-h[a+2],-h[a+3],h[b],h[b+1],h[b+2],h[b+3]]; row[NQ+4*w]=A*B-X*x-Y*y-Z*z; row[NQ+4*w+1]=A*x+X*B+Y*z-Z*y; row[NQ+4*w+2]=A*y-X*z+Y*B+Z*x; row[NQ+4*w+3]=A*z+X*y-Y*x+Z*B; }      // how each tail stands on its hips, for the whip
+    row.set([S.state==='drop'?0:1,S.t,+S.up,+S.fell,S.took,+!!S.tail,S.age],NQ+8);
+    let c=rec.chunks[rec.chunks.length-1]; if(!c||c.used===CHUNK){ c={d:new Float64Array(CHUNK*W),used:0}; rec.chunks.push(c); POOL.push([rec,c.d.byteLength]); let all=POOL.reduce((s,[,b])=>s+b,0); while(all>ROOM&&POOL.length>1){ const [r,b]=POOL.shift(); r.chunks.shift(); r.from+=CHUNK; all-=b; } } c.d.set(row,W*c.used++); rec.n++; }
+  const at=i=>{ i=clamp(i,rec.from,rec.n-1)-rec.from; const c=rec.chunks[Math.floor(i/CHUNK)], k=i%CHUNK; return c.d.subarray(W*k,W*k+W); };
+  let shown=-1; const past=i=>{ const r=at(i); if(shown!==i){ D2.qpos.set(r.subarray(0,NQ)); mj.mj_kinematics(M,D2); shown=i; } const s=r.subarray(NQ+8); let p=D2.xpos, h=D2.xquat; if(!p.length) p=D2.xpos;      // MuJoCo's memory can grow while asking, which empties the first list
+    return {p,h,S:{state:s[0]?'try':'drop',t:s[1],up:!!s[2],fell:!!s[3],took:s[4],tail:!!s[5],age:s[6]}}; };
+  const liveStep=step, record=()=>{ liveStep(); keep(); };
+  drop(); keep(); return {S,M,D,rec,past,tailAt:(i,w)=>at(i).subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },step:record,drop,same,push(dx,dy,h=1){ const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
 }

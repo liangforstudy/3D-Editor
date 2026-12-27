@@ -30,10 +30,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webki
 h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}#sub{font-size:14px;margin:3px 0 0;color:#ffe6dc}
 #right{text-align:right;font-size:13px;font-variant-numeric:tabular-nums;flex:none}
 #bars{display:grid;grid-template-columns:auto 52px;gap:3px 6px;align-items:center;margin-top:4px}#bars i{height:7px;border-radius:4px;background:#5a120a99;overflow:hidden;display:block}#bars b{display:block;height:100%;width:100%;border-radius:4px;transform-origin:left}
-#acts{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center}
+#stage{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+#track{position:relative;z-index:3;flex:none;height:44px;margin:-28px 0 -4px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}#track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+#track::before,#track::after{content:"";position:absolute;left:0;top:26px;height:5px;background:#5b4840;width:100%}#track::after{width:calc(var(--at,1)*100%);background:var(--acc)}#track.hold::before,#track.hold::after{top:23px;height:11px}#track:focus-within::before{outline:2px solid var(--acc)}
+#play{flex:none;display:flex;gap:4px;align-items:center;padding:4px 6px;background:var(--panel)}#play span{flex:1 1 0}#play button{flex:0 1 auto;min-width:44px;height:44px;padding:0 4px;font-size:15px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#play span~button{font-size:12px;width:50px}#bLive{width:62px;font-size:13px!important}#bLive.past{border-color:var(--acc)}
 button{font:600 15px/1.15 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:6px 14px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:active{filter:brightness(1.25)}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
-#acts button{padding:6px 11px;white-space:nowrap;background:#1a1514d9;border-color:#ffffff30;flex:0 1 auto}
 #msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:#b93424;font-size:17px}#msg[hidden]{display:none}
 #bar{width:180px;height:8px;border-radius:4px;background:#5a120a}#bar b{display:block;height:100%;width:3%;background:#fff;border-radius:4px}
 #split{flex:none;height:44px;background:#1f1816;border:solid var(--line);border-width:1px 0;cursor:row-resize;touch-action:none;display:grid;place-items:center}
@@ -57,15 +59,18 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .hapOv{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}
 button:disabled>.hapOv,.seg button.on>.hapOv{pointer-events:none}
 html.drag *{-webkit-user-select:none;user-select:none}
-@media(min-width:820px){#app{flex-direction:row}#view{height:100%}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
+@media(min-width:820px){#app{flex-direction:row}#stage{height:100%}#play{padding:6px 12px;gap:6px}#play span~button{font-size:15px;width:auto;padding:0 14px}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
 @media(max-height:700px) and (max-width:819px){#panel{height:var(--ph,330px)}}
 </style></head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
 <div id="app">
+ <div id="stage">
  <div id="view"><canvas id="cv" aria-label="The two dogs' legs. Drag to look round, tap him to push him."></canvas>
   <div id="hud"><div><h1 id="state">Getting up</h1><p id="sub"></p></div><div id="right"><span id="fps"></span><div id="score"></div></div></div>
-  <div id="acts"><button id="bNew">New heap</button><button id="bSame">Same heap</button><button id="bPush">Push</button><button id="bPause">Pause</button></div>
   <div id="msg"><div id="msgT">Loading the two dogs</div><div id="bar"><b></b></div></div>
+ </div>
+  <div id="track"><input type="range" id="scrub" min="0" max="1" value="1" step="1" aria-label="Go back in the recording"></div>
+  <div id="play"><button id="bBack" aria-label="One pose back. Hold to keep going">−1</button><button id="bPause" aria-label="Pause">❚❚</button><button id="bOn" aria-label="One pose on. Hold to keep going">+1</button><button id="bLive">Live</button><span></span><button id="bNew">New heap</button><button id="bSame">Same heap</button><button id="bPush">Push</button></div>
  </div>
  <div id="split" role="separator" aria-label="Drag to resize the view"></div>
  <div id="panel">

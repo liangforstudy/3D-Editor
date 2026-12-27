@@ -6,9 +6,11 @@ What was tried, in order, with the numbers and what went wrong. All of it is the
 
 ## How it works, in short
 
-- **The body** is a physics model with his real joint positions, and guessed weight and thickness. Muscles pull on the joints. Nothing is animated by hand.
+- **The body** is a simple stand-in for the 3D model, made of capsules and balls. Its joints sit in the same places as the model's bones. We don't know what he would really weigh, so we chose a weight that seemed sensible.
+- **How he moves:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm.)
 - **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small network, and both dogs use the same one from their own side.
-- **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist. He doesn't know which way is up.
+- **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist.
+- **Which way is up:** the dogs can feel it, but the brains so far weren't given that sense, apart from one test in section 1. The next ones will be.
 - **Learning by practice.** He starts by thrashing about at random. Whatever earns more points (here: getting higher, belly down, paws flat) he does more often. A brain is saved every so often, so you can see him clumsy as well as practised.
 - **Nothing lifts him.** Each body is the counterweight to the other.
 - **Testing** uses fresh tries he hasn't practised on. "Got up 98%" means 98 of 100 tries.
@@ -49,9 +51,10 @@ In the page's own code, 16 drops each:
 | Practice | Holds himself up | Tail on the floor |
 |---|---|---|
 | first try | 0 | 0 |
-| 2, 3 and 4 minutes | 16 of 16 | 16 of 16 |
-| 5 minutes | 16 of 16 | 10 of 16 |
-| 8 minutes | 16 of 16 | 2 of 16 |
+| 2 minutes | 15 of 16 | 15 of 16 |
+| 3 and 4 minutes | 16 of 16 | 16 of 16 |
+| 5 minutes | 16 of 16 | 12 of 16 |
+| 8 minutes | 16 of 16 | 1 of 16 |
 | 16 minutes | 16 of 16 | 3 of 16 |
 
 - He uses the tail while he is still clumsy, then mostly grows out of it.
@@ -133,10 +136,16 @@ He then practised from zero for 45 minutes on floors picked at random, from 0.25
 - The first brain already got up on slippery tiles. One paw just carried too little weight for the strict test.
 - Mixed floors taught him to put weight on all four paws, but tipped some of them.
 - **So the page keeps the first brain**, which has the flatter paws. The other one is saved in `getup/floor/`.
-- In the page's own code he was up in 40 of 40 drops on every floor tried (0.2, 0.3, 0.5 and 1).
+- In the page's own code he was up in 20 of 20 drops on every floor tried (0.2, 0.3, 0.5 and 1).
 - **Lesson:** check a score against the picture before believing it.
 
 ![On slippery tiles, both brains](pictures/floor.jpg)
+
+## 8. A recorder, and a bug it found
+
+- **The recorder:** both getting-up pages now keep every pose, 50 a second. Going back shows the kept pose; nothing is worked out again. The idea comes from the replay recorder in the realistic horse. Checked on 1,200 poses: no difference at all.
+- One pose is 432 bytes, so a minute takes 1.3 MB. The recordings may use 250 MB in all, which is more than 3 hours. After that the oldest go first.
+- **The bug:** after a while the page's new heaps were broken, and he started from his standing pose instead of a random one. The drops were easier than they should have been. It is fixed, and every score "in the page's own code" above was measured again. They hardly changed. The scores from training were never affected.
 
 ## Next
 

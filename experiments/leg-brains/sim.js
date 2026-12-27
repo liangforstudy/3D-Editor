@@ -12,7 +12,7 @@ export async function createSim({load,wasm,xml,brains,roll,poses,rand=Math.rando
   const mj=await load({wasmBinary:wasm}), M=mj.MjModel.from_xml_string(xml), D=new mj.MjData(M);
   // The engine hands out windows into its memory. They go stale if that memory grows, so ask again then.
   let V; const views=()=>{ if(!V||!V.q.length) V={q:D.qpos,v:D.qvel,c:D.ctrl,s:D.sensordata,x:D.xmat,p:D.xpos,h:D.xquat,g:M.actuator_gainprm,b:M.actuator_biasprm,f:M.actuator_forcerange,w:D.xfrc_applied,af:D.actuator_force}; return V; }; views();
-  const nu=M.nu, trn=M.actuator_trnid, qa=M.jnt_qposadr, va=M.jnt_dofadr, jq=[],jv=[]; for(let i=0;i<nu;i++){ jq.push(qa[trn[2*i]]); jv.push(va[trn[2*i]]); }
+  const nu=M.nu, trn=Array.from(M.actuator_trnid), qa=Array.from(M.jnt_qposadr), va=Array.from(M.jnt_dofadr), jq=[],jv=[]; for(let i=0;i<nu;i++){ jq.push(qa[trn[2*i]]); jv.push(va[trn[2*i]]); }
   const NG=V.g.length/nu, NB=V.b.length/nu, g0=[],f0=[]; for(let i=0;i<nu;i++){ g0.push(V.g[NG*i]); f0.push(V.f[2*i+1]); }
   const think={stand:net(brains.stand,160)};
   const S={mood:[.7,.7,.75,.6],patience:1,close:0,tire:1,wag:true,help:true,   // the sliders
