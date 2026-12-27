@@ -236,7 +236,7 @@ Both this and the throw are for later (the user, 2026-12-27).
 Could share the pulling apart and squash and stretch from [merging characters](plans/merging-characters-notes.md).
 
 ## 26. The two dogs on two feet, drawn by hand
-The user's idea, 2026-12-27, for the [Dog-Dog tests](https://liangforstudy.github.io/3D-Editor/experiments/). Looks matter more than realism here. Not started: the user said to write it down and not to start yet.
+The user's idea, 2026-12-27, for the [Dog-Dog tests](https://liangforstudy.github.io/3D-Editor/experiments/). Looks matter more than realism here. Trained brains are kept for getting up after a ragdoll; [what we use for each animation](experiments/training/LOG.md#what-we-use-for-each-animation). Not started: the user said to write it down and not to start yet.
 
 First, frantic kicking:
 - [ ] The bottom legs are a hand-drawn pose, like the still tries (1 and 3) in the clip "On two feet"

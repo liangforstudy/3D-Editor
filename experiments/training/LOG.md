@@ -7,13 +7,25 @@ What was tried, in order, with the numbers and what went wrong. All of it is the
 ## How it works, in short
 
 - **The body** is a simple stand-in for the 3D model, made of capsules and balls. Its joints sit in the same places as the model's bones. We don't know what he would really weigh, so we chose a weight that seemed sensible.
-- **How he moves:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm.)
+- **How he moves in these tests:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm.)
 - **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small network, and both dogs use the same one from their own side.
 - **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist.
 - **Which way is up:** the dogs can feel it, but the brains so far weren't given that sense, apart from one test in section 1. The next ones will be.
 - **Learning by practice.** He starts by thrashing about at random. Whatever earns more points (here: getting higher, belly down, paws flat) he does more often. A brain is saved every so often, so you can see him clumsy as well as practised.
 - **Nothing lifts him.** Each body is the counterweight to the other.
 - **Testing** uses fresh tries he hasn't practised on. "Got up 98%" means 98 of 100 tries.
+
+## What we use for each animation
+
+The owner wanted to explore the possibilities of a young robot swaying, to find more unique poses. On the way, he realised that trained brains are only good for making the dogs stand up smoothly after a ragdoll. The rest of the animations use these techniques:
+
+- **Getting up after a fall:** the trained brain. It learned by practising from random heaps.
+- **Falling, flopping and being pushed over:** plain physics (MuJoCo).
+- **Standing on two feet, legs kicking** (planned): the bottom legs are a pose drawn by hand. Code makes the kicks and the counterbalance.
+- **Somersaults from one pair of feet to the other** (planned): key poses drawn by hand, with code filling in between.
+- **Idle on four legs** (planned): animated by hand, starting from how he already stands. Code makes the breathing in the belly they share.
+
+The older tests stay as history. In Dog-Dog test V1 he also stands with a trained brain, and his tumbling is a set rhythm.
 
 ## 1. Can he stand at all? (26 December 2026)
 
