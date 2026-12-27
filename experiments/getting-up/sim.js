@@ -8,6 +8,8 @@ export const mark=(kind,label)=>TAPE.marks.push({i:TAPE.n,kind,label});
 const where=i=>{ i=clamp(i,TAPE.from,TAPE.n-1); let a=0, b=TAPE.chunks.length-1; while(a<b){ const m=(a+b+1)>>1; if(TAPE.chunks[m].from<=i) a=m; else b=m-1; } const c=TAPE.chunks[a]; return [c,clamp(i-c.from,0,c.used-1)]; };
 export const kept=i=>{ const [c,k]=where(i); return c.sim.past(c.d.subarray(c.W*k,c.W*k+c.W),i); };
 export const keptTail=(i,back,w)=>{ const [c,k]=where(i), j=Math.max(0,k-back); return c.sim.tail(c.d.subarray(c.W*j,c.W*j+c.W),w); };
+// the numbers of one kept pose, and how the tails stood a moment before (they whip)
+export const keptRow=i=>{ const [c,k]=where(i); return {row:Array.from(c.d.subarray(c.W*k,c.W*k+c.W)),whip:[3,6,9].map(b=>[0,1].map(w=>Array.from(keptTail(i,b,w)))),sim:c.sim}; };
 export const keptSim=i=>where(i)[0].sim;
 const VIEW=[[0,1,2,3,4,5,6,7,8,9],[10,11,16,17,18,19,12,13,14,15]], LAG=[0,2,5,12], FR=48, SIZE=[386,160,96,10], clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const UPK=[.25,.13,.35,.5,1.1,.5,.35,.5,1.1,.5], DNK=[.25,.13,.35,1.02,.17,.5,.35,1.02,.17,.5];      // how far an order can move each joint

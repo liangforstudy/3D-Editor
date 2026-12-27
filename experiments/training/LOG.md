@@ -147,11 +147,18 @@ He then practised from zero for 45 minutes on floors picked at random, from 0.25
 - One pose is 432 bytes, so a minute takes 1.3 MB. The recordings may use 250 MB in all, which is more than 3 hours. After that the oldest go first.
 - **The bug:** after a while the page's new heaps were broken, and he started from his standing pose instead of a random one. The drops were easier than they should have been. It is fixed, and every score "in the page's own code" above was measured again. They hardly changed. The scores from training were never affected.
 
-## 9. A pose worth keeping: one foot up
+## 9. Poses worth keeping, and one to avoid
 
-Stretched out flat, with one foot folded up. It turned up by chance while he was being dropped, so no brain does it. It was copied out of the recording, exactly as it was: `poses/one-foot-up.json`.
+Picked by hand while watching, and copied out of the recording exactly as they were. All of them are in `poses.json`, and show up under **Saved poses** on the page.
 
-Without any training he can already hold it: with his muscles aimed at that shape, at half strength, he lay still for 15 seconds, within 4 degrees, with one foot 46 cm up and the others down. Getting into it by himself would need training.
+| Pose | Wanted | What it is |
+|---|---|---|
+| One foot up | yes | stretched out flat, one foot folded up |
+| Pose 2 | yes | lying down, with one foot 41 cm up and another 26 cm |
+| Free fall | yes | the first moment of a drop |
+| Paw on its side | **no** | he stands on four legs, but one paw is tipped 36 degrees. The others are tipped 16 to 32. It comes from an early brain, not the practised one. |
+
+One foot up and Pose 2 need no training to hold: with his muscles aimed at the shape, at half strength, he lay still for 15 seconds, within 4 degrees. Getting into them by himself would need training.
 
 ## Next
 

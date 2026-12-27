@@ -63,6 +63,12 @@ html.drag *{-webkit-user-select:none;user-select:none}
 @media(min-width:820px){#app{flex-direction:row}#stage{height:100%}#play{padding:6px 12px;gap:6px}#play span~button{font-size:15px;width:auto;padding:0 14px}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
 @media(max-height:700px) and (max-width:819px){#panel{height:var(--ph,330px)}}
 .tab .seg{display:flex;gap:2px;margin:0 -8px}.tab .seg button{flex:1 1 auto;min-width:min-content;padding:4px 5px;font-size:14px;line-height:1.15}
+#bBook{width:100%;margin:8px 0 4px}#play #bSave{font-size:12px;width:46px}
+.pt{display:flex;gap:8px;align-items:center;justify-content:space-between}.pt b{font-size:16px}#pOne .pt button{flex:1}#t-poses p{margin:6px 0;font-size:14px;color:var(--dim)}#pNote:empty{display:none}#t-poses #pNote{color:var(--ink)}
+#pOne{padding:8px 0 12px}#pOne[hidden]{display:none}#pName{width:100%;height:44px;font:600 16px system-ui;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-bottom:6px}#pWant{margin:0!important}
+#pGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding-top:4px}#pGrid button{padding:0 0 6px;overflow:hidden;border-width:2px}#pGrid .pic{display:block;aspect-ratio:1;background:#b93424 center/cover}#pGrid small{display:block;font-size:13px;padding:5px 4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pGrid .on{border-color:#fff}#pGrid .yes small{color:#8fe388}#pGrid .no small{color:#ff8f80}
+@media(max-width:400px){#play{gap:3px;padding:4px}#play button{min-width:40px}#bLive{width:54px}#play span{display:none}#play span~button{width:44px}}
+@media(min-width:820px){#play #bSave{font-size:15px;width:auto;padding:0 14px}}
 </style></head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
 <div id="app">
@@ -72,11 +78,19 @@ html.drag *{-webkit-user-select:none;user-select:none}
   <div id="msg"><div id="msgT">Loading the two dogs</div><div id="bar"><b></b></div></div>
  </div>
   <div id="track"><input type="range" id="scrub" min="0" max="1" value="1" step="1" aria-label="Go back in the recording"><canvas id="marks" aria-hidden="true"></canvas><div id="tip" hidden></div></div>
-  <div id="play"><button id="bBack" title="One pose back (, or ←)" aria-label="One pose back. Hold to keep going">−1</button><button id="bPause" title="Pause (Space)" aria-label="Pause">❚❚</button><button id="bOn" title="One pose on (. or →)" aria-label="One pose on. Hold to keep going">+1</button><button id="bLive">Live</button><span></span><button id="bNew">New heap</button><button id="bSame">Same heap</button><button id="bPush">Push</button></div>
+  <div id="play"><button id="bBack" title="One pose back (, or ←)" aria-label="One pose back. Hold to keep going">−1</button><button id="bPause" title="Pause (Space)" aria-label="Pause">❚❚</button><button id="bOn" title="One pose on (. or →)" aria-label="One pose on. Hold to keep going">+1</button><button id="bLive">Live</button><button id="bSave" title="Save this pose (S)">Save pose</button><span></span><button id="bNew">New heap</button><button id="bSame">Same heap</button><button id="bPush">Push</button></div>
  </div>
  <div id="split" role="separator" aria-label="Drag to resize the view"></div>
  <div id="panel">
   <div class="tab" id="t-all"></div>
+  <div class="tab" id="t-poses" hidden>
+   <div class="pt"><button type="button" id="pBack">‹ Settings</button><b>Saved poses</b><button type="button" id="pAll">Copy all</button></div>
+   <p id="pNote" role="status"></p>
+   <div id="pOne" hidden><input type="text" id="pName" maxlength="40" aria-label="Name of this pose" autocomplete="off">
+    <div class="seg" id="pWant"><button type="button" data-want="1">✓ I like it</button><button type="button" data-want="0">✕ Don't want</button></div>
+    <p id="pHint"></p><div class="pt"><button type="button" id="pCopy">Copy for Claude</button><button type="button" id="pDel">Delete</button></div></div>
+   <div id="pGrid"></div>
+  </div>
  </div>
 </div>
 <script type="module" src="page.js"></script>
