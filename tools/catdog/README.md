@@ -15,10 +15,21 @@ node tools/catdog/slide.mjs         # partners, packed small   -> out/catdog/sli
 node tools/squish/prep.mjs 1.5      # the busts                -> out/squish/data.json
 node tools/squish/grid.mjs          #                          -> out/squish/grid.json
 node tools/catdog/full/prep.mjs     # the whole bodies, cat and dog only -> out/full/cat-dog.json
+node tools/catdog/fold/skin.mjs     # bones and weights, for the fold (slow) -> out/catdog/skin-*.json, .bin
+node tools/catdog/fold/move.mjs     # the fold itself (quick)  -> out/catdog/fold.json
 # then once
-node tools/catdog/page.mjs          # -> out/page/: index.html, and three .json files of models for each pair
+node tools/catdog/page.mjs          # -> out/page/: index.html, and the .json files of models for each pair
 ```
 Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads only the pair that is picked. `#cats`, `#dog`, `#cats-merge`, `#dog-merge` and `#dog-full` at the end of the address open a pair and a scene.
+
+## The fold: legs out to knees out, and back
+(the user, 2026-12-28) In Slide, tapping **Sit, knees out** while they sit with their legs out folds the legs, and the other way round. Tapped again half-way, they go back the way they came. Two dogs, cat and dog, two cats, both pairs, and every place of the line in between.
+- `fold/move.mjs` is the move; its first lines say what happens when. Times are in `CLOCK`, seconds. Folding: lean in, the heel is drawn in along the floor, the knee comes up and falls out, the hand goes from the thigh to the ankle and in with it, the heads come together. The dog's arms are short: his hand slides down the shin and takes the ankle once it is near.
+- The dog's inner ear is lifted over the cat's head (`EAR`), or it goes through it.
+- The page plays it on real bones (`the fold` in `page.html`), as a straight way between the two poses would shrink the legs. Its models come in a file of their own after the page is ready. Once it is there, sitting still also uses the bones.
+- 15 of the 16 attributes a phone allows are in use in that shader.
+- Look at it: `fold/stills.mjs` (moments side by side, `PARTS=1` colours the body parts), `fold/film.mjs` (a video), `fold/strain.mjs` (how badly the hip's skin is squeezed). Test it: `fold/check.mjs`.
+- Standing to sitting still just changes.
 
 ## How it works
 - **The dog has the cat's chest, belly and hips** (the user, 2026-12-25), with his own white, spotted, smooth skin and his own head, arm, leg and tail: `catTrunk` in `tools/examples/merge.mjs`, used by the posed pair, the twins and the busts.
