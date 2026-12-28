@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Conjoined friends</title>
+<html lang="en"><head><meta charset="utf-8"><title>Merge viewer</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
 /*FIT*/
@@ -19,16 +19,25 @@ button{font:inherit;font-weight:600;color:var(--ink);min-height:44px;min-width:4
 #merge{display:block;width:100%;min-height:56px;margin-top:12px;font-size:19px;background:var(--acc);border-color:var(--acc);color:#1d2226}#merge:disabled{background:none;border-color:#58636b;color:var(--dim)}
 #under{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin-top:4px;font-size:15px;color:var(--dim)}#under button{border:0;padding:0 10px;font-size:15px;color:var(--acc)}
 #splash{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:24px 24px max(32px,env(safe-area-inset-bottom));background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-weight:400;transition:opacity .5s,visibility .5s;-webkit-tap-highlight-color:transparent}#splash.gone{opacity:0;visibility:hidden}#splash:focus-visible{outline-offset:-6px}
-#splash svg{display:block;width:min(50vw,30vh,230px)}#splash b{font-size:clamp(28px,8vw,40px);font-weight:500;line-height:1.15;text-wrap:balance;margin-top:14px}#say{min-height:28px;font-size:18px;white-space:pre-line}#bar{width:140px;height:6px;border-radius:3px;background:#59656d;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}#splash.ready #bar,#splash:not(.ready) #say.quiet{display:none}#mid{min-height:36px;display:grid;place-items:center;margin-top:10px}#splash.ready #say{color:var(--acc);font-weight:600}
+#splash svg{display:block;width:min(72vw,42vh,340px)}#splash b{font-size:clamp(28px,8vw,40px);font-weight:500;line-height:1.15;text-wrap:balance;margin-top:14px}#say{min-height:28px;font-size:18px;white-space:pre-line}#bar{width:140px;height:6px;border-radius:3px;background:#59656d;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}#splash.ready #bar,#splash:not(.ready) #say.quiet{display:none}#mid{min-height:36px;display:grid;place-items:center;margin-top:10px}#splash.ready #say{color:var(--acc);font-weight:600}
 @media(prefers-reduced-motion:no-preference){#splash.ready #say{animation:p 1.8s ease-in-out infinite}@keyframes p{50%{opacity:.55}}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
-@media(max-height:480px){#splash{flex-flow:row wrap;align-content:center;column-gap:32px;flex-direction:column;flex-wrap:nowrap}#splash svg{width:42vh}#panel>div{max-width:none}#pick-row{display:grid;grid-template-columns:2fr 1fr;gap:12px}#merge{margin:0;min-height:44px}#under{margin:0}}
+@media(max-height:480px){#splash{flex-flow:row wrap;align-content:center;column-gap:32px;flex-direction:column;flex-wrap:nowrap}#splash svg{width:58vh}#splash b{margin-top:0}#panel>div{max-width:none}#pick-row{display:grid;grid-template-columns:2fr 1fr;gap:12px}#merge{margin:0;min-height:44px}#under{margin:0}}
 </style></head><body><main>
 <canvas id="cv" tabindex="0" role="img" aria-label="Two turntables with a character on each. Drag one to spin it. Left and right arrow keys spin both."></canvas>
 <div id="panel" inert><div><div id="pick-row"><div class="picks"><div class="pick" role="group" aria-label="Left turntable"><button data-s="0" data-d="-1" aria-label="Previous character on the left">‹</button><span id="n0" aria-live="polite"></span><button data-s="0" data-d="1" aria-label="Next character on the left">›</button></div><div class="pick" role="group" aria-label="Right turntable"><button data-s="1" data-d="-1" aria-label="Previous character on the right">‹</button><span id="n1" aria-live="polite"></span><button data-s="1" data-d="1" aria-label="Next character on the right">›</button></div></div>
 <button id="merge">Merge</button></div><div id="under"><span id="count" role="status"></span><button id="again" hidden>Start over</button></div></div></div>
-<button id="splash" disabled><svg viewBox="22 54 125 84" aria-hidden="true"><path fill="#3b594e" d="M31 86l2-30 20 17zM85 86l-2-30-20 17z"/><circle fill="#3b594e" cx="58" cy="105" r="32"/><circle fill="#f3f1ec" cx="104" cy="101" r="32"/><ellipse fill="#33383c" cx="134" cy="98" rx="9" ry="22"/><g fill="#d6e24a"><circle cx="47" cy="103" r="4"/><circle cx="67" cy="103" r="4"/></g><g fill="#33383c"><circle cx="95" cy="99" r="4"/><circle cx="115" cy="99" r="4"/></g></svg><b>Conjoined friends</b><span id="mid"><span id="bar"><i></i></span><span id="say" class="quiet" role="status">Loading…</span></span></button>
+<button id="splash" disabled><svg id="duo" viewBox="-96 8 192 154" aria-hidden="true">
+<g id="dog-back"><g id="dog-back-x"><g id="dog-in"><path fill="#dcd8cf" d="M-22 27c-12-5-20 8-18 24 1 12 9 18 13 10 3-7-1-14 1-20z"/><circle cx="-33" cy="43" r="4" fill="#33383c"/><circle cx="-31" cy="55" r="2.6" fill="#33383c"/></g></g></g>
+<g id="cat"><g id="cat-low"><path id="cat-n" fill="#c9962f"/><path id="cat-t" fill="#d9a93a"/><clipPath id="cat-c"><use href="#cat-t"/></clipPath><g clip-path="url(#cat-c)"><g id="cat-marks" fill="#d6e24a"><path d="M-34 112q11 5 18 1v8q-8 4-18-1zM-34 129q9 5 15 1v8q-7 4-15-1z"/></g></g></g>
+<g id="cat-top"><g id="cat-ears" fill="#3b7a63"><path d="M-29 46l-1-31 24 16z"/><path fill="#c98a80" d="M-25 34l-1-12 10 7z"/><g id="cat-in"><path d="M29 46l1-31-24 16z"/><path fill="#c98a80" d="M25 34l1-12-10 7z"/></g></g><path id="cat-h" fill="#3b7a63"/><g id="cat-face"><g id="cat-eyes" fill="#ffd84a"><ellipse cx="-11" cy="55" rx="5" ry="5.4"/><ellipse cx="11" cy="55" rx="5" ry="5.4"/><g fill="#1d2226"><ellipse cx="-11" cy="55" rx="1.5" ry="4"/><ellipse cx="11" cy="55" rx="1.5" ry="4"/></g></g><path fill="#e08d86" d="M-3.4 65h6.8l-3.4 4z"/></g></g></g>
+<g id="dog"><g id="dog-low"><path id="dog-n" fill="#dcd8cf"/><path id="dog-t" fill="#f3f1ec"/><clipPath id="dog-c"><use href="#dog-t"/></clipPath><g clip-path="url(#dog-c)"><g id="dog-marks" fill="#33383c"><circle cx="17" cy="108" r="4.4"/><circle cx="7" cy="124" r="3.4"/><circle cx="22" cy="134" r="5"/><circle cx="8" cy="146" r="3.8"/></g></g></g>
+<g id="dog-top"><path id="dog-h" fill="#f3f1ec"/><g id="dog-ears"><g id="dog-out"><path fill="#dcd8cf" d="M22 27c12-5 20 8 18 24-1 12-9 18-13 10-3-7 1-14-1-20z"/><circle cx="33" cy="41" r="4" fill="#33383c"/><circle cx="32" cy="54" r="3" fill="#33383c"/></g></g><g id="dog-face"><circle cx="12" cy="29" r="3" fill="#33383c"/><g id="dog-eyes" fill="#33383c"><circle cx="-11" cy="47" r="4"/><circle cx="11" cy="47" r="4"/></g><g fill="none" stroke="#a5583a" stroke-width="1.8"><circle cx="-11" cy="47" r="9"/><circle cx="11" cy="47" r="9"/><path d="M-2 47q2-2 4 0"/></g><ellipse cx="0" cy="62" rx="6" ry="4.2" fill="#33383c"/></g></g></g>
+</svg><b>Merge viewer</b><span id="mid"><span id="bar"><i></i></span><span id="say" class="quiet" role="status">Loading…</span></span></button>
 </main>
+<script>
+/*SPLASH*/
+</script>
 <script type="module">
 // The opening of the cat and dog page (the user, 2026-12-28): splash, two turntables, choose, Merge. The rest is app.html in a frame: it plays the merge, then shows its controls. Notes: tools/catdog/README.md, "The opening".
 const $=i=>document.getElementById(i), WHO=['thin','dalmatian','medium'], NAME={thin:'Thin cat',dalmatian:'Dalmatian',medium:'Medium sized cat'};
@@ -68,7 +77,7 @@ const draw=()=>{ const b=ph*p, hh=h-b, need=half(w/hh)*h/hh; cam.aspect=w/h; cam
 /* ---------- time ---------- */
 let last=0; const near=a=>Math.atan2(Math.sin(a),Math.cos(a)), jobs=new Set(), ease=(sec,f)=>new Promise(r=>{ const j={t:0,sec:still.matches?.01:sec,f,r}; jobs.add(j); });
 const tick=now=>{ requestAnimationFrame(tick); const dt=Math.min(.05,(now-last)/1000||0); last=now; if(state==='app') return; for(const j of jobs){ j.t+=dt; j.f(Math.min(1,j.t/j.sec)); dirty=true; if(j.t>=j.sec){ jobs.delete(j); j.r(); } }
-  if(state==='choose'||state==='splash') for(const s of side){ if(s.held) continue; if(!s.touched&&!still.matches){ s.yaw+=dt*.35; dirty=true; } else if(Math.abs(s.v)>.02){ s.yaw+=s.v*dt; s.v*=Math.exp(-dt*2.5); dirty=true; } } if(dirty&&w){ dirty=false; draw(); } };
+  if(state==='choose') /* not behind the splash: that would make its drawing stutter */ for(const s of side){ if(s.held) continue; if(!s.touched&&!still.matches){ s.yaw+=dt*.35; dirty=true; } else if(Math.abs(s.v)>.02){ s.yaw+=s.v*dt; s.v*=Math.exp(-dt*2.5); dirty=true; } } if(dirty&&w){ dirty=false; draw(); } };
 
 /* ---------- spin: every finger has the turntable it began on, so a stray touch can't take over the other one's ---------- */
 const fingers=new Map(); cv.addEventListener('pointerdown',e=>{ if(state!=='choose'||e.button) return; const i=e.clientX<cv.getBoundingClientRect().left+w/2?0:1; if(side[i].held) return; cv.setPointerCapture(e.pointerId); Object.assign(side[i],{held:true,touched:true,v:0}); fingers.set(e.pointerId,{i,x:e.clientX,t:performance.now()}); });
@@ -92,7 +101,7 @@ const apart=async()=>{ const q=pairOf(), F=await ready; if(q.film) await F.pull(
 
 /* ---------- begin ---------- */
 words(); size(); new ResizeObserver(size).observe(cv); new ResizeObserver(size).observe(panel); const got=[0,0]; await Promise.all(side.map((s,i)=>load(s.who,x=>{ got[i]=x; $('bar').firstChild.style.width=(got[0]+got[1])*50+'%'; }).then(()=>put(i)))); draw(); requestAnimationFrame(tick);
-splash.disabled=false; splash.classList.add('ready'); $('say').textContent='Tap to start'; prepare(); splash.onclick=()=>{ if(state!=='splash') return; state='choose'; splash.classList.add('gone'); splash.disabled=true; panel.inert=false; words(); cv.focus({preventScroll:true}); for(const k of WHO) load(k).catch(()=>{}); };
+splash.disabled=false; splash.classList.add('ready'); $('say').textContent='Tap to start'; prepare(); splash.onclick=()=>{ if(state!=='splash') return; state='choose'; splash.classList.add('gone'); splash.disabled=true; setTimeout(()=>SPLASH.stop(),600); panel.inert=false; words(); cv.focus({preventScroll:true}); for(const k of WHO) load(k).catch(()=>{}); };
 globalThis.OPEN={state:()=>state,side,change,ready:()=>ready,table};
 }catch(e){ console.error(e); stop(e?.message==='download'?"The characters couldn't be downloaded.\nCheck the connection, then reload the page.":'This browser could not show the 3D scene.\n'+(e?.message||'')); }
 </script></body></html>
