@@ -29,7 +29,7 @@ const show=()=>{ const n=now(); for(let i=0;i<3;i++) $('t'+i).setAttribute('aria
   for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); $('v'+k).textContent=on(F.s[m])||on(F.w[m])?`Squash ${word(F.s[m])} · Waves ${word(F.w[m])}`:'Off'; }
   for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); const d=DEF[LS[k]][n], to=d.k?'its keyframes':d.v+'%'; $('b'+k).title=`Reset to default (${to})`; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to ${to}`); $('r'+k).classList.toggle('changed',!same(o,d)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
   $('undo').disabled=!past.length; $('redo').disabled=!next.length;
-  $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('hint').textContent=on(F.w[n])?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
+  $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('tuning').textContent=WHO(); $('hint').textContent=on(F.w[n])?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
 // picking an animation or a direction plays it from the start, so you see it at once
 const go=(t,k)=>{ cur=t; part=k; pos=hold=0; show(); play(true); };
 const way=d=>{ mark(); F.d[now()]=d; save(); go(cur,part); };
@@ -78,7 +78,7 @@ const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.mi
 cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
-try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); fullSize=[Math.round(w*d),Math.round(h*d)]; S=await o.start($('cv'),Math.round(w*d),Math.round(h*d),O,F);
-  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
+try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const size=()=>{ const w=$('stage').clientWidth, h=$('stage').clientHeight, d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); return w&&h?[Math.round(w*d),Math.round(h*d)]:null; }; fullSize=size()||[600,600]; S=await o.start($('cv'),...fullSize,O,F); const fit=()=>{ const z=size(); if(!z) return; fullSize=z; S.resize(...z.map(x=>Math.round(x*SIZES[coarse]))); dirty=true; };
+  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); new ResizeObserver(fit).observe($('stage')); }
 catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);

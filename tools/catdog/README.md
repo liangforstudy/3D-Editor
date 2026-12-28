@@ -1,6 +1,6 @@
 # The cat and dog page
 
-**The one place for the merged characters: Thin cat with the Dalmatian, or with the Medium sized cat** (the buttons at the top). (the user, 2026-12-25: "it looks like this cat dog is now in 3 different places"). On the user's site: liangforstudy.github.io/3D-Editor/cat-dog/, the folder `cat-dog/` on `main`. It replaced `/merging/` and `/twins/`, whose addresses now lead there. Not part of the app.
+**The one place for the merged characters: Thin cat with the Dalmatian, or with the Medium sized cat** (the Who tab). (the user, 2026-12-25: "it looks like this cat dog is now in 3 different places"). On the user's site: liangforstudy.github.io/3D-Editor/cat-dog/, the folder `cat-dog/` on `main`. It replaced `/merging/` and `/twins/`, whose addresses now lead there. Not part of the app.
 
 - **Slide:** the whole creature, Standing or in either sitting pose. **Move the line** towards the dog or the cat and a twin of him comes out.
 - **Bust** (was called Merge): the busts on the board, 1st / 3rd / 10th time, with the keyframed squash and stretch and skin waves. **The user wants this scene kept as busts; only the model in it was updated.** Its controls are `merge.js`, the scene is `tools/squish/film.mjs` with `gpu.mjs`.
@@ -33,6 +33,15 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - 15 of the 16 attributes a phone allows are in use in that shader.
 - Look at it: `fold/stills.mjs` (moments side by side, `PARTS=1` colours the body parts), `fold/film.mjs` (a video), `fold/strain.mjs` (how badly the hip's skin is squeezed). Test it: `fold/check.mjs`.
 - Standing to sitting still just changes.
+
+## The controls: where new things go
+(the user, 2026-12-28: "the ui will get more cluttered the more we add stuff on it, can you tidy it up") Laid out like the spirit paws page, the same in all three scenes. The player (scrubber, Play, Slow, Loop) is always there. Everything else sits in one of the tabs:
+- **Moves:** poses and animations. A new animation is one more button in the Move row, three to a line; its own options get a row with a short name in front, like Hand.
+- **Mix:** how much of each, and the divide.
+- **Tune:** numbers most people never touch (squash, waves, keyframes, Undo, Copy settings). Slide has nothing to tune yet, so the tab is hidden there.
+- **Who:** the characters. The slots A and B go here.
+
+Please add to a tab instead of adding a row above them. All tabs have the same height, so the picture doesn't jump. Tapping the open tab tucks the controls away. What has the class `shared` (the tabs, Divide, Who) is one element that moves along to the open scene. Test: `node tools/catdog/tabs-check.mjs`.
 
 ## How it works
 - **The dog has the cat's chest, belly and hips** (the user, 2026-12-25), with his own white, spotted, smooth skin and his own head, arm, leg and tail: `catTrunk` in `tools/examples/merge.mjs`, used by the posed pair, the twins and the busts.
