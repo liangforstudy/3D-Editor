@@ -2,7 +2,7 @@
 //   node tools/examples/catdog.mjs out.json   (from examples/dalmatian-dog.json)
 // It is what reverse-catdog.mjs leaves over, made the same way: the twin is the same half turned upside down, so the two waists are one outline.
 // His arms are longer, so that he can stand and walk on two hands with the head between them upside down and clear of the floor.
-import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs'; import {aim} from './aim.mjs'; import {secondSpots} from './second-dog-spots.mjs';
+import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs'; import {aim} from './aim.mjs'; import {secondSpots} from './second-dog-spots.mjs'; import {onFour} from '../../experiments/catdog/pose.js';
 const OUT=process.argv[2], copy=x=>JSON.parse(JSON.stringify(x)), D=JSON.parse(fs.readFileSync(new URL('../../examples/dalmatian-dog.json',import.meta.url)));
 const H=.93;       // the waist: .05 below the lower pair's, so this body too is a little longer than half a dog
 const ARM=.6;      // how much longer the arms are, shoulder to wrist
@@ -94,9 +94,8 @@ const pose=(name,trunk,heads,arm,extra={})=>{ const J=extra.J||JR, S={}; for(con
   for(const k of Object.keys(S)) if(S[k].hold){ const n=k.replace(/wrist/i,m=>m[0]==='W'?'Elbow':'elbow'), w=aim(J,{...S,[k]:undefined}).world[n]; S[k]={q:new THREE.Quaternion(...w).multiply(E(S[k].hold)).toArray()}; }
   const out={name,J,spec:S,shapes:extra.shapes||{}}, add=extra.add||{}; out.add=add; return out; };
 const side=E([0,90,0]).multiply(E([90,0,0])).toArray(), jaw=d=>E([d,0,0]).toArray().map(r4), fold=d=>E([0,0,d]).toArray().map(r4);
-const fours=(y=.1,lift=[0,0,0,0])=>pose('Standing',Object.fromEntries(['Waist','Spine','Chest','Twin spine','Twin chest'].map(n=>[n,side])),[{look:[1,.02,.12],crown:[-.1,1,0]},{look:[-1,-.02,.2],crown:[.1,1,0]}],{
-  'Shoulder L':{hand:[.36,y,-.2],elbow:[-.6,0,-1],palm:[1,0,-.18]}, 'Shoulder R':{hand:[.27,y,.2],elbow:[-.6,0,1],palm:[1,0,.18]},
-  'Twin shoulder L':{hand:[-.36,y,-.2],elbow:[.6,0,-1],palm:[-1,0,-.18]}, 'Twin shoulder R':{hand:[-.27,y,.2],elbow:[.6,0,1],palm:[-1,0,.18]}},{add:{'Twin jaw':jaw(29)}});
+// Standing is the Catdog tuner's own (experiments/catdog/pose.js). BEND: the user's height, 2026-12-28: as low as with 142% arms, but with bent elbows instead of shorter arms.
+const BEND=+(process.env.BEND||.52), fours=()=>{ const low=Math.min(...O.filter(o=>/^(Pads|Claws)$/.test(o.name)).map(o=>lowest(o.P))), wrist=at('Wrist')[1]-low, R4=onFour(JR,{bend:BEND,wide:1,wrist}); return {name:'Standing',J:JR,spec:R4.S,shapes:{},add:R4.joints}; };
 // The same skeleton with some sliders moved, for working out where the hands go.
 const withSliders=o=>{ const l=copy(JR); for(const [n,k] of Object.entries(o)){ const s=R.shapes.find(s=>s.name===n), J0=JR, move=J0.map(()=>null); J0.forEach((j,i)=>{ const b=j.name.replace(/ [LR]$/,''), g=/ R$/.test(j.name)?-1:1, t=s.joints[b]?.at, pi=J0.findIndex(p=>p.name===j.parent); move[i]=t?[t[0]*g-j.at[0],t[1]-j.at[1],t[2]-j.at[2]]:pi<0?[0,0,0]:move[pi]; l[i].at=l[i].at.map((x,a)=>x+move[i][a]*k); }); } return l; };
 const twos=(name,shapes,y=-.02,wide=.37)=>pose(name,{Waist:[-3,0,0],Spine:[-5,0,-2],Chest:[-2,0,-3],'Twin spine':[3,0,1],'Twin chest':[8,0,0]},[{look:[.12,.0,1],crown:[-.08,1,0]},{look:[-.1,-.05,1],crown:[0,-1,0]}],{

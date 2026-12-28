@@ -14,7 +14,7 @@ The first three keep their own folders and addresses, and are only linked from h
 
 `restaurant/` (**Table for two**): the Dalmatian calls a waiter while the Thin cat sleeps, with a simulated tablecloth. Its [README](restaurant/README.md) says how it is made.
 
-`catdog/` (**Catdog tuner**): sliders for Catdog's arm lengths on four hands and on two, and for his heads sinking in or stretching out. It measures how far the upside down head is off the floor, and warns when an ear or his face goes into an arm. **Copy for Claude** copies the numbers of both tabs. `pose.js` works out how he stands, `pack.mjs` makes `model.json` from `examples/catdog.json`: run it again after changing Catdog.
+`catdog/` (**Catdog tuner**): sliders for Catdog's arm lengths on four hands and on two, and for his heads sinking in or stretching out. It measures how far the upside down head is off the floor, and warns when an ear or his face goes into an arm. **Copy for Claude** copies the numbers of both tabs. `pose.js` works out how he stands, `pack.mjs` makes `model.json` from `examples/catdog.json`: run it again after changing Catdog. The default on four hands is the user's: 160% arms with the elbows bent 52%, so his body is as low as with 142% arms.
 
 The other two are the legs of the Reverse catdog (two Dalmatians joined at the waist), moved by small trained brains:
 

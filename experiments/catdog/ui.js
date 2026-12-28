@@ -1,11 +1,12 @@
 // The sliders and what they are set to. No three.js here, so they work even if that can't be downloaded.
-const $=i=>document.getElementById(i), KEY='catdog-tuner-1', clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const $=i=>document.getElementById(i), KEY='catdog-tuner-2', OLD='catdog-tuner-1', clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const pct=x=>Math.round(x)+'%', neck=x=>x?(x<0?'sunk in ':'stretched ')+Math.abs(Math.round(x))+'%':'normal';
 // [id, label, min, max, default, how it reads]
-export const ROWS={four:[['all','All four arms',70,260,160,pct],['a0','Dog 1, left arm',70,260,160,pct],['a1','Dog 1, right arm',70,260,160,pct],['a2','Dog 2, left arm',70,260,160,pct],['a3','Dog 2, right arm',70,260,160,pct],['bend4','Elbow bend',0,100,12,pct],['wide4','Hands apart',0,300,100,pct]],
+export const ROWS={four:[['all','All four arms',70,260,160,pct],['a0','Dog 1, left arm',70,260,160,pct],['a1','Dog 1, right arm',70,260,160,pct],['a2','Dog 2, left arm',70,260,160,pct],['a3','Dog 2, right arm',70,260,160,pct],['bend4','Elbow bend',0,100,52,pct],['wide4','Hands apart',0,300,100,pct]],
   two:[['stand','Arms he stands on',70,260,160,pct],['low','Upside down head',-150,150,-100,neck],['top','Head on top',-150,150,0,neck],['air','Arms in the air',70,260,160,pct],['bend2','Elbow bend',0,100,6,pct],['wide2','Hands apart',0,200,100,pct]]};
 export const val={mode:'four'}; for(const l of Object.values(ROWS)) for(const [id,,,,d] of l) val[id]=d;
-try{ const s=JSON.parse(localStorage.getItem(KEY)); for(const l of Object.values(ROWS)) for(const [id,,a,b] of l) if(Number.isFinite(s?.[id])) val[id]=clamp(s[id],a,b); if(s?.mode==='two') val.mode='two'; }catch{}
+// The four hands got a new default (the user, 2026-12-28), so of older settings only the two hands are kept.
+try{ const now=JSON.parse(localStorage.getItem(KEY)), s=now||JSON.parse(localStorage.getItem(OLD)); for(const l of now?Object.values(ROWS):[ROWS.two]) for(const [id,,a,b] of l) if(Number.isFinite(s?.[id])) val[id]=clamp(s[id],a,b); if(s?.mode==='two') val.mode='two'; }catch{}
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(val)); }catch{} };
 let change=()=>{}; export const onChange=f=>{ change=f; };
 const rows={}; function show(id){ const {row,r,v,f,d}=rows[id]; r.value=val[id]; v.textContent=f(val[id]); r.setAttribute('aria-valuetext',f(val[id])); row.classList.toggle('changed',Math.abs(val[id]-d)>1e-9); }
