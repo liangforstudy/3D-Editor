@@ -99,7 +99,7 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 ## 12. Merging characters
 The code is on the branch `merging-characters`. Notes: [merging characters](plans/merging-characters-notes.md), [reverse catdog](plans/reverse-catdog.md), [leg brains](plans/leg-brains.md).
 
-**Merge any two** (the user's plan, 2026-12-26: [plan](plans/merge-any-two.md); the full body merge of the Thin cat and the Dalmatian is built, 2026-12-28, the rest isn't started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
+**Merge any two** (the user's plan, 2026-12-26: [plan](plans/merge-any-two.md); the full body merge of the Thin cat and the Dalmatian, and the move between the two sitting poses, are built, 2026-12-28; the rest isn't started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
 - [ ] Choose who goes in slot A and slot B. They stand on their own sides, then press Merge. Both can be the same character
 - [ ] Two ways to watch it: bust (head and shoulders, as today) and full body
 - [ ] Moving between the three poses instead of switching: to sit, his left hand paw reaches down and he lowers himself; to get up, his legs unfold and he pushes himself up. The side swaps sometimes
