@@ -7,6 +7,7 @@ A Dalmatian in a high-class restaurant raises his arm to call a waiter, menu in 
 **Buttons**
 - **Dog:** **Menu in other hand** (right arm up, menu in the left hand) or **Waves the menu** (the menu is in the raised hand).
 - **Cat:** **Face showing**, **Face hidden** or **Arm out**. All three rest on his arms on the table.
+- **Back:** **Curled up**, or **Low**, where he lies flatter with his chair further back and turned, so that from the front his head hides more of his back.
 - **Pull cloth**, then drag the hanging part of the red cloth. **Drop cloth** clears the table, lets the cloth fall and drape again, then puts everything back.
 - **Body colours** paints each body part its own colour, to spot an arm or leg going inside something.
 - **Reset view.** Drag to look around, pinch to zoom.

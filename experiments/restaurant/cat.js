@@ -2,7 +2,7 @@
 // Finished poses are plain joint turns in cat-poses.js. solve() is the workshop that makes them: arms and legs that reach a point, hands that lie flat.
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {CAT} from './layout.js';
+import {CAT,CAT_LOW} from './layout.js';
 import {POSES} from './cat-poses.js';
 const V=(x=0,y=0,z=0)=>Array.isArray(x)?new THREE.Vector3(...x):new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), D=Math.PI/180, SIDES=['L','R'], FINGERS=['Index','Middle','Ring','Pinky'];
 const turn=(x=0,y=0,z=0,order='YXZ')=>Q().setFromEuler(new THREE.Euler(x*D,y*D,z*D,order)), about=(axis,a)=>Q().setFromAxisAngle(axis,a*D);
@@ -54,7 +54,7 @@ function eyelids(group,rest){ const out=new THREE.Group(), geo=n=>group.getObjec
   return out; }
 
 export async function make(app){
-  const {scene:group}=await new GLTFLoader().loadAsync('models/cat.glb'), bone={}, morphs=[], mouth=[], rest={};
+  const {scene:group}=await new GLTFLoader().loadAsync('models/cat.glb'), bone={}, api={}, morphs=[], mouth=[], rest={};
   group.updateMatrixWorld(true);
   group.traverse(o=>{ if(o.isBone){ bone[o.name]=o; rest[o.name]={at:o.getWorldPosition(V()),up:o.parent.isBone?o.parent.name:null}; } if(o.isMesh){ o.castShadow=o.receiveShadow=true; o.frustumCulled=false; if('Mouth shut' in (o.morphTargetDictionary||{})) morphs.push(o); if(/teeth|Tongue/.test(o.name)) mouth.push(o); } });
   group.position.set(CAT.x,0,CAT.z); group.rotation.y=CAT.turn;
@@ -63,7 +63,8 @@ export async function make(app){
   // With his mouth shut the tongue and teeth can't be seen, but their tips come through under the chin (the app's own shape), so they are switched off then.
   // blend 1 goes all the way; less goes part of the way from the pose he is in now.
   const apply=(p,blend=1)=>{ for(const n in p.q) if(bone[n]) bone[n].quaternion.slerp(to.fromArray(p.q[n]),blend); bone.Hips.position.lerp(at.fromArray(p.root).add(shift),blend); for(const m of morphs){ const i=m.morphTargetDictionary['Mouth shut']; m.morphTargetInfluences[i]+=(Math.min(1,p.shut)-m.morphTargetInfluences[i])*blend; } for(const m of mouth) m.visible=m.morphTargetInfluences[0]<.97; };
-  const setPose=(name,blend=1)=>{ if(!POSES[name]) throw Error('No cat pose called '+name); apply(POSES[name],blend); };
-  if(POSES.showing) setPose('showing');
-  return {group,bone,setPose,poses:POSES,lids,rest,apply};
+  // The low poses are measured from another place for his chair, so the chair goes with him.
+  const sit=low=>{ const s=api.seat=low?CAT_LOW:CAT; for(const o of [group,app.parts.chairs?.catChair]) if(o){ o.position.set(s.x,0,s.z); o.rotation.y=s.turn; } };
+  const setPose=(name,blend=1)=>{ if(!POSES[name]) throw Error('No cat pose called '+name); sit(!!POSES[name].low); apply(POSES[name],blend); };
+  Object.assign(api,{group,bone,setPose,poses:POSES,lids,rest,apply}); setPose('showing'); return api;
 }
