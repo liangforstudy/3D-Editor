@@ -27,6 +27,7 @@ const GROUPS={
   animate: ['animate.mjs',30,'Animate tab, sliders in two steps, parts that grow in'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
+  restaurant: ['restaurant.mjs',100,'the Table for two experiment: every dog and cat pose, clipped chairs, its buttons on a phone'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
 // Which groups cover a file. The first match counts. [] means no test covers it. ASK means it is used by
@@ -36,7 +37,8 @@ const ASK='ask', MAP=[
   [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','animate','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
   [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog','animate']], [/^js\/morph\.js/,['rig','undo','dog','animate']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
   [/^js\/spot(s|-tool)\.js/,['dog','animate','player','files','chibi']], [/^js\/change\.js/,['dog','animate']],[/^js\/animate\.js/,['animate']],[/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
-  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/(haptics|fit)\.js/,['ui']],
+  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui','restaurant']], [/^js\/fit\.js/,['ui']],
+  [/^experiments\/restaurant\/.*\.(js|html|glb)$/,['restaurant']], [/^experiments\/restaurant\/.*\.(mjs|jpg|md)$/,[]],
   [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
   [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
 const s=ms=>(ms/1000).toFixed(1)+'s', die=m=>{ console.error(m); process.exit(2); }, git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
