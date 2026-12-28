@@ -20,5 +20,8 @@ node tools/catdog/full/stills.mjs a.jpg 0:3.4,0:9.5@30     # scene:second, @turn
 PARTS=1 node tools/catdog/full/stills.mjs ...              # every body part in its own colour (the user's tip), to see what goes through what
 node tools/catdog/full/check.mjs                           # how deep arms go into bodies or each other, every tenth of a second
 node tools/catdog/full/jumps.mjs                           # the fastest joints, to find jumps
+node tools/catdog/full/speed.mjs                           # how much work each animation is
 ```
+Speed: the frame rate dropped in the 1st time (the user's iPhone, 2026-12-28), because the dog's shading was worked out from his shape for every point on every frame while he changes to the shared body. Now that is done once when the page loads (`aN`).
+
 Known: up to 8 cm for the dog's upper arm close to the shoulder at 2.8 s of the first pull apart; a ragged fold in the dog's armpit when he pushes hard. Not tried on an iPhone by Claude.
