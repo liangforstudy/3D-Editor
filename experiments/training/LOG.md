@@ -26,7 +26,7 @@ The owner wanted to explore the possibilities of a young robot swaying, to find 
 - **Up on one knee:** Calmer's trained brain gets him onto four legs, a movement with a balance formula and a small trained brain takes him over one knee onto two feet, then the same catching brain and formula as On two feet ([section 14](#14-up-on-one-knee)).
 - **Standing on two feet, legs kicking** (planned): the bottom legs are a pose drawn by hand. Code makes the kicks and the counterbalance.
 - **Somersaults from one pair of feet to the other** (planned): key poses drawn by hand, with code filling in between.
-- **Idle on four legs** (planned): animated by hand, starting from how he already stands. Code makes the breathing in the belly they share.
+- **Idle on four legs:** drawn moves in code, starting from exactly how he stands ([section 15](#15-the-hand-written-idle)). Code also makes the breathing in the belly they share.
 
 The older tests stay as history. In Dog-Dog test V1 he also stands with a trained brain, and his tumbling is a set rhythm.
 
@@ -393,3 +393,13 @@ Files: [knee/](knee/README.md).
 
 - **Speed on an iPhone:** the pages ran smoothly on an iPhone on 27 December 2026, before the Floor slider was added. The newer pages have not been tried there. All numbers in this log come from a computer.
 - **Bow** and **Backwards** never practised on other floors.
+
+## 15. The hand-written idle
+
+Once he is up on four legs and calm, a hand-written animation takes over from the brain (`getting-up/idle.js`). No training, and no physics while it plays: the paws are pinned, the body moves, and the legs follow.
+
+- **Why:** the owner saw a paw that wasn't properly on the floor. Two seconds after getting up, at least one paw was tipped in 37 of 60 tries in Round B, and 56 of 60 in Round A.
+- **Putting his paws right:** he leans his weight over three legs, lifts the tipped paw and puts it down flat, one paw at a time. In 40 tries every paw ended flat. In about 1 in 7 lifts (1 in 3 for Slow and Calmer) his weight isn't fully over the other three paws.
+- **Idling:** one breath for both dogs, a slow sway, and now and then a move: Shift weight, One foot up, Wag, Small stretch. The big ones are rarer: Leg stretch, Bow (just above the floor), Flop bow (all the way down) and Cat stretch (a bow each way, then a leg). Each has a button.
+- **The bows** are modelled on the resting bow his brain found in section 5: legs out behind him, toes on the floor, heels up, the other bum high. He walks his paws out first. After 64 big stretches in a row all paws were flat again. On the way, a paw is more than 3 cm from its spot in about 2 to 4% of the frames.
+- **A push** gives him back to the physics and his brain, and then he idles again. With the idle on, he is only dropped in a new heap if he hasn't got up for 30 seconds.
