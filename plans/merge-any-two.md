@@ -6,7 +6,7 @@ The user's plan, 2026-12-26. Written, not started: the user said not to start ye
 - You choose who goes in **slot A** and **slot B**. They stand on their own sides, then you press **Merge**.
 - **A and B can be the same character**, like two Dalmatians.
 - Merge has two modes: **Bust** (head and shoulders, as today) and **Full body**.
-- They move between the three poses (Standing; Sit, legs out; Sit, knees out) instead of switching. **Between the two sitting poses: built 2026-12-28**, in the Slide scene (`tools/catdog/fold/` on the branch). Down from Standing and up again: not yet.
+- They move between the three poses (Standing; Sit, legs out; Sit, knees out) instead of switching. **Between the two sitting poses: built 2026-12-28**, in the Slide scene (`tools/catdog/fold/` on the branch), with one hand propped on the floor (left, right or in turns) and a player (Play, Slow, Loop, scrubber) that later animations go into. Down from Standing and up again: not yet.
   - **Sitting down:** his left hand paw reaches down and he gets down.
   - **Getting up:** his legs unfold and he pushes himself up.
   - **The side swaps sometimes**, so the other one gets a turn.
