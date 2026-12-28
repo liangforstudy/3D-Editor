@@ -9,8 +9,8 @@ for(const [name,slide,squish] of [['cat-dog','catdog','squish'],['two-cats','two
   const d=JSON.parse(read(`../../out/${squish}/data.json`)); for(const m of d) for(const k of ['D','fi','fa','dk','spot']) delete m.body[k]; fs.writeFileSync(at(`../../out/page/${name}-busts.json`),zip(JSON.stringify({data:d,grid:JSON.parse(read(`../../out/${squish}/grid.json`))}))); }
 // the whole bodies, for the Full body scene (full/prep.mjs); so far only the cat and the dog
 if(fs.existsSync(at('../../out/full/cat-dog.json'))) fs.writeFileSync(at('../../out/page/cat-dog-full.json'),zip(read('../../out/full/cat-dog.json')));
-const put={SOFT:'const SOFT=`'+SOFT+'`;',SCENE:read('../squish/gpu.mjs').replace('export const gpu','const gpu')+'const setup='+s+';',FULL:full(),MERGE:read('merge.js').replace('/*DEF*/',()=>read('../squish/settings.json').trim())};
+const put={SOFT:'const SOFT=`'+SOFT+'`;',SCENE:read('../squish/gpu.mjs').replace('export const gpu','const gpu')+'const setup='+s+';',FULL:full(),TOUCH:read('open/touch.js').trim(),MERGE:read('merge.js').replace('/*DEF*/',()=>read('../squish/settings.json').trim())};
 let page=read('page.html'); for(const k in put){ if(page.split('/*'+k+'*/').length!==2) throw Error('no place for '+k); page=page.replace('/*'+k+'*/',()=>put[k]); }
 fs.writeFileSync(at('../../out/page/app.html'),page);
 // the opening: splash, turntables, Merge. The characters come from open/bake.mjs
-fs.writeFileSync(at('../../out/page/index.html'),read('open/open.html').replace('/*FIT*/',()=>read('open/fit.js').trim()).replace('/*SPLASH*/',()=>read('open/splash.js').trim())); for(const f of fs.readdirSync(at('../../out/page/'))) console.log(f,(fs.statSync(at('../../out/page/'+f)).size/1e6).toFixed(1)+' MB');
+fs.writeFileSync(at('../../out/page/index.html'),read('open/open.html').replace('/*FIT*/',()=>read('open/fit.js').trim()).replace('/*TOUCH*/',()=>read('open/touch.js').trim()).replace('/*SPLASH*/',()=>read('open/splash.js').trim())); for(const f of fs.readdirSync(at('../../out/page/'))) console.log(f,(fs.statSync(at('../../out/page/'+f)).size/1e6).toFixed(1)+' MB');

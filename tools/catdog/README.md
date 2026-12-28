@@ -54,6 +54,8 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - **Tune:** numbers most people never touch (squash, waves, keyframes, Undo, Copy settings). Slide has nothing to tune yet, so the tab is hidden there.
 - **Who:** the characters. The slots A and B go here.
 
+**From the user's own recipes, asked for 2026-12-28:** slider rows as in Mixmo (name, value, ↺ at the far right, faded at its default; the slider alone below). The divider above the controls (`#split`, `the divider` in `page.html`) moves along to the open scene like the tabs and is remembered. Every resize draws at once, or the picture flickers. `open/touch.js`, in both pages: no double-tap zoom, and the iPhone's tick on buttons. Not on buttons in an area that scrolls (the open tab's page): there the switch would stop the scrolling. Test: `node tools/catdog/touch-check.mjs`. The tick, the zoom and the flicker themselves can only be felt and seen on a real iPhone.
+
 Please add to a tab instead of adding a row above them. All tabs have the same height, so the picture doesn't jump. Tapping the open tab tucks the controls away. What has the class `shared` (the tabs, Divide, Who) is one element that moves along to the open scene. Test: `node tools/catdog/tabs-check.mjs`.
 
 ## How it works
