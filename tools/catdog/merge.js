@@ -58,8 +58,13 @@ seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*end(); hold=0; di
 const loop=T=>{ requestAnimationFrame(loop); if(o.root.hidden){ last=T; return; } const dt=Math.min(.25,(T-last)/1000); last=T; if(!ready) return;
   const n=now(), E=end(); glide(dt);
   if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
+  if(o.adapt) sharp(T);
   if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; S.SQUASH[n]=val(F.s[n],pos)/100; S.WAVES[n]=val(F.w[n],pos)/100; S.WAVEDIR[n]=F.d[n]; S.frame(start[n]+pos); follow(); $('lab').textContent=S.SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
 // the turntable: one finger turns and tilts it, two fingers zoom
+// Full body only: a picture that can't keep up is drawn a little less sharp while it moves, and sharp again once it stands still.
+let fullSize=null, coarse=0, slowFor=0, movedAt=0, lastT=0, drew=false; const SIZES=[1,.8,.65], sharp=T=>{ const gap=T-lastT; lastT=T; const to=k=>{ coarse=k; slowFor=0; S.resize(Math.round(fullSize[0]*SIZES[k]),Math.round(fullSize[1]*SIZES[k])); dirty=true; };
+  const was=drew; drew=dirty; if(was&&gap<1500) slowFor=slowFor*.95+Math.min(gap,120)*.05; // the time a drawing took shows in the wait for the next one
+  if(dirty){ movedAt=T; if(slowFor>24&&coarse<2) to(coarse+1); } else if(coarse&&!grip&&T-movedAt>250) to(0); };
 const HOME=o.home, O={...HOME}, cv=$('cv'), P=new Map(); let grip=0, spin=0, moved=0;
 const see=()=>{ O.el=Math.max(-.08,Math.min(1.3,O.el)); O.di=Math.max(1.7,Math.min(o.farthest,O.di)); $('front').hidden=Math.abs(Math.sin((O.az-HOME.az)/2))<.01&&Math.abs(O.el-HOME.el)<.01&&Math.abs(O.di-HOME.di)<.02; dirty=true; };
 const gap=()=>{ const [a,b]=[...P.values()]; return Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)); };
@@ -73,7 +78,7 @@ const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.mi
 cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
-try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); S=await o.start($('cv'),Math.round(w*d),Math.round(h*d),O,F);
+try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const w=$('stage').clientWidth, h=Math.min($('stage').clientHeight,w*1.25), d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); fullSize=[Math.round(w*d),Math.round(h*d)]; S=await o.start($('cv'),Math.round(w*d),Math.round(h*d),O,F);
   for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); }
 catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);

@@ -24,4 +24,6 @@ node tools/catdog/full/speed.mjs                           # how much work each 
 ```
 Speed: the frame rate dropped in the 1st time (the user's iPhone, 2026-12-28), because the dog's shading was worked out from his shape for every point on every frame while he changes to the shared body. Now that is done once when the page loads (`aN`).
 
+It was still slow, worst while orbiting (the user, 2026-12-28). `lighter.mjs`: the triangles are stored in an order that lets the graphics chip work out each point about once, not twice, and the shadow uses a rough version. In all, points worked out per frame went from about 960,000 to about 370,000. `sharp` in `../merge.js` lowers the sharpness (80%, then 65%) while a moving picture takes more than 24 ms a frame, and puts it back when it stands still.
+
 Known: up to 8 cm for the dog's upper arm close to the shoulder at 2.8 s of the first pull apart; a ragged fold in the dog's armpit when he pushes hard. Not tried on an iPhone by Claude.
