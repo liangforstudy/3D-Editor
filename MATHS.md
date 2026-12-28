@@ -28,7 +28,7 @@ This page is written so an AI (or you) can write recipes. See [examples/dalmatia
 | `shapes` | solid shapes, blended into one smooth skin |
 | `blend` | how soft the joins are (default 0.03); 0 = sharp |
 | `smooth` | smoothing passes after meshing (default 3) |
-| `fine` | a region with a closer grid: `{"detail": 0.0043, "smooth": 4, "from": [x,y,z], "to": [x,y,z]}`. Use it to keep a face detailed on a light body |
+| `fine` | a region with a closer grid: `{"detail": 0.0043, "smooth": 4, "from": [x,y,z], "to": [x,y,z]}`. Use it to keep a face detailed on a light body. `"also": [{"from": ..., "to": ...}]` adds more regions, for a second face |
 | `feathers` | thin cards: feathers, leaves, hair strands, fins |
 | `paint` | colour layers, applied in order |
 | `opacity` | how solid it looks, 0 to 1 (default 1). Glass is about 0.2 |

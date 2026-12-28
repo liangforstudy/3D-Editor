@@ -77,7 +77,7 @@ export function splitBody(recipe,part,where){ const s=part.split, mate=recipe.pa
 /* ---------- surface nets ---------- */
 // Grid lines along one axis: `h` apart, closing up to `fine.h` between fine.lo and fine.hi, easing over a short stretch.
 function gridLines(lo,hi,h,fine,i){ if(!fine){ const n=Math.max(2,Math.ceil((hi-lo)/h)+1); return Array.from({length:n},(_,k)=>lo+k*h); }
-  const a=clamp(fine.lo[i],lo,hi), b=clamp(fine.hi[i],lo,hi), mid=(a+b)/2, step=x=>lerp(fine.h,h,clamp(Math.max(a-x,x-b,0)/(h*12),0,1)), up=[mid], down=[]; // outwards from the middle, so a mirrored part stays even
+  const R=fine.all.map(r=>[clamp(r.lo[i],lo,hi),clamp(r.hi[i],lo,hi)]), mid=(Math.min(...R.map(r=>r[0]))+Math.max(...R.map(r=>r[1])))/2, step=x=>lerp(fine.h,h,clamp(Math.min(...R.map(([a,b])=>Math.max(a-x,x-b,0)))/(h*12),0,1)), up=[mid], down=[]; // outwards from the middle, so a mirrored part stays even
   while(up[up.length-1]<hi) up.push(up[up.length-1]+step(up[up.length-1])); for(let x=mid;x>lo;){ x-=step(x); down.push(x); } return [...down.reverse(),...up]; }
 function mesh(f,[X_,Y_,Z_],h){
   const n=[X_.length,Y_.length,Z_.length], [nx,ny,nz]=n, G_=[X_,Y_,Z_], line=(a,i)=>{ const L=G_[a], e=L.length-1; return i<=e?L[i]:L[e]+(i-e)*(L[e]-L[e-1]); }, N=nx*ny*nz, val=new Float32Array(N), p=[0,0,0];
@@ -349,10 +349,12 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
       let h=num(part.detail,where+' detail',detail), passes=part.smooth??3, most=null;
       // `fine` gives one region (a face, say) a closer grid, so it needn't be a separate part with a seam.
       const fw=where+' fine', fine=part.fine&&{h:num(part.fine.detail,fw+' detail'),lo:vec(part.fine.from,fw+' from'),hi:vec(part.fine.to,fw+' to')}; if(fine&&!(fine.h>0&&fine.lo.every((v,i)=>v<fine.hi[i]))) throw Error(fw+' needs a detail above 0, and `from` below `to`');
+      // `also` lists more regions with the same grid, for a second face.
+      if(fine){ const also=part.fine.also??[]; if(!Array.isArray(also)) throw Error(fw+' also must be a list'); fine.all=[fine,...also.map(r=>({lo:vec(r.from,fw+' also from'),hi:vec(r.to,fw+' also to')}))]; if(!fine.all.every(r=>r.lo.every((v,i)=>v<r.hi[i]))) throw Error(fw+' also needs `from` below `to`'); }
       const lines=()=>[0,1,2].map(i=>gridLines(lo[i],hi[i],h,fine,i)), count=()=>[0,1,2].reduce((n,i)=>n*((hi[i]-lo[i])/h+1),1);
-      if(fine){ if(fine.h>h) fine.h=h; const rough=()=>[0,1,2].reduce((n,i)=>{ const w=clamp(fine.hi[i],lo[i],hi[i])-clamp(fine.lo[i],lo[i],hi[i]); return n*(w/fine.h+(hi[i]-lo[i]-w)/h+16); },1); while(rough()>maxCells*2){ h*=1.1; fine.h*=1.1; } } else while(count()>maxCells) h*=1.15;
+      if(fine){ if(fine.h>h) fine.h=h; const rough=()=>[0,1,2].reduce((n,i)=>{ const S=fine.all.map(r=>[clamp(r.lo[i],lo[i],hi[i]),clamp(r.hi[i],lo[i],hi[i])]).sort((a,b)=>a[0]-b[0]); let w=0, e=-Infinity; for(const [a,b] of S){ w+=Math.max(0,b-Math.max(a,e)); e=Math.max(e,b); } return n*(w/fine.h+(hi[i]-lo[i]-w)/h+16); },1); while(rough()>maxCells*2){ h*=1.1; fine.h*=1.1; } } else while(count()>maxCells) h*=1.15;
       const m=mesh(f,lines(),h);
-      if(fine&&part.fine.smooth!==undefined){ const a=passes, b=num(part.fine.smooth,fw+' smooth'); passes=Math.max(a,b); most=[]; for(let v=0;v<m.P.length;v+=3){ const far=Math.max(...[0,1,2].map(i=>Math.max(fine.lo[i]-m.P[v+i],m.P[v+i]-fine.hi[i],0))); most.push(lerp(b,a,clamp(far/(h*8),0,1))); } }
+      if(fine&&part.fine.smooth!==undefined){ const a=passes, b=num(part.fine.smooth,fw+' smooth'); passes=Math.max(a,b); most=[]; for(let v=0;v<m.P.length;v+=3){ const far=Math.min(...fine.all.map(r=>Math.max(...[0,1,2].map(i=>Math.max(r.lo[i]-m.P[v+i],m.P[v+i]-r.hi[i],0))))); most.push(lerp(b,a,clamp(far/(h*8),0,1))); } }
       smooth(m.P,m.F,passes,most); P=m.P; F=m.F;
       if(sk&&add.some(s=>s.joint??part.joint)){ for(const s of add){ if((s.joint??part.joint)===undefined) throw Error(where+': name a joint for every shape, or one for the whole part'); s.ids=sk.chain(s.joint??part.joint,s.side,where); }
         own=shapeWeights(sk,add,num(part.reach,where+' reach',.05));

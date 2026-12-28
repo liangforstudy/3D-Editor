@@ -18,6 +18,7 @@ CAMS['dolphin-v2']=CAMS['dolphin-v3']=CAMS.dolphin; CAMS['cat-dalmatian']={lit:t
 CAMS['medium-dalmatian']={lit:true,pose:'Standing',centre:true,theta:.42,phi:1.4,radius:5.2,target:[0,0,0],fov:23,shift:0};
 CAMS['dalmatian-opus-4.8']=CAMS.dalmatian;
 CAMS['reverse-catdog']={lit:true,pose:'All fours',centre:true,theta:.35,phi:1.4,radius:4.9,target:[0,0,0],fov:23,shift:0};
+CAMS.catdog={lit:true,pose:'On two hands',centre:true,theta:.35,phi:1.4,radius:4.9,target:[0,0,0],fov:25,shift:0};
 CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['medium-sized-cat-bald']=CAMS['medium-sized-cat'];
 // All three from the same place, to compare them.
 for(const v of [1,2,3]) CAMS['cat-centaur-v'+v]={lit:true,pose:'Standing',theta:.62,phi:1.4,radius:5.2,target:[0,0,0],fov:23.5,shift:0};

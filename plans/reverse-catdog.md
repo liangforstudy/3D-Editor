@@ -54,3 +54,14 @@ Bellies face the same way in all of them, so both tails are on the same side.
 2. Upper pair, lying around.
 3. Both in one scene, and the change itself: the invisible portal above.
 4. Pink pads, spots matched to the artwork.
+
+## Upper pair as built, 2026-12-28 ("Catdog")
+- `node tools/examples/catdog.mjs out.json` from `examples/dalmatian-dog.json`, then copy to `examples/catdog.json` and run `node tools/thumb.mjs catdog`. 47 bones, about 465,000 triangles (limit 480,000).
+- The user's answers: two Dalmatians, arms and hands, a slightly longer body like the lower pair's, arms long enough to walk on two hands with the other head upside down, more poses later.
+- Cut at 0.93 (the lower pair is cut at 0.98), so this body gets .05 more on each side too, plus the same Long back slider. Arms 60% longer from shoulder to wrist, spread out in the shapes, so spots stay round.
+- The user's idea while it was being built: his head sinks into his body when upside down and stretches out to look around. Sliders Neck in and Neck out for each head. Short arms gives him his normal arms back; with Neck in he still stands on two hands, head 4 cm off the floor (28 cm with long arms).
+- The sliders do not move by themselves yet.
+- Poses: Standing; On two hands; On two hands, short arms.
+- The twin's head and ears have the second dog's spots (version 2, the user's pick), the rest of him his own random ones.
+- `fine` in a recipe can now list a second region (`also`), so both faces are sharp.
+- Check for clipping: the script prints how close ears, glasses and noses are to the arms.
