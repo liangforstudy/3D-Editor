@@ -11,13 +11,13 @@ if(/merge|full/.test(location.hash)) location.replace('app.html'+location.hash);
 *{box-sizing:border-box;min-width:0}*{touch-action:manipulation}/* no zoom from a double tap; see touch.js */.hapOv{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}button:is(:disabled,[aria-disabled=true])>.hapOv,.sl:not(.changed) .rs>.hapOv,:is(#top button,#w-row button)[aria-pressed=true]>.hapOv{pointer-events:none}[hidden]{display:none!important}
 html,body{height:var(--appH,100%);margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
 main{position:relative;height:100%;overflow:hidden}
-#cv,#app{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}#cv{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#app{opacity:0;pointer-events:none;transition:opacity .4s}#app.on{opacity:1;pointer-events:auto}
+#cv,.app{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}#cv{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app{opacity:0;pointer-events:none;transition:opacity .4s}.app.on{opacity:1;pointer-events:auto}
 button{font:inherit;font-weight:600;color:var(--ink);min-height:44px;min-width:44px;border-radius:12px;border:1px solid #58636b;background:none;touch-action:manipulation}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #panel{position:absolute;left:0;right:0;bottom:0;padding:12px 12px max(14px,env(safe-area-inset-bottom));background:var(--panel);opacity:.999;/* or some browsers cut the canvas behind it */transition:transform .45s,visibility .45s}#panel.away{transform:translateY(100%);visibility:hidden}
 #panel>div{max-width:560px;margin:0 auto}.picks{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pick{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;background:#1d2226;border-radius:12px}.pick button{border:0;font-size:24px;line-height:1;color:var(--acc)}.pick span{text-align:center;font-weight:600;font-size:15px;line-height:1.2;min-height:44px;display:grid;place-content:center}
 #merge{display:block;width:100%;min-height:56px;margin-top:12px;font-size:19px;background:var(--acc);border-color:var(--acc);color:#1d2226}#merge:disabled{background:none;border-color:#58636b;color:var(--dim)}
-#under{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin-top:4px;font-size:15px;color:var(--dim)}#under button{border:0;padding:0 10px;font-size:15px;color:var(--acc)}
+#under{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;margin-top:4px;font-size:15px;color:var(--dim)}#under{line-height:1.25}#under button{white-space:nowrap;border:0;padding:0 8px;font-size:15px;color:var(--acc)}
 #splash{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;padding:24px 24px max(32px,env(safe-area-inset-bottom));background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;transition:opacity .5s,visibility .5s;-webkit-tap-highlight-color:transparent}#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
 #splash svg{display:block;width:min(72vw,42vh,340px)}#splash b{font-size:clamp(28px,8vw,40px);font-weight:500;line-height:1.15;text-wrap:balance;margin-top:14px}#say{min-height:28px;font-size:18px;white-space:pre-line}#bar{width:140px;height:6px;border-radius:3px;background:#59656d;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}#bar{transition:opacity .4s}#splash.ready #bar{opacity:0}#say.quiet{display:none}#mid{min-height:36px;display:grid;place-items:center;margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
@@ -25,7 +25,7 @@ button{font:inherit;font-weight:600;color:var(--ink);min-height:44px;min-width:4
 </style></head><body><main>
 <canvas id="cv" tabindex="0" role="img" aria-label="Two turntables with a character on each. Drag one to spin it. Left and right arrow keys spin both."></canvas>
 <div id="panel" inert><div><div id="pick-row"><div class="picks"><div class="pick" role="group" aria-label="Left turntable"><button data-s="0" data-d="-1" aria-label="Previous character on the left">‹</button><span id="n0" aria-live="polite"></span><button data-s="0" data-d="1" aria-label="Next character on the left">›</button></div><div class="pick" role="group" aria-label="Right turntable"><button data-s="1" data-d="-1" aria-label="Previous character on the right">‹</button><span id="n1" aria-live="polite"></span><button data-s="1" data-d="1" aria-label="Next character on the right">›</button></div></div>
-<button id="merge">Merge</button></div><div id="under"><span id="count" role="status"></span><button id="again" hidden>Start over</button></div></div></div>
+<button id="merge">Merge</button></div><div id="under"><span id="count" role="status"></span><button id="again" hidden>Start over</button><button id="light" aria-pressed="false">Light mode: off</button></div></div></div>
 <div id="splash"><svg id="duo" viewBox="-96 8 192 154" aria-hidden="true">
 <g id="dog-back"><g id="dog-back-x"><g id="dog-in"><path fill="#dcd8cf" d="M-22 27c-12-5-20 8-18 24 1 12 9 18 13 10 3-7-1-14 1-20z"/><circle cx="-33" cy="43" r="4" fill="#33383c"/><circle cx="-31" cy="55" r="2.6" fill="#33383c"/></g></g></g>
 <g id="cat"><g id="cat-low"><path id="cat-n" fill="#c9962f"/><path id="cat-t" fill="#d9a93a"/><clipPath id="cat-c"><use href="#cat-t"/></clipPath><g clip-path="url(#cat-c)"><g id="cat-marks" fill="#d6e24a"><path d="M-34 112q11 5 18 1v8q-8 4-18-1zM-34 129q9 5 15 1v8q-7 4-15-1z"/></g></g></g>
@@ -43,15 +43,22 @@ button{font:inherit;font-weight:600;color:var(--ink);min-height:44px;min-width:4
 <script type="module">
 // The opening of the cat and dog page (the user, 2026-12-28): splash, two turntables, choose, Merge. The rest is app.html in a frame: it plays the merge, then shows its controls. Notes: tools/catdog/README.md, "The opening".
 const $=i=>document.getElementById(i), WHO=['thin','dalmatian','medium'], NAME={thin:'Thin cat',dalmatian:'Dalmatian',medium:'Medium sized cat'};
-// Which two can merge, and the page's name for them. `film`: they have a full body merge; without it the merged page just opens
-const PAIRS={'thin+dalmatian':{id:'dog',film:true},'thin+medium':{id:'cats'}}, still=matchMedia('(prefers-reduced-motion: reduce)');
+// Which two can merge, and the page's name for them. `film`: they have a full body merge; without it the merged page just opens. `mix`: where its line starts; the same character twice is one end of it (the user, 2026-12-28)
+const PAIRS={'thin+dalmatian':{id:'dog',film:true},'thin+medium':{id:'cats'},'dalmatian+dalmatian':{id:'dog',mix:-100},'thin+thin':{id:'dog',mix:100},'medium+medium':{id:'cats',mix:-100}}, still=matchMedia('(prefers-reduced-motion: reduce)');
 const cv=$('cv'), panel=$('panel'), splash=$('splash'), stop=t=>{ $('say').textContent=t; $('say').className=''; $('bar').hidden=true; };
 const side=[0,1].map(i=>({who:WHO[location.hash==='#cats'&&i?2:i],yaw:0,v:0,touched:false,next:null,dir:1})); let state='splash', p=1, go=0, frame=null, ready=null, loadedFor='', raf=0;
 const pairOf=()=>{ const [a,b]=side.map(s=>s.next||s.who); return PAIRS[a+'+'+b]?{...PAIRS[a+'+'+b],swap:false}:PAIRS[b+'+'+a]?{...PAIRS[b+'+'+a],swap:true}:null; };
 
+/* ---------- Light mode (the user, 2026-12-28) ----------
+   Off: everything that was loaded stays, so choosing it again needs no internet. On: only what is on the turntables stays in memory; the rest is downloaded again when it is chosen.
+   It switches itself on after a crash: MARK is there while the page is in front and is taken away when it is left in any normal way, so finding it at the start means that the browser gave up. Also when the graphics card drops the picture. */
+const LIGHT='cat-and-dog-light', MARK='cat-and-dog-open'; let light=false, news=''; try{ light=localStorage.getItem(LIGHT)==='1'; if(sessionStorage.getItem(MARK)&&!light){ light=true; localStorage.setItem(LIGHT,'1'); news='It crashed, so Light mode is on now'; } }catch{}
+{ const mark=()=>{ try{ if(document.hidden) sessionStorage.removeItem(MARK); else sessionStorage.setItem(MARK,'1'); }catch{} }; mark(); document.addEventListener('visibilitychange',mark); addEventListener('pageshow',mark); addEventListener('pagehide',()=>{ try{ sessionStorage.removeItem(MARK); }catch{} }); }
+const lightWord=()=>{ $('light').textContent='Light mode: '+(light?'on':'off'); $('light').setAttribute('aria-pressed',light); }, setLight=(on,why='')=>{ light=on; news=why; try{ localStorage.setItem(LIGHT,on?'1':'0'); }catch{} lightWord(); words(); globalThis.OPEN?.tidy(); }; lightWord(); $('light').onclick=()=>setLight(!light,light?'':'Uses less memory, but needs internet to switch characters');
+
 /* ---------- how often they have merged: the 1st time they are shocked, later ones are calmer ---------- */
 const KEY='cat-and-dog-merges'; let merges=(()=>{ try{ return Math.max(0,Math.floor(+localStorage.getItem(KEY)))||0; }catch{ return 0; } })(); const keep=()=>{ try{ localStorage.setItem(KEY,merges); }catch{} }, take=n=>n<=1?0:n<10?1:2;
-const words=()=>{ side.forEach((s,i)=>{ $('n'+i).textContent=NAME[s.next||s.who]; }); const q=pairOf(), b=$('merge'); b.disabled=!q||state!=='choose'; b.textContent=!q?'Not ready yet':state==='wait'?'Getting them ready…':'Merge'; const c=!!q?.film&&merges>0; $('count').textContent=c?`Merged ${merges===1?'once':merges===2?'twice':merges+' times'}`:q||state==='splash'?'Drag them to spin':'These two can\'t merge yet'; $('again').hidden=!c; };
+const words=()=>{ side.forEach((s,i)=>{ $('n'+i).textContent=NAME[s.next||s.who]; }); const q=pairOf(), b=$('merge'); b.disabled=!q||state!=='choose'; b.textContent=!q?'Not ready yet':state==='wait'?'Getting them ready…':'Merge'; const c=!!q?.film&&merges>0; $('count').textContent=c?`Merged ${merges===1?'once':merges===2?'twice':merges+' times'}`:q||state==='splash'?'Drag them to spin':'These two can\'t merge yet'; $('again').hidden=!c; if(news&&state!=='splash') $('count').textContent=news; };
 $('again').onclick=()=>{ merges=0; keep(); words(); $('count').textContent='The next one is their first time'; };
 
 /*HEAVY*/
@@ -95,18 +102,25 @@ cv.addEventListener('pointermove',e=>{ const f=fingers.get(e.pointerId); if(!f) 
 for(const n of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(n,e=>{ const f=fingers.get(e.pointerId); if(!f) return; fingers.delete(e.pointerId); const s=side[f.i]; s.held=false; s.v=performance.now()-f.t>80||still.matches?0:Math.max(-9,Math.min(9,s.v)); });
 cv.addEventListener('keydown',e=>{ const d={ArrowLeft:-.2,ArrowRight:.2}[e.key]; if(!d||state!=='choose') return; e.preventDefault(); for(const s of side){ s.touched=true; s.v=0; s.yaw+=d; } dirty=true; });
 
+cv.addEventListener('webglcontextlost',()=>OPEN?.trouble());
+
 /* ---------- choosing ---------- */
-const change=async(i,d)=>{ if(state!=='choose') return; const s=side[i]; s.next=WHO[(WHO.indexOf(s.next||s.who)+d+WHO.length)%WHO.length]; s.dir=d; words(); prepare(); if(s.busy) return; s.busy=true;
-  try{ while(s.next){ const to=s.next, m=await load(to); if(s.next!==to) continue; if(to===s.who){ s.next=null; break; } const dir=s.dir; old[i].geometry=body[i].geometry; old[i].rotation.y=s.yaw; body[i].geometry=m.g; s.who=to; s.next=null; s.touched=false; s.yaw=-.5; s.v=0; swipe(i,0,dir); await ease(.42,k=>{ swipe(i,s.next?1:1-(1-k)**3,dir); }); swipe(i,1,dir); } }catch{ s.next=null; swipe(i,1,1); $('count').textContent="He couldn't be downloaded. Check the connection, then try again."; } s.busy=false; words(); };
+const change=async(i,d)=>{ if(state!=='choose') return; news=''; const s=side[i]; s.next=WHO[(WHO.indexOf(s.next||s.who)+d+WHO.length)%WHO.length]; s.dir=d; words(); prepare(); if(s.busy) return; s.busy=true;
+  try{ while(s.next){ const to=s.next, m=await load(to); if(s.next!==to) continue; if(to===s.who){ s.next=null; break; } const dir=s.dir; old[i].geometry=body[i].geometry; old[i].rotation.y=s.yaw; body[i].geometry=m.g; s.who=to; s.next=null; s.touched=false; s.yaw=-.5; s.v=0; swipe(i,0,dir); await ease(.42,k=>{ swipe(i,s.next?1:1-(1-k)**3,dir); }); swipe(i,1,dir); } }catch{ s.next=null; swipe(i,1,1); $('count').textContent="He couldn't be downloaded. Check the connection, then try again."; } s.busy=false; words(); tidy(); };
 document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>change(+b.dataset.s,+b.dataset.d));
 
 /* ---------- the merged page, got ready while they are chosen ---------- */
-let later=0; const prepare=(now=false)=>{ clearTimeout(later); const q=pairOf(); if(!q||loadedFor===q.id) return ready; const start=()=>{ loadedFor=q.id; frame?.remove(); const f=frame=Object.assign(document.createElement('iframe'),{id:'app',title:'The merged pair',src:`app.html?flow#${q.id}`}); f.inert=true; cv.after(f); return ready=new Promise((ok,no)=>{ f.onload=()=>{ const F=f.contentWindow.FLOW; if(!F) return no(Error('page')); F.apart=()=>apart(); F.ready.then(()=>ok(F),no); }; }).catch(e=>{ if(frame===f){ loadedFor=''; } throw e; }); }; if(now) return start(); later=setTimeout(()=>start().catch(()=>{}),700); return null; };
+const frames={}; let later=0; const prepare=(now=false)=>{ clearTimeout(later); const q=pairOf(); if(!q) return ready; if(loadedFor===q.id) return ready; const pick=()=>{ loadedFor=q.id; frame=frames[q.id].f; ready=frames[q.id].r; for(const k in frames) frames[k].f.style.visibility=k===q.id?'':'hidden'; return ready; }; if(frames[q.id]) return pick();
+ const start=()=>{ const id=q.id; loadedFor=id; if(light) drop(id); const f=Object.assign(document.createElement('iframe'),{className:'app',title:'The merged pair',src:`app.html?flow#${id}`}); f.inert=true; const r=new Promise((ok,no)=>{ f.onload=()=>{ const F=f.contentWindow.FLOW; if(!F) return no(Error('page')); F.apart=()=>apart(); F.ready.then(()=>ok(F),no); }; }).catch(e=>{ if(frames[id]?.f===f){ delete frames[id]; f.remove(); if(loadedFor===id) loadedFor=''; } throw e; }); r.catch(()=>{}); frames[id]={f,r}; cv.after(f); return pick(); }; if(now) return start(); later=setTimeout(()=>start().catch(()=>{}),700); return null; };
+// lets go of the merged pages but one
+const drop=keep=>{ for(const k in frames) if(k!==keep){ const {f}=frames[k]; f.contentWindow.FLOW?.bye(); f.remove(); delete frames[k]; } };
+// Light mode: only what is needed now stays
+const tidy=()=>{ if(!light||state!=='choose'||side.some(s=>s.busy||s.next)) return; drop(loadedFor); for(const k of WHO) if(model[k]&&!side.some(s=>s.who===k)){ const m=model[k]; delete model[k]; m.then(m=>{ if(!body.some(b=>b.geometry===m.g)){ for(const l of [old,...veil]) for(const x of l) if(x.geometry===m.g) x.geometry=new T.BufferGeometry(); m.g.dispose(); } }).catch(()=>{}); } };
 const show=on=>{ frame.classList.toggle('on',on); frame.inert=!on; }, wait=ms=>new Promise(r=>setTimeout(r,still.matches?10:ms));
 let turnNow=0;
 $('merge').onclick=async()=>{ if(state!=='choose') return; const q=pairOf(); if(!q) return; state='wait'; words(); let F; try{ F=await prepare(true); }catch(e){ state='choose'; words(); $('count').textContent="They couldn't be downloaded. Check the connection, then press Merge again."; return; }
   while(side.some(s=>s.busy)) await wait(30);
-  state='going'; words(); panel.inert=true; panel.classList.add('away'); const from=side.map(s=>{ s.yaw=near(s.yaw); s.v=0; return s.yaw; }); if(q.film){ merges++; keep(); turnNow=take(merges); F.cue(0,turnNow); } else F.cue();
+  state='going'; words(); panel.inert=true; panel.classList.add('away'); const from=side.map(s=>{ s.yaw=near(s.yaw); s.v=0; return s.yaw; }); if(q.film){ merges++; keep(); turnNow=take(merges); F.cue(0,turnNow); } else F.cue(0,0,false,q.mix||0);
   await ease(q.swap?1.5:1.1,k=>{ go=k; p=1-smooth(k*1.6); side.forEach((s,i)=>{ s.yaw=from[i]*(1-smooth(k*1.25)); }); }); show(true); await wait(q.film?300:420); state='app'; F.play(); };
 // Pull apart, pressed in the merged page: he plays it, then the turntables take over again.
 const apart=async()=>{ const q=pairOf(), F=await ready; if(q.film) await F.pull(turnNow); else await F.leave();
@@ -116,7 +130,7 @@ const apart=async()=>{ const q=pairOf(), F=await ready; if(q.film) await F.pull(
 words(); size(); new ResizeObserver(size).observe(cv); new ResizeObserver(size).observe(panel); const got=[0,0]; await Promise.all(side.map((s,i)=>load(s.who,x=>{ got[i]=x; $('bar').firstChild.style.width=(got[0]+got[1])*50+'%'; }).then(()=>put(i)))); side.forEach((_,i)=>swipe(i,0,1)); await rd.compileAsync(sc,cam).catch(()=>{}); draw(); side.forEach((_,i)=>swipe(i,1,1)); await rd.compileAsync(sc,cam).catch(()=>{}); draw(); /* the swipe's programs too, behind the splash */ requestAnimationFrame(tick);
 splash.classList.add('ready');
 // As soon as the characters are there he goes in, however far the drawing is (the user). The merged page is only got ready from here on, as unpacking it would make the drawing stutter.
-{ state='choose'; prepare(); splash.classList.add('gone'); setTimeout(()=>SPLASH.stop(),600); panel.inert=false; words(); for(const k of WHO) load(k).then(m=>{ if(!side.some(s=>s.who===k)) early(m.g); }).catch(()=>{}); }
-globalThis.OPEN={swipe:(i,k,d)=>{ swipe(i,k,d); draw(); },body,old,model,state:()=>state,side,change,ready:()=>ready,table};
+{ state='choose'; prepare(); splash.classList.add('gone'); setTimeout(()=>SPLASH.stop(),600); panel.inert=false; words(); tidy(); if(!light) for(const k of WHO) load(k).then(m=>{ if(!side.some(s=>s.who===k)) early(m.g); }).catch(()=>{}); }
+globalThis.OPEN={tidy,frames,trouble:()=>{ if(!light) setLight(true,'The picture was lost, so Light mode is on now'); },light:()=>light,swipe:(i,k,d)=>{ swipe(i,k,d); draw(); },body,old,model,state:()=>state,side,change,ready:()=>ready,table};
 }catch(e){ console.error(e); stop(e?.message==='download'?"The characters couldn't be downloaded.\nCheck the connection, then reload the page.":'This browser could not show the 3D scene.\n'+(e?.message||'')); }
 </script></body></html>
