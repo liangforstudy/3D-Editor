@@ -227,12 +227,12 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
   mat.onBeforeCompile=o=>{ o.uniforms.air=air; o.vertexShader='attribute vec3 puff;\nuniform float air;\n'+o.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=puff*air;'); }; mesh.frustumCulled=false; mesh.receiveShadow=true;
   // Bones hang free: each is put where the physics says its piece of body is.
   const J=meta.joints, bone=J.map(()=>{ const b=new THREE.Bone(); sc.add(b); return b; }), at=Object.fromEntries(J.map((j,i)=>[j.name,i])); mesh.bind(new THREE.Skeleton(bone,J.map(j=>new THREE.Matrix4().makeTranslation(-j.p[0],-j.p[1],-j.p[2]))),new THREE.Matrix4()); sc.add(mesh);
-  // the physics body: shown on request, and it always casts the shadow
+  // the physics body: shown on request. The shadow always comes from the body you see
   const {M}=sim, caps=[], bodies={}; for(let b=0;b<M.nbody;b++) bodies[M.body(b).name]=b; const gt=M.geom_type, gs=Array.from(M.geom_size), gb=Array.from(M.geom_bodyid), gp=Array.from(M.geom_pos), gq=Array.from(M.geom_quat);
   const V3=(x,y,z,t=new THREE.Vector3())=>t.set(y,z,x), Qn=(w,x,y,z,t=new THREE.Quaternion())=>t.set(y,z,x,w);       // physics: x front, y side, z up. Screen: z front, x side, y up.
   const group=[]; for(let b=0;b<M.nbody;b++){ const G=new THREE.Group(); sc.add(G); group.push(G); }
   for(let i=1;i<M.ngeom;i++){ const r=gs[3*i], h=gt[i]===3?gs[3*i+1]:0, name=M.body(gb[i]).name, m=new THREE.Mesh(new THREE.CapsuleGeometry(r,h*2,4,12),new THREE.MeshStandardMaterial({color:name[0]==='T'?YELLOW:name[0]==='B'?BLUE:'#ddd',roughness:.6,colorWrite:false,depthWrite:false})); m.castShadow=true; m.userData.body=gb[i]; V3(gp[3*i],gp[3*i+1],gp[3*i+2],m.position); Qn(gq[4*i],gq[4*i+1],gq[4*i+2],gq[4*i+3],m.quaternion); group[gb[i]].add(m); caps.push(m); }
-  look=()=>{ geo.setAttribute('color',val.who?tinted:plain); mesh.visible=!val.body; for(const c of caps){ c.material.colorWrite=c.material.depthWrite=val.body; } }; look();
+  look=()=>{ geo.setAttribute('color',val.who?tinted:plain); mesh.visible=mesh.castShadow=!val.body; for(const c of caps){ c.material.colorWrite=c.material.depthWrite=c.castShadow=val.body; } }; look();
 
   const tv=new THREE.Vector3(), tq=new THREE.Quaternion(), wq=new THREE.Quaternion(), e=new THREE.Euler();
   const pose=()=>{ const now=past??tape().n-1, {p,h,S:was}=saved?sims[saved.way].past(numbers(saved),'saved '+saved.id+' '+turn):kept(now,tape()), B=n=>{ const b=bodies[n]; return [V3(p[3*b],p[3*b+1],p[3*b+2],new THREE.Vector3()),Qn(h[4*b],h[4*b+1],h[4*b+2],h[4*b+3],new THREE.Quaternion())]; };
