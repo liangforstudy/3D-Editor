@@ -34,7 +34,7 @@ else if(!STILL){ const {cloth,dog,cat,menu,table}=app.parts; let busy=2, shadow=
   const show=on=>{ for(const p of [dog,cat,table]) if(p) (p.props?Object.values(p.props).concat(p.lazySusan):[p.group]).forEach(o=>o.visible=on); };
   const press=(q,b)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',x===b));
   document.querySelectorAll('[data-dog]').forEach(b=>b.onclick=()=>{ dog.setPose(b.dataset.dog); press('[data-dog]',b); cloth.setCapsules(laps()); again(); });
-  document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ cat.setPose(b.dataset.cat); press('[data-cat]',b); cloth.setCapsules(laps()); again(); });
+  const chosen={cat:'showing',back:''}; for(const k of ['cat','back']) document.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{ chosen[k]=b.dataset[k]; cat.setPose(chosen.cat+chosen.back); press(`[data-${k}]`,b); if(!dropping) cloth.setCapsules(laps()); again(); });
   $('home').onclick=()=>{ moved=false; app.home(); again(); };
   $('codes').onclick=()=>{ const on=$('key').hidden; app.codes(on); $('key').hidden=!on; $('codes').setAttribute('aria-pressed',on); again(); };
   $('key').innerHTML=Object.entries(KEY).map(([n,c])=>`<li><i style="background:${c}"></i>${n}</li>`).join('');
