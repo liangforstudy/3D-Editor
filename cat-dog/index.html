@@ -21,7 +21,7 @@ if(/merge|full/.test(location.hash)) location.replace('app.html'+location.hash);
 </script>
 <style>
 :root{color-scheme:dark;--bg:#3a4249;--panel:#262c31;--line:#3d474e;--ink:#fff;--dim:#c9d1d6;--acc:#d6e24a}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}*{touch-action:manipulation}/* no zoom from a double tap; see touch.js */.hapOv{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;z-index:1;cursor:inherit;font-size:16px}button:is(:disabled,[aria-disabled=true])>.hapOv,.sl:not(.changed) .rs>.hapOv,:is(#top button,#w-row button)[aria-pressed=true]>.hapOv{pointer-events:none}[hidden]{display:none!important}
 html,body{height:var(--appH,100%);margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
 main{position:relative;height:100%;overflow:hidden}
 #cv,#app{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}#cv{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -47,6 +47,21 @@ button{font:inherit;font-weight:600;color:var(--ink);min-height:44px;min-width:4
 <g id="dog-top"><path id="dog-h" fill="#f3f1ec"/><g id="dog-ears"><g id="dog-out"><path fill="#dcd8cf" d="M22 27c12-5 20 8 18 24-1 12-9 18-13 10-3-7 1-14-1-20z"/><circle cx="33" cy="41" r="4" fill="#33383c"/><circle cx="32" cy="54" r="3" fill="#33383c"/></g></g><g id="dog-face"><circle cx="12" cy="29" r="3" fill="#33383c"/><g id="dog-eyes" fill="#33383c"><circle cx="-11" cy="47" r="4"/><circle cx="11" cy="47" r="4"/></g><g fill="none" stroke="#a5583a" stroke-width="1.8"><circle cx="-11" cy="47" r="9"/><circle cx="11" cy="47" r="9"/><path d="M-2 47q2-2 4 0"/></g><ellipse cx="0" cy="62" rx="6" ry="4.2" fill="#33383c"/></g></g></g>
 </svg><b>Merge viewer</b><span id="mid"><span id="bar"><i></i></span><span id="say" class="quiet" role="status">Loading…</span></span></div>
 </main>
+<script>
+// iPhone feel, for the opening and the merged page (page.mjs puts it in both). From the user's own recipes in Mixmo and the 3D Editor.
+// 1. No zooming in by tapping twice quickly. The CSS half is `touch-action:manipulation` on everything; Safari doesn't always follow it, so the events are stopped too.
+for(const t of ['dblclick','gesturestart']) document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+// 2. A tick you can feel on every tap of a button. iPhone Safari can't vibrate, but its native switch ticks: from code through its label (iOS 17.4 to 26.4), and only under the finger itself from 26.5, so every button gets an invisible switch on top.
+// Not in areas that scroll: there the switch would catch the drag. Not when a tap does nothing: IDLE. `data-nohaptic` leaves a button out.
+(()=>{ document.body.insertAdjacentHTML('afterbegin','<input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>');
+ const ANDROID_TICK_MS=8, IDLE=':disabled,[data-nohaptic],[aria-disabled=true],.sl:not(.changed) .rs,:is(#top button,#w-row button,#s-hands button,#s-p0,#s-b0,#s-b1,#s-b2,.keys button:not(.n))[aria-pressed=true]';
+ const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), up=function*(b){ for(let n=b.parentElement;n&&n!==document.body;n=n.parentElement) yield [n,getComputedStyle(n)]; };
+ const scrolls=b=>{ for(const [,c] of up(b)) if(/auto|scroll/.test(c.overflowX+c.overflowY)) return true; return false; }, scrolling=b=>{ for(const [n,c] of up(b)) if(/auto|scroll/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1||/auto|scroll/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1) return true; return false; };
+ const add=b=>{ if(b.hasAttribute('data-nohaptic')||b.querySelector(':scope>.hapOv')||scrolls(b)) return; const i=document.createElement('input'), c=getComputedStyle(b); i.type='checkbox'; i.setAttribute('switch',''); i.className='hapOv'; i.tabIndex=-1; i.setAttribute('aria-hidden','true'); if(c.position==='static') b.style.position='relative'; i.style.clipPath=`inset(0 round ${c.borderRadius||0})`; b.append(i); };
+ if(IOS){ document.querySelectorAll('button').forEach(add); new MutationObserver(l=>{ for(const m of l){ if(m.target.tagName==='BUTTON') add(m.target); for(const n of m.addedNodes) if(n.nodeType===1){ if(n.tagName==='BUTTON') add(n); else n.querySelectorAll('button').forEach(add); } } }).observe(document.body,{childList:true,subtree:true}); }
+ document.addEventListener('click',e=>{ if(!e.isTrusted) return; const b=e.target.closest?.('button'); if(!b||b.matches(IDLE)||scrolling(b)) return; try{ if(navigator.vibrate){ navigator.vibrate(ANDROID_TICK_MS); return; } }catch{}
+  if(e.target.classList.contains('hapOv')){ b.focus({preventScroll:true}); return; } const f=document.activeElement; document.getElementById('hapLb').click(); f?.focus?.({preventScroll:true}); },true); })();
+</script>
 <script>
 // The splash's drawing (the user, 2026-12-28): the cat's and the dog's head pop in one after another, then they slowly merge, torsos too. Flat and minimal.
 // Both figures are drawn row by row. `inner` is the trick: the side that faces the other one never crosses the middle, and where the two come close it reaches over softly, like clay. So it ends in one body with a straight split.
@@ -100,7 +115,7 @@ const body=table.map(t=>{ const m=new T.Mesh(new T.BufferGeometry(),mat); m.cast
 const put=async i=>{ const k=side[i].who, m=await load(k); if(side[i].who===k) body[i].geometry=m.g; };
 
 /* ---------- a picture. p: 1 choosing (the panel covers the bottom), 0 the whole screen, as the merge will show it. go: 0 apart, 1 where the merge begins ---------- */
-let w=0,h=0,ph=0; const size=()=>{ w=cv.clientWidth; h=cv.clientHeight; ph=panel.offsetHeight; if(!w||!h) return; rd.setPixelRatio(Math.min(2,devicePixelRatio||1)); rd.setSize(w,h,false); dirty=true; }; let dirty=true;
+let w=0,h=0,ph=0; const size=()=>{ w=cv.clientWidth; h=cv.clientHeight; ph=panel.offsetHeight; if(!w||!h) return; rd.setPixelRatio(Math.min(2,devicePixelRatio||1)); rd.setSize(w,h,false); dirty=true; if(state!=='splash'&&state!=='app') draw(); /* at once: a new size clears the picture, and waiting for the next frame shows as a flicker (the user's fix) */ }; let dirty=true;
 const half=a=>Math.tan(13*Math.PI/180)*Math.max(1,1.05/a);
 const draw=()=>{ const b=ph*p, hh=h-b, need=half(w/hh)*h/hh; cam.aspect=w/h; cam.fov=2*Math.atan(need)*180/Math.PI; cam.setViewOffset(w,h,0,b/2,w,h); const c=Math.cos(HOME.el)*HOME.di; cam.position.set(Math.sin(HOME.az)*c,HOME.y+Math.sin(HOME.el)*HOME.di,Math.cos(HOME.az)*c); cam.lookAt(0,HOME.y,0);
   const q=pairOf(), k=smooth(go), turn=q?.swap?Math.PI*k:0; table.forEach((t,i)=>{ const x=mix(i?APART:-APART,q?.swap?stands[1-i]*-1:stands[i],k); t.position.set(x*Math.cos(turn),0,x*Math.sin(turn)*.9); t.rotation.y=side[i].yaw; body[i].scale.setScalar(Math.max(.001,side[i].size)); }); const g=smooth((go-.35)/.65); big.visible=g>0; big.scale.set(Math.max(.01,g),1,Math.max(.01,g)); rd.render(sc,cam); };
