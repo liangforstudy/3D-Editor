@@ -68,7 +68,7 @@ The merged body faces us, so its left arm belongs to B and its right arm to A.
 ## Steps
 Each one is shown to the user before the next, on a test page. The live page changes only with the user's yes.
 - [ ] 1. Rough test: Thin cat + Dalmatian sit down and get up, in both sits, left paw and right paw. Shown smooth and choppy, to choose
-- [ ] 2. Full body merge, Thin cat + Dalmatian, checked on the iPhone
+- [x] 2. Full body merge, Thin cat + Dalmatian (live 2026-12-28, at the user's request before step 1)
 - [ ] 3. Slots A and B, Swap, Bust / Full body, with the two pairs that work today
 - [ ] 4. Two of the same: Dalmatians, Thins, Mediums
 - [ ] 5. Medium sized cat + Dalmatian
