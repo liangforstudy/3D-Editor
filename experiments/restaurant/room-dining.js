@@ -6,13 +6,15 @@ import {canvas,texture,warm,rng} from './room-kit.js';
 import {drapedTable} from './draped-table.js';
 import {chairGeometry} from './chairs.js';
 // x, z, how far the ring of chairs is turned (degrees), chairs
-export const TABLES=[[-4.1,-6.35,60,3],[-1.3,-6.3,30,4],[1.55,-6.25,8,4],[3.88,-6.4,-60,3],[.12,-3.72,38,4],[-4.1,-2.95,70,3],[3.48,-3.35,-90,3],[-4.1,.75,50,4],[3.6,.75,45,4]];
+export const TABLES=[[-4.06,-6.37,77,3],[-1.3,-6.3,36,4],[1.47,-5.98,-20,4],[3.89,-6.16,24,3],[.14,-3.44,30,4],[-4.1,-2.95,70,3],[3.48,-3.35,-90,3],[-4.1,.75,50,4],[3.59,.68,45,4]];     // after moving one, app.furniture() or shot.mjs --check says if a chair stands in something
+// Every chair round those tables: where it stands, which way it faces, which table it belongs to.
+export function chairPlaces(tables=TABLES){ const r=rng(5), out=[]; tables.forEach(()=>r()); tables.forEach(([x,z,t,n],table)=>{ for(let i=0;i<n;i++){ const a=t*Math.PI/180+i/n*Math.PI*2+(r()-.5)*.12, d=1.1+r()*.12; out.push({x:x+Math.sin(a)*d,z:z+Math.cos(a)*d,turn:a+Math.PI+(r()-.5)*.22,table}); } }); return out; }
 const cloth=()=>texture(canvas(256,256,(x,w,h)=>{ x.fillStyle='#fff'; x.fillRect(0,0,w,h); for(let i=0;i<w;i+=2){ x.fillStyle=`rgba(0,0,0,${.03+.05*((i*37%11)/11)})`; x.fillRect(i,0,1,h); x.fillRect(0,i,w,1); } }),{repeat:true});
-export function dining(){ const group=new THREE.Group(), r=rng(5), m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0), weave=cloth(), chairs=[];
+export function dining(){ const group=new THREE.Group(), r=rng(5), m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0), weave=cloth();
   const inst=(g,mat,list,name)=>{ const i=new THREE.InstancedMesh(g,mat,list.length); list.forEach((a,k)=>i.setMatrixAt(k,a)); i.name=name; i.receiveShadow=true; i.computeBoundingSphere(); group.add(i); return i; };
   const place=(x,y,z,t)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q.setFromAxisAngle(up,t).clone(),new THREE.Vector3(1,1,1));
   const tops=TABLES.map(([x,z])=>place(x,0,z,r()*6.28));
-  for(const [x,z,t,n] of TABLES) for(let i=0;i<n;i++){ const a=t*Math.PI/180+i/n*Math.PI*2+(r()-.5)*.12, d=1.1+r()*.12; chairs.push(place(x+Math.sin(a)*d,0,z+Math.cos(a)*d,a+Math.PI+(r()-.5)*.22)); }
+  const chairs=chairPlaces().map(c=>place(c.x,0,c.z,c.turn));
   const D=THREE.DoubleSide, t=drapedTable(4), rows=(g,use)=>{ const w=g.attributes.uv.count/(g===t.cloth?9:3), I=[]; for(let j=1;j<use.length;j++) for(let i=0;i<w-1;i++){ const a=use[j-1]*w+i,c=use[j]*w+i; if(use[j-1]||g!==t.cloth) I.push(a,a+1,c); I.push(a+1,c+1,c); } g.setIndex(I); return g; },   // far away, fewer rows do
     std=o=>warm(new THREE.MeshStandardMaterial(o),.7);
   inst(rows(t.cloth,[0,2,4,5,7,8]),std({color:COLOUR.cloth,map:weave,roughness:.85,side:D}),tops,'tables-cloth'); inst(rows(t.skirt,[0,2]),std({color:COLOUR.skirt,map:weave,roughness:.9,side:D}),tops,'tables-skirt');

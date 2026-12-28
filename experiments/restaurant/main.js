@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {KEY,codes,check} from './check.js';
+import {KEY,codes,check,clashes,standing} from './check.js';
 import * as layout from './layout.js';
 const Q=new URLSearchParams(location.search), STILL=Q.has('still'), ONLY=Q.get('part')?.split(','), app=window.app={THREE,layout,parts:{},ready:false};
 // Each piece is its own file with make(ctx) -> {group, update?(dt,t), ...}. In this order: later pieces can use app.parts.
@@ -14,7 +14,7 @@ else { const {light}=await import('./lights.js'); light(app); }
 app.home=()=>{ const a=camera.aspect; camera.fov=a<1?50:38; const d=Math.min(4.7,Math.max(3.55,1.2/(Math.tan(camera.fov*Math.PI/360)*a))), v=new THREE.Vector3(.03,.13,1).normalize(); orbit.target.set(0,a<1?1.02:.98,-.62); camera.position.copy(orbit.target).addScaledVector(v,d); camera.updateProjectionMatrix(); orbit.update(); };
 app.resize=()=>{ const w=canvas.clientWidth||1,h=canvas.clientHeight||1; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); };
 app.still=(cam,at,fov)=>{ if(cam) camera.position.set(...cam); orbit.target.set(...(at||[0,.92,-.5])); if(fov) camera.fov=fov; app.resize(); if(!cam) app.home(); else camera.lookAt(orbit.target); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); return canvas.toDataURL('image/png'); };
-app.codes=on=>codes(app,on); app.check=()=>check(app);
+app.codes=on=>codes(app,on); app.check=()=>check(app); app.furniture=()=>clashes(standing(app)).map(c=>c.text);
 app.count=()=>{ let on=0; scene.traverseVisible(o=>{ if(o.isMesh) on+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1); }); return {scene:Math.round(on),drawn:renderer.info.render.triangles,draws:renderer.info.render.calls}; };
 try{ for(const n of PIECES){ if(ONLY&&!ONLY.includes(n)) continue; const m=await import(`./${n}.js`); const p=app.parts[n]=await m.make(app); scene.add(p.group); } finish(); app.ready=true; }catch(e){ app.error=n_(e); console.error(e); }
 function n_(e){ return String(e.stack||e); }
