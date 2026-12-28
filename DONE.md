@@ -1,5 +1,14 @@
 # Done
 
+## Walking and running on two feet (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
+- [x] Walk, Run (with a moment when no paw is down), Walk backwards and Turn round, each with a button
+- [x] Yellow's legs kick to balance him: the opposite leg, a moment after each stride. Just as hard however long he walks
+- [x] Tails keep their mood, wag faster and wider when he runs, bounce on every step, and their tips flick
+- [x] "Wander about by himself", a switch, on by default
+- [x] Joystick, as in Mixmo's Game mode: drag in the left half of the picture. A small push walks, all the way out runs, up is away from the camera. Keys: WASD runs, with Shift or the arrows he walks
+- [x] His shadow comes from the dalmatian himself, not from the physics body
+
 ## Idle on two feet (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
 - [x] The idle takes over once he has been up for long enough, without waiting for calm. Slider "Idle after (seconds on two feet)", 0 to 10 s, default 0.5

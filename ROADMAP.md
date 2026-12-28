@@ -263,18 +263,12 @@ A version with real physics stands on two feet already: about 2 small steps in 1
 ## 27. Idle and gaits on two feet
 The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) ("On two feet" and "Up on one knee"). Written like the idle on four legs (experiments/getting-up/idle.js): drawn by code, blue's paws pinned to the floor, the legs follow (inverse kinematics). A push gives him back to the physics and his brains, as on four legs. Shares the frantic kicking in section 26.
 
-The idle and its slider are built (2026-12-29, see [done](DONE.md)). The gaits are next.
+The idle, the walk, the run, walking backwards, turning on the spot, wandering and the joystick are built (2026-12-29, see [done](DONE.md)). Still to do:
 
-Flatter paws from the brains: [notes for the training](plans/flat-paws-training.md). Another agent does this one.
-
-Gaits (agreed)
-- [ ] Walk, run, hop on both feet, turn on the spot, walk backwards. No hurried shuffle
-- [ ] Blue's paws stay planted while they are down
-- [ ] Yellow's legs kick to balance him, a moment after each stride and the other way. How hard they kick stays the same however long he walks; a relationship meter will change it later
-- [ ] The tip of each tail kicks about with the steps. In the picture the tail already bends along its length and the tip follows a moment later; the physics only moves its root. So this is a kick added near the tip in the drawing (corrected 2026-12-29)
-- [ ] Tails keep their mood, and running changes it (a faster, wider wag), with a bounce from each step on top
-- [ ] He wanders by himself when left alone; a joystick takes control of him, following the play mode in Mixmo's gait workshop (read it in the Mixmo repo before building)
-- [ ] The key poses are drawn by an agent
+- [ ] Hop on both feet
+- [ ] A flick of the joystick the other way plays a quick turn, with a skid when he runs, like in Mixmo. Now he turns on the spot and sets off again
+- [ ] How hard yellow kicks: a relationship meter will change it
+- [ ] Flatter paws from the brains: [notes for the training](plans/flat-paws-training.md). Another agent does this one
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet

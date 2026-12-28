@@ -444,3 +444,13 @@ Once he is up on four legs and calm, a hand-written animation takes over from th
 - **His weight is what is steered.** The body is placed so that his weight ends up over the chosen spot, so blue makes up for whatever yellow does.
 - **Checked:** 40 heaps, 40 seconds of idling each. He idled in 39; in the other he hadn't got up within 30 seconds. A flat planted paw moved less than 1 mm from one step to the next. While he settles, a paw still tipped from the physics may drag, and a fast paw can touch down up to 1.5 cm too deep for a moment.
 - **Pushes:** after 144 pushes (from none to 0.8 m/s, both ways of getting up) he stayed up 116 times and got up again the other 28.
+
+## 17. Walking and running on two feet
+
+In `getting-up/idle-two.js` (2026-12-29), drawn by code like the idle, no training. Walk and run are two lists of numbers (`WALK`, `RUN`), and everything between is a mix.
+
+- **Steps:** each paw lands where it will be under his hip halfway through its time on the floor, and stays there. A walking paw is down 62% of the time, a running one 37%, so there is a moment with none down. He lifts his heel and pushes off from his toes.
+- **Yellow** swings the leg opposite to blue's, about an eighth of a stride later. The first version swung the same side.
+- **Turning:** no joint in his legs can turn a paw, so a paw on the floor turns on the spot with him.
+- **A leg at the end of its reach** steps at once, and holds him back until the other paw is down.
+- **Checked:** 5 minutes with a joystick jerked about at random and moves started halfway, and 5 minutes of wandering, for both ways of getting up. A planted paw slipped more than 4 mm in 0.15% of steps of the clock at worst with the joystick (4.6 cm once), and 0.02% wandering. Nothing went more than 1.2 cm through the floor.
