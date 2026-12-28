@@ -2,7 +2,7 @@
 //   node tools/examples/catdog.mjs out.json   (from examples/dalmatian-dog.json)
 // It is what reverse-catdog.mjs leaves over, made the same way: the twin is the same half turned upside down, so the two waists are one outline.
 // His arms are longer, so that he can stand and walk on two hands with the head between them upside down and clear of the floor.
-import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs'; import {aim} from './aim.mjs'; import {secondSpots} from './second-dog-spots.mjs'; import {onFour} from '../../experiments/catdog/pose.js';
+import fs from 'fs'; import * as THREE from 'three'; import {save} from '../kit.mjs'; import {build} from '../../js/maths.js'; import {buildSkinned} from '../../js/rig.js'; import {measure,roundSpots} from './spots.mjs'; import {aim} from './aim.mjs'; import {secondSpots} from './second-dog-spots.mjs'; import {onFour,onTwo} from '../../experiments/catdog/pose.js';
 const OUT=process.argv[2], copy=x=>JSON.parse(JSON.stringify(x)), D=JSON.parse(fs.readFileSync(new URL('../../examples/dalmatian-dog.json',import.meta.url)));
 const H=.93;       // the waist: .05 below the lower pair's, so this body too is a little longer than half a dog
 const ARM=.6;      // how much longer the arms are, shoulder to wrist
@@ -95,13 +95,15 @@ const pose=(name,trunk,heads,arm,extra={})=>{ const J=extra.J||JR, S={}; for(con
   const out={name,J,spec:S,shapes:extra.shapes||{}}, add=extra.add||{}; out.add=add; return out; };
 const side=E([0,90,0]).multiply(E([90,0,0])).toArray(), jaw=d=>E([d,0,0]).toArray().map(r4), fold=d=>E([0,0,d]).toArray().map(r4);
 // Standing is the Catdog tuner's own (experiments/catdog/pose.js). BEND: the user's height, 2026-12-28: as low as with 142% arms, but with bent elbows instead of shorter arms.
-const BEND=+(process.env.BEND||.52), fours=()=>{ const low=Math.min(...O.filter(o=>/^(Pads|Claws)$/.test(o.name)).map(o=>lowest(o.P))), wrist=at('Wrist')[1]-low, R4=onFour(JR,{bend:BEND,wide:1,wrist}); return {name:'Standing',J:JR,spec:R4.S,shapes:{},add:R4.joints}; };
+const wristUp=()=>at('Wrist')[1]-Math.min(...O.filter(o=>/^(Pads|Claws)$/.test(o.name)).map(o=>lowest(o.P))), BEND=+(process.env.BEND||.52), fours=()=>{ const wrist=wristUp(), R4=onFour(JR,{bend:BEND,wide:1,wrist}); return {name:'Standing',J:JR,spec:R4.S,shapes:{},add:R4.joints}; };
 // The same skeleton with some sliders moved, for working out where the hands go.
 const withSliders=o=>{ const l=copy(JR); for(const [n,k] of Object.entries(o)){ const s=R.shapes.find(s=>s.name===n), J0=JR, move=J0.map(()=>null); J0.forEach((j,i)=>{ const b=j.name.replace(/ [LR]$/,''), g=/ R$/.test(j.name)?-1:1, t=s.joints[b]?.at, pi=J0.findIndex(p=>p.name===j.parent); move[i]=t?[t[0]*g-j.at[0],t[1]-j.at[1],t[2]-j.at[2]]:pi<0?[0,0,0]:move[pi]; l[i].at=l[i].at.map((x,a)=>x+move[i][a]*k); }); } return l; };
 const twos=(name,shapes,y=-.02,wide=.37)=>pose(name,{Waist:[-3,0,0],Spine:[-5,0,-2],Chest:[-2,0,-3],'Twin spine':[3,0,1],'Twin chest':[8,0,0]},[{look:[.12,.0,1],crown:[-.08,1,0]},{look:[-.1,-.05,1],crown:[0,-1,0]}],{
   'Twin shoulder L':{hand:[wide,y,.06],elbow:[1,0,.15],palm:[.3,0,-1]}, 'Twin shoulder R':{hand:[-wide,y,.12],elbow:[-1,0,.15],palm:[-.3,0,-1]},
   'Shoulder L':{from:[.5,-.12,.16],elbow:[.1,-1,-.4],hold:[0,0,14]}, 'Shoulder R':{from:[-.47,.1,.16],elbow:[-.1,-1,-.4],hold:[0,0,14]}},{add:{'Twin jaw':jaw(20),'Twin ear L':fold(14),'Twin ear R':fold(-14)},shapes,J:withSliders(shapes)});
 
+// On two hands is the tuner's too. His upside down head is sunk in 17% (the user, 2026-12-28).
+const hands2=shapes=>{ const J=withSliders(shapes), r=onTwo(J,{bend:.06,wide:1,wrist:wristUp()}); return {name:'On two hands',J,spec:r.S,shapes,add:r.joints}; };
 // Only for checking (TRY=1): both necks stretched, heads turned to look behind.
 const look=()=>{ const shapes={'Neck out':1,'Twin neck out':1}, p=fours(), J=withSliders(shapes), S=copy(p.spec), q0=[head([-.2,.05,1],[0,1,0]),head([.3,.1,1],[0,1,0],1)]; S.Head={q:q0[0].toArray()}; S['Twin head']={q:q0[1].toArray()}; const w=aim(J,S).world; for(const t of [0,1]) S[N('Neck',t)]={q:new THREE.Quaternion(...w[N('Chest',t)]).slerp(q0[t],.5).toArray()}; return {...p,name:'Look',spec:S,J,shapes}; };
 
@@ -109,7 +111,7 @@ const made=()=>build({...R,format:'3d-editor-maths',version:1}); console.time('b
 const lowest=Q=>{ let y=9; for(let i=1;i<Q.length;i+=3) y=Math.min(y,Q[i]); return y; }, FLOOR=Math.min(...O.map(o=>lowest(o.P))), a=new THREE.Vector3();
 const skin=p=>{ const {joints:q}=aim(p.J,p.spec); Object.assign(q,p.add); const k=buildSkinned(all,JB.map(j=>({...j,q:q[j.name]||[0,0,0,1]})),true,O.shapes.map(s=>({...s,value:p.shapes[s.name]||s.value||0}))), out={}; k.root.updateMatrixWorld(true); k.skeleton.update();
   for(const {id,mesh} of k.parts){ const n=mesh.geometry.attributes.position.count, Q=new Float32Array(n*3); for(let i=0;i<n;i++){ mesh.getVertexPosition(i,a); a.toArray(Q,i*3); } out[O[id].name]=Q; } return {q,out}; };
-const POSED=[]; R.poses=[]; for(const p of [fours(),twos('On two hands',{'Twin neck in':1}),twos('On two hands, short arms',{'Twin neck in':1,'Short arms':1},.2,.37),...(process.env.TRY?[look()]:[])]){ const {q,out}=skin(p), lo=Math.min(...Object.values(out).map(lowest));
+const POSED=[]; R.poses=[]; for(const p of [fours(),hands2({'Twin neck in':.17}),twos('On two hands, short arms',{'Twin neck in':1,'Short arms':1},.2,.37),...(process.env.TRY?[look()]:[])]){ const {q,out}=skin(p), lo=Math.min(...Object.values(out).map(lowest));
   console.log(p.name,'above the floor:',Object.entries(out).filter(([n])=>/Body|ands|ads|ears|eyebrows|glasses/.test(n)).map(([n,Q])=>n+' '+(lowest(Q)-lo).toFixed(3)).join(', ')); console.log('  biggest turns',JB.map(j=>[j.name,q[j.name]?2*Math.acos(Math.min(1,Math.abs(q[j.name][3])))*180/Math.PI:0]).sort((x,y)=>y[1]-x[1]).slice(0,8).map(([n,d])=>n+' '+d.toFixed(0)).join(', '));
   POSED.push(out); R.poses.push({name:p.name,joints:q,move:[0,r4(FLOOR-lo),0],shapes:{...Object.fromEntries(R.shapes.filter(s=>!s.joint).map(s=>[s.name,0])),...p.shapes}}); }
 
