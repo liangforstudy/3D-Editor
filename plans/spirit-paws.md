@@ -88,6 +88,7 @@ Everything in the list below is in it too. Claude's choices, not confirmed:
 - Fine-tune: **Lighting** (Brightness, Body glow, Haze) and **Effects** (Energy, Smoke, Turbulence, Paw prints). Turbulence was Wildness: that word, and Violence, could mean how she behaves instead of how the paw effects look.
 - **Coat** is one Leopard / Panther toggle, Leopard by default.
 - **A hand dragged to the floor** lies flat on its palm, fingertips touching first. In the code: `FLAT`, `PALM`.
+- **Handprints:** her hands leave a print of their own, life size: four fingertips with a pad behind each, a thumb, and a palm with two creases. The user loves how it shows that hands and paws are different yet related. In the code: `hand` in the prints' shader.
 
 ## Colour designs, live on the extras page since 2026-12-28
 **Decided by the user, 2026-12-28:** use only the looks there are (blue, gold, fire); Fire to ice and Split in half can also be reversed; in Diagonal and Odd one out you choose the position, or leave it random. Favourites: Police (blue and fire swapping) and Rainbow (the three looks going round, with fire going out and lighting again). Wanted it straight on the live page.
