@@ -1,0 +1,26 @@
+// The sliders and what they are set to. No three.js here, so they work even if that can't be downloaded.
+const $=i=>document.getElementById(i), KEY='catdog-tuner-1', clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const pct=x=>Math.round(x)+'%', neck=x=>x?(x<0?'sunk in ':'stretched ')+Math.abs(Math.round(x))+'%':'normal';
+// [id, label, min, max, default, how it reads]
+export const ROWS={four:[['all','All four arms',70,260,160,pct],['a0','Dog 1, left arm',70,260,160,pct],['a1','Dog 1, right arm',70,260,160,pct],['a2','Dog 2, left arm',70,260,160,pct],['a3','Dog 2, right arm',70,260,160,pct],['bend4','Elbow bend',0,100,12,pct],['wide4','Hands apart',0,300,100,pct]],
+  two:[['stand','Arms he stands on',70,260,160,pct],['low','Upside down head',-150,150,-100,neck],['top','Head on top',-150,150,0,neck],['air','Arms in the air',70,260,160,pct],['bend2','Elbow bend',0,100,6,pct],['wide2','Hands apart',0,200,100,pct]]};
+export const val={mode:'four'}; for(const l of Object.values(ROWS)) for(const [id,,,,d] of l) val[id]=d;
+try{ const s=JSON.parse(localStorage.getItem(KEY)); for(const l of Object.values(ROWS)) for(const [id,,a,b] of l) if(Number.isFinite(s?.[id])) val[id]=clamp(s[id],a,b); if(s?.mode==='two') val.mode='two'; }catch{}
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(val)); }catch{} };
+let change=()=>{}; export const onChange=f=>{ change=f; };
+const rows={}; function show(id){ const {row,r,v,f,d}=rows[id]; r.value=val[id]; v.textContent=f(val[id]); r.setAttribute('aria-valuetext',f(val[id])); row.classList.toggle('changed',Math.abs(val[id]-d)>1e-9); }
+const EACH=['a0','a1','a2','a3']; function set(id,x){ val[id]=x; if(id==='all') for(const e of EACH) val[e]=x; else if(EACH.includes(id)) val.all=Math.round(EACH.reduce((s,e)=>s+val[e],0)/4); (id==='all'||EACH.includes(id)?['all',...EACH]:[id]).forEach(show); save(); change(); }
+for(const [mode,host] of [['four',$('rows4')],['two',$('rows2')]]){ let box=host; for(const [id,label,a,b,d,f] of ROWS[mode]){ if(id==='a0'){ box=document.createElement('details'); box.innerHTML='<summary>Each arm on its own</summary>'; host.append(box); } if(id==='bend4') box=host;
+    const row=document.createElement('div'); row.className='sl'; row.innerHTML=`<label for="${id}">${label}</label><span class="val"></span><button class="rs" type="button" title="Reset to default (${f(d)})" aria-label="Reset ${label} to default">↺</button><input type="range" id="${id}" min="${a}" max="${b}" step="1">`; box.append(row);
+    const r=row.querySelector('input'); rows[id]={row,r,v:row.querySelector('.val'),f,d}; r.addEventListener('input',()=>set(id,+r.value)); row.querySelector('.rs').onclick=()=>{ if(row.classList.contains('changed')) set(id,d); }; show(id); } }
+const mode=m=>{ val.mode=m; $('rows4').hidden=m!=='four'; $('rows2').hidden=m!=='two'; for(const [b,k] of [['s4','four'],['s2','two']]){ $(b).classList.toggle('on',k===m); $(b).setAttribute('aria-pressed',k===m); } save(); change(true); }; $('s4').onclick=()=>mode('four'); $('s2').onclick=()=>mode('two'); mode(val.mode);
+let sure=0; const bR=$('bReset'), calm=()=>{ clearTimeout(sure); sure=0; bR.textContent='Reset this tab'; }; bR.onclick=()=>{ if(!sure){ bR.textContent='Tap again to reset'; sure=setTimeout(calm,3000); return; } calm(); for(const [id,,,,d] of ROWS[val.mode]) val[id]=d; ROWS[val.mode].forEach(r=>show(r[0])); save(); change(); };
+let extra=()=>''; export const measured=f=>{ extra=f; };
+$('bCopy').onclick=async()=>{ const t='Catdog tuner\n'+[['four','On four hands'],['two','On two hands']].map(([k,n])=>n+': '+ROWS[k].filter(([id])=>id!=='all').map(([id,label])=>`${label} (${id}) ${val[id]}`).join(', ')).join('\n')+'\nArms: 100 = his own length. Heads: minus sinks in, plus stretches out.'+extra(), o=$('out');
+  try{ await navigator.clipboard.writeText(t); $('note').textContent='Copied both tabs. Paste it into the chat.'; o.hidden=true; }catch{ o.hidden=false; o.value=t; o.focus(); o.select(); $('note').textContent="Couldn't copy by itself. Copy the text below."; } };
+/* the bar between the picture and the controls */
+const sp=$('split'), app=$('app'), P=$('panel'), wide=()=>getComputedStyle(app).flexDirection==='row', SK=KEY+'-split'; const put=(k,p)=>P.style.setProperty(k,p+'%');
+try{ const s=JSON.parse(localStorage.getItem(SK)); for(const k of ['--ph','--pw']) if(s?.[k]>=15&&s[k]<=85) put(k,s[k]); }catch{}
+const to=(x,y)=>{ const b=app.getBoundingClientRect(), k=wide()?'--pw':'--ph', p=clamp(wide()?(b.right-x-22)/b.width*100:(b.bottom-y-22)/b.height*100,15,wide()?60:85); put(k,p); try{ const s=JSON.parse(localStorage.getItem(SK))||{}; s[k]=p; localStorage.setItem(SK,JSON.stringify(s)); }catch{} dispatchEvent(new Event('resize')); };
+let held=null; sp.onpointerdown=e=>{ if(held!==null) return; held=e.pointerId; sp.classList.add('dragging'); sp.setPointerCapture(e.pointerId); e.preventDefault(); }; sp.onpointermove=e=>{ if(e.pointerId===held) to(e.clientX,e.clientY); }; sp.onpointerup=sp.onpointercancel=e=>{ if(e.pointerId===held){ held=null; sp.classList.remove('dragging'); } };
+sp.onkeydown=e=>{ const d={ArrowUp:[0,-20],ArrowDown:[0,20],ArrowLeft:[-20,0],ArrowRight:[20,0]}[e.key]; if(!d) return; const b=sp.getBoundingClientRect(); to(b.left+b.width/2+d[0],b.top+b.height/2+d[1]); e.preventDefault(); };
