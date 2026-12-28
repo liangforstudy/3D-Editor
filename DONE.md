@@ -6,6 +6,8 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 - [x] It carries on from his exact pose and speed, and his feet step back in under him. Clearly falling: physics keeps him
 - [x] Breathing, drifting from foot to foot, small balancing, knees going soft, tails keeping their mood
 - [x] Moves with buttons: Shift weight, One foot up, Stretch up, Paddle, Look round, Wobble (with a catch step), Wag
+- [x] Y pose (blue's feet together, yellow's legs up and wide), X pose (blue's feet wide too), and Y paddle and X paddle, less wide
+- [x] A gradual switch: he carries on his own sway and stepping and winds down. Slider "Look back before idling (seconds)", 3 to 10 s, default 5
 
 ## Names (2026-12-26)
 - [x] Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
