@@ -13,6 +13,8 @@
 
 ## Brief: the hand-made poses for the knee getup
 
+**Not needed any more:** the knee getup works since 28 December 2026, with a guide drawn by a script. See [../knee/](../knee/README.md).
+
 The plan: his brain gets him onto one knee, hand-made poses take him up, his brain keeps him standing. The poses are targets for his muscles, so he still carries his own weight and can still fall.
 
 **Make four poses:**

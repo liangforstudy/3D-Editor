@@ -7,7 +7,7 @@ What was tried, in order, with the numbers and what went wrong. All of it is the
 ## How it works, in short
 
 - **The body** is a simple stand-in for the 3D model, made of capsules and balls. Its joints sit in the same places as the model's bones. We don't know what he would really weigh, so we chose a weight that seemed sensible.
-- **How he moves in these tests:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm.)
+- **How he moves in these tests:** the brain turns his joints, the way muscles would. No pose is animated by a human or an LLM. MuJoCo isn't an LLM: it is a physics engine, which works out weight, contact and movement. The brains are small networks that learned by practice. (The exceptions are in the [Dog-Dog test V1](https://liangforstudy.github.io/3D-Editor/experiments/leg-brains/): its friendly poses, like Sit and rest, are set joint angles, and its tumbling is a set rhythm. And [Up on one knee](#14-up-on-one-knee) began with a guide drawn by a script that Claude wrote. It was then refined in real physics, and on the page his own muscles do it.)
 - **Two dogs, one brain each.** Each dog moves only his own two legs. The brain is a small neural network of about 79,000 numbers (in the getting-up tests; the first standing brain was smaller). Both dogs use the same one, each for his own two legs.
 - **They are blind.** Their heads are elsewhere. A dog feels his joints, his paws, what his hips, belly and legs lie on, and the tug at the waist.
 - **Which way is up:** the dogs can feel it, but the brains so far weren't given that sense, apart from one test in section 1. The next ones will be.
@@ -23,6 +23,7 @@ The owner wanted to explore the possibilities of a young robot swaying, to find 
 - **Getting up after a fall:** the trained brain. It learned by practising from random heaps.
 - **Falling, flopping and being pushed over:** plain physics (MuJoCo).
 - **Getting up onto two feet:** a trained brain gets him up, a second one catches him, and a balance formula holds him still ([section 13](#13-from-a-heap-onto-two-feet)).
+- **Up on one knee:** Calmer's trained brain gets him onto four legs, a movement with a balance formula and a small trained brain takes him over one knee onto two feet, then the same catching brain and formula as On two feet ([section 14](#14-up-on-one-knee)).
 - **Standing on two feet, legs kicking** (planned): the bottom legs are a pose drawn by hand. Code makes the kicks and the counterbalance.
 - **Somersaults from one pair of feet to the other** (planned): key poses drawn by hand, with code filling in between.
 - **Idle on four legs** (planned): animated by hand, starting from how he already stands. Code makes the breathing in the belly they share.
@@ -342,15 +343,51 @@ A picture every 0.04 s; the knee is bent most in the fifth.
 - Practising all parts together for longer: best after about 7 minutes, then worse. The best copy is the one in the page.
 - **What worked:** starting from the Backwards brain, first letting yellow help as much as he liked, then taking that help away little by little.
 
+## 14. Up on one knee
+
+The **Up on one knee** button (28 December 2026). The idea: he gets up first, then goes onto one knee, then pushes himself up onto two feet **without using his back**. Calmer does the first part, because it is the calmest and ends belly down.
+
+- **In the page, 100 heaps:** on two feet 99 times, the knee movement worked on the first go 98 times, standing at 20 s 85 times. About 8 s from heap to standing.
+- He rises at about 1.1 m/s (On two feet: 2.1). His back does about 6% of the work.
+- In the trainer, 300 fresh tries of the movement: he holds the knee every time and stays up in 91%.
+
+![Two tries, from Calmer's stand onto two feet](pictures/knee.jpg)
+
+**How he learned it.** Trial and error alone wasn't enough here: he learned to kneel within minutes, but toppled at the same moment every time.
+
+1. **A drawn guide**, starting exactly where Calmer leaves him. He follows it with his own muscles.
+
+![The guide](pictures/knee-guide.jpg)
+
+2. **Training wheels:** in practice only, a soft hand keeps him from tipping. It never lifts him.
+3. **The wheels come off.** A balance formula is worked out for every moment of the movement, and the movement is refined again and again with a weaker hand, until there is none.
+4. **The landing:** refined until he arrives where the standing formula can hold him.
+5. **No back:** bending the back was made expensive, and the push refined again. In the refined run it stays within about 2 degrees, and he lands steadier than before. In real tries it bends about 10.
+6. **Practice** on top, about 30 minutes: a small brain learns corrections, because every start is a bit different and his tail wags. That took him from 36% to 91%.
+
+**What didn't work**
+
+- None of the brains we had goes onto one knee by itself (0 to 2 of 100).
+- A copy of Calmer's brain for the middle part: it kept pulling him back onto four legs.
+- Practice without the formula: he toppled as soon as he was upright on the knee.
+- The hand-made poses from the plan weren't there yet, so the guide was drawn by a script instead.
+
+**Not solved**
+
+- He turns about 140 degrees on the planted paw as he finishes the push. It looks like a turn, so it stays.
+- Always the same knee, and always blue below.
+- About one hard knee landing per heap, probably while he gets up with Calmer or when he falls.
+
+Files: [knee/](knee/README.md).
+
 ## Next
 
 **Training of the getup onto four legs stopped on 27 December 2026: the goal is reached.** Ideas left for later:
 
 - **On two feet:** a slower rise (they still spring up at about 2 m/s, see section 13). Not started.
-- A real push from the knee. His knees touch the floor, but he doesn't use them to get up.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
-- **The knee getup** (started 27 December 2026, late): his brain gets him onto one knee, hand-made poses take him up with a balance formula helping, his brain keeps him standing. Hidden strings only if he needs them. What is there so far, and the brief for the poses: [balance/](balance/README.md).
+- **Up on one knee:** steadier legs during the push (see section 14). Not started.
 
 ## Not tested
 

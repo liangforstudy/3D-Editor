@@ -12,4 +12,4 @@ A physics simulation of the Reverse catdog's legs, with small brains that learne
 
 MuJoCo is Google DeepMind's, Apache-2.0. `../shared/mujoco.js` has a small change, noted at its top.
 
-`getup/` is learning to get up backwards, `getup/fours/` getting up onto four legs, and the bow. `getup/floor/` is practice on different floors. `two-feet/` is getting up onto two feet and staying there.
+`getup/` is learning to get up backwards, `getup/fours/` getting up onto four legs, and the bow. `getup/floor/` is practice on different floors. `two-feet/` is getting up onto two feet and staying there. `knee/` is getting up over one knee.

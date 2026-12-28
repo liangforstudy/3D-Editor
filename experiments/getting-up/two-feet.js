@@ -7,6 +7,7 @@ export function makeReflex(M,D,ST,UPK,DNK){
   const nb=[...Array(M.nbody).keys()].map(b=>M.body(b).name), id=n=>nb.indexOf(n), waist=id('waist'), feet=['BL','BR','TL','TR'].map(k=>{ const own=[id(k[0]+'foot'+k[1]),id(k[0]+'toe'+k[1])], g=[]; for(let i=1;i<M.ngeom;i++) if(own.includes(M.geom_bodyid[i])&&M.geom_type[i]===2&&Math.abs(M.geom_size[3*i]-.035)<1e-6) g.push([i,M.geom_bodyid[i]===own[1]?1:-1]); return g; });
   const b=new Float64Array(84), R={g:1,V:0,hold:true,st:-1,feet};
   R.reset=()=>{ R.g=0; R.V=9; R.hold=false; R.st=-1; };
+  R.take=()=>{ R.g=1; R.V=0; R.hold=true; R.st=-1; };      // he arrives nearly balanced: the reflex holds him straight away
   R.rest=()=>{ R.hold=false; R.st=-1; R.V=9; R.g=Math.max(0,R.g-.34); };      // too far from standing: the reflex lets go
   R.order=(B,soft)=>{ const X=D.geom_xpos, qp=D.qpos, qv=D.qvel, s1=B?-1:1; let q=[qp[3],qp[4],qp[5],qp[6]]; if(B) q=mul(q,[0,1,0,0]); const p=[[0,0],[0,0]]; let hx=0, hy=0; [B?3:0,B?2:1].forEach((f,w)=>{ for(const [g,t] of feet[f]){ p[w][0]+=X[3*g]/4; p[w][1]+=X[3*g+1]/4; hx+=t*X[3*g]; hy+=t*X[3*g+1]; } });
     const y=Math.atan2(hy,hx), c=Math.cos(y), s=Math.sin(y), mx=(p[0][0]+p[1][0])/2, my=(p[0][1]+p[1][1])/2, dx=p[0][0]-p[1][0], dy=p[0][1]-p[1][1], fx=c*dx+s*dy, fy=-s*dx+c*dy, qq=mul([Math.cos(y/2),0,0,-Math.sin(y/2)],q);
