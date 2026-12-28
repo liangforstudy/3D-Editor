@@ -1,0 +1,20 @@
+# Table for two
+
+https://liangforstudy.github.io/3D-Editor/experiments/restaurant/
+
+A Dalmatian in a high-class restaurant raises his arm to call a waiter, menu in hand, while his cat partner sleeps on the table on his left. A page of its own, not part of the app. It loads three.js from jsDelivr.
+
+**Buttons**
+- **Dog:** **Menu in other hand** (right arm up, menu in the left hand) or **Waves the menu** (the menu is in the raised hand).
+- **Cat:** **Face showing**, **Face hidden** or **Arm out**. All three rest on his arms on the table.
+- **Pull cloth**, then drag the hanging part of the red cloth. **Drop cloth** clears the table, lets the cloth fall and drape again, then puts everything back.
+- **Body colours** paints each body part its own colour, to spot an arm or leg going inside something.
+- **Reset view.** Drag to look around, pinch to zoom.
+
+**Files:** `layout.js` says where everything stands and holds the shared colours. `main.js` is the page. Every other piece has a `make(app)`: `room*.js`, `curtains.js`, `chairs.js`, `table.js`, `cloth*.js` (the simulation is `cloth-sim.js`), `draped-table.js` (background tables), `menu.js`, `dog.js` and `cat.js`.
+
+**The characters** are the app's own Dalmatian and Thin cat (`examples/dalmatian-dog.json`, `examples/thin-cat-open.json`), only posed. `tools/make-characters.mjs` writes `models/*.glb` from them, with fewer triangles where it doesn't show. The one addition is a pair of eyelids for the cat, separate from the model (`lids` in `cat.js`), because he has none.
+
+**Poses** are complete sets of joint turns in `dog-poses.js` and `cat-poses.js`, ready to blend for animation.
+
+**Checking a pose:** `node experiments/restaurant/tools/shot.mjs out.png --check --codes --light studio --part menu,dog,cat` takes a picture in body colours and lists what goes inside what, and how deep. Known harmless lines: the tails and the chair back (the check sees a solid box, the real chair has an opening), and the dog's tail root, which is built into his body.
