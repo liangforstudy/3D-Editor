@@ -12,6 +12,8 @@ Pages of their own, not part of the app. `index.html` is the list, with a pictur
 
 The first three keep their own folders and addresses, and are only linked from here: [`../cat-dog/`](../cat-dog/), [`../spirit-paws-extras/`](../spirit-paws-extras/) and [`../portal/`](../portal/). Their pictures (`cat-dog.jpg`, `spirit-paws.jpg`, `portal.jpg`) are screenshots of those pages.
 
+`restaurant/` (**Table for two**): the Dalmatian calls a waiter while the Thin cat sleeps, with a simulated tablecloth. Its [README](restaurant/README.md) says how it is made.
+
 The other two are the legs of the Reverse catdog (two Dalmatians joined at the waist), moved by small trained brains:
 
 - `getting-up/` (**Dog-Dog test V2**): he gets up out of a heap, with the brains saved along the way. **Four legs** (belly down, half strength), **Bow** (one bum up, the other dog flat), **Backwards** (up on three legs), **On his tail** (his very first attempt) **Different floors** (practised from tiles to carpet, sometimes tips a paw), **Round A** (less sliding: the quick getup), **Round B** (the same with more grip on the pads and the fur), **Crab** (gets up belly up) **Slow** (one pair of legs after the other) **Calmer** (the same, with slower muscles) and **On two feet** (from the heap straight onto one pair of legs; two brains and a balance formula take turns; its slider goes from **Stiff legs** to **Bends his knee** to **Bends and pushes**, the last two with a spring in yellow's knees, see `getting-up/two-feet.js` and `training/two-feet/`) and **Up on one knee** (Calmer first, then onto one knee and up onto two feet, with the back held still, see `getting-up/knee.js` and `training/knee/`).
