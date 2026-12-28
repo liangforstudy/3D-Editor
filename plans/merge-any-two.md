@@ -30,6 +30,9 @@ The user's plan, 2026-12-26. Written, not started: the user said not to start ye
 
 A pair that isn't ready is greyed out in the slots, with "Not ready yet". Each new pair is fitted by hand.
 
+## The opening, built 2026-12-28
+The user's design: a splash, then two turntables, choose who is on each, press **Merge**. After the merge the controls appear, and **Pull apart** leads back to the turntables. The page counts the merges by itself. Thin cat + Medium sized cat have no full body merge yet and go straight to the merged page. No busts in the opening. This takes the place of the list below where they differ.
+
 ## The screen
 1. **Slots A and B** at the top, each with a picture and a name. Tap one to choose. A is on the viewer's left, B on the right. A **Swap** button changes them over.
 2. **Bust / Full body.**
@@ -69,7 +72,8 @@ The merged body faces us, so its left arm belongs to B and its right arm to A.
 Each one is shown to the user before the next, on a test page. The live page changes only with the user's yes.
 - [ ] 1. Rough test: Thin cat + Dalmatian sit down and get up, in both sits, left paw and right paw. Shown smooth and choppy, to choose
 - [x] 2. Full body merge, Thin cat + Dalmatian (live 2026-12-28, at the user's request before step 1)
-- [ ] 3. Slots A and B, Swap, Bust / Full body, with the two pairs that work today
+- [x] 3. Slots A and B with the two pairs that work today (2026-12-28, as turntables; no Bust)
+- [ ] 3b. Full body merge for Thin cat + Medium sized cat
 - [ ] 4. Two of the same: Dalmatians, Thins, Mediums
 - [ ] 5. Medium sized cat + Dalmatian
 - [ ] 6. Tree frog, then Macaw
