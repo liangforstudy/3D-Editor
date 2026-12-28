@@ -79,11 +79,11 @@ export async function createSim({mj,xml,brains,way,first,ease,two,knee,rand=Math
   const NQ=M.nq, W=NQ+8+7, D2=new mj.MjData(M), pel=[body.Bpelvis,body.Tpelvis], tl=[body.Btail,body.Ttail], row=new Float64Array(W);
   function keep(){ const q=V.q, h=V.h; for(let i=0;i<NQ;i++) row[i]=q[i];
     for(const w of [0,1]){ const a=4*pel[w], b=4*tl[w], [A,X,Y,Z,B,x,y,z]=[h[a],-h[a+1],-h[a+2],-h[a+3],h[b],h[b+1],h[b+2],h[b+3]]; row[NQ+4*w]=A*B-X*x-Y*y-Z*z; row[NQ+4*w+1]=A*x+X*B+Y*z-Z*y; row[NQ+4*w+2]=A*y-X*z+Y*B+Z*x; row[NQ+4*w+3]=A*z+X*y-Y*x+Z*B; }      // how each tail stands on its hips, for the whip
-    row.set([S.state==='drop'?0:1,S.t,+S.up,+S.fell,S.took,+!!S.tail+2*!!S.ouch+(idling?4+8*idle.doing:0),S.age],NQ+8);
+    row.set([S.state==='drop'?0:1,S.t,+S.up,+S.fell,S.took,+!!S.tail+2*!!S.ouch+(idling?4+8*idle.doing+idle.sigh:0),S.age],NQ+8);      // the part after the point is the big breath of a stretch
     let c=TAPE.chunks[TAPE.chunks.length-1]; if(!c||c.sim!==api||c.used===CHUNK){ c={sim:api,W,d:new Float64Array(CHUNK*W),used:0,from:TAPE.n}; TAPE.chunks.push(c); TAPE.bytes+=c.d.byteLength;
       while(TAPE.bytes>ROOM&&TAPE.chunks.length>1){ TAPE.bytes-=TAPE.chunks.shift().d.byteLength; TAPE.from=TAPE.chunks[0].from; TAPE.marks=TAPE.marks.filter(m=>m.i>=TAPE.from); } } c.d.set(row,W*c.used++); TAPE.n++; }
   let shown=-1; const past=(r,i)=>{ if(shown!==i){ D2.qpos.set(r.subarray(0,NQ)); mj.mj_kinematics(M,D2); shown=i; } const s=r.subarray(NQ+8); let p=D2.xpos, h=D2.xquat; if(!p.length) p=D2.xpos;      // MuJoCo's memory can grow while asking, which empties the first list
-    return {p,h,S:{state:s[0]?'try':'drop',t:s[1],up:!!s[2],fell:!!s[3],took:s[4],tail:!!(s[5]&1),ouch:!!(s[5]&2),idle:!!(s[5]&4),doing:s[5]>>3,breath:s[5]&4?breath(s[1]-s[4]):0,age:s[6]}}; };
+    return {p,h,S:{state:s[0]?'try':'drop',t:s[1],up:!!s[2],fell:!!s[3],took:s[4],tail:!!(s[5]&1),ouch:!!(s[5]&2),idle:!!(s[5]&4),doing:s[5]>>3,breath:s[5]&4?(1-s[5]%1)*breath(s[1]-s[4])+1.7*(s[5]%1):0,age:s[6]}}; };
   // for bending a saved pose by hand: every hinge, where it sits and which way it turns in the pose on show
   const hinges=[]; for(let j=0;j<M.njnt;j++) if(M.jnt_type[j]===3) hinges.push({j,name:M.jnt(j).name,q:M.jnt_qposadr[j],lo:range[2*j],hi:range[2*j+1],body:M.jnt_bodyid[j]});
   const hinge=j=>{ const a=D2.xanchor, x=D2.xaxis; return [a[3*j],a[3*j+1],a[3*j+2],x[3*j],x[3*j+1],x[3*j+2]]; }, floorGap=r=>{ D2.qpos.set(r.subarray(0,NQ)); shown=-1; return low(D2); };
@@ -107,7 +107,10 @@ export async function createSim({mj,xml,brains,way,first,ease,two,knee,rand=Math
   const knees=['BshinL','BshinR','TshinL','TshinR'].map(n=>body[n]), kneeWas=[9,9,9,9]; let hurt=0;      // with Sore knees on, that leg has a quarter of its strength for a second
   function knock(){ const p=V.p; hurt=Math.max(0,hurt-DT); knees.forEach((b,i)=>{ sore[i]=Math.max(0,sore[i]-DT); const z=p[3*b+2]-.082; if(z<.012&&kneeWas[i]>=.012&&kneeWas[i]<9&&(kneeWas[i]-z)/DT>1){ hurt=1; sore[i]=1; S.ouches=(S.ouches||0)+1; } kneeWas[i]=z; }); S.ouch=hurt>0; }
   const calm=()=>{ kneeWas.fill(9); sore.fill(0); hurt=0; S.ouch=false; };
-  const liveStep=step, api={S,M,D,past,hinges,hinge,floorGap,bodies:body,under,look,reach,flatAt,padsXY,padGoals,padLow,padOff,flatShape:l=>paws[l].flat,com:q=>{ D2.qpos.set(q); mj.mj_kinematics(M,D2); shown=-1; const p=D2.xipos, m=M.body_mass; let x=0,y=0; for(let b=1;b<m.length;b++){ x+=m[b]*p[3*b]; y+=m[b]*p[3*b+1]; } return [x,y]; },breath:()=>breath(S.t-S.took),get idling(){ return idling; },get idle(){ return idle; },do:m=>idling&&idle.do(m),tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
+  // how far his body is above the floor, without paws and tails
+  const trunk=[]; for(let g=1;g<M.ngeom;g++) if(M.geom_contype[g]&&!/foot|toe|tail/.test(M.body(gbody[g]).name)) trunk.push(g);
+  const hover=q=>{ D2.qpos.set(q); mj.mj_kinematics(M,D2); shown=-1; const z=D2.geom_xpos, R=D2.geom_xmat, s=M.geom_size, t=M.geom_type; let lo=9; for(const g of trunk) lo=Math.min(lo,z[3*g+2]-s[3*g]-(t[g]===3?Math.abs(R[9*g+8])*s[3*g+1]:0)); return lo; };
+  const liveStep=step, api={S,M,D,hover,past,hinges,hinge,floorGap,bodies:body,under,look,reach,flatAt,padsXY,padGoals,padLow,padOff,flatShape:l=>paws[l].flat,com:q=>{ D2.qpos.set(q); mj.mj_kinematics(M,D2); shown=-1; const p=D2.xipos, m=M.body_mass; let x=0,y=0; for(let b=1;b<m.length;b++){ x+=m[b]*p[3*b]; y+=m[b]*p[3*b+1]; } return [x,y]; },breath:()=>breath(S.t-S.took),get idling(){ return idling; },get idle(){ return idle; },do:m=>idling&&idle.do(m),tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
     get soreness(){ return sore; }, step(){ const before=S.state; liveStep(); if(before!=='drop'&&S.state==='drop') calm(); else knock(); if(before!=='drop'&&S.state==='drop') mark('auto','Dropped again'); keep(); },
     drop(){ drop(); calm(); keep(); }, same(){ same(); calm(); keep(); }, push(dx,dy,h=1){ wake(); const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
   drop(); return api;
