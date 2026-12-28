@@ -1,6 +1,7 @@
 // Catches posing mistakes: each body part in its own colour, and a measurement of what goes inside what.
 import * as THREE from 'three';
-import {TABLE,CHAIR,DOG,CAT} from './layout.js';
+import {TABLE,CHAIR,DOG,CAT,CAT_LOW,SPARE} from './layout.js';
+import {TABLES,chairPlaces} from './room-dining.js';
 export const KEY={Body:'#f2c230',Head:'#ff7ac8','Left arm':'#e53935','Left hand':'#ff8a50','Right arm':'#1e66ff','Right hand':'#35d0ff','Left leg':'#1fa34a','Left foot':'#9be36b','Right leg':'#7b3fe4','Right foot':'#cda6ff',Tail:'#8a5a34'};
 const NAMES=Object.keys(KEY);
 const partOf=n=>{ const s=/_L$/.test(n)?'Left ':'Right '; if(/^(Head|Jaw|Ear)/.test(n)) return 'Head'; if(/^Tail/.test(n)) return 'Tail'; if(/^(Shoulder|Elbow)/.test(n)) return s+'arm'; if(/^(Wrist|Knuckles|Fingers|Index|Middle|Ring|Pinky|Thumb)/.test(n)) return s+'hand'; if(/^(Hip|Knee)_/.test(n)) return s+'leg'; if(/^(Hock|Ball|Toe)/.test(n)) return s+'foot'; return 'Body'; };
@@ -33,4 +34,19 @@ export function check(app,min=.006,tries=220){ const out=[], say=(t,r)=>{ if(r.d
       const dx=x-seat.x,dz=z-seat.z,lx=dx*c+dz*q,lz=-dx*q+dz*c, wide=CHAIR.width/2-Math.abs(lx); hit('the chair seat',Math.min(wide,CHAIR.depth/2-Math.abs(lz),CHAIR.seat-y,y-CHAIR.seat+.08)); hit('the chair back',Math.min(wide,-CHAIR.depth/2+.03-lz,lz+CHAIR.depth/2+.03,CHAIR.back-y,y-CHAIR.seat)); }
     for(const k in worst) say(`${n}: ${k}`,worst[k]); }
   if(S.dog&&S.cat) for(let a=0;a<NAMES.length;a++) for(let b=0;b<NAMES.length;b++) for(const [x,y] of [['dog','cat'],['cat','dog']]) if(S[x].t[a].length&&S[y].t[b].length&&S[x].b[a].intersectsBox(S[y].b[b])) say(`${x}'s ${NAMES[a]} inside ${y}'s ${NAMES[b]}`,into(S[x],a,S[y],b,S[y].t[b],S[y].b[b],tries));
+  return out; }
+
+// Furniture that stands in other furniture, seen from above. A chair is a rectangle: its legs, and its back leaning out behind.
+const BOX={w:.24,front:.23,back:-.341}, corners=(c,m)=>{ const s=Math.sin(c.turn),k=Math.cos(c.turn); return [[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>{ const x=i*(BOX.w+m),z=j>0?BOX.front+m:BOX.back-m; return [c.x+x*k+z*s,c.z-x*s+z*k]; }); };
+const within=(c,x,z,m)=>{ const s=Math.sin(c.turn),k=Math.cos(c.turn),dx=x-c.x,dz=z-c.z,a=dx*k-dz*s,b=dx*s+dz*k; return Math.min(BOX.w+m-Math.abs(a),BOX.front+m-b,b-BOX.back+m); };   // above 0: inside, by that much
+// How far two chairs reach into each other. Below 0 is the space between them.
+const overlap=(a,b)=>{ const A=corners(a,0),B=corners(b,0); let least=9; for(const t of [a.turn,b.turn]) for(const [x,z] of [[Math.cos(t),-Math.sin(t)],[Math.sin(t),Math.cos(t)]]){ const on=l=>{ const v=l.map(p=>p[0]*x+p[1]*z); return [Math.min(...v),Math.max(...v)]; }, [a0,a1]=on(A),[b0,b1]=on(B); least=Math.min(least,Math.min(a1,b1)-Math.max(a0,b0)); } return least; };
+// Points of the walls, columns, plants and curtains, up to the height of a chair.
+export function standing(app){ const out=[], v=new THREE.Vector3(); for(const n of ['room','curtains']) app.parts[n]?.group.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.material.blending===THREE.AdditiveBlending) return; o.updateWorldMatrix(true,false); const p=o.geometry.attributes.position; for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld); if(v.y>.03&&v.y<CHAIR.back) out.push(v.x,v.y,v.z); } }); return out; }
+// gap: the space there should be around a chair. Lines name the table (counted from 0 in TABLES) and the place.
+export function clashes(points,tables=TABLES,gap=.03){ const own=chairPlaces(tables), main=[['the dog\'s chair',DOG],['the cat\'s chair',CAT],['the cat\'s chair, low',CAT_LOW],['spare chair 1',SPARE[0]],['spare chair 2',SPARE[1]]].map(([name,s])=>({...s,name})), out=[], say=(a,b,d,c)=>out.push({a,b,d,text:`${a} / ${b}: ${d>0?(d*100).toFixed(0)+' cm into it':(-d*100).toFixed(0)+' cm apart'}, at ${c.x.toFixed(2)}, ${c.z.toFixed(2)}`});
+  own.forEach((c,i)=>{ c.name=`chair ${i} of table ${c.table}`; });
+  own.forEach((c,i)=>{ for(const o of [...own.slice(i+1),...main]){ const d=overlap(c,o); if(d>-gap) say(c.name,o.name,d,c); }
+    tables.forEach(([x,z],t)=>{ if(t===c.table) return; let d=-9; for(const [px,pz] of [...corners(c,0),[c.x,c.z]]) d=Math.max(d,.88-Math.hypot(px-x,pz-z)); if(d>-gap) say(c.name,'table '+t,d,c); });
+    let d=-9; for(let k=0;k<points.length;k+=3){ if(points[k+1]>CHAIR.seat+.05&&within(c,points[k],points[k+2],gap)>0){ const s=Math.sin(c.turn),q=Math.cos(c.turn); if((points[k]-c.x)*s+(points[k+2]-c.z)*q>-.15) continue; } d=Math.max(d,within(c,points[k],points[k+2],0)); } if(d>-gap) say(c.name,'the room or a curtain',d,c); });
   return out; }
