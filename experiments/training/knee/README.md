@@ -16,16 +16,18 @@ Off course or fallen: back to Calmer. Nothing holds or lifts him.
 - `knee.c` is the trainer. `AS` is the soft hand that keeps him from tipping during practice. It never lifts, and fades to nothing.
 - `tv.py` works out the balance formula for a whole movement. `ilqr.py` refines a good run while the soft hand fades. `zero.py` takes the last bit away.
 - `land.py` refines the end of the push until he lands where the standing formula can hold him. `land2.py` does the same with the back held still. `settle.py` is an attempt that didn't work; `land.py` uses two functions from it.
-- `movement.npz` is the finished movement. `dump.py` writes it with its formula as `base.bin`, which the last practice builds on. `knee-brain.bin` is the brain in the page, `practice.txt` the numbers of its last practice.
+- `smooth.py` makes the push calmer, `job.sh` runs it with different settings, and `rank.py` tests every version on random starts. `WA` in `knee.c` takes points off for jerking.
+- `first-version/` is the first version in the page: its movement, formula, brain and practice numbers.
+- `movement.npz` is the finished movement. `dump.py` writes it with its formula as `base.bin`, which the last practice builds on. `knee-brain.bin` is the brain in the page, `practice.txt` the numbers of its practice. It is the average of the last 19 brains saved in it.
 - `pack.py` packs `base.bin` and the brain into `knee.json` for the page.
 - `stands.q`: 599 ways Calmer leaves him standing, where the tries start. `m.xml` is the same body as Round A.
 
 The scripts are as they were used: the folder paths in `mk.sh`, `ref.py`, `force.py` and `pack.py` are from the workspace they were made in. `stances.bin` and `catching.bin` (as `start.bin`) come from `../two-feet/standing/`.
 
 ```
-python3 dump.py movement.npz 20                  # the movement and its formula
+python3 dump.py movement.npz 2                   # the movement and its formula
 sh mk.sh
 WG=0 ./knee test 1 none 300 77                   # the formula alone, 300 fresh tries
 ./knee test 1 knee-brain.bin 300 77              # with the brain
-FROM=.45 HI=3 ./knee 1000 11 e knee-brain.bin    # more practice
+WA=.15 WK=6 FROM=.4 ./knee 1600 32 u knee-brain.bin    # more practice
 ```

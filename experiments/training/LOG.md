@@ -378,7 +378,30 @@ The **Up on one knee** button (28 December 2026). The idea: he gets up first, th
 - Always the same knee, and always blue below.
 - About one hard knee landing per heap, probably while he gets up with Calmer or when he falls.
 
-Files: [knee/](knee/README.md).
+### Steadier legs
+
+The owner's note on the first version: the lower legs wobble during the lift, as if they are too weak or the weight is too heavy. Asked for: steadier, with a little tremble left. This is the version in the page now.
+
+**Why he wobbled.** His legs were strong enough, but they were fighting themselves. A calm push needs about 13 to 34% of the strength in his hips and knees most of the time. In the first version the back leg was at full strength a fifth of the time and jerked back and forth. The shaking sat in the refined movement itself: it had only been refined for not falling and not using the back.
+
+| 100 heaps in the page | First version | Steadier |
+|---|---|---|
+| Jerking of the bottom legs in the push (1,000 degrees/s²) | 5.7 | **2.1** |
+| On two feet | 99 | 95 |
+| Worked on the first go | 98 | 88 |
+| Standing at 20 s | 85 | 82 |
+| Rises at | 1.1 m/s | 0.9 m/s |
+
+His legs use about 70% less energy, and his back works no harder than before. In the trainer 89% of 300 fresh tries stay up (first version: 91%).
+
+![The steadier push, before practice](pictures/knee-steady.jpg)
+
+- **What worked:** calmer orders to the muscles in the refinement, so no order may jump far from a smoothed one. He now leans over the front paw first, and that leg does the lifting. Dozens of versions were made and each was tested on random starts, because the calmest ones fell over.
+- Then about 45 minutes of practice with points off for jerking. The last 19 saved brains were averaged into one, which did better than the best single one (89% against 84%).
+- **What didn't:** practising against the shaking on the old movement. After 18 minutes it was hardly less.
+- **The price:** calmer legs save him less quickly, so he needs a second go more often.
+
+Files: [knee/](knee/README.md). The first version is in `knee/first-version/`.
 
 ## Next
 
@@ -387,7 +410,7 @@ Files: [knee/](knee/README.md).
 - **On two feet:** a slower rise (they still spring up at about 2 m/s, see section 13). Not started.
 - After that: less cooperation, balancing with wide strides, sitting and resting, walking, somersaults.
 
-- **Up on one knee:** steadier legs during the push (see section 14). Not started.
+- **Up on one knee:** even less tremble, if wanted (see section 14). Not started.
 
 ## Not tested
 
