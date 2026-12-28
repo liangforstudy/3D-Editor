@@ -15,7 +15,9 @@ A test page for the snow leopard's magic hands and paws: blue ghost, gold glow a
 - **Her body** is posed in `bend`. One wave runs from the crown of her head to her tail tip (`far`, measured over her skin in `prep.py`), and the glow uses the same wave. `DOWN` and `RISE` say when each part starts to go down or get up: front first.
 - **Swipe, Punch and Clap** are the `ATTACK` table: a few moments for each hand. `land` makes the ring, sparks and shake.
 - **Slam and Jump** are the `WHOLE` table: her body, front paws, back paws and hands. `thump` makes the waves on the floor.
-- **Running** is `GAIT`, `plan` (her body) and `stride` (one paw). A planted paw moves back exactly as fast as the ground, so it never slides.
+- **Gait and action** are two settings: `S.gait` stays until another is picked, `S.act` plays on top and then she goes back to her gait. `S.move` is worked out from them.
+- **Running** is the `STEP` table (jog and gallop), `plan` (her body) and `stride` (one paw's own step). A planted paw moves back exactly as fast as the ground, and takes up a new gait only while it is in the air, so it never slides.
+- **Speed** is one setting for all of her. Moods change the fire and smoke, never her gait or actions.
 - **A hand dragged to the floor** lies flat on its palm (`FLAT`, `PALM`, `l.flat`): fingertips first, then it tips over as far as the floor pushes it, and leaves its print once flat. Hands leave a handprint (`hand` in the prints' shader), drawn life size over her own palm; paws keep the paw print.
 - **The fist** is made in `prep.py` (`fist`). `python3 tools/spirit/fist-check.py` draws it, with anything that passes through the palm in magenta.
 
