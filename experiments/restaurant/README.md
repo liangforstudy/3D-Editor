@@ -20,4 +20,6 @@ A Dalmatian in a high-class restaurant raises his arm to call a waiter, menu in 
 
 **Moving a table:** the background tables are `TABLES` in `room-dining.js`. The same `--check`, without `--part`, also lists any background chair that stands in another chair, a table, a wall, a plant or a curtain.
 
+**Testing it:** `npm run test:some -- restaurant` tries every dog pose with every cat pose, looks for clipped chairs, and presses every button on a phone-sized screen. A new pose goes in the lists at the top of `tests/restaurant.mjs`.
+
 **Checking a pose:** `node experiments/restaurant/tools/shot.mjs out.png --check --codes --light studio --part menu,dog,cat` takes a picture in body colours and lists what goes inside what, and how deep. Known harmless lines: the tails and the chair back (the check sees a solid box, the real chair has an opening), and the dog's tail root, which is built into his body.

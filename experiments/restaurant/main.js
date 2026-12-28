@@ -11,7 +11,8 @@ const scene=app.scene=new THREE.Scene(), camera=app.camera=new THREE.Perspective
 if(Q.get('light')==='studio'){ scene.background=new THREE.Color('#8b9096'); scene.add(new THREE.HemisphereLight('#fff','#777',1.6)); const d=new THREE.DirectionalLight('#fff',2.2); d.position.set(2,4,3); scene.add(d); }
 else { const {light}=await import('./lights.js'); light(app); }
 // Far enough back for both of them, his raised arm too, on a tall phone as well as a wide screen.
-app.home=()=>{ const a=camera.aspect; camera.fov=a<1?50:38; const d=Math.min(4.7,Math.max(3.55,1.2/(Math.tan(camera.fov*Math.PI/360)*a))), v=new THREE.Vector3(.03,.13,1).normalize(); orbit.target.set(0,a<1?1.02:.98,-.62); camera.position.copy(orbit.target).addScaledVector(v,d); camera.updateProjectionMatrix(); orbit.update(); };
+app.home=()=>{ const glide=orbit.enableDamping; orbit.enableDamping=false; orbit.update(); orbit.enableDamping=glide;     // a swipe that is still gliding stops here
+  const a=camera.aspect; camera.fov=a<1?50:38; const d=Math.min(4.7,Math.max(3.55,1.2/(Math.tan(camera.fov*Math.PI/360)*a))), v=new THREE.Vector3(.03,.13,1).normalize(); orbit.target.set(0,a<1?1.02:.98,-.62); camera.position.copy(orbit.target).addScaledVector(v,d); camera.updateProjectionMatrix(); orbit.update(); };
 app.resize=()=>{ const w=canvas.clientWidth||1,h=canvas.clientHeight||1; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); };
 app.still=(cam,at,fov)=>{ if(cam) camera.position.set(...cam); orbit.target.set(...(at||[0,.92,-.5])); if(fov) camera.fov=fov; app.resize(); if(!cam) app.home(); else camera.lookAt(orbit.target); renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); return canvas.toDataURL('image/png'); };
 app.codes=on=>codes(app,on); app.check=()=>check(app); app.furniture=()=>clashes(standing(app)).map(c=>c.text);
