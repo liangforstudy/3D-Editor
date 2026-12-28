@@ -261,24 +261,15 @@ Open questions
 A version with real physics stands on two feet already: about 2 small steps in 10 seconds instead of 42. It isn't on the site. Its training is stopped.
 
 ## 27. Idle and gaits on two feet
-The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) ("On two feet" and "Up on one knee"). Talked through, not started. Written like the idle on four legs (experiments/getting-up/idle.js): drawn by code, blue's paws pinned to the floor, the legs follow (inverse kinematics). A push gives him back to the physics and his brains, as on four legs. Shares the frantic kicking in section 26.
+The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/) ("On two feet" and "Up on one knee"). Written like the idle on four legs (experiments/getting-up/idle.js): drawn by code, blue's paws pinned to the floor, the legs follow (inverse kinematics). A push gives him back to the physics and his brains, as on four legs. Shares the frantic kicking in section 26.
 
-Taking over
-- [ ] The trained brains never get him calm while he stands on two feet, so the idle doesn't wait for calm: it takes over once he has been up (standing tall, yellow on top) for long enough
-- [ ] Slider "Idle after (seconds on two feet)": 0 to 10 s, default 0.5. The count starts again if he stops counting as up. Only "On two feet" and "Up on one knee" use it
-- [ ] Starts from exactly his pose and speed: leftover wobble fades out over a second or so. Leaning too far: one quick catch step first, then he settles
-- [ ] Clearly falling when the time is up: physics keeps him until he is steady or has fallen, so it never looks like an invisible hand saved him
-
-Idle on two (agreed)
-- [ ] Always: breathing in the shared belly, weight drifting between blue's feet, small balancing at ankles and hips, knees slowly going soft
-- [ ] Tails keep their mood (speed, width, beat) and calm down over about a minute, like on four legs
-- [ ] Small moves now and then: weight onto one foot, a foot lifted for a moment, yellow stretches his legs up, yellow's legs dangle and paddle lazily, yellow looks round (blue makes up for the lean), and rarely a fake wobble with a catch step
+The idle and its slider are built (2026-12-29, see [done](DONE.md)). The gaits are next.
 
 Gaits (agreed)
 - [ ] Walk, run, hop on both feet, turn on the spot, walk backwards. No hurried shuffle
 - [ ] Blue's paws stay planted while they are down
 - [ ] Yellow's legs kick to balance him, a moment after each stride and the other way. How hard they kick stays the same however long he walks; a relationship meter will change it later
-- [ ] The tip of each tail kicks about with the steps. The tail is one stiff piece now, bending only at the hips: give it a bend near the tip first
+- [ ] The tip of each tail kicks about with the steps. In the picture the tail already bends along its length and the tip follows a moment later; the physics only moves its root. So this is a kick added near the tip in the drawing (corrected 2026-12-29)
 - [ ] Tails keep their mood, and running changes it (a faster, wider wag), with a bounce from each step on top
 - [ ] He wanders by himself when left alone; a joystick takes control of him, following the play mode in Mixmo's gait workshop (read it in the Mixmo repo before building)
 - [ ] The key poses are drawn by an agent

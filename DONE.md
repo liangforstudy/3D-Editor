@@ -1,5 +1,12 @@
 # Done
 
+## Idle on two feet (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
+- [x] The idle takes over once he has been up for long enough, without waiting for calm. Slider "Idle after (seconds on two feet)", 0 to 10 s, default 0.5
+- [x] It carries on from his exact pose and speed, and his feet step back in under him. Clearly falling: physics keeps him
+- [x] Breathing, drifting from foot to foot, small balancing, knees going soft, tails keeping their mood
+- [x] Moves with buttons: Shift weight, One foot up, Stretch up, Paddle, Look round, Wobble (with a catch step), Wag
+
 ## Names (2026-12-26)
 - [x] Dalmatian with the dog body is just Dalmatian, and the plain one is Dalmatian, standing. File names keep the old names
 - [x] The README calls the Medium sized cat Ugly cat, and Cat and Dalmatian Conjoined friends; the app keeps their own names

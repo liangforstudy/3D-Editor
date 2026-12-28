@@ -26,6 +26,7 @@ The owner wanted to explore the possibilities of a young robot swaying, to find 
 - **Up on one knee:** Calmer's trained brain gets him onto four legs, a movement with a balance formula and a small trained brain takes him over one knee onto two feet, then the same catching brain and formula as On two feet ([section 14](#14-up-on-one-knee)).
 - **Standing on two feet, legs kicking** (planned): the bottom legs are a pose drawn by hand. Code makes the kicks and the counterbalance.
 - **Somersaults from one pair of feet to the other** (planned): key poses drawn by hand, with code filling in between.
+- **Idle on two feet:** drawn moves in code too, taking over in the middle of a wobble ([section 16](#16-the-idle-on-two-feet)).
 - **Idle on four legs:** drawn moves in code, starting from exactly how he stands ([section 15](#15-the-hand-written-idle)). Code also makes the breathing in the belly they share.
 
 The older tests stay as history. In Dog-Dog test V1 he also stands with a trained brain, and his tumbling is a set rhythm.
@@ -433,3 +434,13 @@ Once he is up on four legs and calm, a hand-written animation takes over from th
 - **The tails keep their mood** (2026-12-28). Each heap gives each tail its own speed (0.5 to 3.5 wags a second) and width. The idle used to pick a new, slow one, so the tails slowed down at the switch. The owner noticed. Now the idle carries on with the same speed, width and beat, and they calm down slowly, from 5 to 65 seconds after the switch. A sleepy tail stays sleepy. A happy wag adds to the mood, up to 3.5 wags a second. A push wakes the mood up again.
 - **A sink that hardly shows** (2026-12-28). He gets up with his knees bent backwards about 10 to 19 degrees, and his legs can only bend forwards if his hips come down. The idle used to drop him about 7.5 cm in the first 1.5 seconds. The owner noticed. Most of that wasn't needed to keep the paws in place, so now he waits a second, goes down only as far as he needs (3 cm, plus a little for lifting a paw), and takes about 6 seconds over it. A lifted leg's knee now swings forwards gently. The numbers are in `SINK` in `idle.js`.
 - **A push** gives him back to the physics and his brain, and then he idles again. With the idle on, he is only dropped in a new heap if he hasn't got up for 30 seconds.
+
+## 16. The idle on two feet
+
+`getting-up/idle-two.js` (2026-12-29). Like section 15: no training, and no physics while it plays.
+
+- **Why it doesn't wait for calm:** on two feet he never is. Half a second to four seconds after getting up he mostly moves at 0.2 to 1 m/s, on tipped paws that are often 0.8 m apart. The owner's idea: take over once he is up. A slider sets after how many seconds.
+- **Taking over:** every part of him keeps the speed it had and eases into the drawn pose. One foot lands where his weight is heading, then the other steps in next to it. If his weight is heading more than 27 cm away from his feet, he is falling, and physics keeps him.
+- **His weight is what is steered.** The body is placed so that his weight ends up over the chosen spot, so blue makes up for whatever yellow does.
+- **Checked:** 40 heaps, 40 seconds of idling each. He idled in all 40. A planted paw moved at most about 2 mm from one step to the next. A fast paw can touch down up to 1 cm too deep for a moment.
+- **Pushes:** after 144 pushes (from none to 0.8 m/s, both ways of getting up) he stayed up 101 times and got up again the other 43.

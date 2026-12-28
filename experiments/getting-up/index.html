@@ -62,7 +62,7 @@ button:disabled>.hapOv,.seg button.on>.hapOv{pointer-events:none}
 html.drag *{-webkit-user-select:none;user-select:none}
 @media(min-width:820px){#app{flex-direction:row}#stage{height:100%}#play{padding:6px 12px;gap:6px}#play span~button{font-size:15px;width:auto;padding:0 14px}#split{width:12px;height:100%;border-width:0 1px;cursor:col-resize}#split::before{width:4px;height:36px}#panel{width:var(--pw,380px);max-width:70%;height:100%;max-height:none}}
 @media(max-height:700px) and (max-width:819px){#panel{height:var(--ph,330px)}}
-#moves[hidden]{display:none!important}#moves button{border-color:var(--line)}#moves button:disabled{opacity:.4}
+.moves[hidden],.sl[hidden]{display:none!important}.moves button{border-color:var(--line)}.moves button:disabled{opacity:.4}
 .tab .seg{display:flex;flex-wrap:wrap;gap:2px;margin:0 -8px}.tab .seg button{flex:1 1 auto;min-width:min-content;padding:4px 5px;font-size:14px;line-height:1.15}
 #bBook,#bClips{flex:1;margin:8px 0 4px}#play #bSave{font-size:12px;width:46px}
 .pt{display:flex;gap:8px;align-items:center;justify-content:space-between}.pt b{font-size:16px}#pOne .pt button{flex:1}#t-poses p,#t-clips p{margin:6px 0;font-size:14px;color:var(--dim)}#pNote:empty,#cNote:empty{display:none}#t-poses #pNote,#t-clips #cNote{color:var(--ink)}
