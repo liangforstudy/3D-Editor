@@ -43,10 +43,14 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 .keys{display:flex;gap:6px;margin-bottom:8px}.keys button{flex:1;padding:0 2px;font-size:15px}.keys .n{flex:0 0 44px;font-size:17px}
 [hidden]{display:none!important}:is(#out,#f-out){width:100%;height:90px;font-size:16px;background:#1d2226;color:var(--ink);border:1px solid #58636b;border-radius:10px}
 #mix{--t:linear-gradient(90deg,#f3f1ec 0 49.6%,#262c31 49.6% 50.4%,#d9a93a 50.4%)}#mix::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--t)}#mix::-webkit-slider-thumb{margin-top:-9px}#mix::-moz-range-track{height:10px;border-radius:5px;background:var(--t)}
+/* Inside the opening (index.html, `?flow`): no scene buttons and no Who, as those are chosen there. While they merge or pull apart there are no controls at all, only Skip. */
+#flowbar,#skip{display:none}main.flow #flowbar{display:flex;flex:none;padding:8px 12px}#pairname{flex:1;text-align:right;font-size:15px;color:var(--dim)}main.flow #top,main.flow #tabs [data-v=who]{display:none}main.flow[data-tab=tune] #full .pane[data-t=moves]{display:grid;margin-bottom:10px}
+main.flow.acting :is(#flowbar,.panel,.front,#lab,#f-lab){display:none}main.flow.acting #skip{display:block;position:absolute;right:12px;bottom:max(16px,env(safe-area-inset-bottom));background:#1d2226cc}.ghost{position:absolute;z-index:5;pointer-events:none;transition:opacity .45s;opacity:0}main.flow{position:relative}
 @media(min-width:820px),(orientation:landscape) and (max-height:520px){.scene{flex-direction:row}.panel{width:clamp(320px,38%,420px);padding-right:env(safe-area-inset-right)}#tabs{order:-1;border-top:0;border-bottom:1px solid var(--line);padding-bottom:0}.body,main.tucked .body{display:block;flex:1;height:auto}.tucked #tabs button[aria-selected=true]{color:var(--acc);font-weight:600}#top{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <div class="bar tabs" id="top" role="group" aria-label="Scene"><button id="g0" aria-pressed="true">Slide</button><button id="g1" aria-pressed="false">Bust</button><button id="g2" aria-pressed="false">Full body</button></div>
+<div class="bar" id="flowbar"><button id="apart">‹ Pull apart</button><span id="pairname"></span></div>
 <section class="scene" id="slide">
 <div class="stage" id="s-stage"><canvas id="s-cv" tabindex="0" role="img" aria-label="The cat and the dog as one creature. Drag or use the arrow keys to turn it."></canvas><button class="front" id="s-front" hidden>Front</button><div id="s-lab"></div><div class="msg" id="s-msg" role="status">Loading…</div></div>
 <div class="panel"><div class="strip"><input type="range" id="s-seek" min="0" max="1" step="0.001" value="0" aria-label="Place in the animation" disabled><div class="bar"><button id="s-go" class="go" disabled>Play</button><button id="s-slow" aria-pressed="false">Slow</button><button id="s-loop" aria-pressed="true">Loop</button></div></div>
@@ -79,7 +83,7 @@ input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radiu
 <div class="pane" data-t="who"><div class="wslot"></div></div>
 </div></div>
 </section>
-</main>
+<button id="skip">Skip</button></main>
 <!-- The paw icon is from Tabler Icons, MIT licence, (c) 2020-2026 Paweł Kuna -->
 <script type="module">
 const $=i=>document.getElementById(i), SOFTU={value:0};
@@ -272,7 +276,7 @@ $('s-loop').onclick=()=>{ pl.loop=!pl.loop; saveP(); labels(); }; $('s-slow').on
 { const k=$('s-seek'); k.addEventListener('pointerdown',()=>{ drag=true; }); for(const e of ['pointerup','pointercancel','change']) k.addEventListener(e,()=>{ drag=false; }); k.addEventListener('input',()=>{ if(!F) return; begin(); pl.hold=0; pl.pos=+k.value*lengthOf(pl.clip); showAt(); }); }
 
 /* ---------- looking round ---------- */
-const HOMES=[{a:0,t:.12,d:4.5,y:.95},{a:0,t:.14,d:3.6,y:.46},{a:0,t:.14,d:3.4,y:.5}]; let HOME=HOMES[0]; const eye={...HOME}; let dirty=true; const draw=()=>{ dirty=true; };
+const HOMES=[{a:0,t:.12,d:4.8,y:.95},{a:0,t:.14,d:3.95,y:.47},{a:0,t:.14,d:3.7,y:.5}]; let HOME=HOMES[0]; const eye={...HOME}; let dirty=true; const draw=()=>{ dirty=true; };
 const look=()=>{ const w=cv.clientWidth,h=cv.clientHeight; if(!w||!h) return; const r=Math.min(2,devicePixelRatio||1); if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){ rd.setPixelRatio(r); rd.setSize(w,h,false); } cam.aspect=w/h; cam.updateProjectionMatrix(); const d=eye.d*Math.max(1,.98/cam.aspect), c=[0,eye.y,0], v=new T.Vector3(Math.sin(eye.a)*Math.cos(eye.t),Math.sin(eye.t),Math.cos(eye.a)*Math.cos(eye.t)); cam.position.set(...c).addScaledVector(v,d); cam.lookAt(...c); const R=new T.Vector3(Math.cos(eye.a),0,-Math.sin(eye.a)); sun.target.position.set(0,.8,0); sun.position.set(0,.8,0).addScaledVector(v,2).addScaledVector(R,-1.5); sun.position.y+=2.4; floor.visible=eye.t>-.01; $('s-front').hidden=Math.abs(eye.a)<.01&&Math.abs(eye.t-HOME.t)<.01&&Math.abs(eye.d-HOME.d)<.01&&Math.abs(eye.y-HOME.y)<.01; };
 const pts=new Map(); let gap=0;
 cv.addEventListener('pointerdown',e=>{ if(pts.size>=2) return; cv.setPointerCapture(e.pointerId); pts.set(e.pointerId,[e.clientX,e.clientY]); gap=0; });
@@ -309,10 +313,24 @@ const KEEP='cat-and-dog', kept=(()=>{ try{ return JSON.parse(localStorage.getIte
 const divide=()=>{ const v=+$('soft').value; SOFTU.value=v/100; $('d-val').textContent=v===0?'Hard':v===100?'Soft':v+'% soft'; $('soft').setAttribute('aria-valuetext',$('d-val').textContent); $('d-row').classList.toggle('changed',v>0); globalThis.redrawSlide?.(); BUST.redraw?.(); FULL.redraw?.(); };
 $('soft').addEventListener('input',()=>{ divide(); keep(); }); $('d-rs').onclick=()=>{ $('soft').value=0; divide(); keep(); }; if(kept.soft>0&&kept.soft<=100) $('soft').value=kept.soft; divide();
 // The tabs. Slide has nothing to tune, so there Tune shows Moves. Tapping the open tab tucks the controls away; the player stays.
-const page=document.querySelector('main'), TABKEY='cat-and-dog-tab', tabBtns=[...$('tabs').children]; let tab=(()=>{ try{ const t=localStorage.getItem(TABKEY); if(tabBtns.some(b=>b.dataset.v===t)) return t; }catch{} return 'moves'; })();
+const FLOWING=new URLSearchParams(location.search).has('flow')&&parent!==window, page=document.querySelector('main'), TABKEY='cat-and-dog-tab', tabBtns=[...$('tabs').children]; let tab=(()=>{ try{ const t=localStorage.getItem(TABKEY); if(tabBtns.some(b=>b.dataset.v===t)) return t; }catch{} return 'moves'; })();
 const setTab=(t,tuck=false)=>{ tab=t; const shown=t==='tune'&&!$('slide').hidden?'moves':t; page.dataset.tab=shown; page.classList.toggle('tucked',tuck); for(const b of tabBtns){ const on=b.dataset.v===shown; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; b.setAttribute('aria-expanded',on&&!tuck); } dispatchEvent(new Event('resize')); };
-tabBtns.forEach(b=>{ b.onclick=()=>{ const open=b.getAttribute('aria-selected')==='true'; setTab(b.dataset.v,open&&!page.classList.contains('tucked')); try{ localStorage.setItem(TABKEY,tab); }catch{} if(!open) page.querySelectorAll('.body').forEach(e=>e.scrollTop=0); }; b.onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); const l=tabBtns.filter(x=>!x.hidden), n=l[(l.indexOf(b)+d+l.length)%l.length]; setTab(n.dataset.v); n.focus(); }; });
-const PLACE=[null,BUST,FULL], tabOf=()=>{ const h=here(); return h.includes('full')&&P.full?2:h.includes('merge')?1:0; }, scene=k=>{ $('slide').hidden=k!==0; $('merge').hidden=k!==1; fullRoot.hidden=k!==2; [0,1,2].forEach(i=>$('g'+i).setAttribute('aria-pressed',i===k)); const o=PLACE[k]; const root=o?o.root:$('slide'); root.querySelector('.dslot').append($('d-row')); root.querySelector('.wslot').append($('w-row')); root.querySelector('.panel').append($('tabs')); $('tabs').querySelector('[data-v=tune]').hidden=!o; setTab(tab); if(o&&!o.begun){ o.begun=true; startMerge(o); } (o?o.redraw:globalThis.redrawSlide)?.(); if(k!==tabOf()) history.replaceState(null,'','#'+who+(k?'-'+TABS[k]:'')); };
+tabBtns.forEach(b=>{ b.onclick=()=>{ if(FLOWING&&pickIn(b.dataset.v)) return; const open=b.getAttribute('aria-selected')==='true'; setTab(b.dataset.v,open&&!page.classList.contains('tucked')); try{ localStorage.setItem(TABKEY,tab); }catch{} if(!open) page.querySelectorAll('.body').forEach(e=>e.scrollTop=0); }; b.onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; e.preventDefault(); const l=tabBtns.filter(x=>!x.hidden), n=l[(l.indexOf(b)+d+l.length)%l.length]; if(!(FLOWING&&pickIn(n.dataset.v))) setTab(n.dataset.v); n.focus(); }; });
+// In the opening, Tune opens the full body scene, which it is about, and the other tabs the merged pair.
+const pickIn=t=>{ const k=t==='tune'?2:0, was=$('slide').hidden?2:0; if(k===was) return false; tab=t; scene(k); return true; };
+const PLACE=[null,BUST,FULL], tabOf=()=>{ const h=here(); return h.includes('full')&&P.full?2:h.includes('merge')?1:0; }, scene=k=>{ $('slide').hidden=k!==0; $('merge').hidden=k!==1; fullRoot.hidden=k!==2; [0,1,2].forEach(i=>$('g'+i).setAttribute('aria-pressed',i===k)); const o=PLACE[k]; const root=o?o.root:$('slide'); root.querySelector('.dslot').append($('d-row')); root.querySelector('.wslot').append($('w-row')); root.querySelector('.panel').append($('tabs')); $('tabs').querySelector('[data-v=tune]').hidden=FLOWING?!P.full:!o; setTab(tab); if(o&&!o.begun){ o.begun=true; startMerge(o); } (o?o.redraw:globalThis.redrawSlide)?.(); if(k!==tabOf()) history.replaceState(null,'','#'+who+(k?'-'+TABS[k]:'')); };
 [0,1,2].forEach(k=>$('g'+k).onclick=()=>scene(k)); if(!P.full){ $('g2').disabled=true; $('g2').innerHTML='Full body<span>Not ready yet</span>'; } addEventListener('hashchange',()=>{ const h=here().find(k=>WHO[k]); if(h&&h!==who) location.reload(); else scene(tabOf()); });
-globalThis.__tabs={BUST,FULL}; startSlide(); scene(tabOf());
+globalThis.__tabs={BUST,FULL}; const slideStarted=startSlide(); scene(FLOWING?0:tabOf());
+/* ================= inside the opening ================= */
+if(FLOWING){ page.classList.add('flow','acting'); tab='moves'; setTab('moves'); $('pairname').textContent=P.full?'Thin cat + Dalmatian':'Thin cat + Medium sized cat'; const calm=matchMedia('(prefers-reduced-motion: reduce)'), nap=ms=>new Promise(r=>setTimeout(r,ms));
+ // The old picture stays for a moment and fades, so one scene turns into the other.
+ const fade=change=>{ const cv=document.querySelector('section:not([hidden]) canvas'), b=cv.getBoundingClientRect(), g=Object.assign(document.createElement('canvas'),{width:cv.width,height:cv.height,className:'ghost'}); g.getContext('2d').drawImage(cv,0,0); Object.assign(g.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px',opacity:1}); page.append(g); change(); requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.opacity=0; setTimeout(()=>g.remove(),calm.matches?20:500); })); };
+ const settle=()=>{ page.classList.remove('acting'); tab='moves'; scene(0); $('mix').value=0; __twin.home(0); __twin.pose(0); __twin.set(0); $('apart').disabled=false; };
+ const film=(part,n)=>new Promise(done=>FULL.run(n,part,done)); let next=null;
+ globalThis.FLOW={ready:(async()=>{ await slideStarted; if(!globalThis.__twin) throw Error($('s-msg').textContent); await __twin.ready; if(P.full){ FULL.begun=true; FULL.quiet=true; await startMerge(FULL); if(!FULL.run) throw Error(FULL.$('msg').textContent); } })(),
+  // cue: set the first moment of what comes next and hold it, unseen. play: go. Without a merge of their own they just stand there merged.
+  cue:(part,n)=>{ if(P.full){ page.classList.add('acting'); scene(2); FULL.hold(n,part); next=n; } else { next=null; settle(); } },
+  play:async()=>{ if(next===null) return; await film(0,next); fade(settle); },
+  pull:async n=>{ fade(()=>{ page.classList.add('acting'); scene(2); FULL.hold(n,1); }); await nap(calm.matches?20:350); await film(1,n); }, rest:()=>{ page.classList.add('acting'); }};
+ $('apart').onclick=()=>{ $('apart').disabled=true; __twin.pl.on=false; FLOW.apart?.(); }; $('skip').onclick=()=>FULL.skip?.(); }
 </script></body></html>

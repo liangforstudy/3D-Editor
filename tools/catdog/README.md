@@ -34,6 +34,16 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - Look at it: `fold/stills.mjs` (moments side by side, `PARTS=1` colours the body parts), `fold/film.mjs` (a video), `fold/strain.mjs` (how badly the hip's skin is squeezed). Test it: `fold/check.mjs`.
 - Standing to sitting still just changes.
 
+## The opening
+(the user, 2026-12-28: "Splash screen -> shows you 2 turntables -> you select which character -> then you press the merge button!") `index.html` is the opening (`open/open.html`), `app.html` the page described in the rest of this file.
+- **Splash:** flat and minimal, the user's choice over a rendered picture: two simple heads, the title, a bar. It waits for a tap. The title is Claude's placeholder, from the user's name for the pair.
+- **Turntables:** each spins by itself. Any of the three on either side; `PAIRS` in `open.html` says who can merge, the rest says "Not ready yet". `film: true` means there is a full body merge. **Thin + Medium have none yet: they skip straight to the merged page (the user). No busts in the opening (the user).** With the two on swapped sides they walk round each other first.
+- **Counting (the user: yes):** the page counts merges in the browser: 1 plays the 1st time, 2 to 9 the 3rd, from 10 on the 10th. Start over sets it back.
+- `open/bake.mjs` saves the three characters (`turntable-*.json`), Thin and the Dalmatian exactly as in the merge's first moment, so the change from one to the other can't be seen. Run it again after `full/prep.mjs` or a change of the first moment in `full/scene.js`. The light and the camera in `open.html` must stay the same as in `full/scene.js`.
+- `app.html?flow` in a frame is the page inside the opening: no scene buttons, no Who. `FLOW` at the end of `page.html` is what the opening calls. One pair is loaded at a time, while they are being chosen.
+- `app.html` by itself is still the whole page with Slide, Bust, Full body and Who, for work and tests. Old addresses with `-merge` or `-full` go there.
+- Test: `node tools/catdog/open/check.mjs`.
+
 ## The controls: where new things go
 (the user, 2026-12-28: "the ui will get more cluttered the more we add stuff on it, can you tidy it up") Laid out like the spirit paws page, the same in all three scenes. The player (scrubber, Play, Slow, Loop) is always there. Everything else sits in one of the tabs:
 - **Moves:** poses and animations. A new animation is one more button in the Move row, three to a line; its own options get a row with a short name in front, like Hand.

@@ -11,4 +11,6 @@ for(const [name,slide,squish] of [['cat-dog','catdog','squish'],['two-cats','two
 if(fs.existsSync(at('../../out/full/cat-dog.json'))) fs.writeFileSync(at('../../out/page/cat-dog-full.json'),zip(read('../../out/full/cat-dog.json')));
 const put={SOFT:'const SOFT=`'+SOFT+'`;',SCENE:read('../squish/gpu.mjs').replace('export const gpu','const gpu')+'const setup='+s+';',FULL:full(),MERGE:read('merge.js').replace('/*DEF*/',()=>read('../squish/settings.json').trim())};
 let page=read('page.html'); for(const k in put){ if(page.split('/*'+k+'*/').length!==2) throw Error('no place for '+k); page=page.replace('/*'+k+'*/',()=>put[k]); }
-fs.writeFileSync(at('../../out/page/index.html'),page); for(const f of fs.readdirSync(at('../../out/page/'))) console.log(f,(fs.statSync(at('../../out/page/'+f)).size/1e6).toFixed(1)+' MB');
+fs.writeFileSync(at('../../out/page/app.html'),page);
+// the opening: splash, turntables, Merge. The characters come from open/bake.mjs
+fs.writeFileSync(at('../../out/page/index.html'),read('open/open.html').replace('/*FIT*/',()=>read('open/fit.js').trim())); for(const f of fs.readdirSync(at('../../out/page/'))) console.log(f,(fs.statSync(at('../../out/page/'+f)).size/1e6).toFixed(1)+' MB');

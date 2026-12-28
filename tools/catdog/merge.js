@@ -57,7 +57,7 @@ const seek=$('seek'); seek.addEventListener('pointerdown',()=>drag=true); for(co
 seek.addEventListener('input',()=>{ if(ready){ pos=+seek.value*end(); hold=0; dirty=true; } });
 const loop=T=>{ requestAnimationFrame(loop); if(o.root.hidden){ last=T; return; } const dt=Math.min(.25,(T-last)/1000); last=T; if(!ready) return;
   const n=now(), E=end(); glide(dt);
-  if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again) play(false); else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
+  if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again||o.done){ play(false); const f=o.done; o.done=null; if(f){ [again,slow]=o.was; f(); } } else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
   if(o.adapt) sharp(T);
   if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; S.SQUASH[n]=val(F.s[n],pos)/100; S.WAVES[n]=val(F.w[n],pos)/100; S.WAVEDIR[n]=F.d[n]; S.frame(start[n]+pos); follow(); $('lab').textContent=S.SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
 // the turntable: one finger turns and tilts it, two fingers zoom
@@ -78,7 +78,9 @@ const glide=dt=>{ if(grip||Math.abs(spin)<.03) return; O.az+=Math.max(-8,Math.mi
 cv.addEventListener('wheel',e=>{ e.preventDefault(); O.di*=Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.002); see(); },{passive:false});
 cv.addEventListener('keydown',e=>{ const m={ArrowLeft:['az',.15],ArrowRight:['az',-.15],ArrowUp:['el',.1],ArrowDown:['el',-.1]}[e.key]; if(!m) return; e.preventDefault(); O[m[0]]+=m[1]; see(); });
 $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
-try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const size=()=>{ const w=$('stage').clientWidth, h=$('stage').clientHeight, d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); return w&&h?[Math.round(w*d),Math.round(h*d)]:null; }; fullSize=size()||[600,600]; S=await o.start($('cv'),...fullSize,O,F); const fit=()=>{ const z=size(); if(!z) return; fullSize=z; S.resize(...z.map(x=>Math.round(x*SIZES[coarse]))); dirty=true; };
-  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; show(); new ResizeObserver(fit).observe($('stage')); }
+try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; };
+  // for the opening: stand at the first moment of an animation, play one through once at its own speed, jump to its end
+  o.hold=(t,k)=>{ go(t,k); play(false); spin=0; Object.assign(O,HOME); see(); }; o.run=(t,k,f)=>{ o.was=[again,slow]; slow=false; o.done=f; go(t,k); }; o.skip=()=>{ if(o.done){ pos=end(); play(true); dirty=true; } }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const size=()=>{ const w=$('stage').clientWidth, h=$('stage').clientHeight, d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); return w&&h?[Math.round(w*d),Math.round(h*d)]:null; }; fullSize=size()||[600,600]; S=await o.start($('cv'),...fullSize,O,F); const fit=()=>{ const z=size(); if(!z) return; fullSize=z; S.resize(...z.map(x=>Math.round(x*SIZES[coarse]))); dirty=true; };
+  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; if(o.quiet){ playing=false; S.frame(0); } show(); new ResizeObserver(fit).observe($('stage')); }
 catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);

@@ -1,7 +1,7 @@
 // The tabs and the controls in them, with real taps, in all three scenes: node tools/catdog/tabs-check.mjs
 import {open} from '../lib.mjs'; const b=await open({width:393,height:700}), p=b.page, ok=(n,x,more='')=>{ console.log(x?'ok  ':'FAIL',n,more); if(!x) process.exitCode=1; };
 const S='section:not([hidden]) ', tab=t=>p.click(`#tabs [data-v=${t}]`), height=()=>p.evaluate(()=>document.querySelector('section:not([hidden]) .stage').clientHeight), seen=s=>p.isVisible(S+s), txt=s=>p.textContent(S+s);
-await p.goto(b.url+'out/page/#dog'); await p.waitForFunction(()=>globalThis.__twin?.ready); await p.evaluate(()=>__twin.ready);
+await p.goto(b.url+'out/page/app.html#dog'); await p.waitForFunction(()=>globalThis.__twin?.ready); await p.evaluate(()=>__twin.ready);
 ok('starts on Moves, no Tune in Slide',await seen('#s-p0')&&!await p.isVisible('#tabs [data-v=tune]')); const h=await height(); await tab('mix'); ok('Mix: the line and the divide',await seen('#mix')&&await seen('#soft')&&!await seen('#s-p0')); ok('the picture keeps its size',await height()===h); await tab('mix'); ok('tapped again: tucked away, a bigger picture',!await seen('#mix')&&await height()>h+100&&await seen('#s-go')); await tab('who'); ok('Who opens it again',await seen('#w-dog')&&await height()===h);
 await p.click('#g1'); await p.waitForFunction(()=>!document.querySelector('#msg').textContent); ok('Bust keeps the open tab',await seen('#w-dog')); await tab('tune'); ok('Tune in Bust',await seen('#i0')&&await seen('#copy'));
 for(const [name,f] of [['Bust',''],['Full body','f-']]){ if(f){ await p.click('#g2'); await p.waitForFunction(()=>!document.querySelector('#f-msg').textContent); ok('Full body keeps Tune open',await seen('#f-i0')); }
