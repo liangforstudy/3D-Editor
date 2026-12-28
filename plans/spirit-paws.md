@@ -82,11 +82,18 @@ Everything in the list below is in it too. Claude's choices, not confirmed:
 
 **Still open:** a small patch in the crease under the tail stretches to about 3.5 times. Stand to Slither still goes down the old way. The main app does not have any of this.
 
+## Buttons grouped, live on the extras page since 2026-12-28
+- Moves: **Gait** (Stand, Run on 4, Run on 6, Slither) and **Actions** (Swipe, Punch, Clap, Slam, Jump), with a **Loop** switch that repeats the action. Turned off, she finishes the round she is in, then stands.
+- **Speed** goes up to 400%. **Slither front up** (was Front up) sits below it and shows only in the slither.
+- Fine-tune: **Lighting** (Brightness, Body glow, Haze) and **Effects** (Energy, Smoke, Turbulence, Paw prints). Turbulence was Wildness: that word, and Violence, could mean how she behaves instead of how the paw effects look.
+- **Coat** is one Leopard / Panther toggle, Leopard by default.
+- **A hand dragged to the floor** lies flat on its palm, fingertips touching first. In the code: `FLAT`, `PALM`.
+
 ## Colour designs, live on the extras page since 2026-12-28
 **Decided by the user, 2026-12-28:** use only the looks there are (blue, gold, fire); Fire to ice and Split in half can also be reversed; in Diagonal and Odd one out you choose the position, or leave it random. Favourites: Police (blue and fire swapping) and Rainbow (the three looks going round, with fire going out and lighting again). Wanted it straight on the live page.
 - Paws, Designs: Random, Traffic lights, Fire to ice, Split in half, Diagonal, Odd one out, Police, Rainbow. In the code: `DESIGNS`.
 - Traffic lights: fire is red, blue is green, gold is amber. The pairs light in turn; the others are dim (coals).
-- **Run on 4:** the smoke and flames of her hands are drawn forward to her shoulders, like a forearm of smoke (the user's wish). In the code: `back4`.
+- **Run on 4:** the smoke of her hands follows physics and trails behind her, like that of her other paws (the user, 2026-12-28; it was drawn to her shoulders for a short while).
 - Claude's choices, not confirmed: a look or mood picked by hand takes those paws out of the design; with some paws picked, only those change; Random only reshuffles when tapped; changes every 3 s (Police, Traffic lights) or 5 s (Rainbow), 2 to 12 s, with a Stop button; paws light and burn out faster in Police (2.2 times).
 - Not timed on the user's iPhone yet.
 
