@@ -6,7 +6,9 @@ const LEGJ=['hipR','hipP','knee','hock','ankle','toe'], LEGS=['BL','BR','TL','TR
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; };
 const FAR=.27;      // a paw further from under its hip than this is stepped in
 const OFTEN={shift:3,foot:2,stretch:3,wag:2,leg:1,bow:1,flop:.6,cat:.5,low:1};      // the big stretches are rare when he picks by himself
-const BOW={bow:{out:.49,low:.235,deep:.205,down:.8,more:1.6,up:.7},flop:{out:.61,low:.15,deep:.122,down:1,more:2.6,up:.85}};      // how far out his paws land, how high his hips are, then pushed deeper; and the seconds for going down, pushing and springing up
+const BOW={bow:{out:.49,low:.235,deep:.205,down:.8,more:1.6,up:.7,calm:1.9},flop:{out:.61,low:.15,deep:.122,down:1,more:2.6,up:.85,calm:2.3}};      // how far out his paws land, how high his hips are, then pushed deeper; and the seconds for going down, pushing and getting up: up is the quick way, calm the slow one
+const SLOW=[.32,.54,.36];      // the calm way up: when each paw leaves the floor and how long it takes, as a part of the whole
+const calmly=x=>x*x*(3-2*x);      // a softer start and stop than ease, with a slower middle
 const FIRM={r:.03,a:.02,t:.05};      // in the big poses the hip and ankle would rather give a little sideways than flip over
 const TIP=.008;      // a paw with a pad higher than this isn't standing properly
 
@@ -86,18 +88,18 @@ export function makeIdle(api,{rand=Math.random,DT=.02}={}){
     if(m==='leg') plan.push({leg:Math.floor(rand()*4),up:3.1,far:true});
     if(m==='low') plan.push({leg:Math.floor(rand()*4),up:2.6,far:true,angle:56+15*rand()});
     if(m==='bow'||m==='flop') bow(w,m==='flop');
-    if(m==='cat'){ bow(w,false); bow(1-w,rand()<.5); plan.push({leg:Math.floor(rand()*4),up:2.6,far:true,angle:rand()<.5?56+15*rand():undefined}); }
+    if(m==='cat'){ bow(w,false); bow(1-w,rand()<.5); plan.push({leg:Math.floor(rand()*4),up:2.6,far:true,angle:56+15*rand()}); }
     if(m==='stretch'){ const k=w?1:-1; plan.push({hold:{x:-k*.085,z:-.055,pitch:k*.2,[w?'bendB':'bendT']:-.05},pause:2.9},{hold:{x:k*.035,z:-.004,pitch:-k*.04},pause:1.1},{hold:{},pause:1.2}); }      // w: whose hips go down and back
     if(m==='wag') plan.push({wag:[w?1:.35,w?.35:1],pause:2.8},{wag:[0,0],pause:.8}); }
 
   // w: who goes down, 0 blue, 1 yellow. One go: his paws shoot out while he drops, he pushes deeper, and springs back up.
-  function bow(w,flat){ const kind=flat?'flop':'bow', K=BOW[kind], a=2*w+(rand()<.5?1:0), b=a^1, tail=(lo,hi)=>w?[hi,lo]:[lo,hi]; plan.push({need:kind+w},{act:'main',key:kind+w,time:K.down,pause:K.down+.25,wag:tail(.1,.8),legs:[[a,0,K.down*.62],[b,.09,K.down*.62]]},{act:'deeper',key:kind+w,time:.7,pause:K.more,wag:tail(.2,1)},{act:'up',time:K.up,pause:K.up+.3,wag:[.3,.3],legs:[[b,.05,K.up*.7],[a,.14,K.up*.7]]},{wag:[0,0],pause:.25}); }
+  function bow(w,flat){ const kind=flat?'flop':'bow', K=BOW[kind], a=2*w+(rand()<.5?1:0), b=a^1, tail=(lo,hi)=>w?[hi,lo]:[lo,hi]; plan.push({need:kind+w},{act:'main',key:kind+w,time:K.down,pause:K.down+.25,wag:tail(.1,.8),legs:[[a,0,K.down*.62],[b,.09,K.down*.62]]},{act:'deeper',key:kind+w,time:.7,pause:K.more,wag:tail(.2,1)},{act:'up',K,first:b,wag:[.3,.3]},{wag:[0,0],pause:.25}); }
   // where a paw lands on the way out: measured from under his own hip when he just stands. 0 is back where it was.
   function outTo(i,d){ const f=feet[i], home=f.P, s=legs.hips(restBody(),f.name).o, k=f.name[0]==='B'?1:-1, c=mid(home), now=((c[0]-s[0])*e[0]+(c[1]-s[1])*e[1])*k, m=Math.max(0,d-now); return home.map(p=>[p[0]+k*e[0]*m,p[1]+k*e[1]*m,p[2]]); }
   // How well he could stand on the other three if he leaned as far as he can: positive is balanced.
   const roomy=i=>{ const l=lean(i,.035), h=fit({x:l.x,y:l.y,roll:clamp(l.y*.9,-.05,.05),z:-.015}); const o=Object.fromEntries(Object.keys(CH).map(k=>[k,(h[k]||0)+(k==='z'?low:0)])); return {h,room:l.inside(com(solve(body(o),30)))}; };
   function next(){ if(plan[0]?.leg!==undefined&&!plan[0].own){ const L=plan.filter(p=>p.leg!==undefined), all=plan[0].fix?L.map(p=>[p,roomy(p.leg)]):[0,1,2,3].map(i=>[{...plan[0],leg:i},roomy(i)]); let best=all[0]; const from=plan[0].fix?0:Math.floor(rand()*4); if(!plan[0].fix) best=all[from]; if(best[1].room<.012) for(const a of all) if(a[1].room>best[1].room) best=a; if(plan[0].fix) plan.splice(plan.indexOf(best[0]),1); else plan.shift(); if(best[0].up&&!best[0].far&&best[1].room<0) best[0].up=0, best[0].quick=true; plan.unshift({...best[0],lean:best[1]}); }
-    const p=plan.shift(); if(!p) return null; step={...p,t:0,ready:p.leg===undefined}; if(p.act){ const up=p.act==='up', k=known[p.key]; if(!deep) feet.forEach(f=>{ f.home=f.P; }); deep=up?0:1; hold=up?{}:k[p.act].h; tw={t:0,d:p.time,from:vals()}; step.go=(p.legs||[]).map(([i,at,d])=>({i,at,d,P:up?feet[i].home:k.S[i],free:up?0:1,J:up?known.stand:k.main.J})); if(p.act==='main') known.stand=[...q]; } if(p.hold) hold=Object.keys(p.hold).length?fit(p.hold):{}; if(p.wag) wag=p.wag; return step; }
+    const p=plan.shift(); if(!p) return null; step={...p,t:0,ready:p.leg===undefined}; if(p.act){ const up=p.act==='up'; if(up){ const K=p.K, a=p.first, quick=api.S.quick, T=p.time=step.time=quick?K.up:K.calm; step.pause=T+(quick?.3:.2); p.legs=quick?[[a,.05,T*.7],[a^1,.14,T*.7]]:[[a,T*SLOW[0],T*SLOW[2]],[a^1,T*SLOW[1],T*SLOW[2]]]; } const k=known[p.key]; if(!deep) feet.forEach(f=>{ f.home=f.P; }); deep=up?0:1; hold=up?{}:k[p.act].h; tw={t:0,d:p.time,gentle:up&&!api.S.quick,from:vals()}; step.go=(p.legs||[]).map(([i,at,d])=>({i,at,d,P:up?feet[i].home:k.S[i],free:up?0:1,J:up?known.stand:k.main.J})); if(p.act==='main') known.stand=[...q]; } if(p.hold) hold=Object.keys(p.hold).length?fit(p.hold):{}; if(p.wag) wag=p.wag; return step; }
   function advance(){ t+=DT; wait-=DT;
     // tiny settling of the paws that are flat already
     if(t<.8) for(const f of feet) if(!f.bad&&!f.moved) f.P=f.from.map((p,i)=>p.map((v,a)=>v+(f.flat[i][a]-v)*ease(t/.7)));
@@ -108,7 +110,7 @@ export function makeIdle(api,{rand=Math.random,DT=.02}={}){
 if(step?.need){ think(9,step.need); if(known[step.need]) step=null; }
     else if(step){ step.t+=DT; if(step.go) for(const g of step.go) if(!g.on&&step.t>=g.at){ g.on=true; launch(g); } if(step.leg===undefined){ if(step.t>=step.pause) step=null; } else foot(); if(!step&&!plan.length&&doing){ if(doing===1){ low=soften(.03,true); known={}; study=null; } doing=0; hold={}; wait=2.2+3.2*rand(); } }
     if(!doing&&t>1) think(2.5);
-    if(tw){ tw.t+=DT; const k=ease(Math.min(1,tw.t/tw.d)**.9); for(const c in ch){ const x=tw.from[c]+(want[c]-tw.from[c])*k; ch[c].v=(x-ch[c].x)/DT; ch[c].x=x; } firm+=clamp((deep?1:0)-firm,-DT*2,DT*5); if(tw.t>=tw.d) tw=null; } else pull();
+    if(tw){ tw.t+=DT; const k=(tw.gentle?calmly:ease)(Math.min(1,tw.t/tw.d)**(tw.gentle?1:.9)); for(const c in ch){ const x=tw.from[c]+(want[c]-tw.from[c])*k; ch[c].v=(x-ch[c].x)/DT; ch[c].x=x; } firm+=clamp((deep?1:0)-firm,-DT*2,DT*5); if(tw.t>=tw.d) tw=null; } else pull();
     { const was=q, B=body(vals()), at=()=>{ const p=[...B]; for(let a=0;a<3;a++) p[a]+=tug[a]; return p; }; for(let a=0;a<3;a++) tug[a]*=.955; q=solve(at(),8,null,true);
       // a planted paw holds the body back: when a leg is stretched to its end, the body comes along instead of the paw sliding
       if(deep||feet.some(f=>f.free>.02)) for(let k=0;k<5;k++){ let bad=0; const m=[0,0,0]; let c=0; for(const f of feet){ if(f.fly||step?.leg===f.i&&step.ready||q[hq[f.name[0]+'knee'+f.name[1]]]>-.3) continue; const P=pads(q,f.name), d=f.free>.5?[0,1,2].map(a=>(f.P[2][a]+f.P[3][a]-P[2][a]-P[3][a])/2):mid(f.P).map((v,a)=>v-mid(P)[a]), D=Math.hypot(...d); if(D>.003){ c++; bad=Math.max(bad,D); d.forEach((v,a)=>{ m[a]+=v; }); } } if(bad<.004) break; for(let a=0;a<3;a++) tug[a]=clamp(tug[a]+clamp(.9*m[a]/c,-.02,.02),-.16,.16); { const w=1.0*Math.min(height(B,'B'),height(B,'T'))-.115; tug[2]=clamp(tug[2]-.2*bad,-Math.max(0,Math.min(w,B[2]-.14,.09)),.03); } q=solve(at(),8,null,true); } for(const h of hinges) if(!/tail/.test(h.name)) q[h.q]=was[h.q]+clamp(q[h.q]-was[h.q],-.24,.24); if(deep||feet.some(f=>f.free>.02)) keepUp(q); } miss=Math.max(...feet.map(f=>off(q,f)));
