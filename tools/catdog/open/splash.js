@@ -1,8 +1,7 @@
 // The splash's drawing (the user, 2026-12-28): the cat's and the dog's head pop in one after another, then they slowly merge, torsos too. Flat and minimal.
 // Both figures are drawn row by row. `inner` is the trick: the side that faces the other one never crosses the middle, and where the two come close it reaches over softly, like clay. So it ends in one body with a straight split.
 (()=>{ const svg=document.getElementById('duo'), $=q=>svg.querySelector(q), clamp=x=>Math.max(0,Math.min(1,x)), smooth=x=>{ x=clamp(x); return x*x*x*(x*(6*x-15)+10); }, mix=(a,b,t)=>a+(b-a)*t, pop=x=>{ x=clamp(x); const c=2.2; return x===0?0:1+(c+1)*(x-1)**3+c*(x-1)**2; };
- const CAT=.25, DOG=.95, START=1.9, LONG=3.4, APART=50, JOINED=22, FLOOR=158, HOLD=1;
- let enter; const done=new Promise(r=>{ enter=r; }); // the drawing is over and was looked at for HOLD seconds, or somebody tapped
+ const CAT=.25, DOG=.95, START=1.9, LONG=3.4, APART=50, JOINED=22, FLOOR=158;
  // half as wide as he is at height y: the head, and the torso with its shoulders and round bottom corners
  const head=(y,cy,rx,ry)=>{ const u=(y-cy)/ry; return u*u<1?rx*Math.sqrt(1-u*u):0; }, torso=(y,round=1)=>{ const top=84, k=clamp((y-top)/26), a=Math.sqrt(1-(1-k)**2), low=clamp((FLOOR-y)/10); return mix(11,29,a)*(y<top?0:1)*(1-.28*round*(1-Math.sqrt(1-(1-low)**2))); };
  const inner=(g,k)=>Math.max(0,g>=k?g:g-(k-g)**2/(4*k));
@@ -17,5 +16,5 @@
   { const q=smooth((t-START-.6)/1.9), z=1-smooth((t-START-1.3)/1.2); $('#dog-in').setAttribute('transform',`translate(-24 36) rotate(${38*q}) scale(${Math.max(.001,z)}) translate(24 -36)`); $('#cat-in').setAttribute('transform',`translate(${-9*q} ${-1.5*q}) rotate(${-9*q} 18 32)`); } // the dog's inner ear sinks in, the cat's leans out of the way
   const look=smooth((t-START+.3)/.5)*(1-smooth((t-START-LONG+.3)/.7)); const blink=at=>1-.92*Math.sin(clamp((t-at)/.22)*Math.PI), lid=still?1:Math.min(blink(START+1.15),blink(START+LONG+.7),blink(START+LONG+3.4));
   for(const [q,s] of [['cat',1],['dog',-1]]) $(`#${q}-eyes`).setAttribute('transform',`translate(${(s*2.6*look).toFixed(2)} 0) translate(0 ${q==='cat'?55:47}) scale(1 ${lid.toFixed(3)}) translate(0 ${q==='cat'?-55:-47})`); };
- let t=0, last=0, on=true; const calm=matchMedia('(prefers-reduced-motion: reduce)').matches; if(calm){ draw(99,true); setTimeout(enter,1500); } else { draw(0); const go=now=>{ if(!on) return; t+=last?Math.min(.04,(now-last)/1000):0; last=now; draw(t); if(t>START+LONG+HOLD) enter(); requestAnimationFrame(go); }; requestAnimationFrame(go); } // while the characters are unpacked a picture can come late: then he waits, and never jumps
- globalThis.SPLASH={at:x=>{ on=false; draw(x); },stop:()=>{ on=false; },done}; document.getElementById('splash').onclick=()=>enter(); })();
+ let t=0, last=0, on=true; const calm=matchMedia('(prefers-reduced-motion: reduce)').matches; if(calm){ draw(99,true); } else { draw(0); const go=now=>{ if(!on) return; t+=last?Math.min(.04,(now-last)/1000):0; last=now; draw(t); requestAnimationFrame(go); }; requestAnimationFrame(go); } // while the characters are unpacked a picture can come late: then he waits, and never jumps
+ globalThis.SPLASH={at:x=>{ on=false; draw(x); },stop:()=>{ on=false; }}; })();
