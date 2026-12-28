@@ -265,6 +265,8 @@ The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.git
 
 The idle and its slider are built (2026-12-29, see [done](DONE.md)). The gaits are next.
 
+Flatter paws from the brains: [notes for the training](plans/flat-paws-training.md). Another agent does this one.
+
 Gaits (agreed)
 - [ ] Walk, run, hop on both feet, turn on the spot, walk backwards. No hurried shuffle
 - [ ] Blue's paws stay planted while they are down
