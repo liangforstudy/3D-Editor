@@ -16,6 +16,7 @@ const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24
 CAMS.frog={lit:true,theta:.45,phi:1.4,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS['macaw-v2']={lit:true,theta:.45,phi:1.4,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS.dalmatian={lit:true,theta:.6,phi:1.38,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS['dalmatian-dog']={lit:true,pose:'Real dog',centre:true,theta:1.0,phi:1.3,radius:2.6,target:[0,0,0],fov:21,shift:0};
 CAMS['dalmatian-face']={lit:true,pose:'Happy',theta:.42,phi:1.46,radius:3,target:[0,.74,.08],fov:16.5,shift:0};
 CAMS['dalmatian-explorer']={lit:true,pose:'Standing',theta:.5,phi:1.4,radius:4.2,target:[0,.36,.02],fov:21,shift:0};
+CAMS.deer={lit:true,pose:'Standing',centre:true,theta:.72,phi:1.36,radius:5.2,target:[0,0,0],fov:22.5,shift:0}; CAMS['deer-bald']=CAMS.deer;
 CAMS['dolphin-v2']=CAMS['dolphin-v3']=CAMS.dolphin; CAMS['cat-dalmatian']={lit:true,pose:'Sit, knees out',centre:true,theta:.12,phi:1.36,radius:4.3,target:[0,0,0],fov:21,shift:0};
 CAMS['medium-dalmatian']={lit:true,pose:'Standing',centre:true,theta:.42,phi:1.4,radius:5.2,target:[0,0,0],fov:23,shift:0};
 CAMS['dalmatian-opus-4.8']=CAMS.dalmatian;

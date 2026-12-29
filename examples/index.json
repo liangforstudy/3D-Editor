@@ -1,4 +1,6 @@
 [
+ {"character": "Deer", "name": "Deer", "file": "deer.json", "picture": "deer.jpg"},
+ {"character": "Deer", "name": "Deer, bald", "file": "deer-bald.json", "picture": "deer-bald.jpg"},
  {"character": "Macaw", "name": "Macaw v2", "file": "macaw-v2.json", "picture": "macaw-v2.jpg"},
  {"character": "Macaw", "name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
  {"character": "Tree frog", "name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},

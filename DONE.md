@@ -18,6 +18,17 @@ From the user's prop sheets, for the Dalmatian to drink from. [Takeaway cup](htt
 - [x] For that, the app keeps a printed label on an object: sculpting bends it, paint covers it, **Eraser** on **Base** brings it back, and projects and GLB files keep it (`js/label.js`)
 - [x] GLB files with their labels and two animations, Straw out and Lid off
 
+## The deer (2026-12-30)
+From the user's turnaround, hoof, angle and open mouth sheets. **File > Examples > Deer**: with hair, and bald. Made by `tools/examples/deer.mjs`, the hair by `deer-hair.mjs`.
+- [x] The bald deer first, then hair on top as two parts of its own, Fringe and Mane (the user's idea). The skin underneath is the same
+- [x] Coat traced off the side view, two-toed hooves with dew claws, and a tail that is purple from behind when it is up and pink when it is down
+- [x] Both of his back views are poses: **Back 1** (head up, tail down) and **Back 2** (head down, tail down). Also Standing, Looking up and Looking down
+- [x] Rigged face: 15 expressions and 20 sliders. His mouth opens right into the corners. **Cute smile** is the mouth from the sheet, **Happy** opens wider (both the user's ideas)
+- [x] Two animations: Walk and Idle
+- [x] Every lock of hair has two bones, ready for physics
+- [x] New tool, asked for by the user: `node tools/skincheck.mjs` colours a posed character where the skin tears (red), squashes (blue) or folds (yellow)
+- [x] Recipes: `except` keeps shut lips on their own bones, `fadeBones` stops fine tears where more than four bones share the skin (MATHS.md)
+
 ## Table for two: the new Thin cat, and a splash (2026-12-29)
 On the [restaurant page](https://liangforstudy.github.io/3D-Editor/experiments/restaurant/).
 - [x] The cat has his new head, and sleeps with his own eyelids instead of two loose pieces

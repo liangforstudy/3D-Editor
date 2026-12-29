@@ -74,5 +74,11 @@ node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmati
 - Side spots are copied to the far side, because a sheet shows only one side. Say so.
 - Stay under 480,000 triangles for the whole scene; about 350,000 or less is kinder to a phone.
 
+## Check the skin when it bends
+```
+node tools/skincheck.mjs my-character.json skin.png
+```
+Poses a rigged character in the real app and colours him: red is stretched, blue is squashed, yellow is folded over. It tries every pose, expression and animation, and lists the worst first with the spot. `--bend 35` also bends every joint by itself, `--only "Walk 1;Happy"` picks poses, `--parts Body` leaves hair and eyes out, which makes it easier to see. Fine red lines between the legs mean more than four bones share the skin: use `fadeBones`. Tears at a joint: `softenNear`.
+
 ## Check the tools
 `npm run test:some -- tools` (also part of `npm test`).

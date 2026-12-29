@@ -37,7 +37,7 @@ function makeShape(s,where){
     const segs=P.slice(1).map((p,i)=>capsule(P[i],p,R[i],R[i+1])); d=p=>{ let m=1e9; for(const f of segs) m=Math.min(m,f(p)); return m; };
     const m=Math.max(...R); lo=[0,1,2].map(i=>Math.min(...P.map(p=>p[i]))-m); hi=[0,1,2].map(i=>Math.max(...P.map(p=>p[i]))+m); }
   else throw Error(`${where}: unknown type "${t}". Use sphere, ellipsoid, capsule, box or tube.`);
-  return {d,lo,hi,blend:s.blend,cut:!!s.cut,joint:s.joint,reach:s.reach,side:s.side||''};
+  return {d,lo,hi,blend:s.blend,cut:!!s.cut,joint:s.joint,reach:s.reach,side:s.side||'',except:s.except&&field(shapeList(s.except,where+' except'),0)};
 }
 function capsule(a,b,ra,rb){ const ba=V.sub(b,a), bb=V.dot(ba,ba)||1e-12;
   return p=>{ const pa=V.sub(p,a), h=clamp(V.dot(pa,ba)/bb,0,1); return V.len(V.sub(pa,V.mul(ba,h)))-lerp(ra,rb,h); }; }
@@ -188,7 +188,7 @@ function skeleton(list){ if(!Array.isArray(list)) throw Error('joints must be a 
   function add(W,ids,p,k){ const w=[1]; for(let i=1;i<ids.length;i++){ const b=out[ids[i]], d=V.norm(V.sub(b.p,out[ids[i-1]].p)), s=ease(.5+V.dot(V.sub(p,b.p),d)/b.bend); for(let q=0;q<i;q++) w[q]*=1-s; w.push(s); } ids.forEach((id,i)=>{ W[id]+=w[i]*k; }); }
   return {joints:out,chain,add,single:n=>typeof n==='string'&&by.has(n)?out[by.get(n)].id:undefined}; }
 // Weights at a point of a part made of shapes: the shapes right here share it, others don't.
-function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.joints.length), D=shapes.map(s=>boxDist2(p,s.lo,s.hi)<.01?s.d(p):Math.sqrt(boxDist2(p,s.lo,s.hi))), m=Math.min(...D);
+function shapeWeights(sk,shapes,reach){ return p=>{ const W=new Float64Array(sk.joints.length), D=shapes.map(s=>s.except&&s.except(p)<0?1e6:boxDist2(p,s.lo,s.hi)<.01?s.d(p):Math.sqrt(boxDist2(p,s.lo,s.hi))), m=Math.min(...D);
   shapes.forEach((s,i)=>{ const k=clamp(1-(D[i]-m)/(s.reach??reach),0,1); if(k>0) sk.add(W,s.ids,p,k*k); }); return W; }; }
 // Even weights out between neighbours, so skin that folds or stretches doesn't pleat.
 // `near` (0-1 per point) keeps it to one region. Only points in it, and bones that reach it, are
@@ -207,7 +207,9 @@ function softer(ws,F,times,near){ if(!times) return ws; const J=ws[0].length, n=
   return ws.map((_,v)=>A.subarray(v*J,v*J+J)); }
 // How far inside a region (a list of shapes) each point is, 0 to 1. Points fade in over `soft`.
 function region(P,z,where){ const f=field(shapeList(z.within,where),0), soft=num(z.soft,where+' soft',.04), out=new Float32Array(P.length/3); for(let v=0;v<out.length;v++) out[v]=clamp(.5-f([P[v*3],P[v*3+1],P[v*3+2]])/soft,0,1); return out; }
-function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.reduce((q,i)=>q+W[i],0)||1; while(o.length<4) o.push(0); return [o.map(i=>i+1),o.map((i,k)=>o.indexOf(i)===k?W[i]/s:0)]; }
+// The four strongest bones at a point. Where more than four share the skin, the fifth is dropped, and the place where it swaps
+// with the fourth shows as a line. `fade` takes the fifth's share off the other four first, so bones come and go at zero.
+function top4(W,fade){ const all=[...W.keys()].sort((a,b)=>W[b]-W[a]), o=all.slice(0,4), low=fade?W[all[4]]||0:0; if(low>0&&W[o[0]]-low>1e-6) W=W.map(w=>Math.max(0,w-low)); const s=o.reduce((q,i)=>q+W[i],0)||1; while(o.length<4) o.push(0); return [o.map(i=>i+1),o.map((i,k)=>o.indexOf(i)===k?W[i]/s:0)]; }
 
 /* ---------- shapes (blend in on top of the pose, see morph.js) ----------
    recipe.shapes: [{name, joint, turn:[x,y,z] degrees, value, parts:{"Part": how}}]. With a joint
@@ -387,7 +389,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
   const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
-  recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W); J.push(...j); WT.push(...w); };
+  recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W,part.fadeBones); J.push(...j); WT.push(...w); };
     if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend); const split=part.split&&splitBody(recipe,part,where);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
       // A layer is a thin skin over an earlier part, kept only where its shapes are
