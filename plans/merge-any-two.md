@@ -128,15 +128,19 @@ Not started. Thin cat + Dalmatian first.
 **Decided by the user**
 - Before the big **Merge** button you choose **1 head** or **2 heads**. 2 heads is today's merge.
 - With 1 head, one absorbs the other. A random tug of war decides who; there is no choice of winner, as the player can pick the other one again on the turntables afterwards.
-- Then it says "CONGRATULATIONS! You absorbed Thin cat!", with the name of whoever was absorbed.
-- The winner looks the same as before. The joke: **if the cat wins, he took the Dalmatian's glasses**.
+- The winner looks the same as before. He looks down at his body and feels it, then looks at us in confusion. Then the words: "CONGRATULATIONS! You absorbed cat!" Just "cat", not "Thin cat". No burp.
+- The joke: **if the cat wins, he took the Dalmatian's glasses**. They don't fly or fall: while the heads go through each other, the rims pass through too and end up cleanly on the cat, straight and fitting.
+- **The Mix slider works with 1 head too.**
+- **An option on the merged page separates only the heads**: the body stays one.
 
 **Suggested by Claude, not decided**
-- The loser notices while he sinks in. Arm, leg and tail first, the head last, one ear poking out for a moment. The winner wobbles like jelly and pats his belly.
+- The loser notices while he sinks in. Arm, leg and tail first, the head last.
+- With 1 head the line runs down the middle of the face: Divide at hard gives half a cat face and half a dog face, at soft they blend.
+- The option is a switch in Moves, 1 head | 2 heads, that also brings the heads back together.
 - Pull apart: the loser pops back out, annoyed. If the cat won, the Dalmatian takes his glasses back.
 - Two Thins: "You absorbed... yourself?"
 
-**New work:** the inner arm and leg sink in today; the loser's head, outer arm, outer leg and tail don't yet.
+**New work:** the inner arm and leg sink in today; the loser's head, outer arm, outer leg and tail don't yet. The slider needs a one-headed body to morph: today's models have two heads.
 
 ## Still to decide
 - Smooth or choppy: decided from the rough test
