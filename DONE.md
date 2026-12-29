@@ -1,5 +1,11 @@
 # Done
 
+## Running on four legs, his paws and ankles no longer clash (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), whichever end he runs with in front.
+- [x] Like the pushmi-pullyu horse: the pair of legs at the end that leads tucks in, and the other pair goes round the outside (`pass` in `four.js`)
+- [x] Every leg steers clear of the other three: thighs, shins, ankles and paws (`clear` in `solve`, `idle.js`). At a run two legs touched 45% of the time, up to 15 cm deep; now about 0.1%. Trot: 25%, now 0.6%
+- [x] A paw on the floor still stays where it is. In a tight bend two legs can brush for a moment
+
 ## He starts with the newest brain, and stops on all fours (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
 - [x] The page starts with "Up on one knee" and its newest copy, "Own balance". For people who were here before too, once
