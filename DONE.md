@@ -1,5 +1,14 @@
 # Done
 
+## Hints on the loading screen (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] "Did you know that you can poke him?" is on the loading screen now, as plain text, and no longer pops up over the picture
+- [x] A second hint on phones, while both switches are off: shaking and tipping the phone, and where to turn them on. Each visit starts with the other hint
+
+## A handspring says "Doing a trick!" (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] Top left, while he does a handspring: "Doing a trick!", and in small "Handspringing - running" (or "walking" when he goes into it slowly). Also in the replay
+
 ## Character Merger: two Thin cats merge (2026-12-29)
 On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
 - [x] The page has its new name, Character Merger. The address stays the same
