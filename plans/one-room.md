@@ -2,7 +2,7 @@
 
 The user, 2026-12-29: "can you make the character select / merge scene and the slider / mixer scene share the same room and use one interconnected system? So that we can add on more stuff on top of them? Let's plan first, I'll let the next agent do this task."
 
-**Status: planned, not started.** Page: [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). Source: branch `merging-characters`, `tools/catdog/`. Read `AGENTS.md`, then `tools/catdog/README.md` and `tools/catdog/full/README.md` on that branch. What the page should do next is in [merge any two](merge-any-two.md); this plan is only about what it stands on.
+**Status: step 0 done (2026-12-29), next is step 1.** Page: [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). Source: branch `merging-characters`, `tools/catdog/`. Read `AGENTS.md`, then `tools/catdog/README.md` and `tools/catdog/full/README.md` on that branch. What the page should do next is in [merge any two](merge-any-two.md); this plan is only about what it stands on.
 
 ## The goal
 One place that the camera moves around in, from the first turntable to the last slider. Choosing, merging, absorbing, mixing and pulling apart happen in the same room, on the same floor, in the same light, with nothing swapped behind a fade. A new character, animation, room, button or effect is one entry in one list.
@@ -49,7 +49,7 @@ One page, one canvas, one renderer. Five parts, each in a file of its own.
 ## Steps
 Each step leaves the live page working and is published by itself. Show the user each one.
 
-- [ ] **0. Pictures to compare with.** A script that saves the page at about 25 fixed moments: choosing, every merge at a few seconds, Mix at -100, -50, 0, 50, 100, the three poses, half a fold, both absorbs. Run it before and after every step. Without this you won't see what you broke
+- [x] **0. Pictures to compare with** (2026-12-29). `tools/catdog/pictures.mjs` on the branch: 59 pictures at fixed moments, about 5 minutes, then a comparison that names every difference. An unchanged page gives the same pictures each time. **Run it before and after every step**, how is in `tools/catdog/README.md`, "Pictures before and after a change". It doesn't see stutter or a flicker during a hand-over, nor Tune, Light mode, wide windows and changing pairs inside Mix: the page's own tests or your eyes are needed there
 - [ ] **1. One cast.** `cast.js` for `PAIRS`, `WHO`, `needs`, the names and the words. No change to be seen
 - [ ] **2. One stage.** `stage.js`. The turntables and the whole bodies move onto it: their rooms are already the same, so this is the easy half. The page inside the page still does Mix
 - [ ] **3. Mix moves in.** `startSlide` becomes `halves.js`, on the same stage, in the same room as the merge, with the lighting switch and the turntable switch. The iframe and the crossfades go: `G.shot`, `HERE`, `THERE`, `land`, `pull`, `toMix` and `fromMix` become camera moves. This is the big one
