@@ -14,6 +14,10 @@ The third tab of the cat and dog page. The Bust tab stays as it was (the user, 2
 - **The third tail is split exactly down the middle.**
 - **First time:** they push at each other's head and body with the free arm.
 
+## Two Thins (2026-12-29)
+`FULL=two-thins` in front of `prep.mjs`, `stills.mjs`, `check.mjs`, `jumps.mjs` and `speed.mjs`. In the code the one on the viewer's right is still called Dog or D; what only a Dalmatian does hangs on `dog` (from `kind` in the file), and `PAIRED` is off when both are the same.
+Known: in the 1st time their arms go 4 cm into each other at 4.4 s, in the borrowed shoving.
+
 ## Checks
 ```
 node tools/catdog/full/stills.mjs a.jpg 0:3.4,0:9.5@30     # scene:second, @turns the view

@@ -7,8 +7,8 @@ swap("await import('three')","await import('https://cdn.jsdelivr.net/npm/three@0
 fs.mkdirSync(at('../../out/page/'),{recursive:true});
 for(const [name,slide,squish] of [['cat-dog','catdog','squish'],['two-cats','twocats','squish-cats']]){ const has=f=>fs.existsSync(at('../../out/'+f)); for(const [side,file] of [['R','right'],['L','left']]) if(has(`${slide}/slide-${side}.json`)) fs.copyFileSync(at(`../../out/${slide}/slide-${side}.json`),at(`../../out/page/${name}-${file}.json`)); if(has(slide+'/fold.json')) fs.writeFileSync(at(`../../out/page/${name}-fold.json`),zip(read(`../../out/${slide}/fold.json`))); if(!has(squish+'/data.json')) continue;
   const d=JSON.parse(read(`../../out/${squish}/data.json`)); for(const m of d) for(const k of ['D','fi','fa','dk','spot']) delete m.body[k]; fs.writeFileSync(at(`../../out/page/${name}-busts.json`),zip(JSON.stringify({data:d,grid:JSON.parse(read(`../../out/${squish}/grid.json`))}))); }
-// the whole bodies, for the Full body scene (full/prep.mjs); so far only the cat and the dog
-if(fs.existsSync(at('../../out/full/cat-dog.json'))) fs.writeFileSync(at('../../out/page/cat-dog-full.json'),zip(read('../../out/full/cat-dog.json')));
+// the whole bodies, for the Full body scene (full/prep.mjs): the cat and the dog, and two Thin cats
+for(const n of ['cat-dog','two-thins']) if(fs.existsSync(at(`../../out/full/${n}.json`))) fs.writeFileSync(at(`../../out/page/${n}-full.json`),zip(read(`../../out/full/${n}.json`)));
 const HEAVYJS=read('open/heavy.js').replace('/*UNPACK*/',()=>read('full/unpack.js').trim());
 const put={SOFT:'const SOFT=`'+SOFT+'`;',SCENE:read('../squish/gpu.mjs').replace('export const gpu','const gpu')+'const setup='+s+';',HEAVY:HEAVYJS,FULL:full(),TOUCH:read('open/touch.js').trim(),MERGE:read('merge.js').replace('/*DEF*/',()=>read('../squish/settings.json').trim())};
 let page=read('page.html'); for(const k in put){ if(page.split('/*'+k+'*/').length!==2) throw Error('no place for '+k); page=page.replace('/*'+k+'*/',()=>put[k]); }

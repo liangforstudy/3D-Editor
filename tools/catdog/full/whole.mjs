@@ -1,6 +1,6 @@
 // The Thin cat and the Dalmatian as whole characters, both arms, both legs, standing straight on x = 0, for the full body merge.
 // They are the busts' bodies (../../squish/bust.mjs) with everything the busts leave out. When merged, the movement in scene.js brings them to the shape of the posed pair.
-import {half,catTrunk,thigh,flop,grip,load} from '../../examples/merge.mjs'; import {field,shapeList} from '../../../js/maths.js';
+import {half,catTrunk,thigh,flop,grip,load} from '../../examples/merge.mjs'; import {field,shapeList} from '../../../js/maths.js'; import {ownSides} from '../../examples/thin-cat-sides.mjs'; import {secondThin} from '../../examples/second-cats.mjs';
 const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k), len=a=>Math.hypot(...a), r4=x=>Math.round(x*1e4)/1e4;
 const POINTS=s=>s.points||(s.from&&s.to?[s.from,s.to]:[s.at||s.from]), setPoints=(s,P)=>{ if(s.points) s.points=P; else if(s.from&&s.to) [s.from,s.to]=P; else if(s.at) s.at=P[0]; else s.from=P[0]; return s; };
 // As in merge.mjs, but nothing goes outwards: that is for two heads on one body, and comes with the merge.
@@ -8,6 +8,8 @@ const CATFIT={Hips:[0,-.05,.06],Spine:[0,-.05,.075],Chest:[0,-.05,-.03],Neck:[0,
 const DOGFIT={Hips:[0,.036,0],Neck:[0,.036,0],Head:[0,.036,0],Shoulder:[0,.036,0],Elbow:[.065,.036,0],Wrist:[.125,.036,.02],Hip:[0,.036,0],Thigh:[0,.0307,0],Knee:[0,.02,0],Hock:[0,.006,0],Toes:[0,0,0],'Tail 1':[0,.036,0],'Tail tip':[0,.036,0]};
 const CAT=name=>half(thigh(load('thin-cat-open')),{name,side:'R',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
 const DOG=name=>half(thigh(flop(grip(load('dalmatian-open')))),{name,side:'L',both:true,spots:'Spots',stiff:1.7,heavy:{Body:1,fine:1,rest:1},scale:1.05,down:true,fit:DOGFIT});
+// The second Thin of two: his own marks on head and body (the user, 2026-12-26: no copies), on the other side of the line. He keeps the name Dog, as the code calls whoever stands on the viewer's right.
+const THIN2=name=>half(thigh(secondThin(ownSides(load('thin-cat-open')))),{name,side:'L',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
 const TIPS=/ (index|middle|ring|pinky|thumb|toe|jaw) tips?( [LR])?$| head top$/;
 const tidy=o=>Array.isArray(o)?o.map(tidy):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined).map(([k,v])=>[k,tidy(v)])):typeof o==='number'?r4(o):o;
 function recipe(h){ const T=h.trunk.map((j,i)=>({name:j.name,at:[0,j.at[1],j.at[2]],...(i?{parent:h.trunk[i-1].name,bend:.2}:{})})), B=h.parts.find(p=>p.name===h.name+' body');
@@ -18,4 +20,4 @@ function recipe(h){ const T=h.trunk.map((j,i)=>({name:j.name,at:[0,j.at[1],j.at[
 // The trunk alone, for the melting: no arms and legs, but the round tops of both.
 const isLimb=s=>{ const j=[s.joint||[]].flat(); return j.some(n=>/ (shoulder|elbow|wrist|hip|thigh|knee|hock)( [LR])?$/.test(n)); }, isTail=s=>/ tail/.test([s.joint||[]].flat().join());
 export const trunkField=(R,name)=>{ const B=R.parts.find(p=>p.name===name+' body'), at=n=>R.joints.find(j=>j.name===name+' '+n).at; const keep=B.shapes.filter(s=>{ if(isTail(s)) return false; if(!isLimb(s)) return true; const P=POINTS(s), m=mul(P.reduce(add),1/P.length), sd=m[0]>0?'L':'R', leg=/ (hip|thigh|knee|hock)/.test([s.joint].flat().join()); return leg?m[1]>at('hip '+sd)[1]-.04:len(sub(m,at('shoulder '+sd)))<.085; }); return field(shapeList(keep,'t'),B.blend??.03,true); };
-export const wholes=()=>{ const own=recipe(DOG('Dog')); return {cat:recipe(CAT('Cat')),dog:recipe(catTrunk(DOG('Dog'),CAT('Dog'))),own}; };
+export const wholes=(pair='cat-dog')=>{ if(pair==='two-thins'){ const dog=recipe(THIN2('Dog')); return {cat:recipe(CAT('Cat')),dog,own:dog,kinds:['cat','cat']}; } const own=recipe(DOG('Dog')); return {cat:recipe(CAT('Cat')),dog:recipe(catTrunk(DOG('Dog'),CAT('Dog'))),own,kinds:['cat','dog']}; };
