@@ -16,6 +16,12 @@ In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald 
 - [x] Recipes: `pins` move chosen spots of skin exactly, and `turn` rolls an eyeball (MATHS.md)
 - Not changed: the closed-mouth Thin cat, and the one on the Character Merger page
 
+## Character Merger: armpits (2026-12-29)
+On the [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/), on the turntables and in Tune, **On their own**.
+- [x] Arms can go up without the skin webbing, tearing or folding into a lump: both cats and the Dalmatian, in every animation
+- [x] The Medium sized cat has fur under his arms. He was bald there
+- [x] Raised arms no longer flip over in a single frame (Big stretch, Picked!, Wave hello)
+
 ## Character Merger: 1 head, one absorbs the other (2026-12-29)
 On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/), Thin cat + Dalmatian.
 - [x] A switch above Merge: 1 head or 2 heads
