@@ -149,5 +149,7 @@ The user liked the Mirror and asked for a second 1st time, picked at random or i
 
 **New work:** the inner arm and leg sink in today; the loser's head, outer arm, outer leg and tail don't yet. The slider needs a one-headed body to morph: today's models have two heads.
 
+**Before building much more on this page,** see [one room](one-room.md): choosing, merging and Mix are to share one room and one system.
+
 ## Still to decide
 - Smooth or choppy: decided from the rough test

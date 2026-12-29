@@ -104,6 +104,7 @@ The code is on the branch `merging-characters`. Notes: [merging characters](plan
 - [ ] Choose who goes in slot A and slot B. They stand on their own sides, then press Merge. Both can be the same character
 - [ ] Two ways to watch it: bust (head and shoulders, as today) and full body
 - [ ] Moving between the three poses instead of switching: to sit, his left hand paw reaches down and he lowers himself; to get up, his legs unfold and he pushes himself up. The side swaps sometimes. (Between the two sitting poses: done 2026-12-28, with a hand on the floor and a player in Slide. Left: Standing to sitting and back)
+- [ ] **One room:** choosing, merging and Mix in the same room, on one system that new things can be added to. Planned for the next agent, not started ([plan](plans/one-room.md))
 - [ ] Two of the same cat, each with his own acting: Thin meets a mirror or an impostor (random, or chosen in the settings), Medium shoves his twin ([steps 4a to 4e](plans/merge-any-two.md))
 - [ ] 1 head or 2 heads, chosen before Merge: with 1 head, a random tug of war decides who absorbs the other. If the cat wins, he took the glasses ([plan](plans/merge-any-two.md))
 - [ ] More merge patterns, besides hard, soft and the slider between them

@@ -1,0 +1,88 @@
+# PLAN: one room for Character Merger
+
+The user, 2026-12-29: "can you make the character select / merge scene and the slider / mixer scene share the same room and use one interconnected system? So that we can add on more stuff on top of them? Let's plan first, I'll let the next agent do this task."
+
+**Status: planned, not started.** Page: [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). Source: branch `merging-characters`, `tools/catdog/`. Read `AGENTS.md`, then `tools/catdog/README.md` and `tools/catdog/full/README.md` on that branch. What the page should do next is in [merge any two](merge-any-two.md); this plan is only about what it stands on.
+
+## The goal
+One place that the camera moves around in, from the first turntable to the last slider. Choosing, merging, absorbing, mixing and pulling apart happen in the same room, on the same floor, in the same light, with nothing swapped behind a fade. A new character, animation, room, button or effect is one entry in one list.
+
+## How it is today (measured 2026-12-29)
+Two pages, one inside the other. `index.html` is the opening. It loads `app.html` in an iframe **for each pair**, and they talk through about ten functions (`F.cue`, `play`, `pull`, `leave`, `choose`, `picked`, `mix`, `rest`, `carryOn`, `bye`, and `parent.OPEN`).
+
+| Scene | Code | Room | What it draws |
+|---|---|---|---|
+| Turntables | `open/open.html`, `open/moves.js` | dark 0x3a4249, fog, two wooden turntables, warm sun | light models with bones (idles, dizzy) |
+| Merging, tug of war | `full/scene.js`, `mirror.js`, `absorb.js`, played by `merge.js` | the same dark room, written out again, one big turntable | whole bodies that melt together |
+| Mix, sitting, 1 head slider | `startSlide` in `page.html` | light grey 0x59636b, plain floor, white sun, no turntable | two halves each, that morph across the line |
+| Bust | `squish/film.mjs`, `gpu.mjs` | its own | busts. Not reachable from the opening |
+
+- **3 WebGL canvases are alive with one pair loaded, 4 with two pairs.** Each has its own renderer, lights, shadows and shader programs, and every iframe loads the 241 KB page again.
+- **The change of room is acted, not real.** `G.shot`, `HERE`, `THERE` and `aim` in `scene.js` blend one room's colours into the other's while two canvases crossfade (`land`, `pull`, `toMix`, `fromMix` in `page.html`).
+- **`who`, `P` and `FAMILY` are fixed when the page loads.** That is why another pair needs another iframe.
+- **Who can do what is written in five places:** `PAIRS` (open.html), `WHO` and `needs` (page.html), `pairs.mjs`, `whole.mjs`, and `n===3` for "the cat wins".
+
+## The new shape
+One page, one canvas, one renderer. Five parts, each in a file of its own.
+
+1. **Stage** (`stage/stage.js`): the only renderer, scene, camera, lights, floor and turntables. Knows nothing about cats. A **room** is an entry in `ROOMS` (colours, lights, fog, floor, props); `stage.room(name, seconds)` changes it for real. The camera has named **shots** in `SHOTS` (choose, merge, party, mix, sit) and glides between them. The menus tell it how much of the window they cover (`setViewOffset`, as now).
+2. **Cast** (`stage/cast.js`): one list of characters (name, file, size, what he wears) and one of pairs (what they can do: film, 1 head, mix, fold; how the line runs; what the words say). Everything else asks this list. It replaces the five places above.
+3. **Bodies** (`stage/bodies/*.js`): the three kinds of model, each behind the same few functions, all in the one scene:
+   `load(pair)`, `show(on)`, `at(state)` (put him exactly there), `stance()` (where he stands and how, for handing over), `free()`.
+   `table.js` from open.html and `moves.js`, `whole.js` from `full/scene.js`, `halves.js` from `startSlide`. **Keep the three models and their shaders.** Making them one model is a different, much bigger job, and isn't needed.
+4. **Director** (`stage/director.js`): the only thing that knows what comes next.
+   `choosing -> meeting -> merging -> merged (2 heads) -> apart`, with `tug -> absorbing -> single (1 head)` beside it. Each state has `enter`, `tick`, `leave`, a shot, a room, and which menus show. **Skip** and the first-time counting live here once, instead of in `hurry`, `rush`, `FULL.skip` and `next`.
+5. **Menus** (`stage/menus.js`): Moves, Mix, Tune and the turntables' panel, made from lists. A button belongs to a state and calls the director. No `f-` copies of the controls.
+
+**Adding things afterwards**
+
+| To add | Do this |
+|---|---|
+| a room | one entry in `ROOMS` |
+| a character or a pair | one entry in the cast, and his files |
+| an idle | one entry in `CLIPS` (`moves.js`, as now) |
+| a merge like the Mirror or the Impostor | one script file, named in the pair |
+| a step in the story (glasses switches, splitting only the heads, grooming) | one state or one button in its list |
+| an effect (confetti, stars, water) | one file with `start`, `tick`, `stop`, added to the stage |
+
+## Steps
+Each step leaves the live page working and is published by itself. Show the user each one.
+
+- [ ] **0. Pictures to compare with.** A script that saves the page at about 25 fixed moments: choosing, every merge at a few seconds, Mix at -100, -50, 0, 50, 100, the three poses, half a fold, both absorbs. Run it before and after every step. Without this you won't see what you broke
+- [ ] **1. One cast.** `cast.js` for `PAIRS`, `WHO`, `needs`, the names and the words. No change to be seen
+- [ ] **2. One stage.** `stage.js`. The turntables and the whole bodies move onto it: their rooms are already the same, so this is the easy half. The page inside the page still does Mix
+- [ ] **3. Mix moves in.** `startSlide` becomes `halves.js`, on the same stage, in the same room as the merge. The iframe and the crossfades go: `G.shot`, `HERE`, `THERE`, `land`, `pull`, `toMix` and `fromMix` become camera moves. This is the big one
+- [ ] **4. One director and one set of menus.** Delete what steps 2 and 3 left behind
+- [ ] **5. Prove it.** Add one small thing using only the lists, such as a second room, and write down in the README how it went
+
+## Watch out for
+- **Hand-overs must be exact.** The three models only match at certain moments: the turntable character and the merge's first moment (`bake.mjs` catches it from the scene's own shader), and the merged body standing with Mix at 0. Swap there and only there, in one frame. If two models are visible together they flicker.
+- **The skins look different in the two rooms today**, because the light does. When Mix moves into the merge's room, compare the fur and the white with the pictures from step 0 and ask the user, don't tune by yourself.
+- **The graphics chip's limits.** The whole bodies use 13 of 16 attributes and the fold 15. Nothing can simply be added per point.
+- **Programs are compiled in the background** (`WARM` in `open/heavy.js`), or the turntables stutter on a GTX 1050. One renderer means all of them are compiled in the same one: keep it gentle, one model a frame.
+- **Memory (iPhone).** The iframes also cleaned up: removing one freed everything. Now every body needs a real `free()`. Load one pair at a time, keep Light mode and the way it switches itself on after a crash. Before, on 2026-12-28: about 465 MB at most while loading, then 230 to 380 MB. It must not get worse.
+- **Globals.** `scene.js`, `gpu.mjs` and `film.mjs` put things on `G` or `globalThis`, and `startSlide` reads `P` and `who` directly. Each body must work twice in a row with different pairs.
+- **1 head** hands over between two bodies four times (`absorb`, `release`, `single`, `FIT` in two places). It is the best test of the new system, and should end up as one short script.
+- **Names people already have saved:** `cat-and-dog-merges`, `-merges-thins`, `-heads`, `-light` and the Tune settings (`full-body-squash-and-waves-2`). Keep them. Old addresses (`#dog-merge`, `/merging/`, `/twins/`) must still open something sensible.
+- **Work from other sessions lands on this page often.** Tell the user when you start and when you finish, and rebase daily. A half-moved page on the branch would block everybody else, so finish each step before the next.
+
+## Must stay as it is (decided by the user)
+- Splash, two turntables, swipe to change, press Merge. The merge begins when they touch. Confetti from the bottom corners the first time.
+- The two walk round each other when they stand on swapped sides, and stay there after pulling apart.
+- Pull apart gives what the line says.
+- The menus fly in while the camera glides. The divider, the slider rows and the tick on iPhone are the user's own Mixmo recipes.
+- 1 head: tug of war, the Mix line, the two matching heads slide together, he looks down and then at us. The glasses never fly and never sink in.
+- The Bust scene is kept as busts.
+- Spun turntables make them dizzy.
+
+## Done when
+- One canvas and one renderer on the page, whichever pair is chosen, and no iframe.
+- Going from choosing to Mix and back never changes the room unless the user asks for another room.
+- The pictures from step 0 match, apart from the light in Mix, which the user has seen and accepted.
+- All the page's tests pass: `absorb-check`, `thins-check`, `moves-check`, `check` (in `open/`), `mix-check`, `tabs-check`, `touch-check`. They reach into the iframe with `p.frames()`, so each needs changing in step 3: change how they find things, not what they expect. Together they take about 45 minutes here, so run them in the background.
+- The user has tried it on their iPhone and on the laptop with the GTX 1050.
+
+## Ask the user first
+1. **Which room?** Claude suggests the dark one with the wooden turntable, everywhere. The light grey one could stay as a second room to choose.
+2. **In Mix, does he keep standing on the wooden turntable,** also when he sits? Claude suggests yes: it is 2.4 m across, but check the feet and tails in both sitting poses.
+3. **Bust:** leave it in the old `app.html`, unlinked as now, or bring it into the new system at the end? Claude suggests leaving it.
