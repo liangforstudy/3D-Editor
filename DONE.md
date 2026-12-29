@@ -1,5 +1,13 @@
 # Done
 
+## Character Merger: 1 head, one absorbs the other (2026-12-29)
+On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/), Thin cat + Dalmatian.
+- [x] A switch above Merge: 1 head or 2 heads
+- [x] With 1 head they have a tug of war, and who wins is random. The winner's skin creeps over the other's side, down his arm and leg, and the heads go through each other
+- [x] The winner looks down at himself, feels his belly, then looks at us, confused. "CONGRATULATIONS! You absorbed cat!" (or dog)
+- [x] If the cat wins, the Dalmatian's glasses pass through both heads and end up on him
+- [x] Pull apart plays it backwards, and the Dalmatian gets his glasses back
+
 ## Character Merger: dizzy, and idles (2026-12-29)
 On the [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). The user's ideas.
 - [x] Spin a turntable fast and he gets dizzy when it slows down: he staggers with stars round his head, then shakes it off. The more he was spun, the longer it lasts

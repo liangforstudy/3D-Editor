@@ -123,7 +123,11 @@ The user liked the Mirror and asked for a second 1st time, picked at random or i
 **Mind:** the Medium sized cat's mouth can't open. No character's eyes shut fully yet, so no yawning or sleeping. Today's merge hides the inner arms between the bodies: palms that join in plain view are new work.
 
 ## 1 head or 2 heads: absorbing (the user's idea, 2026-12-29)
-Not started. Thin cat + Dalmatian first.
+**The absorbing itself is live for Thin cat + Dalmatian (2026-12-29).** Next, in this order:
+- [ ] Glasses switches for the cat and the dog
+- [ ] Separating only the heads
+- [ ] The Mix slider with 1 head: a half-and-half face
+- [ ] The other pairs
 
 **Decided by the user**
 - Before the big **Merge** button you choose **1 head** or **2 heads**. 2 heads is today's merge.
