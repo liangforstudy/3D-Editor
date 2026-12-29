@@ -7,6 +7,8 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 - [x] Tails keep their mood, wag faster and wider when he runs, bounce on every step, and their tips flick
 - [x] "Wander about by himself", a switch, on by default
 - [x] Joystick, as in Mixmo's Game mode: drag in the left half of the picture. A small push walks, all the way out runs, up is away from the camera. Keys: WASD runs, with Shift or the arrows he walks
+- [x] Told to go sideways or back while he stands, his top and his weight lean that way first, the leg on that side steps out, and he turns as it lands
+- [x] A smoother run: pictures between his 50 moments a second, a knee that folds before the paw leaves the floor, slightly slower steps, and yellow swinging less than half as far
 - [x] His shadow comes from the dalmatian himself, not from the physics body
 
 ## Idle on two feet (2026-12-29)
