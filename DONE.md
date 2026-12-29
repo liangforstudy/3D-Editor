@@ -1,5 +1,13 @@
 # Done
 
+## Shaking and tilting the phone (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), phones only. Both switches are off by default.
+- [x] "Shake him": a small shake makes him wobble, a hard one knocks him over
+- [x] "Gravity follows the phone": tip the phone and he slides or tumbles downhill. Level is how it was held when it was switched on, or when he last started playing again
+- [x] The phone's question only comes after turning a switch on. A toast says when it works, and what to do if it's blocked
+- [x] The sensor is off while he is paused, in the background, or with both switches off
+- [ ] Not tried on a real phone yet: the strength and the directions
+
 ## Flat paws on two feet (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
 - [x] A new copy, "Flat paws", at the right end of the slider. The older ones are still there to compare

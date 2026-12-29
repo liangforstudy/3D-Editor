@@ -67,7 +67,7 @@ export async function createSim({mj,xml,brains,way,first,ease,two,knee,rand=Math
   // The hand-written idle (idle.js) takes over once he has been up for a moment and is calm. A push or a fall gives him back to the physics and his brain.
   // On two feet he is never calm, so there he only has to have been up for S.after seconds (a slider), and not be falling. Dropping out of 'up' for a quarter of a second starts the count again.
   let idle=null, idling=false, tall=0, bent=0; const trail=[];      // trail: his last 10 seconds, so the idle on two feet can see how he was moving
-  const onTwo=way==='two', canIdle=way==='fours'||onTwo, ripe=()=>onTwo?(!knee||part===3)&&tall>=S.after&&bent===0&&!(idle??=makeIdleTwo(api,{rand,DT})).falling(Array.from(V.q),Array.from(V.v)):S.wait>.5&&calmNow(), calmNow=()=>{ const v=V.v; return Math.hypot(v[0],v[1],v[2])<(S.wait>2?.35:.12)&&Math.hypot(v[3],v[4],v[5])<(S.wait>2?1:.4); };
+  const onTwo=way==='two', canIdle=way==='fours'||onTwo, ripe=()=>S.lean?false:onTwo?(!knee||part===3)&&tall>=S.after&&bent===0&&!(idle??=makeIdleTwo(api,{rand,DT})).falling(Array.from(V.q),Array.from(V.v)):S.wait>.5&&calmNow(), calmNow=()=>{ const v=V.v; return Math.hypot(v[0],v[1],v[2])<(S.wait>2?.35:.12)&&Math.hypot(v[3],v[4],v[5])<(S.wait>2?1:.4); };
   function relax(){ idle??=makeIdle(api,{rand,DT}); idle.start(V.q,V.v,T.map((m,w)=>({hz:m.hz,amp:Math.sqrt(2*m.ms),v:V.v[jv[tail[2*w+1]]]})),trail.slice(-Math.round(S.look/DT)),S.look); T.forEach((m,w)=>{ m.lead=6.283*m.hz*clock+m.ph-idle.tail(w).ph; }); idling=true; }      // the tails keep their mood: same speed, same width, same beat
   function wake(){ if(!idling) return; idling=false; V.v.fill(0); T.forEach((m,w)=>{ const o=idle.tail(w); V.v[jv[tail[2*w+1]]]=o.v; m.ph=o.ph+m.lead-6.283*m.hz*clock; m.ms=o.amp**2/2; }); mj.mj_forward(M,D); views(); fresh(); S.wait=0; S.good=0; tall=bent=0; if(onTwo){ reflex.take(); catching=true; since=100; } }
   function rest(){ S.wait+=DT; const q=idle.advance(); V.q.set(q); V.v.fill(0); mj.mj_kinematics(M,D); views(); }
@@ -82,7 +82,7 @@ export async function createSim({mj,xml,brains,way,first,ease,two,knee,rand=Math
     // The slow way has two halves: one brain bows (one pair up), and once that has held for half a second the other brain brings up the second pair. If they lie flat for a second, back to the bow.
     if(knee){ if(part===1){ ready=!bowing&&lo>.5&&V.x[9*body.waist+6]<-.75?ready+1:0; if(ready>=50){ part=2; fresh(); move.start(); } } S.part=part; }
     if(bow&&(!knee||part===1)){ held=bowing&&hi>.33&&lo<.25?held+1:0; if(held>=25){ bowing=false; fresh(); } flat=hi<.25&&!bowing?flat+1:0; if(flat>=50){ bowing=true; flat=0; } S.half=bowing?1:2; }
-    S.wait+=DT; if(S.again&&(canIdle&&S.idle?!S.up&&S.t>30:S.up?S.wait>4:S.t>(S.fell?20:knee?16:12))) drop();      // with the idle on he is only dropped again if he hasn't got up for 30 seconds, counted from when he fell
+    S.wait+=DT; if(S.again&&!S.lean&&(canIdle&&S.idle?!S.up&&S.t>30:S.up?S.wait>4:S.t>(S.fell?20:knee?16:12))) drop();      // with the idle on he is only dropped again if he hasn't got up for 30 seconds, counted from when he fell
     if(!Number.isFinite(V.q[2])||Math.abs(V.v[2])>40) drop(); }
   // The recorder: every step's pose is kept as it was. Going back only puts a kept pose on show, on a second copy of the body: nothing is worked out again, and the live one waits untouched.
   const NQ=M.nq, W=NQ+8+7, D2=new mj.MjData(M), pel=[body.Bpelvis,body.Tpelvis], tl=[body.Btail,body.Ttail], row=new Float64Array(W);
@@ -121,6 +121,7 @@ export async function createSim({mj,xml,brains,way,first,ease,two,knee,rand=Math
   const hover=q=>{ D2.qpos.set(q); mj.mj_kinematics(M,D2); shown=-1; const z=D2.geom_xpos, R=D2.geom_xmat, s=M.geom_size, t=M.geom_type; let lo=9; for(const g of trunk) lo=Math.min(lo,z[3*g+2]-s[3*g]-(t[g]===3?Math.abs(R[9*g+8])*s[3*g+1]:0)); return lo; };
   const liveStep=step, api={S,M,D,brains,hover,past,hinges,hinge,floorGap,bodies:body,under,look,reach,flatAt,padsXY,padGoals,padLow,padOff,flatShape:l=>paws[l].flat,com:q=>{ D2.qpos.set(q); mj.mj_kinematics(M,D2); shown=-1; const p=D2.xipos, m=M.body_mass; let x=0,y=0; for(let b=1;b<m.length;b++){ x+=m[b]*p[3*b]; y+=m[b]*p[3*b+1]; } return [x,y]; },breath:()=>breath(S.t-S.took),get idling(){ return idling; },get idle(){ return idle; },do:m=>idling&&idle.do(m),tail:(r,w)=>r.subarray(NQ+4*w,NQ+4*w+4),get V(){ return views(); },
     get soreness(){ return sore; }, step(){ const before=S.state; liveStep(); if(before!=='drop'&&S.state==='drop') calm(); else knock(); if(before!=='drop'&&S.state==='drop') mark('auto','Dropped again'); keep(); },
-    drop(){ drop(); calm(); keep(); }, same(){ same(); calm(); keep(); }, push(dx,dy,h=1){ wake(); const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
+    drop(){ drop(); calm(); keep(); }, same(){ same(); calm(); keep(); }, lean(x,y){ const l=Math.hypot(x,y), g=M.opt.gravity, down=9.81; g[0]=l?down*Math.sin(l)*x/l:0; g[1]=l?down*Math.sin(l)*y/l:0; g[2]=-down*Math.cos(l); S.lean=l; if(l) wake(); },      // which way is down: how far the floor slopes (radians) towards x and y. On a slope he is left to the physics: the drawn idle wouldn't feel it
+    push(dx,dy,h=1){ wake(); const v=views().v; v[0]+=dx*h; v[1]+=dy*h; }};
   drop(); return api;
 }

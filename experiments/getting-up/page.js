@@ -1,6 +1,7 @@
 // The page: draws the two dogs on top of the physics, and connects the sliders to their mind (sim.js).
 import {NAMES as NAMES4} from './idle.js';
 import {NAMES2} from './idle-two.js';
+import {makeMotion,hasMotion,mustAsk,IOS,isAllowed,ask as askMotion} from './motion.js';
 import {createSim,DT,TAPE,RUNS,mark,kept,keptTail,keptJolt,keptSim,keptRow,cut} from './sim.js';
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>x<a?a:x>b?b:x, BLUE='#6fa3e8', YELLOW='#f2b632';
 const msg=(t,done)=>{ $('msgT').textContent=t; if(done!==undefined) $('bar').firstElementChild.style.width=Math.max(3,done*100)+'%'; $('bar').hidden=done===undefined; };
@@ -21,7 +22,7 @@ const KEY='gettingUp.v3', store={get(){ try{ return JSON.parse(localStorage.getI
 const NAMES={...NAMES4,...NAMES2}, kindOf=k=>WAYS[k].kind||k;
 const pct=v=>Math.round(v*100)+'%'; let copies=[];
 const SL={ age:["How long they've been merged",0,16,1,14,v=>copies[v]?.name||''], power:['Strength',.3,1.2,.05,.5,pct], floor:['Floor',.2,1.6,.05,1,v=>v<.35?'slippery tiles':v<.6?'smooth wood':v<.85?'worn floor':v<1.2?'dry floor':'carpet'], after:['Idle after (seconds on two feet)',0,10,.5,.5,v=>v?v+' s':'at once'], look:['Look back before idling (seconds)',3,10,1,5,v=>v+' s'], speed:['Speed of time',.1,1,.05,1,v=>v===1?'normal':pct(v)] };
-const TG={ idle:['Idle once he is up',true], quick:['Quick get up from a bow',false], wander:['Wander about by himself',true], again:['Drop him again by himself',true], sore:['Sore knees',false], who:['Colour them blue and yellow',false] };
+const TG={ idle:['Idle once he is up',true], quick:['Quick get up from a bow',false], wander:['Wander about by himself',true], again:['Drop him again by himself',true], shake:['Shake him',false], tilt:['Gravity follows the phone',false], sore:['Sore knees',false], who:['Colour them blue and yellow',false] };
 const val={...Object.fromEntries(Object.entries(SL).map(([k,s])=>[k,s[4]])),...Object.fromEntries(Object.entries(TG).map(([k,s])=>[k,s[1]])),body:false,follow:true,way:Object.keys(WAYS)[0]}; { const o=store.get(); for(const k in val) if(typeof o[k]===typeof val[k]&&(!SL[k]||o[k]>=SL[k][1]&&o[k]<=SL[k][2])) val[k]=o[k]; if(!WAYS[val.way]) val.way=Object.keys(WAYS)[0]; }
 $('t-all').insertAdjacentHTML('beforeend',`<div class="seg" role="group" aria-label="What he does">${Object.entries(WAYS).map(([k,w])=>`<button type="button" data-way="${k}">${w.name}</button>`).join('')}</div>`);
 for(const [k,[name,lo,hi,step,def]] of Object.entries(SL)) $('t-all').insertAdjacentHTML('beforeend',`<div class="sl" data-def="${def}"><label for="${k}">${name}</label><input type="range" id="${k}" min="${lo}" max="${hi}" step="${step}" value="${val[k]}"><span class="val" id="${k}V"></span></div>`);
@@ -302,10 +303,27 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
   stage.where=()=>({dots:spots().map(d=>{ const [x,y]=px(d.at); return {name:sims[saved.way].M.body(d.b).name,x,y}; }),rings:(spots().find(d=>d.b===joint)?.hs||[]).map((h,i)=>({name:h.name,pts:[.6,2.2,4].map(t=>px(around(turns[i],t)))}))});      // for tests
   stage.circle=circle; stage.pose=pose; stage.cam=v=>{ if(v){ [yaw,pitch,dist]=v; } return [yaw,pitch,dist]; }; pose(); addEventListener('resize',size); size(); }
 
+/* ---- shaking and tilting the phone ---- */
+let toastT=0; const toast=(s,ms=2600)=>{ const t=$('toast'); t.textContent=s; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); };
+const SHAKY=['shake','tilt'], TOLD={shake:'Shake is on. Give your phone a shake!',tilt:'Gravity follows your phone. Tip it!'}; let told='';
+// what is right and up on the screen, in the physics (the same as for the joystick)
+const onFloor=(x,y)=>{ const a=bearing(); return [-Math.cos(a)*y-Math.sin(a)*x,-Math.sin(a)*y+Math.cos(a)*x]; };
+const sensor=makeMotion({
+  shook(k,x,y){ if(!val.shake||!sim||sim.S.state==='drop') return; const l=Math.hypot(x,y), a=Math.random()*6.28, [u,v]=l>3?onFloor(x/l,y/l):[Math.cos(a),Math.sin(a)]; sim.push(u,v,.35+2.15*k*k); },
+  // a small shake makes him wobble (0.4 never knocked him over in tests), a hard one throws him down (2.5)
+  tilted(x,y){ sim?.lean(...(val.tilt&&(x||y)?onFloor(x,y):[0,0])); },
+  first(){ if(told){ toast(TOLD[told]); told=''; } },
+  silent(){ told=''; for(const k of SHAKY) val[k]=false; apply(); toast("No motion sensor answered, so it's off again.",5000); } });
+const sensing=()=>sensor.run(hasMotion&&isAllowed()&&(val.shake||val.tilt)&&!!sim&&!paused&&past===null&&!saved&&!clip&&!document.hidden);
+const refused=()=>{ told=''; for(const k of SHAKY) val[k]=false; apply(); toast(IOS?'Motion is blocked. Close your browser completely, open this page again and turn it on.':"Motion is blocked. Allow motion sensors for this page in your browser's settings, then turn it on.",7000); };
+for(const k of SHAKY){ $(k).closest('.sw').hidden=!hasMotion; $(k).addEventListener('change',async()=>{ if(!val[k]){ if(told===k) told=''; if(k==='tilt') sensor.level(); toast(k==='shake'?'Shake is off':'Gravity is normal again'); sensing(); return; } const a=await askMotion(); if(a!=='yes'){ if(a==='no') refused(); else{ val[k]=false; apply(); } return; } if(!val[k]) return; if(sensor.on){ if(k==='tilt') sensor.level(); toast(TOLD[k]); } else told=k; sensing(); }); }
+if(hasMotion){ $('shake').closest('.sw').insertAdjacentHTML('beforebegin',`<p class="tip">Shake your phone to knock him over, or tip it to make him slide.${mustAsk?' Your phone may ask first.':''} Turning both off saves a little battery.</p>`); if((val.shake||val.tilt)&&mustAsk){ const again=async e=>{ if(SHAKY.includes(e.target?.id)||e.target?.closest?.('.sw')) return; const a=await askMotion(); if(a==='tap') return; removeEventListener('click',again,true); if(a==='no') refused(); else sensing(); }; addEventListener('click',again,true); } }      // it was on last time: the first tap may ask again
+else val.shake=val.tilt=false;
+document.addEventListener('visibilitychange',sensing);
 /* ---- every frame ---- */
 let was=0, tick=.016, owed=0, frames=0, since=0;
 const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow'],tail:['Propped up!','Trying to get up'],crab:['Crab!','Trying to get up'],two:['On two feet!','Trying to get up']};
 function words(){ { const ok=!!sim?.idling&&!sim.idle.busy&&sim.idle.doing!==1&&past===null&&!saved&&!clip; for(const b of document.querySelectorAll('[data-move]')) if(b.disabled===ok) b.disabled=!ok; $('moves').hidden=kindOf(val.way)!=='fours'; $('moves2').hidden=$('after').closest('.sl').hidden=$('look').closest('.sl').hidden=$('going').hidden=$('wander').closest('.sw').hidden=kindOf(val.way)!=='two'; stickHint(); } if(clip&&!saved){ $('state').textContent=clip.name; $('sub').textContent=(past*DT).toFixed(1)+' of '+((clip.tape.n-1)*DT).toFixed(1)+' s'; return; } if(saved){ $('state').textContent=saved.name; $('sub').textContent=saved.want?'A pose you like':'A pose you don\'t want'; return; } const S=kept(past??TAPE.n-1).S, one=past===null?sim:keptSim(past), [yes,no]=SAY[WAYS[one.way].kind||one.way], tail=S.up&&S.tail?', on his tail':'', when=[one===sim?'':WAYS[one.way].name,one===sim&&S.age===val.age?'':one.copies[S.age].name].filter(Boolean).map(x=>x+' · ').join(''); $('state').textContent=S.ouch?'Ouch, his knee!':S.state==='drop'?'Dropped in a heap':S.idle?'Idling':S.up?yes:S.fell?'Fell over again':no; $('sub').textContent=S.idle&&S.doing?when+NAMES[S.doing]:S.state==='drop'?when.slice(0,-3):when+(S.up?`It took ${S.took.toFixed(1)} s${tail}`:`${S.t.toFixed(1)} s`); $('score').textContent=sim.S.tries?`${sim.S.ups} of ${sim.S.tries} tries${TAPE.from>0?' · last '+RUNS+' kept':''}`:''; }
 function frame(t){ requestAnimationFrame(frame); const gap=Math.min(.1,(t-was)/1000||0); was=t; tick=gap; if(!paused){ owed+=gap*val.speed; let k=0; while(owed>=DT&&k++<4){ if(past===null){ steer(); sim.step(); } else if(clip&&past>=clip.tape.n-1){ if(film){ film.end(); break; } go(0); } else go(past+1); owed-=DT; } if(k>4) owed=0; }
-  if(draw){ if(paused) stage.pose(); else stage.smooth(clamp(owed/DT,0,1)); stage.circle(); stage.gizmo(); draw(); } player(); frames++; if(t-since>500){ $('fps').textContent=Math.round(frames*1000/(t-since))+' fps'; frames=0; since=t; } if(frames%6===0) words(); }
+  if(draw){ if(paused) stage.pose(); else stage.smooth(clamp(owed/DT,0,1)); stage.circle(); stage.gizmo(); draw(); } player(); sensing(); frames++; if(t-since>500){ $('fps').textContent=Math.round(frames*1000/(t-since))+' fps'; frames=0; since=t; } if(frames%6===0) words(); }
 start().catch(e=>{ console.error(e); msg("This couldn't start: "+e.message+'. Reload to try again.'); });
