@@ -56,11 +56,21 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - `app.html` by itself is still the whole page with Slide, Bust, Full body and Who, for work and tests. Old addresses with `-merge` or `-full` go there.
 - Test: `node tools/catdog/open/check.mjs`.
 
+## Dizzy, and the idles
+(the user, 2026-12-29: "when you turn the turntable, they get dizzy, and then you can view these animations in the animation tab (now the tune tab, will go into its own animations tab in the future)", and "cool idle animations that fit for a character selection screen") All of it is in `open/moves.js`, without three.js: poses as lists of numbers, one matrix per bone.
+- **On the turntables:** they always breathe, blink and look about. Every few seconds one of them does an idle, never both the same. Whoever is swiped in does "Picked!". Spun fast (over about 2 rad/s, most of a turn or more altogether) his arms fly out; once it slows down he is dizzy, for longer the more he was turned. Only that one. `live` in `open.html`.
+- **Tune, On their own** (beside Merging): the list `CLIPS`, with the player. Both do it at once. `#solo` in `page.html`: that page is see-through there, and the opening's own turntables show behind it (`OPEN.stage`). To move it to an Animations tab, move that section. Only inside the opening, not in `app.html` by itself.
+- **A new animation:** one entry in `CLIPS`. The buttons and the turntables pick it up.
+- **Bones:** `bake.mjs` adds four bones for each point, and the joints, to the `turntable-*.json` files. If their layout changes, raise `?v=` in `open.html`.
+- **Before the merge** they ease back to the exact stance the merge begins with (`on` goes to 0), so the change can't be seen.
+- With reduced motion on: no idles and no dizziness by themselves; in Tune they start paused.
+- Test: `node tools/catdog/open/moves-check.mjs [folder]`, about 6 minutes.
+
 ## The controls: where new things go
 (the user, 2026-12-28: "the ui will get more cluttered the more we add stuff on it, can you tidy it up") Laid out like the spirit paws page, the same in all three scenes. The player (scrubber, Play, Slow, Loop) is always there. Everything else sits in one of the tabs:
 - **Moves:** poses and animations. A new animation is one more button in the Move row, three to a line; its own options get a row with a short name in front, like Hand.
 - **Mix:** a dropdown for each end of the slider (the user, 2026-12-28), how much of each, Sweep, and the divide. They are the browser's own `<select>`, and **always hold two different characters (the user, 2026-12-29)**: who is at the other end, or can't be mixed with him yet ("coming soon"), is a disabled option, greyed out. Two of the same is an end of the slider; merged that way on the turntables, the slider starts there and can be moved. `needs` in `page.html` says which two can be mixed. The slider goes towards the character you want; Thin stays on the creature's left whichever end he is picked for. Another pair is loaded by the opening (`choose` in `open.html`), with a small "Working in the background…" in the corner of the scene, and takes over in the same tab and pose. Test: `node tools/catdog/mix-check.mjs`.
-- **Tune:** numbers most people never touch (squash, waves, keyframes, Undo, Copy settings). Slide has nothing to tune yet, so the tab is hidden there.
+- **Tune:** numbers most people never touch (squash, waves, keyframes, Undo, Copy settings). Slide has nothing to tune yet, so the tab is hidden there. In the opening it also has **On their own**, the characters' own animations (see above).
 - **Who:** the characters. The slots A and B go here.
 
 **From the user's own recipes, asked for 2026-12-28:** slider rows as in Mixmo (name, value, ↺ at the far right, faded at its default; the slider alone below). The divider above the controls (`#split`, `the divider` in `page.html`) moves along to the open scene like the tabs and is remembered. Every resize draws at once, or the picture flickers. `open/touch.js`, in both pages: no double-tap zoom, and the iPhone's tick on buttons. Not on buttons in an area that scrolls (the open tab's page): there the switch would stop the scrolling. Test: `node tools/catdog/touch-check.mjs`. The tick, the zoom and the flicker themselves can only be felt and seen on a real iPhone.
