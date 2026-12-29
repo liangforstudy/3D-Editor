@@ -36,9 +36,11 @@ button{position:relative;min-height:44px;padding:4px 6px;border:0;border-radius:
 button[aria-pressed=true]{background:var(--on);color:#2a1810}button:focus-visible{outline:2px solid #fff;outline-offset:1px}button:disabled{opacity:.45}
 @media (min-width:760px){#panel{grid-template-columns:1fr 1.2fr .8fr 1.5fr;gap:16px}}
 @media (max-height:480px){#app{flex-direction:row}#panel{width:310px;align-content:center;grid-template-columns:1fr}}
-#splash{position:fixed;inset:0;z-index:5;padding:24px 24px max(32px,env(safe-area-inset-bottom));background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;transition:opacity .5s,visibility .5s}#splash.gone{opacity:0;visibility:hidden;pointer-events:none}#splash[hidden]{display:none}
-#splash img{display:block;width:min(100%,560px,72vh);aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:#3b1512}#splash b{font-size:clamp(28px,8vw,40px);font-weight:500;line-height:1.15;margin-top:14px}#mid{min-height:36px;display:grid;place-items:center;margin-top:10px;font-size:18px}
+/* The splash fills the screen: a tall picture on an upright phone, picture.jpg when it is wide. 100lvh runs on under Safari's bars; the words stay above them. Top and bottom fade into --bg, the colour Safari gives its bars. */
+#splash{position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 24px max(48px,env(safe-area-inset-bottom));padding-bottom:calc(100lvh - 100svh + max(48px,env(safe-area-inset-bottom)));transition:opacity .5s,visibility .5s}#splash.gone{opacity:0;visibility:hidden;pointer-events:none}#splash[hidden]{display:none}
+#splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}#splash:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(var(--bg),#160e0d00 14%,#160e0d00 54%,#160e0dbb 80%,var(--bg))}#splash b,#mid{position:relative;z-index:1;text-shadow:0 1px 8px #000a}#splash b{font-size:clamp(32px,10vw,52px);font-weight:500;line-height:1.15}#mid{min-height:36px;display:grid;place-items:center;font-size:18px}
 #bar{width:140px;height:6px;border-radius:3px;background:#54403a;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--on);transition:width .3s}#bar[hidden]{display:none}
+@media(max-height:450px){#splash{gap:0;padding-bottom:calc(100lvh - 100svh + max(10px,env(safe-area-inset-bottom)))}#splash b{font-size:24px}#mid{min-height:24px;font-size:16px}#splash img{object-position:50% 30%}}   /* a phone on its side: the words stay below the two of them */
 @media(prefers-reduced-motion:reduce){#splash,#bar i{transition-duration:.01s}}
 </style></head>
 <body><div id="app">
@@ -49,7 +51,7 @@ button[aria-pressed=true]{background:var(--on);color:#2a1810}button:focus-visibl
 <div class="row"><span>Back</span><div class="seg" role="group" aria-label="The cat's back"><button data-choice data-back="" aria-pressed="true">Curled up</button><button data-choice data-back="Low" aria-pressed="false">Low</button></div></div>
 <div class="do"><button id="pull" aria-pressed="false">Pull cloth</button><button id="drop">Drop cloth</button><button id="codes" aria-pressed="false">Body colours</button><button id="home">Reset view</button></div>
 </div></div>
-<div id="splash"><img src="picture.jpg" alt=""><b>Table for two</b><div id="mid"><span id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span><span id="lost" role="alert"></span></div></div>
+<div id="splash"><picture><source media="(max-aspect-ratio:1/1)" srcset="splash-tall.jpg"><img src="picture.jpg" alt=""></picture><b>Table for two</b><div id="mid"><span id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></span><span id="lost" role="alert"></span></div></div>
 <script>window.lost=()=>{ document.getElementById('bar').hidden=true; document.getElementById('lost').textContent="This couldn't load. Check your connection and reload the page."; };</script>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLb" aria-hidden="true"></label>
 <script src="../../js/haptics.js"></script><script type="module" src="main.js" onerror="lost()"></script></body></html>

@@ -19,7 +19,8 @@ A Dalmatian in a high-class restaurant raises his arm to call a waiter, menu in 
 **After changing a character in the app**, he does not change here by himself: run `make-characters.mjs`, raise `?v=` in `main.js` so phones don't keep the old file, and take `picture.jpg` again (the experiments page and the splash both show it):
 `node experiments/restaurant/tools/shot.mjs /tmp/p.png --size 1200x822 --cam .09,1.4,2.3 --at .02,.95,-.62 --fov 38`, then save it as `picture.jpg`.
 
-**The splash** shows `picture.jpg` with a loading bar like Character Merger's. It follows the two characters' downloads and each piece that is built.
+**The splash** fills the screen, with `splash-tall.jpg` on an upright phone and `picture.jpg` when the screen is wide. Take the tall one again too:
+`node experiments/restaurant/tools/shot.mjs /tmp/t.png --size 1000x2150 --cam=-.03,1.45,2.9 --at=-.08,.93,-.62 --fov 55`. It has a loading bar like Character Merger's. It follows the two characters' downloads and each piece that is built.
 
 **Poses** are complete sets of joint turns in `dog-poses.js` and `cat-poses.js`, ready to blend for animation.
 

@@ -6,6 +6,7 @@ On the [restaurant page](https://liangforstudy.github.io/3D-Editor/experiments/r
 - [x] The Dalmatian has his new face too, and looks hopeful while he calls the waiter
 - [x] New picture on the experiments page, and the same one on the splash
 - [x] The splash has a loading bar like Character Merger's
+- [x] The splash fills the whole screen, with a tall picture of its own for phones (2026-12-30)
 
 ## The Dalmatian eases between expressions and blinks (2026-12-29)
 Asked for by the user. **File > Examples > Dalmatian > Dalmatian, expressions**, then **Rig > Model poses**.
