@@ -51,6 +51,7 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Play, pause and loop
 - [ ] Include animation in GLB export
 - [ ] Dalmatian on all fours: getting down and up, a walk, and choosing moves by himself ([plan](plans/dalmatian-all-fours.md)). The player is being built separately
+- [ ] Dalmatian's face in motion: easing from one expression to the next, blinking by himself, a chewing loop, and drinking through a straw. Props: the soda cup with the slogans on its side and back (the user, 2026-12-29: that one is canon, both slogans on purpose) and the coffee cup
 
 ## 5. Sculpting
 - [ ] Mirror for Move, Move Topo and SnakeHook
@@ -135,7 +136,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 
 Other agents do these (the user, 2026-12-26):
 - **Music:** the howls and meows
-- **Faces and expressions**, for sections 14 to 16. Needed: eyes that shut fully, and a mouth that opens on the Medium sized cat, who has none yet
+- **Faces and expressions**, for sections 14 to 16. The Dalmatian on his own has his (2026-12-29, `tools/examples/dalmatian-face.mjs`). Still needed: the same sliders on the cats and the merged pairs, and a mouth that opens on the Medium sized cat, who has none yet
 - **Fingers and feet paws**
 
 ## 15. A paw in the mouth

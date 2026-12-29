@@ -188,11 +188,11 @@ function top4(W){ const o=[...W.keys()].sort((a,b)=>W[b]-W[a]).slice(0,4), s=o.r
 
 /* ---------- shapes (blend in on top of the pose, see morph.js) ----------
    recipe.shapes: [{name, joint, turn:[x,y,z] degrees, value, parts:{"Part": how}}]. With a joint
-   it is automatic. `how` is a list of soft pushes, {at,r,by,scale,puff,mirror} (or `within` shapes in place of r), or {match, blend, within,
+   it is automatic. `how` is a list of soft pushes, {at,r,by,scale,puff,turn,mirror} (or `within` shapes in place of r), {path,to,r} for a line that bends, or {match, blend, within,
    soft, limit, outside, tuck, round, even, smooth, relax, along}: in the turned pose, skin near `within` moves onto the solid made by `match`.
    With `along` (a direction) it only fills hollows: sunken skin slides that way to the surface.
    Two more kinds of push:
-   - `turn` (degrees around x, y, z) rolls what is in reach about `at`, such as an eyeball. In step with the slider it goes in a straight line, so keep turns small
+   - `turn` (degrees around x, y, z) rolls what is in reach about `at`, such as an eyeball. The slider goes there in a straight line, so for big turns give the shape `arc`, which adds a halfway step
    - {pins:[[point, move], ...], r, mirror}: every pinned point goes exactly as far as it says, and the skin between them flows smoothly along, fading out `r` away
      from the pins. A pin with move [0,0,0] holds its spot still. For lids, brows and lips, where neighbours must go different ways */
 // Smooth moves through pins: one bump per pin (Wendland C2, nothing beyond r), sized so together they hit every pin.
@@ -202,12 +202,13 @@ function pinned(h,where){ const r=num(h.r,where+' r'), L=[]; if(!(r>0)) throw Er
   for(let i=0;i<n;i++){ let b=i; for(let j=i+1;j<n;j++) if(Math.abs(A[j][i])>Math.abs(A[b][i])) b=j; [A[i],A[b]]=[A[b],A[i]]; if(Math.abs(A[i][i])<1e-5) throw Error(where+': two pins are in the same place'); for(let j=i+1;j<n;j++){ const k=A[j][i]/A[i][i]; if(k) for(let c=i;c<n+3;c++) A[j][c]-=k*A[i][c]; } }
   for(let i=n-1;i>=0;i--) for(let a=n;a<n+3;a++){ let x=A[i][a]; for(let j=i+1;j<n;j++) x-=A[i][j]*A[j][a]; A[i][a]=x/A[i][i]; }
   return p=>{ const o=[0,0,0]; for(let i=0;i<n;i++){ const k=phi(p,L[i][0]); if(k) for(let a=0;a<3;a++) o[a]+=k*A[i][n+a]; } return o; }; }
-function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Array(n*3);
+// share: how far along the pushes are, for the halfway step of a shape with `arc`.
+function shapeMoves(how,P,F,skin,rot,where,share=1){ const n=P.length/3, M=new Float64Array(n*3);
   if(Array.isArray(how)){ const N=new Float64Array(n*3); for(let i=0;i<F.length;i+=3){ const [a,b,c]=[0,1,2].map(k=>[0,1,2].map(x=>P[F[i+k]*3+x])), q=V.cross(V.sub(b,a),V.sub(c,a)); for(let k=0;k<3;k++) for(let x=0;x<3;x++) N[F[i+k]*3+x]+=q[x]; }
-    const pins=how.filter(h=>h.pins).map(h=>pinned(h,where)), L=how.filter(h=>!h.pins).map(h=>{ if(h.at||!h.within) vec(h.at,where+' at'); if(h.by) vec(h.by,where+' by'); else if(!h.scale&&!h.puff&&!h.turn) throw Error(where+': a push needs by, scale, puff, turn or pins'); if(!h.within) num(h.r,where+' r'); if((h.scale||h.turn)&&!h.at) throw Error(where+': scale and turn need at'); return {...h,roll:h.turn&&turner(quat(vec(h.turn,where+' turn'))),scale:h.scale&&(Array.isArray(h.scale)?vec(h.scale,where+' scale'):[0,1,2].map(()=>num(h.scale,where+' scale'))),zone:h.within&&field(shapeList(h.within,where),0),soft:num(h.soft,where+' soft',.02),puff:num(h.puff,where+' puff',0)}; });
-    for(let v=0;v<n;v++) for(const h of L) for(const m of h.mirror?[1,-1]:[1]){ const p=[P[v*3]*m,P[v*3+1],P[v*3+2]]; let k; if(h.zone) k=clamp(.5-h.zone(p)/h.soft,0,1); else { const d=V.len(V.sub(p,h.at))/h.r; k=d<1?(1-d*d)**2:0; } if(!k) continue; if(h.zone) k=k*k*(3-2*k);
-      const c=h.puff?V.norm([N[v*3]*m,N[v*3+1],N[v*3+2]]):null, e=h.roll&&V.sub(p,h.at), g=e&&V.sub(h.roll(e),e); for(let a=0;a<3;a++) M[v*3+a]+=((h.by?.[a]||0)+(h.scale?(p[a]-h.at[a])*(h.scale[a]-1):0)+(c?c[a]*h.puff:0)+(g?g[a]:0))*k*(a?1:m); }
-    for(const f of pins) for(let v=0;v<n;v++){ const d=f([P[v*3],P[v*3+1],P[v*3+2]]); for(let a=0;a<3;a++) M[v*3+a]+=d[a]; }
+    const pins=how.filter(h=>h.pins).map(h=>pinned(h,where)), L=how.filter(h=>!h.pins).map(h=>{ if(h.path) return bend(h,where); if(h.turn&&!h.at) throw Error(where+': turn needs at'); if(h.at||!h.within) vec(h.at,where+' at'); if(h.by) vec(h.by,where+' by'); else if(!h.scale&&!h.puff&&!h.turn) throw Error(where+': a push needs by, scale, puff, turn, path or pins'); if(!h.within) num(h.r,where+' r'); if(h.scale&&!h.at) throw Error(where+': scale needs at'); return {...h,spin:h.turn&&rolled(h,share,where),scale:h.scale&&(Array.isArray(h.scale)?vec(h.scale,where+' scale'):[0,1,2].map(()=>num(h.scale,where+' scale'))),zone:h.within&&field(shapeList(h.within,where),0),soft:num(h.soft,where+' soft',.02),puff:num(h.puff,where+' puff',0)}; });
+    for(let v=0;v<n;v++) for(const h of L) for(const m of h.mirror?[1,-1]:[1]){ const p=[P[v*3]*m,P[v*3+1],P[v*3+2]]; let k; if(h.line){ const d=h.line(p); if(d) for(let a=0;a<3;a++) M[v*3+a]+=d[a]*share*(a?1:m); continue; } if(h.zone) k=clamp(.5-h.zone(p)/h.soft,0,1); else { const d=V.len(V.sub(p,h.at))/h.r; k=d<1?(1-d*d)**2:0; } if(!k) continue; if(h.zone) k=k*k*(3-2*k);
+      const c=h.puff?V.norm([N[v*3]*m,N[v*3+1],N[v*3+2]]):null, s=h.spin?.(p); for(let a=0;a<3;a++) M[v*3+a]+=(((h.by?.[a]||0)+(h.scale?(p[a]-h.at[a])*(h.scale[a]-1):0)+(c?c[a]*h.puff:0))*share+(s?s[a]:0))*k*(a?1:m); }
+    for(const f of pins) for(let v=0;v<n;v++){ const d=f([P[v*3],P[v*3+1],P[v*3+2]]); for(let a=0;a<3;a++) M[v*3+a]+=d[a]*share; }
     return M; }
   const f=field(shapeList(how.match,where),num(how.blend,where+' blend',.03)), zone=field(shapeList(how.within,where),0), soft=num(how.soft,where+' soft',.02), limit=num(how.limit,where+' limit',.03), far=num(how.outside,where+' outside',limit), tuck=num(how.tuck,where+' tuck',.004), round=num(how.round,where+' round',.007), along=how.along&&V.norm(vec(how.along,where+' along'));
   const at=new Float64Array(P.length); for(let v=0;v<n;v++) at.set(rot.go(v,[P[v*3],P[v*3+1],P[v*3+2]]),v*3);
@@ -230,6 +231,14 @@ function shapeMoves(how,P,F,skin,rot,where){ const n=P.length/3, M=new Float64Ar
   for(let t=1;t<=(how.relax??300);t++){ const Q=M.slice(); for(const v of moving){ const c=[0,0,0]; for(const u of nb[v]) for(let a=0;a<3;a++) c[a]+=(at[u*3+a]+Q[u*3+a])/nb[v].length; for(let a=0;a<3;a++) M[v*3+a]+=(c[a]-at[v*3+a]-Q[v*3+a])*.7*W[v]; } if(t%5===0) settle(along?0:round); }
   settle(along?0:round);
   for(let v=0;v<n;v++) M.set(rot.back(v,[M[v*3],M[v*3+1],M[v*3+2]]),v*3); return M; }
+// A push with `turn` (degrees) rolls skin around `at`, like an eyelid over an eye. `turned`: how far it has rolled
+// already, by another slider: the push is worked out from there.
+function rolled(h,share,where){ const q=turner(quat(vec(h.turn,where+' turn').map(x=>x*share))), was=h.turned&&turner(quat(vec(h.turned,where+' turned'))); return p=>{ let d=V.sub(p,h.at); if(was) d=was(d); return V.sub(q(d),d); }; }
+// A push along a line: {path:[points], to:[points], r}. The line bends from `path` to `to`, and skin within `r` of it
+// (one number, or one for each point) goes along with the nearest place on it. For lips and eyebrows.
+function bend(h,where){ if(!Array.isArray(h.path)||h.path.length<2||h.to?.length!==h.path.length) throw Error(where+': path needs two or more points, and `to` as many'); const A=h.path.map(p=>vec(p,where+' path')), D=h.to.map((p,i)=>V.sub(vec(p,where+' to'),A[i])), R=A.map((_,i)=>num(Array.isArray(h.r)?h.r[i]:h.r,where+' r'));
+  return {mirror:h.mirror,line(p){ let best=1e9,b=0,t=0; for(let i=0;i<A.length-1;i++){ const u=V.sub(A[i+1],A[i]), k=clamp(V.dot(V.sub(p,A[i]),u)/(V.dot(u,u)||1e-12),0,1), d=V.len(V.sub(p,V.add(A[i],V.mul(u,k)))); if(d<best){ best=d; b=i; t=k; } }
+    const d=best/lerp(R[b],R[b+1],t); if(d>=1) return null; const k=(1-d*d)**2; return [0,1,2].map(a=>lerp(D[b][a],D[b+1][a],t)*k); }}; }
 // The pose a shape is made in: one joint turned, seen through a part's weights.
 function turnPose(sk,ji,q,skin,follow){ const J=sk.joints, below=new Set([ji]); J.forEach((j,i)=>{ if(below.has(j.parent)) below.add(i); }); const c=J[ji]?.p||[0,0,0], [x,y,z,w]=q, spin=d=>{ const t=V.mul(V.cross([x,y,z],d),2); return V.add(V.add(d,V.mul(t,w)),V.cross([x,y,z],t)); };
   const X=[spin([1,0,0]),spin([0,1,0]),spin([0,0,1])], share=v=>{ if(ji<0) return 0; if(!skin) return below.has(J.findIndex(j=>j.id===follow))?1:0; let k=0; for(let i=v*4;i<v*4+4;i++) if(below.has(skin.j[i]-1)) k+=skin.w[i]; return k; };
@@ -247,6 +256,8 @@ function addPoses(recipe,out,sk){ if(!sk) throw Error('poses need joints.'); if(
     for(const [n,t] of Object.entries(p.joints||{})){ const j=sk.joints.find(j=>j.name===n); if(!j) throw Error(`${w}: there is no joint called "${n}"`); if(!Array.isArray(t)||![3,4].includes(t.length)||!t.every(Number.isFinite)) throw Error(`${w}: ${n} needs 3 angles or 4 turn numbers`); q[j.id]=t.length===4?[...t]:quat(t); }
     for(const [n,x] of Object.entries(p.shapes||{})){ const s=out.shapes?.find(s=>s.name===n); if(!s) throw Error(`${w}: there is no shape called "${n}"`); shapes[s.id]=clamp(num(x,w),0,1); }
     return {name:String(p.name||'Pose '+(k+1)).slice(0,40),q,...(p.move?{o:[...vec(p.move,w+' move')]}:{}),shapes}; }); }
+// recipe.expressions: [{name, joints, shapes}], like poses, but for the face only.
+function addFaces(recipe,out,sk){ const own=out.poses||[], r={shapes:out.shapes}; addPoses({poses:recipe.expressions},r,sk); out.poses=[...own,...r.poses.map(p=>({...p,face:true}))]; }
 // recipe.animations: [{name, length: seconds, joints:{"Hips": [turns, evenly spaced, round and round]}, move:[[x,y,z],...], shapes:{"Legs away":1}, travel: units a second}]
 function addAnims(recipe,out,sk){ if(!sk) throw Error('animations need joints.'); if(!Array.isArray(recipe.animations)) throw Error('animations must be a list'); out.anims=recipe.animations.map((p,k)=>{ const w=`Animation ${k+1} (${p.name||'unnamed'})`, q={}, shapes={}, turn=t=>{ if(!Array.isArray(t)||![3,4].includes(t.length)||!t.every(Number.isFinite)) throw Error(w+': a turn is 3 angles or 4 turn numbers'); return t.length===4?[...t]:quat(t); };
     for(const [n,l] of Object.entries(p.joints||{})){ const j=sk.joints.find(j=>j.name===n); if(!j) throw Error(`${w}: there is no joint called "${n}"`); if(!Array.isArray(l)||l.length<2) throw Error(`${w}: ${n} needs a list of turns`); q[j.id]=l.map(turn); }
@@ -308,18 +319,21 @@ function drawIn(z,out,sk,where){ const o=out.find(p=>p.name===z.part); if(!o) th
 function growIn(z,out,where){ const K=.01, moves=new Map(), half=new Map(), twin=l=>l.flatMap(p=>z.mirror===false?[p]:[p,mirrorX(p)]), from=twin(z.from), hide=twin(z.hide); if(from.length!==hide.length) throw Error(where+' needs as many hide as from');
   for(const name of z.parts){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${where}: there is no part called "${name}"`); const n=o.P.length, M=new Float64Array(n), H=new Float64Array(n), S=new Float64Array(n);
     for(let v=0;v<n;v+=3){ const p=[o.P[v],o.P[v+1],o.P[v+2]], k=from.reduce((b,q,i)=>V.len(V.sub(q,p))<V.len(V.sub(from[b],p))?i:b,0); for(let a=0;a<3;a++){ const d=(p[a]-from[k][a])*K; S[v+a]=hide[k][a]+d; M[v+a]=p[a]-S[v+a]; H[v+a]=from[k][a]-hide[k][a]; } }
-    if(o.skin) o.skin={...o.skin,P:Array.from(S)}; o.P=S; moves.set(o,M); half.set(o,H); } return {moves,half}; }
+    if(o.skin) o.skin={...o.skin,P:Array.from(S)}; if(o.morph) o.morph.P=S.slice(); o.P=S; moves.set(o,M); half.set(o,H); } return {moves,half}; }
 function addShapes(recipe,out,sk){ if(!sk) throw Error('shapes need joints.'); out.shapes=[]; const between=[], store=(moved,id)=>{ let any=0; for(const [o,M] of moved){ const i=[], d=[]; for(let v=0;v<o.P.length/3;v++) if(V.len([M[v*3],M[v*3+1],M[v*3+2]])>1e-5){ i.push(v); d.push(M[v*3],M[v*3+1],M[v*3+2]); } if(i.length){ any++; (o.morph||={P:o.P.slice(),keys:[]}).keys.push({id,i,d}); } } return any; };
   recipe.shapes.forEach((s,k)=>{ const id=k+1, w=`Shape ${id} (${s.name||'unnamed'})`, ji=s.joint===undefined?-1:sk.joints.findIndex(j=>j.name===s.joint), q=s.turn?quat(vec(s.turn,w+' turn')):[0,0,0,1]; if(s.joint!==undefined&&(ji<0||!s.turn)) throw Error(w+(ji<0?`: there is no joint called "${s.joint}"`:' needs a turn')); out.shapes.push({id,name:String(s.name||'Shape '+id).slice(0,40),value:num(s.value,w+' value',0),...(ji>=0?{joint:sk.joints[ji].id,q}:{})});
     // `joints`: {"Elbow": {at, scale}} moves joints, and all skin goes along by its weights. Each bone
     // stretches to reach the next joint; `scale` sizes what is around the bone.
-    const moved=new Map(), form=s.joints&&reform(s.joints,sk,w); if(form){ out.shapes[k].joints=form.moves; for(const o of out){ const M=new Float64Array(o.P.length), only=sk.joints.findIndex(j=>j.id===o.follow); if(!o.skin&&only<0) continue;
+    const arc=new Map(), moved=new Map(), form=s.joints&&reform(s.joints,sk,w); if(form){ out.shapes[k].joints=form.moves; for(const o of out){ const M=new Float64Array(o.P.length), only=sk.joints.findIndex(j=>j.id===o.follow); if(!o.skin&&only<0) continue;
         for(let v=0;v<o.P.length/3;v++){ const p=[o.P[v*3],o.P[v*3+1],o.P[v*3+2]]; if(o.skin) for(let c=v*4;c<v*4+4;c++){ if(o.skin.w[c]){ const t=form.go(o.skin.j[c]-1,p); for(let a=0;a<3;a++) M[v*3+a]+=o.skin.w[c]*(t[a]-p[a]); } } else { const t=form.go(only,p); for(let a=0;a<3;a++) M[v*3+a]=t[a]-p[a]; } }
         moved.set(o,M); } }
     if(s.into){ const r=drawIn(s.into,out,sk,w+' into'); out.shapes[k].joints=r.joints; for(const [o,m] of r.moves) moved.set(o,m); if(r.half){ out.shapes[k].mid=num(s.mid,w+' mid',.6); between.push({of:id,joints:r.jHalf,moved:r.half}); } }
-    if(s.grow){ const r=growIn(s.grow,out,w+' grow'); for(const [o,m] of r.moves) moved.set(o,m); out.shapes[k].mid=num(s.mid,w+' mid',.04); between.push({of:id,moved:r.half}); } if(s.after) out.shapes[k].after=true;
-    for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const M=shapeMoves(how,o.P,o.F,o.skin,turnPose(sk,ji,q,o.skin,o.follow),w), was=moved.get(o), half=recipe.parts.find(q=>q.split&&q.name===name); if(half){ const {near}=splitBody(recipe,half,w); for(let v=0;v<M.length;v++) M[v]*=1-near([o.P[v-v%3]*2,o.P[v-v%3+1],0]); }   // the line between two halves stays put
-      if(was) for(let v=0;v<M.length;v++) M[v]+=was[v]; moved.set(o,M); }
+    if(s.grow){ const r=growIn(s.grow,out,w+' grow'); for(const [o,m] of r.moves) moved.set(o,m); out.shapes[k].mid=num(s.mid,w+' mid',.04); between.push({of:id,moved:r.half}); } if(s.after) out.shapes[k].after=true; if(s.face) out.shapes[k].face=true;
+    for(const [name,how] of Object.entries(s.parts||{})){ const o=out.find(p=>p.name===name); if(!o) throw Error(`${w}: there is no part called "${name}"`); const pose=turnPose(sk,ji,q,o.skin,o.follow), M=shapeMoves(how,o.P,o.F,o.skin,pose,w), was=moved.get(o), half=recipe.parts.find(q=>q.split&&q.name===name); if(half){ const {near}=splitBody(recipe,half,w); for(let v=0;v<M.length;v++) M[v]*=1-near([o.P[v-v%3]*2,o.P[v-v%3+1],0]); }   // the line between two halves stays put
+      if(was) for(let v=0;v<M.length;v++) M[v]+=was[v]; moved.set(o,M);
+      if(s.arc) arc.set(o,shapeMoves(how,o.P,o.F,o.skin,pose,w,.5)); }
+    // `arc`: turns are stored as straight moves, which cut the corner. A halfway step keeps an eyelid outside its eye.
+    if(s.arc){ out.shapes[k].mid=.5; between.push({of:id,moved:arc}); }
     // `relax`: {times, within} evens out how far neighbouring skin moves, so a big change of shape doesn't crease.
     // Neighbours count by the shape of the triangles between them (cotangents), or uneven triangles would show as ripples.
     if(s.relax) for(const [o,M] of moved){ const near=region(o.P,s.relax,w+' relax'); if(!near.some(Boolean)) continue; const n=near.length, sum=new Float64Array(n*3), c=new Float64Array(n), E=[], P=v=>[o.P[v*3],o.P[v*3+1],o.P[v*3+2]];
@@ -396,7 +410,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
     for(let v=0;v<n;v++){ let r=C[v*3],g=C[v*3+1],b=C[v*3+2]; D[v*pk]=r; D[v*pk+1]=g; D[v*pk+2]=b;
       lays.forEach((L,j)=>{ const o=v*pk+3+4*j, q=v*4, a=L[q+3]; D[o]=L[q]; D[o+1]=L[q+1]; D[o+2]=L[q+2]; D[o+3]=a; r+=(L[q]-r)*a; g+=(L[q+1]-g)*a; b+=(L[q+2]-b)*a; }); K.push(r,g,b); }
     out.push({name,P,C:K,F,D,layers:ls,...skin,...wear}); });
-  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk); if(recipe.animations) addAnims(recipe,out,sk);
+  if(recipe.shapes) addShapes(recipe,out,sk); if(recipe.poses) addPoses(recipe,out,sk); if(recipe.expressions) addFaces(recipe,out,sk); if(recipe.animations) addAnims(recipe,out,sk);
   if(recipe.ground){ if(!sk) throw Error('ground needs joints.'); const ids=n=>{ if(n===undefined) return []; const l=sk.joints.filter(j=>j.name===n||j.name===n+' L'||j.name===n+' R').map(j=>j.id); if(!l.length) throw Error(`ground: there is no joint called "${n}"`); return l; }; out.ground={front:ids(recipe.ground.front),back:ids(recipe.ground.back)}; } return out;
 }
 

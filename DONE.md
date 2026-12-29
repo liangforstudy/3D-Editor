@@ -1,5 +1,13 @@
 # Done
 
+## The Dalmatian's face moves (2026-12-29)
+From the user's expression sheets. **File > Examples > Dalmatian > Dalmatian, expressions**, then **Rig > Model poses**. Made by `tools/examples/dalmatian-face.mjs`.
+- [x] 25 expressions: the ten on the sheets (Happy, Sad, Not in a mood, Hissing, Curious, Angry, Upset, Shocked, Chewing, Drinking), Neutral, and 14 new ones (Laughing, Crying, Smug, Wink, Suspicious, Unamused, Scared, Disgusted, Embarrassed, Sleepy, Eyes shut, Yawning, Howling, Panting)
+- [x] 25 face sliders: eyelids that shut fully, where he looks, pupils, eyebrows, lips, cheeks, tongue and tears. Sliders and not bones, so a merged pair with no joints to spare can have them too
+- [x] New on the model: eyelids, tears, pink inside the ears, a fold half-way down each ear, and a head tilt joint
+- [x] Any expression goes with any body pose. **+ Save expression** keeps the user's own
+- [x] Fixed: a part that grows in never appeared if a slider that moves joints came before it
+
 ## Thin cat: a rigged face (2026-12-29)
 In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald one), then **Rig > Model poses**. From the user's two expression sheets.
 - [x] Eight expressions, one tap each: Happy, Sad, Not in a mood, Hissing, Curious, Angry, Upset, Shocked. Snarl, Yowl and Mouth half open stay

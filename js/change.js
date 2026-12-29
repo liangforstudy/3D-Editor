@@ -1,6 +1,7 @@
 // Plays sliders by themselves: a character changes form in one tap (Rig > Model poses > Play).
 // Intended behaviour:
 //  - starts from the sliders as they are, so nothing jumps, and goes to the far end. Play again comes back
+//  - face sliders only play one at a time: all together they pull against each other
 //  - several sliders overlap: each starts a little after the one above it in the list
 //  - ones that come after (ghost hands) wait until the others are done
 //  - the picture at a moment is the same whether it was played or dragged to
@@ -16,7 +17,7 @@ export function stages(list,back){ const a=list.filter(q=>!q.after).length, b=li
 export function createChange({O,onOpen,onClose}){
   const $=id=>document.getElementById(id); let s=null, L=DEF; try{ const v=+localStorage.getItem(KEEP); if(v>=MIN&&v<=MAX) L=v; }catch{}
   const put=(id,t)=>{ const e=$(id); if(e.textContent!==t) e.textContent=t; };
-  function open(ids){ close(); const list=O.shapes().filter(q=>q.joint===undefined&&q.of===undefined&&(!ids||ids.includes(q.id))); if(!list.length) return; const to=list.reduce((a,q)=>a+q.value,0)/list.length>=.5?0:1;
+  function open(ids){ close(); const list=O.shapes().filter(q=>q.joint===undefined&&q.of===undefined&&(ids?ids.includes(q.id):!q.face)); if(!list.length) return; const to=list.reduce((a,q)=>a+q.value,0)/list.length>=.5?0:1;
     const plan=stages(list,!to); s={was:O.markShapes(),list:list.map((q,i)=>({id:q.id,from:q.value,to,...plan[i]})),t:0,dir:1,on:true,loop:false,rest:0,last:0,len:L}; $('chTitle').textContent=list.length===1?list[0].name:O.character.name; $('change').hidden=false; document.body.classList.add('playing'); onOpen(); label(); }
   function close(){ if(!s) return; const q=s; s=null; $('change').hidden=true; document.body.classList.remove('playing'); O.pushShapes(q.was); onClose(); }
   function show(){ if(s.t<=0) return O.backTo(s.was);   // exactly as found, whatever keeping the feet on the floor did on the way

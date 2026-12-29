@@ -127,7 +127,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   // nothing else moves him, so a slider dragged there and back again ends exactly where it began.
   let stand=null, dragged=null; const stance=()=>JSON.stringify([R.joints.map(j=>[j.q,j.o]),shapes().map(s=>s.value)]);
   function setShape(id,v){ const c=chOf(cur()), s=shapes().find(s=>s.id===id); if(!s) return R.blend(); if(dragged?.id!==id||dragged.ch!==c.id) dragged={id,ch:c.id,joints:R.get()};
-    if(!c.ground||!R.skin||!shapes().some(s=>s.joints)){ s.value=v; return R.blend(); }
+    if(s.face||!c.ground||!R.skin||!shapes().some(s=>s.joints)){ s.value=v; return R.blend(); }
     if(stand?.skin!==R.skin||stand.now!==stance()) stand={skin:R.skin,floor:createFloor(R.skin,R.get(),clone(shapes()),c.ground)};
     s.value=v; if(stand.floor) R.put(stand.floor.pose(shapes())); else R.blend(); stand.now=stance(); }
   function pushShape(id,from){ const ch=cur().ch, to=shapes().find(s=>s.id===id).value, was=dragged?.id===id&&dragged.ch===ch?dragged.joints:R.get(), now=R.get(); dragged=null; if(to===from) return;
@@ -143,14 +143,19 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J,shapes()); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
     const pos=new Float32Array(P.length); for(let v=0;v<d.nV;v++){ pose.point(at,v,out); pos.set(out,v*3); }
     held={id,o:o.id,was,fix:R.get(),d,start:pos,pose,M,old,undo:[...E.undoStack],redo:[...E.redoStack]}; E.undoStack.length=E.redoStack.length=0; E.restore({...d,pos}); onSwitch(); R.hold(o.id); onChange(); }
-  /* ---- saved poses ---- a pose sets every joint and slider of its character, as one undo step */
+  /* ---- saved poses ---- a pose sets every joint and slider of its character, as one undo step.
+     An expression (`face`) is a pose for the face only. A character that has some keeps the two apart: an
+     expression never moves the body, and a body pose leaves the face as it is, so any face goes with any pose.
+     The face is every `face` slider and every joint that one of the expressions turns. */
   const poses=()=>chOf(cur())?.poses||[], anims=()=>chOf(cur())?.anims||[];
-  function addPose(name){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
-    edit(()=>{ const c=chOf(cur()), J=c.joints, o=J.find(j=>j.parent<0)?.o; c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined).map(s=>[s.id,s.value]))}]; }); return n; }
-  function strike(p){ edit(()=>{ const c=chOf(cur()); c.joints.forEach(j=>{ j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; }); }
+  const faceJoints=c=>new Set((c?.poses||[]).filter(p=>p.face).flatMap(p=>Object.keys(p.q).map(Number)));
+  function addPose(name,face=false){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
+    edit(()=>{ const c=chOf(cur()), F=faceJoints(c), J=c.joints.filter(j=>F.has(j.id)===face), o=face?null:J.find(j=>j.parent<0)?.o, split=c.poses?.some(p=>p.face); c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined&&(!split||!!s.face===face)).map(s=>[s.id,s.value])),...(face?{face:true}:{})}]; }); return n; }
+  // all: the face and the body together, for Reset pose.
+  function strike(p,all){ edit(()=>{ const c=chOf(cur()), F=faceJoints(c); c.joints.forEach(j=>{ if(!all&&F.has(j.id)!==!!p.face&&!p.q[j.id]) return; j.q=[...p.q[j.id]||[0,0,0,1]]; if(p.face) return; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; else if(s.face&&(all||p.face)) s.value=0; }); }
   function usePose(name){ const p=poses().find(p=>p.name===name); if(p) strike(p); }
   // The pose he was built in. Sliders that a pose sets go back to 0 too; one that no pose uses is left alone.
-  function restPose(){ if(chOf(cur())) strike({q:{},shapes:Object.fromEntries(poses().flatMap(p=>Object.keys(p.shapes)).map(id=>[id,0]))}); }
+  function restPose(){ if(chOf(cur())) strike({q:{},shapes:Object.fromEntries(poses().flatMap(p=>Object.keys(p.shapes)).map(id=>[id,0]))},true); }
   function changePose(name,to){ edit(()=>{ const c=chOf(cur()); if(to===null) c.poses=c.poses.filter(p=>p.name!==name); else if(!c.poses.some(p=>p.name===to)) c.poses.find(p=>p.name===name).name=to; }); }
   // The object's shapes with what has been sculpted so far.
   function sculpted(){ const {d,start,pose,M,old,id}=held, n=E.snapshot(); if(n.nV!==d.nV||n.nF!==d.nF) throw Error('The mesh itself changed, so this shape can\'t be kept.');

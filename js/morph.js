@@ -6,23 +6,25 @@
 //     is what lets a slider make a leg longer and still bend at the knee
 //   - a slider can go in two steps: it has `mid`, and a hidden shape with `of` (its id) holds how
 //     things look there. Up to `mid` the hidden one comes in; after it, one turns into the other
+//   - `face`: a slider for the face. The panel lists these on their own, expressions set them, and they never move his feet
 //   - `after`: when all sliders play, this one waits until the others are done
-// A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}.
+// A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}. With `face` it is an
+// expression: it only sets the face, and body poses leave the face alone (see objects.js).
 // A character stores the list: [{id,name,value,joint?,q?}]. Each object that a shape changes
 // stores `morph`: {P: a cloud of its points at rest, keys:[{id, i: point numbers, d: their moves}]}.
 // Moves are kept in the rest pose, before the bones act. Meshes look theirs up from the cloud
 // (like hand-set weights), so sculpting the model later never has to touch them.
-export const MAX_SHAPES=24;
+export const MAX_SHAPES=64;
 const nums=(a,n)=>(Array.isArray(a)||ArrayBuffer.isView(a))&&a.length===n&&Array.prototype.every.call(a,Number.isFinite);
 
 export function cleanShapes(a){ if(!Array.isArray(a)) return []; const ids=new Set(), out=[];
   for(const s of a.slice(0,MAX_SHAPES)){ if(!Number.isInteger(s?.id)||ids.has(s.id)) continue; ids.add(s.id); const r={id:s.id,name:String(s.name||'Shape '+s.id).slice(0,40),value:Number.isFinite(s.value)?Math.min(1,Math.max(0,s.value)):0};
     if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; }
-    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; out.push(r); }
+    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; if(s.face===true) r.face=true; out.push(r); }
   return out.filter(s=>s.of===undefined||out.some(q=>q.id===s.of&&q.mid)); }
-export const MAX_POSES=24;
+export const MAX_POSES=64;
 const entries=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^\d+$/.test(k)&&ok(v)));
-export function cleanPoses(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_POSES).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Pose '+(i+1)).slice(0,40),q:entries(p.q,v=>nums(v,4)&&Math.hypot(...v)>.01),...(nums(p.o,3)?{o:[...p.o]}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1)})); }
+export function cleanPoses(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_POSES).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Pose '+(i+1)).slice(0,40),q:entries(p.q,v=>nums(v,4)&&Math.hypot(...v)>.01),...(nums(p.o,3)?{o:[...p.o]}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1),...(p.face===true?{face:true}:{})})); }
 export function cleanMorph(m){ const n=m?.P?.length/3; if(!(n>0)||!Number.isInteger(n)||!nums(m.P,n*3)||!Array.isArray(m.keys)) return null;
   const keys=m.keys.filter(k=>Number.isInteger(k?.id)&&k.i?.length&&nums(k.i,k.i.length)&&nums(k.d,k.i.length*3)&&Array.prototype.every.call(k.i,i=>Number.isInteger(i)&&i>=0&&i<n)).map(k=>({id:k.id,i:Uint32Array.from(k.i),d:Float32Array.from(k.d)}));
   return keys.length?{P:Float32Array.from(m.P),keys}:null; }
