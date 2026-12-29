@@ -40,6 +40,9 @@ In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald 
 - [x] Recipes: `pins` move chosen spots of skin exactly, and `turn` rolls an eyeball (MATHS.md)
 - Not changed: the closed-mouth Thin cat, and the one on the Character Merger page
 
+## Character Merger: one room, step 2 (2026-12-30)
+- [x] The turntables and the merge share one room, one camera and one graphics canvas. It looks the same. Mix comes next
+
 ## Character Merger: one room, steps 0 and 1 (2026-12-29)
 The first two steps of [the plan](plans/one-room.md). The page looks the same.
 - [x] A script that takes 59 pictures of the page at fixed moments and says what a change altered
