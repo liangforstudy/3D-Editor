@@ -17,7 +17,7 @@ const REST={hipR:0,hipP:-.62,knee:.95,hock:-.35,ankle:0,toe:.05}, LONG={hipR:0,h
 const LEGJ=Object.keys(REST);
 const STROLL={walk2:4,run2:.8,back2:1,turn2:1.5};
 // The two gaits; everything between them is a mix. v: metres a second. cycle: seconds for a left and a right step. down: the part of it a paw is on the floor (under a half there is a moment with no paw down at all). wide: how far each paw is from the middle line. high: how high a paw is lifted. sway: how far his weight goes over the standing paw. tilt: leaning forward. kick: how far yellow's legs swing. turn: radians a second. wag: how much livelier the tails get.
-const WALK={v:.62,cycle:1.04,down:.62,wide:.115,high:.075,sway:.034,tilt:.035,kick:.42,turn:1.5,wag:.25}, RUN={v:1.65,cycle:.72,down:.38,wide:.08,high:.125,sway:.012,tilt:.12,kick:.24,turn:2.4,wag:1};
+const WALK={v:.62,cycle:1.04,down:.62,wide:.115,high:.075,sway:.034,tilt:.035,kick:.15,turn:1.5,wag:.25}, RUN={v:1.65,cycle:.72,down:.38,wide:.08,high:.125,sway:.012,tilt:.12,kick:.12,turn:2.4,wag:1};
 const OUT={L:-1,R:1};      // which way yellow's hips turn to spread that leg outwards
 const WIND=.7;      // seconds of winding down for every second he looks back
 // How something was swaying: xs are its last positions, newest last, DT apart. x and v: where it is and how fast it goes now. Gives a sway that starts at exactly that place and speed.
@@ -125,8 +125,9 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
       f.free=f.go||G.v<.05?Math.max(0,(f.go?0:f.free||0)-DT*5):ease((p-down+.24)/.24)*.9*clamp(G.v/.5,0,1)*G.m; f.want=f.go?0:1.6*ease((p-down+.17)/.17)*clamp(G.v/.5,0,1)*G.m; }
     // the body and yellow's legs follow a smooth copy of the rhythm, so a hurried step doesn't jerk them
     { let d=G.ph-G.sp-Math.round(G.ph-G.sp); G.sp=(G.sp+clamp(d*.12+DT/cyc*.88,0,.075)+1)%1; }
-    // yellow's legs kick to balance him: the leg over the other side, the other way, a moment after each stride
-    G.face=(G.face??1)+((G.v<-.05?-1:1)-(G.face??1))*.08; const K=mix('kick')*G.m, w=6.283; for(const [i,sd] of ['L','R'].entries()){ const a=w*(G.sp+.5*(1-i)+.25-.12), back=G.face, kick=Math.max(0,Math.sin(a+1.1))**2; o['ThipP'+sd]=K*(.18-back*Math.sin(a)); o['Tknee'+sd]=K*(.35-1.55*kick)+.1*G.m; o['Thock'+sd]=K*(-.25+1.1*kick); o['Ttoe'+sd]=K*.7*kick; o['ThipR'+sd]=OUT[sd]*(.1+.1*G.run)*G.m; }
+    // Yellow's legs balance the whole of him, like the arms of someone on a tightrope: held out wide, both tipping against his sway a moment after it, the lower one reaching out and the other folding, with small corrections that never quite repeat. The opposite leg still swings a little with each stride (kick).
+    G.face=(G.face??1)+((G.v<-.05?-1:1)-(G.face??1))*.08; const w=6.283, K=mix('kick')*G.m, tip=Math.cos(w*(G.sp-down/2-.09)), dip2=Math.cos(2*w*(G.sp-down/2-.06)), fix=.055*Math.sin(2.3*(t+seed))+.04*Math.sin(3.7*(t+seed)+1), fix2=.05*Math.sin(1.9*(t+seed)+2)+.03*Math.sin(4.3*(t+seed)), B=lerp(.27,.18,G.run);
+    for(const [i,sd] of ['L','R'].entries()){ const a=w*(G.sp+.5*(1-i)+.25-.12), out=OUT[sd]; o['ThipR'+sd]=(out*lerp(.5,.44,G.run)+B*tip+fix)*G.m; o['ThipP'+sd]=(.36+.05*dip2+fix2)*G.m-K*G.face*Math.sin(a); const low=out*tip; o['Tknee'+sd]=(-.38-.24*low-1.2*fix*out+.05*dip2)*G.m-K*.5*Math.max(0,Math.sin(a+1.1)); o['Thock'+sd]=(.12+.16*low)*G.m; o['Ttoe'+sd]=(.12+.12*low)*G.m; }
     const over=Math.cos(w*(G.sp-down/2)), quick=clamp(Math.abs(G.v)/.5,.35,1)*G.m;      // over: 1 while his weight is over the left paw, -1 over the right
     o.BwaistR=.05*over*quick*(1-.4*G.run); o.TwaistR=-.075*over*quick*(1-.5*G.run); o.TbellyR=-.03*over*quick*(1-.5*G.run); o.TwaistP=.025*Math.cos(2*w*(G.sp-down/2)-1)*G.m; o.roll=-.025*over*quick; o.pitch=(mix('tilt')*clamp(G.v/mix('v'),-.6,1)+.02*G.run*Math.sin(2*w*G.sp))*G.m-.05*clamp(want<G.v-.2?1:0,0,1)*G.run;
     G.bob=G.run*(-.02-.032*Math.cos(2*w*(G.sp-down/2)));      // running: lowest with a paw right under him, highest in the air
