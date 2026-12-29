@@ -124,6 +124,7 @@ The user liked the Mirror and asked for a second 1st time, picked at random or i
 
 ## 1 head or 2 heads: absorbing (the user's idea, 2026-12-29)
 **The absorbing itself is live for Thin cat + Dalmatian (2026-12-29).** Next, in this order:
+- [ ] **Redo the takeover (the user, 2026-12-29, after seeing the videos):** after the tug of war they absorb with the Mix slider's own clean morph, instead of the skin creeping over the other's side and down his arm and leg. As Claude understands it, to be confirmed: the line slides from the middle to the winner's end, so there are two of the winner's heads, and those two slide together into one. The glasses must stay on through the morph, where they sink in today
 - [ ] Glasses switches for the cat and the dog
 - [ ] Separating only the heads
 - [ ] The Mix slider with 1 head: a half-and-half face
