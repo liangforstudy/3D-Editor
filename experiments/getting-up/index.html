@@ -3,7 +3,7 @@
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
-try{ const u=new URLSearchParams(location.search).get('ui'); if(/^(new|classic)$/.test(u)) localStorage.setItem('gettingUp.ui',u); if((u||localStorage.getItem('gettingUp.ui'))==='new') document.documentElement.classList.add('new'); }catch{}      // which layout, before anything is drawn
+{ let u=new URLSearchParams(location.search).get('ui'); try{ if(/^(new|classic)$/.test(u)) localStorage.setItem('gettingUp.ui',u); else u=localStorage.getItem('gettingUp.ui'); }catch{} if(u!=='classic') document.documentElement.classList.add('new'); }      // which layout, before anything is drawn. New, unless Classic was picked
 (()=>{ // keeps the page in place when coming back to it in iOS Safari
   const d=document.documentElement; let w=innerWidth, h=innerHeight;
   const vis=()=>{ const v=window.visualViewport; return v&&v.height>0?{h:v.height*v.scale,top:v.offsetTop,left:v.offsetLeft,zoom:v.scale>1.01}:{h:innerHeight,top:0,left:0,zoom:false}; };

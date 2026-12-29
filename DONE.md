@@ -17,7 +17,7 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 
 ## A new layout for the getting-up page, with a switch back to Classic (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). What is left is in the [roadmap](ROADMAP.md).
-- [x] **Layout: New / Classic** at the top of the settings in both. Classic is the same as before and still comes first. He keeps moving while you switch
+- [x] **Layout: New / Classic** at the top of the settings in both. Classic is the same as before. New comes first since later that day; whoever picked Classic keeps it. He keeps moving while you switch
 - [x] New: four tabs, **Moves**, **Drop**, **Replay** and **Settings**. Tap the open tab to close it
 - [x] **Moves** shows only what he can do standing the way he is, and says why when he can't
 - [x] **How he gets up** (in Drop): the 12 ways in three groups, with a line about each
