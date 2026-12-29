@@ -1,5 +1,11 @@
 # Done
 
+## Table for two: the new Thin cat, and a splash (2026-12-29)
+On the [restaurant page](https://liangforstudy.github.io/3D-Editor/experiments/restaurant/).
+- [x] The cat has his new head, and sleeps with his own eyelids instead of two loose pieces
+- [x] New picture on the experiments page, and the same one on the splash
+- [x] The splash has a loading bar like Character Merger's
+
 ## The Dalmatian eases between expressions and blinks (2026-12-29)
 Asked for by the user. **File > Examples > Dalmatian > Dalmatian, expressions**, then **Rig > Model poses**.
 - [x] Tapping an expression eases into it in under half a second. Tap another half-way and he goes on from there

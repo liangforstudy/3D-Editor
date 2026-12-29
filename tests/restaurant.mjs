@@ -22,6 +22,9 @@ try{
 // ---- the page as it is on a phone
 const t=await open({width:393,height:760}), q=t.page;
 try{
+  await test('phone: the splash shows a loading bar that only goes forward, then leaves with the first picture',async()=>{ await q.addInitScript(()=>{ window.seen=[]; const look=()=>{ const b=document.querySelector('#bar'); if(b){ const v=+b.getAttribute('aria-valuenow'); if(seen.at(-1)!==v) seen.push(v); } setTimeout(look,20); }; look(); });
+    await start(q,t.url+'experiments/restaurant/'); await q.waitForSelector('#splash',{state:'hidden',timeout:60000}); const l=await q.evaluate(()=>seen); assert(l.length>5,'too few steps: '+l); assert(l.every((v,i)=>!i||v>l[i-1]),'it went back: '+l); assert.equal(l.at(-1),100); });
+  await test('phone: a character that cannot be downloaded says so on the splash',async()=>{ const c=await q.context().newPage(); await c.route('**/models/cat.glb*',r=>r.abort()); await c.goto(t.url+'experiments/restaurant/'); await c.waitForFunction(()=>document.getElementById('lost').textContent,null,{timeout:120000}); assert(await c.isVisible('#splash')); assert(!await c.isVisible('#bar')); await c.close(); });
   await start(q,t.url+'experiments/restaurant/');
   await q.evaluate(()=>{ app.renderer.shadowMap.enabled=false; app.renderer.setPixelRatio(.3); app.resize(); });   // these look at what happens, not at the picture, and a test machine draws slowly
   const on=x=>q.getAttribute(x,'aria-pressed'), eye=()=>q.evaluate(()=>app.camera.position.toArray()), far=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i])), hip=()=>q.evaluate(()=>app.parts.cat.group.position.toArray()), neck=()=>q.evaluate(()=>app.parts.cat.bone.Neck.quaternion.toArray());

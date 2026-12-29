@@ -1,7 +1,6 @@
 // dog: the app's own Dalmatian, sitting in his chair and calling a waiter. The model is never changed, only its bones are turned.
 // Finished poses are plain numbers in dog-poses.js. RECIPES below is how they were made: change one, run app.parts.dog.bake() and paste the answer into dog-poses.js.
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {DOG} from './layout.js';
 import {POSES} from './dog-poses.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z), Q=()=>new THREE.Quaternion(), rad=Math.PI/180, SHUT=31, r5=x=>+x.toFixed(5);
@@ -22,7 +21,7 @@ export const RECIPES={
 RECIPES.raised={...RECIPES.other,arms:{R:{...RECIPES.other.arms.R,fingers:[-.35,1,.05],curl:-22},L:{collar:[0,-14,-6],to:[.17,.795,.31],pole:[1,-.1,-.4],fingers:[-.12,-.05,1],palm:[0,-1,-.05],curl:0,share:.5}},menu:{hand:'R',at:[.1571,-.0024,.048],spine:[.7,0,.7],out:[-.7,0,.7],open:6,tassel:42}};
 
 export async function make(app){
-  const {scene:group}=await new GLTFLoader().loadAsync('models/dog.glb'), bone={}, mouths=[];
+  const {scene:group}=await app.model('dog'), bone={}, mouths=[];
   group.traverse(o=>{ if(o.isBone) bone[o.name]=o; if(o.isMesh){ o.castShadow=o.receiveShadow=true; o.frustumCulled=false; if(o.morphTargetDictionary?.['Mouth shut']!==undefined) mouths.push(o); } });
   const seat=turn([0,DOG.turn/rad,0]), names=Object.keys(bone), rest={}, at={};
   group.updateMatrixWorld(true); for(const n of names){ rest[n]=bone[n].quaternion.clone(); at[n]=bone[n].getWorldPosition(V()); }   // at rest every bone's own axes are the world's
