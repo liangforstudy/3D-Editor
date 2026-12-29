@@ -1,5 +1,10 @@
 # Done
 
+## A flip on the run flows into the next step (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). The user's idea: the legs on top keep their momentum.
+- [x] On two feet: the legs on top swing on through the landing and come back like a pendulum. They used to freeze (`WHIP` in `tumble.js`, `FLOW` in `idle-two.js`)
+- [x] His body turns on a little after he lands and eases out of it, instead of stopping within one frame. On four legs too, a little (`FLOW` in `four.js`)
+
 ## Hints on the loading screen (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
 - [x] "Did you know that you can poke him?" is on the loading screen now, as plain text, and no longer pops up over the picture

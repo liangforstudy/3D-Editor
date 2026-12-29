@@ -22,6 +22,8 @@ const TOP2=1.9;      // the fastest he goes on two feet
 const OUT={L:-1,R:1};      // which way yellow's hips turn to spread that leg outwards
 // Hopping on one foot. high: how far his body rises, the lowest and the highest hop. floor: seconds on the floor between two hops. squat: how deep he goes before the first one and after the last. tip: how much taller he is when he leaves the floor, off his toes. soft: how much lower when he lands, so his knee is bent. far: how far forwards each hop takes him. times: how many, at least and at most.
 const HOP1={high:[.05,.085],floor:.27,squat:.1,tip:0,soft:.03,far:[.03,.08],times:[3,6]}, GRAV=9.81;
+// Straight out of a flip nothing stops dead: his body turns on a little and comes back (body), and yellow's legs swing on (legs). w: how fast it comes back, damp: how quickly it dies out. fling: how much of the body's turning goes into the legs as it slows down
+const FLOW={body:{w:6.5,damp:.7},legs:{w:5.5,damp:.5},back:{w:7,damp:.9},fling:1,time:2.5};
 const WIND=.7;      // seconds of winding down for every second he looks back
 // How something was swaying: xs are its last positions, newest last, DT apart. x and v: where it is and how fast it goes now. Gives a sway that starts at exactly that place and speed.
 // The latest second counts most, so the end of getting up doesn't look like a sway. most: never wider than this, however fast he goes.
@@ -33,7 +35,7 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   const {M,hinges}=api, hq=Object.fromEntries(hinges.map(h=>[h.name,h.q])), byName=Object.fromEntries(hinges.map(h=>[h.name,h])), legs=makeLegs(M,api), total=Array.from(M.body_mass).reduce((a,b)=>a+b,0);
   const UPPER=hinges.filter(h=>!/^B(hip|knee|hock|ankle|toe)|tail/.test(h.name));      // the back and yellow's legs: drawn. Blue's legs follow from where his paws are
   const mid=P=>[0,1,2].map(a=>P.reduce((s,p)=>s+p[a],0)/4), com=p=>api.com(p).map(v=>v/total), print=(name,c,h)=>api.flatShape(name).map(([f,a])=>[c[0]+f*h[0]-a*h[1],c[1]+f*h[1]+a*h[0],PAD]);
-  let q,t,e,n,yaw,feet,steps,c,z,zv,rel,spin,carry,tails,wag,doing,act,wait,last,seed,dip,miss,sigh,shown,drag,lean,calmT,T,beat,half0,long0,G,ghost,lastO;
+  let q,t,e,n,yaw,feet,steps,c,z,zv,rel,spin,carry,tails,wag,doing,act,wait,last,seed,dip,miss,sigh,shown,drag,lean,calmT,T,beat,half0,long0,G,ghost,lastO,flow;
 
   // He is clearly falling: his weight is heading further away than a step could reach. Then it stays physics, so it never looks as if an invisible hand caught him.
   function falling(q,v){ const m=com(q), w=[m[0]+v[0]/FALL,m[1]+v[1]/FALL], [A,B]=['BL','BR'].map(l=>mid(legs.pads(q,l))), d=[B[0]-A[0],B[1]-A[1]], k=clamp(((w[0]-A[0])*d[0]+(w[1]-A[1])*d[1])/(d[0]**2+d[1]**2||1),0,1), up=1-2*(q[4]**2+q[5]**2); return Math.hypot(w[0]-A[0]-k*d[0],w[1]-A[1]-k*d[1])>.27||q[2]<.8||v[2]<-.6||up<.9; }
@@ -41,13 +43,13 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   // What his last seconds were like: only the part where he was standing counts. beat: seconds from one step to the next.
   function lookBack(past){ let i=past.length; while(i>0&&past[i-1][2]>.76&&1-2*(past[i-1][4]**2+past[i-1][5]**2)>.8) i--; const P=past.slice(i); let steps=0; for(const l of ['BL','BR']){ let up=true; for(let j=0;j<P.length;j+=3){ const h=Math.min(...legs.pads(P[j],l).map(p=>p[2]))-PAD; if(up&&h<.012) up=false; else if(!up&&h>.03){ up=true; steps++; } } } return {P,beat:clamp(P.length*DT/Math.max(1,steps),.5,.8)}; }
 
-  function start(live,vel,moods=[{},{}],past=[],look=5){ q=Array.from(live); const v=Array.from(vel), [w,x,y,k]=q.slice(3,7); t=0; seed=rand()*100; doing=FIRST-1; act=null; last=''; wait=9; dip=0; miss=0; sigh=0; wag=[0,0]; drag=[0,0]; lean=[0,0]; calmT=0; ghost=null; lastO={}; G={on:false,ph:0,sp:0,v:0,om:0,run:0,m:0,cmd:null,auto:null,then:null,b:[0,0],k:[0,0],age:0,side:1,L:[0,0],Lv:[0,0]};
+  function start(live,vel,moods=[{},{}],past=[],look=5){ q=Array.from(live); const v=Array.from(vel), [w,x,y,k]=q.slice(3,7); t=0; seed=rand()*100; doing=FIRST-1; act=null; last=''; flow=0; wait=9; dip=0; miss=0; sigh=0; wag=[0,0]; drag=[0,0]; lean=[0,0]; calmT=0; ghost=null; lastO={}; G={on:false,ph:0,sp:0,v:0,om:0,run:0,m:0,cmd:null,auto:null,then:null,b:[0,0],k:[0,0],age:0,side:1,L:[0,0],Lv:[0,0]};
     yaw=Math.atan2(2*(x*y+w*k),1-2*(y*y+k*k)); e=[Math.cos(yaw),Math.sin(yaw),0]; n=[-e[1],e[0],0];
     const m=com(q); c=[0,1].map(a=>({x:m[a],v:clamp(v[a],-1.1,1.1)})); rel=[m[0]-q[0],m[1]-q[1]]; z=q[2]; zv=clamp(v[2],-.6,.6);
     const R=[1-2*(y*y+k*k),2*(x*y-w*k),2*(x*k+w*y),2*(x*y+w*k),1-2*(x*x+k*k),2*(y*k-w*x),2*(x*k-w*y),2*(y*k+w*x),1-2*(x*x+y*y)], o=v.slice(3,6);      // MuJoCo gives his spin seen from himself
     spin={x:turnOf(mul(q.slice(3,7),inv(about([0,0,1],yaw)))),v:[0,1,2].map(r=>clamp(R[3*r]*o[0]+R[3*r+1]*o[1]+R[3*r+2]*o[2],-3,3))};
     T=look*WIND; const L=lookBack(past), was=f=>L.P.map(f); beat=L.beat;
-    carry=UPPER.map(h=>({h,s:swayOf(was(p=>p[h.q]),q[h.q],clamp(v[h.q-1],-5,5),DT,/hip|knee|hock|ankle|toe/.test(h.name)?.3:.1)}));      // q has one number more than v, because of how it stores his turn
+    carry=UPPER.map(h=>({h,y:null,yv:clamp(v[h.q-1],-8,8),s:swayOf(was(p=>p[h.q]),q[h.q],clamp(v[h.q-1],-5,5),DT,/hip|knee|hock|ankle|toe/.test(h.name)?.3:.1)}));      // q has one number more than v, because of how it stores his turn
     { const A=was(p=>turnOf(mul([p[3],p[4],p[5],p[6]],inv(about([0,0,1],yaw))))); spin.s=[0,1].map(a=>swayOf(A.map(o=>o[a]),spin.x[a],spin.v[a],DT,.1)); }
     feet=['BL','BR'].map((name,i)=>{ const P=legs.pads(q,name); return {name,i,side:i?-1:1,P:P.map(p=>[...p]),up:mid(P)[2]-PAD,flat:P.every(p=>p[2]-PAD<.006),down:false,go:null,bend:0}; }); for(const f of feet) f.down=f.flat;
     { const [A,B]=feet.map(f=>mid(f.P)); half0=clamp(((A[0]-B[0])*n[0]+(A[1]-B[1])*n[1])/2,STAND.half,.34); long0=clamp(Math.max(...feet.map(f=>{ const h=legs.hips(q,f.name).o, P=mid(f.P); return Math.hypot(h[0]-P[0],h[1]-P[1],h[2]-PAD); })),STAND.long,.70); }
@@ -190,8 +192,9 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     if(ghost){ ghost.t+=DT; const g=1-ease(ghost.t/.55); if(g<=0) ghost=null; else for(const j in ghost.o) o[j]=(o[j]||0)+ghost.o[j]*g; } lastO={...o};
     for(const j in o) if(j in pose) pose[j]+=o[j];
     // his own sway gives way to the drawn pose
-    const u=wound(); for(const C of carry){ const h=C.h, g=pose[h.name]||0; q[h.q]=clamp(u<1?lerp(swayAt(C.s,t),g,u):g,h.lo,h.hi); }
-    for(const a of [0,1]) spin.x[a]=u<1?swayAt(spin.s[a],t)*(1-u):0; for(let i=0;i<2;i++){ const d=DT/2, w=3; spin.v[2]+=d*(-w*w*spin.x[2]-2*w*spin.v[2]); spin.x[2]+=d*spin.v[2]; }
+    const u=wound(); let slowed=0; if(flow>0){ flow-=DT; for(const a of [0,1]) for(let i=0;i<2;i++){ const {w,damp}=FLOW.body, d=DT/2, dv=-d*(w*w*spin.x[a]+2*damp*w*spin.v[a]); spin.v[a]+=dv; spin.x[a]+=d*spin.v[a]; slowed-=dv*(a?e[0]:-e[1]); } }
+    for(const C of carry){ const h=C.h, g=pose[h.name]||0; if(flow>0){ C.y??=q[h.q]-g; const {w,damp}=/hip|knee|hock|ankle|toe/.test(h.name)?FLOW.legs:FLOW.back; if(/ThipP/.test(h.name)) C.yv+=slowed*FLOW.fling; for(let i=0;i<2;i++){ const d=DT/2; C.yv-=d*(w*w*C.y+2*damp*w*C.yv); C.y+=d*C.yv; } q[h.q]=clamp(g+C.y,h.lo,h.hi); continue; } q[h.q]=clamp(u<1?lerp(swayAt(C.s,t),g,u):g,h.lo,h.hi); }
+    if(!(flow>0)) for(const a of [0,1]) spin.x[a]=u<1?swayAt(spin.s[a],t)*(1-u):0; for(let i=0;i<2;i++){ const d=DT/2, w=3; spin.v[2]+=d*(-w*w*spin.x[2]-2*w*spin.v[2]); spin.x[2]+=d*spin.v[2]; }
     lean[0]+=(u*(o.pitch||0)+.006*Math.sin(.53*s)-.012*drag[0]-lean[0])*.3; lean[1]+=((o.roll||0)-.35*sy*u*(1-G.m)-lean[1])*.3;
     const r=mul(turned(spin.x),mul(about([0,0,1],yaw),mul(about([0,1,0],lean[0]),about([1,0,0],lean[1])))), l=Math.hypot(...r); for(let i=0;i<4;i++) q[3+i]=r[i]/l;
     // his weight is over the spot when the waist is this far from it
@@ -217,6 +220,6 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   return {start,advance,falling,tail(i){ return tailState(tails[i],t); },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else if(m in PLAY) play(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
     // the joystick or the keys: dir is which way to go on the floor (radians), go how fast (0 to 1), run. null lets go
     // straight out of a flip: he is already on his way, so he carries on walking or running
-    resume({v,run}){ G.cmd=null; doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw,v}; setOff(); G.v=Math.min(v,TOP2); G.jog=run; G.run=run?clamp((v-.62)/.5,.5,1):0; G.m=.6; G.age=1; },
+    resume({v,run}){ flow=FLOW.time; G.cmd=null; doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw,v}; setOff(); G.v=Math.min(v,TOP2); G.jog=run; G.run=run?clamp((v-.62)/.5,.5,1):0; G.m=.6; G.age=1; },
     halt(){ G.auto=G.then=G.next=null; },plays:m=>m in PLAY,steer(cmd){ if(cmd&&!cmd.cruise) G.auto=G.then=G.next=null; G.cmd=cmd; },get going(){ return {on:G.on,v:G.v,run:G.run,yaw,ph:G.ph,bob:G.bob,m:G.m}; },get busy(){ return doing===FIRST-1; },get doing(){ return G.play?FIRST+Object.keys(MOVES2).indexOf(G.play.m):doing; },get sigh(){ return sigh; },get miss(){ return miss; },get feet(){ return feet; },get dip(){ return dip; }};
 }

@@ -16,11 +16,13 @@ export const AIR={fly:2.5,stand:.8,gap:.026}, NEAT=.1, SPLAY=.7;
 const TOP4=2.6;      // the fastest he goes on four legs
 export const OUT=.14, SIDE=.17, BACK=-.30;      // where a paw stands: outwards along him from the middle of his hips, and sideways from his middle line. His toes point inwards, towards the other half's. BACK: how his back joints are bent when he just stands
 
+// Straight out of a flip his body turns on a little and comes back, instead of stopping dead: w is how fast, damp how quickly it dies out
+const FLOW={w:8,damp:.7};
 export function makeFour(api,{rand=Math.random,DT=.02}={}){
   const {M,hinges}=api, idle=makeIdle(api,{rand,DT}), legs=makeLegs(M,api), hq=Object.fromEntries(hinges.map(h=>[h.name,h.q])), by=Object.fromEntries(hinges.map(h=>[h.name,h])), SPINE=hinges.filter(h=>/belly|waist/.test(h.name));
   const mid=P=>[0,1,2].map(a=>P.reduce((s,p)=>s+p[a],0)/4), print=(name,c,h)=>api.flatShape(name).map(([f,a])=>[c[0]+f*h[0]-a*h[1],c[1]+f*h[1]+a*h[0],PAD]);
-  let q,t,G=null,cmd=null,auto=null,moods=[{},{}],tails,left=9,seed=0,then=null,last;
-  const start=(live,vel,m=[{},{}])=>{ q=Array.from(live); last=[...q]; moods=m; G=null; auto=null; t=0; left=5+8*rand(); idle.start(live,vel,m); };
+  let q,t,G=null,cmd=null,auto=null,moods=[{},{}],tails,left=9,seed=0,then=null,last,vel0=null;
+  const start=(live,vel,m=[{},{}])=>{ q=Array.from(live); vel0=Array.from(vel); last=[...q]; moods=m; G=null; auto=null; t=0; left=5+8*rand(); idle.start(live,vel,m); };
   // lying along e, belly down: which way his middle is turned
   const base=y=>{ const c=Math.cos(y), s=Math.sin(y), R=[0,s,-c,0,-c,-s,-1,0,0]; const w=Math.sqrt(Math.max(0,1+R[0]+R[4]+R[8]))/2; if(w>.1) return [w,(R[7]-R[5])/(4*w),(R[2]-R[6])/(4*w),(R[3]-R[1])/(4*w)]; const x=Math.sqrt(Math.max(0,1+R[0]-R[4]-R[8]))/2; if(x>.1) return [(R[7]-R[5])/(4*x),x,(R[1]+R[3])/(4*x),(R[2]+R[6])/(4*x)]; const z=Math.sqrt(Math.max(0,1-R[0]-R[4]+R[8]))/2; return [(R[3]-R[1])/(4*z),(R[2]+R[6])/(4*z),(R[5]+R[7])/(4*z),z]; };
   const axes=()=>{ const c=Math.cos(G.yaw), s=Math.sin(G.yaw); G.e=[c,s,0]; G.n=[-s,c,0]; };
@@ -52,7 +54,7 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
     let swap=C&&C.go>0&&Math.abs(rem)>1.75; if(swap&&Math.abs(G.v)<.12){ G.D=-G.D; for(const f of G.feet) f.cyc=0; G.at=GAITS[Math.round(G.g)].at.slice(); swap=false; rem=wrap(C.dir-G.yaw-(G.D<0?Math.PI:0)); }
     const gait=C&&!swap&&Math.abs(rem)<1.1?G.kind:0; G.g+=clamp(gait-G.g,-DT*2.4,DT*1.9); G.m=clamp(G.m+DT*(C||Math.abs(G.v)>.1?2.2:-2.2),0,1);
     const low=G.z<.545&&G.age<1.2;      // out of a deep stretch he comes up before he lifts a paw
-    const want=C&&!swap&&!low?Math.min(V,G.g<1?lerp(1,1.9,G.g):lerp(1.9,TOP4,G.g-1))*clamp((Math.cos(rem)-.3)/.5,0,1):0; G.v+=clamp(want-G.v,-DT*(1.2+1.5*G.g),DT*(1+1.1*G.g)); const om=swap||low?0:Math.sign(rem)*Math.min(mix('turn'),Math.abs(rem)*2.4)*ease((G.age-.05)/.35); G.om+=clamp(om-G.om,-6*DT,6*DT); G.yaw+=G.om*DT; axes(); const {e,n}=G, D=G.D;
+    const want=C&&!swap&&!low?Math.min(V,G.g<1?lerp(1,1.9,G.g):lerp(1.9,TOP4,G.g-1))*clamp((Math.cos(rem)-.3)/.5,0,1):0; G.v+=clamp(want-G.v,-DT*(1.2+1.5*G.g),DT*(1+1.1*G.g)); const om=swap||low?0:Math.sign(rem)*Math.min(mix('turn'),Math.abs(rem)*2.4)*ease((G.age-.05)/.35); G.om+=clamp(om-G.om,-6*DT,6*DT); G.yaw+=G.om*DT; axes(); const {e,n}=G, D=G.D; if(G.flow) for(let i=0;i<2;i++){ const d=DT/2, {w,damp}=FLOW, spring=(x,v)=>-w*w*x-2*damp*w*v; for(let a=0;a<3;a++){ G.sv[a]+=d*spring(G.spin[a],G.sv[a]); G.spin[a]+=d*G.sv[a]; } SPINE.forEach((_,j)=>{ G.cv[j]+=d*spring(G.carry[j],G.cv[j]); G.carry[j]+=d*G.cv[j]; }); }
     const cyc=mix('cycle')*(1-.18*(1-clamp(G.v/.4,0,1)))*(1-.14*clamp(Math.abs(G.om),0,1))*lerp(1,clamp(G.v/mix('v'),.6,1.3)**-.4,clamp(G.v/.4-.5,0,1)), down=mix('down'), stuck=Math.max(0,...G.feet.map(f=>f.go?0:f.pull-.003-.012*clamp(G.g,0,1))), held=1-clamp(stuck/.015,0,1); G.ph=(G.ph+DT/cyc)%1; for(const a of [0,1]) G.b[a]+=e[a]*D*G.v*DT*held;
     const goal=G.g<.5?0:G.g<1.5?1:2, moving=C||G.v>.08; for(let i=0;i<4;i++){ let d=GAITS[goal].at[i]-G.at[i]; d-=Math.round(d); G.at[i]+=clamp(d,-DT*.9,DT*.9); }
     if(stuck>0) for(const f of G.feet) if(f.go&&f.go.t<f.go.d*.8) f.go.t+=DT*.6;      // a paw at the end of its reach holds him back, and the ones in the air hurry
@@ -67,7 +69,7 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
     // his body: up and down, rocking from end to end, folding and stretching his back, and curling into a turn, the leading end first
     // In a walk he is highest with a leg straight under him; in a trot and a run while no paw is down. In a run his back folds as his back legs swing in under him, and stretches as he reaches out in front, and the leading end comes up first.
     const w=6.283, m=G.m*clamp(G.v/.35,0,1), P=G.ph, run=clamp(G.g-1,0,1), jog=1-Math.abs(G.g-1), stroll1=clamp(1-G.g,0,1), wave=(at,n=1)=>Math.cos(w*n*(P-at)), up=m*mix('bob')*(stroll1*wave(.07,2)+Math.max(0,jog)*wave(-.04,2)+run*(.75*wave(.92)+.25*wave(.93,2))), rock=m*mix('rock')*((1-run)*wave(.40,2)+run*wave(.32)), flex=m*mix('flex')*((1-run)*wave(.30,2)+run*wave(.42));
-    G.curl+=(clamp(G.om*.17+(C?clamp(rem,-1,1)*.10:0),-.32,.32)-G.curl)*.09; const go1=ease(G.age/.7), lead=k=>(k==='B'?1:-1)*D>0;
+    G.curl+=(clamp(G.om*.17+(C?clamp(rem,-1,1)*.10:0),-.32,.32)-G.curl)*.09; const go1=G.flow?0:ease(G.age/.7), lead=k=>(k==='B'?1:-1)*D>0;
     SPINE.forEach((h,i)=>{ const k=h.name[0], P=/P$/.test(h.name), o=k==='B'?1:-1, leg=P?null:G.feet.find(f=>f.out===o&&f.side>0), g=P?BACK+flex:curl[k]*(lead(k)?1:.75)*G.curl-curl[k]*o*D*m*mix('swing')*Math.cos(w*(G.ph-G.at[place(leg)]+.04));      // the hip above a leg that reaches forward goes forward with it
       q[h.q]=clamp(g+G.carry[i]*(1-go1),h.lo,h.hi); });
     const tip=GAITS.map(g=>g.sway), gi=Math.min(1,Math.floor(G.g)), sw=[0,1].map(i=>m*lerp(tip[gi][i],tip[gi+1][i],G.g-gi)*wave(.465)); const r=mul(turned(G.spin.map(v=>v*(1-go1))),mul(about(n,-D*rock),mul(about(e,D*(-.05*G.om*clamp(G.v,0,1.5))+sw[1]),base(G.yaw)))), l=Math.hypot(...r); for(let i=0;i<4;i++) q[3+i]=r[i]/l;
@@ -87,7 +89,7 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
   function advance(){ if(cmd&&!G) setOff(); if(G) return go(); const out=idle.advance(); q=out; last=[...out]; if(idle.doing===0){ if(next){ if(idle.do(next)) next=null; } else if(api.S.wander&&(left-=DT)<=0){ left=7+9*rand(); const x=rand(); stroll(x<.55?'walk4':x<.75?'trot4':x<.87?'turn4':'run4'); } } return out; }
   return {start,advance,tail(i){ if(!G) return idle.tail(i); return tailState(tails[i],t); },
     do(m){ if(m in ROAM4){ if(idle.doing===1&&!G) return false; stroll(m); return true; } if(G&&m==='wag'){ G.wag=2.6; return true; } if(G){ auto=null; then=m; return true; } return idle.do(m); },
-    resume({v,gait,dir}){ last=[...q]; cmd=null; auto={m:'walk4',t:0,T:gait>1?1.2:.8,dir,go:1,gait,v}; setOff(); G.v=Math.min(v,TOP4); G.kind=gait; G.g=gait; G.at=GAITS[gait].at.slice(); G.m=.6; G.age=.3; },
+    resume({v,gait,dir}){ last=[...q]; cmd=null; auto={m:'walk4',t:0,T:gait>1?1.2:.8,dir,go:1,gait,v}; setOff(); G.v=Math.min(v,TOP4); G.kind=gait; G.g=gait; G.at=GAITS[gait].at.slice(); G.m=.6; G.age=.3; const [w,x,y,z]=q.slice(3,7), o=vel0.slice(3,6), R=[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]; G.flow=true; G.sv=[0,1,2].map(r=>clamp(R[3*r]*o[0]+R[3*r+1]*o[1]+R[3*r+2]*o[2],-3,3)); G.cv=SPINE.map(h=>clamp(vel0[h.q-1],-3,3)); G.zv=clamp(vel0[2],-.6,.6); },
     halt(){ auto=then=next=null; },plays:m=>m==='wag',steer(c){ if(c){ if(!c.cruise) auto=then=next=null; cmd={dir:c.dir,go:1,gait:c.run?2:c.go>.75?1:0,v:c.v,cruise:c.cruise}; } else cmd=null; },
     get busy(){ return !G&&idle.doing===1; },get going(){ return G?{on:true,v:G.v,g:G.g,yaw:G.yaw,D:G.D,ph:G.ph}:{on:false,v:0,g:0,yaw:q?heading():0,D:1}; },get doing(){ if(!G) return idle.doing; const C=cmd||auto; return GOING4+(Math.abs(G.v)<.15&&Math.abs(G.om)>.2?3:G.g>1.5?2:G.g>.5?1:0); },get sigh(){ return G?0:idle.sigh; },get miss(){ return G?Math.max(...G.feet.map(f=>f.pull)):idle.miss; },get feet(){ return G?G.feet:idle.feet; },get inner(){ return idle; } };
 }
