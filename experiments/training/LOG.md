@@ -498,7 +498,7 @@ Files: [two-feet/flat/](two-feet/flat/README.md).
 2026-12-29. No new training. The lift is the one from section 14, and the Calmer brain catches him on the way down.
 
 - **Up:** on four legs he steps into the pose the lift begins with (drawn, 0.9 s), then the trained lift takes over in the physics.
-- **Down:** the lift played backwards as far as the knee (drawn), then he lets go at step 90 of 214. From there it is physics: the lift's muscle pulls in reverse, and the Calmer brain after 0.8 s.
+- **Down** (replaced the same day, see section 20): the lift played backwards as far as the knee (drawn), then he lets go at step 90 of 214. From there it is physics: the lift's muscle pulls in reverse, and the Calmer brain after 0.8 s.
 
 | | Smooth |
 |---|---|
@@ -512,3 +512,12 @@ Smooth means he got there without falling and starting again. The first 72 were 
 - Falling straight from standing always ended on his belly. He has to be low first, so he kneels.
 - His tails decide it. Held still they act as weights that keep him from tipping over. They have to swing into place as he lets go.
 - The lift twists him a quarter turn or more. Backwards that looked like a spin, so on the way down the twist is taken out, round the paw he stands on.
+
+## 20. Flips, and yellow underneath
+
+2026-12-29. No new training. Turned half round about the way his belly faces, yellow's body is exactly blue's (checked: paws within 1e-15 m). So when yellow stands underneath, the two trade places and the brains never know.
+
+- Random riding on the joystick with flips, 150 s each, 8 runs: 208 flips, never lost his balance. Paws at most 3 cm into the floor, and at most 4 cm off their spot.
+- 36 shoves (1.6 m/s) in the middle of a flip or a change, with either half underneath: 36 times back to idling, in 5 to 21 s.
+- Coming down onto four legs is drawn now (0.9 s): 72 of 72 smooth. Up is still the trained lift: 69 of 72, the other 3 stumbled and got up by themselves.
+- Wandering for 5 minutes, three ways: 7 to 9 flips by himself, never fell.

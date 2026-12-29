@@ -265,8 +265,8 @@ The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.git
 
 The idle, the walk, the run, walking backwards, turning on the spot, wandering and the joystick are built (2026-12-29, see [done](DONE.md)). Still to do:
 
-- [ ] Flip his legs over, forwards and backwards, like the robot dog in Mixmo (to be discussed first)
-- [ ] On four legs a paw still slides now and then when he changes speed or swaps ends (about 0.4% of the time, 9 cm at worst)
+- [ ] On four legs a paw still slides now and then when he changes speed or swaps ends (about 0.5% of the time; usually under 3 cm, once 11 cm)
+- [ ] Up on two feet: about 1 lift in 24 stumbles and he has to try again
 - [ ] Hop on both feet
 - [ ] A flick of the joystick the other way plays a quick turn, with a skid when he runs, like in Mixmo. Now he turns on the spot and sets off again
 - [ ] How hard yellow kicks: a relationship meter will change it

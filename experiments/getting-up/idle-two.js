@@ -186,5 +186,7 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
 
   return {start,advance,falling,tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
     // the joystick or the keys: dir is which way to go on the floor (radians), go how fast (0 to 1), run. null lets go
+    // straight out of a flip: he is already on his way, so he carries on walking or running
+    resume({v,run}){ doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw}; setOff(); G.v=Math.min(v,run?RUN.v:WALK.v+.15); G.run=run?.8:0; G.m=.6; G.age=1; },
     halt(){ G.auto=G.then=G.next=null; },steer(cmd){ if(cmd) G.auto=G.then=G.next=null; G.cmd=cmd; },get going(){ return {on:G.on,v:G.v,run:G.run,yaw,ph:G.ph,bob:G.bob,m:G.m}; },get busy(){ return doing===FIRST-1; },get doing(){ return doing; },get sigh(){ return sigh; },get miss(){ return miss; },get feet(){ return feet; },get dip(){ return dip; }};
 }

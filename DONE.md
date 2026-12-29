@@ -1,5 +1,15 @@
 # Done
 
+## Flips, and coming down like Mixmo (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), wherever he idles on two feet or on four legs.
+- [x] "Flip forwards" and "Flip backwards". Slow or standing: a walkover (backwards through a bridge). On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
+- [x] Running: a handspring, with a moment in the air. On two feet it has half a twist, so he runs on the way he was going
+- [x] Taps queue up (+1 on the button), and flips the same way roll into each other
+- [x] He does one by himself now and then while "Wander about by himself" is on, about every half a minute
+- [x] Yellow underneath can do everything blue could: idle, poses, walk, run, change to four legs, and get up again after a shove, with the same brains
+- [x] "Down on four legs" works like Mixmo's T. rex going down onto all fours: he tips forwards, yellow's paws reach the floor and a walk or a run just carries on. No more kneeling
+- [x] Fixed: on four legs his left and right paws were both stepping onto the middle line, together. Now they are side by side, a trot is opposite corners, and paws slide far less
+
 ## Hiding the hints on the picture (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for playtests: people say what they think the dog is doing, with nothing on the picture telling them.
 - [x] "Hide hints on the picture", the last switch in the settings. Off by default, and remembered. It hides what he is doing, the line under it, the count of tries, and the label over the timeline. The fps and how to steer him stay
@@ -8,7 +18,7 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for the ways that end belly down on four legs, "On two feet" and "Up on one knee".
 - [x] Walk, Trot, Run (a gallop, with moments when no paw is down) and Turn round on four legs, each with a button. Either end can lead, and his back curls into the turns
 - [x] Wandering, the joystick and the keys work on four legs too: a small push walks, more trots, all the way runs
-- [x] A button, "Up on two feet" / "Down on four legs". Up: he steps into place and his trained muscles lift him. Down: he goes down on one knee facing the same way, lets go, and gravity brings him over
+- [x] A button, "Up on two feet" / "Down on four legs". Up: he steps into place and his trained muscles lift him. Down: see above
 - [x] A shove, a tilt of the phone, or changing your mind half-way: he sorts himself out and ends up where you asked ([numbers](experiments/training/LOG.md#19-changing-between-two-feet-and-four))
 
 ## Shaking and tilting the phone (2026-12-29)
