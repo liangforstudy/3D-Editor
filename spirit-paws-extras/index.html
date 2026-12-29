@@ -32,10 +32,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webki
 #tips ul{margin:0;padding:0;list-style:none}#tips b{color:var(--acc);font-weight:600}#tips button{flex:none;padding:4px 16px}
 #msg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;color:var(--dim)}
 #msg[hidden]{display:none}
-#split{flex:none;height:44px;margin:0;background:#10151d;border:solid var(--line);border-width:1px 0;cursor:row-resize;touch-action:none;display:grid;place-items:center}
-#split::before{content:"";width:36px;height:4px;border-radius:2px;background:#77818f}#split.dragging::before{background:var(--acc)}
+/* The user's divider, same sizes and timings as in their Pixel Art App and horse game: 44px under a finger (.25s), then it slims to 12px (.42s) at the next touch anywhere else.
+   In the layout it is always 12px: the tall one lies over the menu, so nothing moves when it changes size. */
+#split{flex:none;position:relative;z-index:2;height:44px;margin:0 0 -32px;background:#10151d;border:solid var(--line);border-width:1px 0;cursor:row-resize;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#split::before{content:"";position:absolute;left:50%;top:50%;width:36px;height:4px;transform:translate(-50%,-50%);border-radius:2px;background:#77818f}#split.dragging::before{background:var(--acc)}
+#split,#split::before{transition:height .25s cubic-bezier(.32,.72,0,1),width .25s cubic-bezier(.32,.72,0,1),margin .25s cubic-bezier(.32,.72,0,1)}
+.mini #split{height:12px;margin-bottom:0}.mini #split::before{width:28px;height:3px}.mini #split::after{content:"";position:absolute;inset:-16px 0}
+.mini #split,.mini #split::before{transition-duration:.42s;transition-timing-function:cubic-bezier(.1,.9,.2,1)}
+#app.sized #top{max-height:calc(100% - 128px)}
 #panel{flex:0 1 auto;min-height:116px;display:flex;flex-direction:column;background:var(--panel)}#app.sized #panel{flex:1 1 0}
-.sec{display:grid;gap:8px;align-content:start}.sec+.sec{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}h2{margin:2px;font-size:18px;line-height:24px;font-weight:600}#body{flex:1 1 330px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 12px}
+.sec{display:grid;gap:8px;align-content:start}.sec+.sec{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}h2{margin:2px;font-size:18px;line-height:24px;font-weight:600}#body{flex:1 1 330px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;overflow-anchor:none;padding:calc(6px + var(--push,0px)) 12px 6px;transition:padding-top .25s cubic-bezier(.32,.72,0,1)}
 .pane{display:grid;gap:8px;align-content:start}.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cap{margin:0 2px -2px;font-size:14px;line-height:20px;color:var(--dim)}.named{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px}.named>span{font-size:15px;color:var(--dim)}
 #tabs{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#10151d;border-top:1px solid var(--line)}
@@ -65,7 +71,7 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#37445a}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--ink);border:0}
 input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--ink);border:0}
-@media(min-width:820px),(orientation:landscape) and (max-height:500px){#app{flex-direction:row}#top{flex:1 1 auto!important;height:auto!important}#split{display:none}#panel,#app.sized #panel{flex:0 0 340px}#tabs{order:-1;border-top:0;border-bottom:1px solid var(--line)}}
+@media(min-width:820px),(orientation:landscape) and (max-height:500px){#app{flex-direction:row}#top,#app.sized #top{flex:1 1 auto!important;height:auto!important;max-height:none}#split{display:none}#panel,#app.sized #panel{flex:0 0 340px}#tabs{order:-1;border-top:0;border-bottom:1px solid var(--line)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <div id="app">
@@ -188,10 +194,23 @@ $('yes').onclick=()=>{ Object.assign(S,{look:'fire',move:'float',view:'all',qual
 const showTips=on=>{ $('tips').hidden=!on; $('help').setAttribute('aria-expanded',on); if(!on&&!saved.tips){ saved.tips=1; keep(); } };
 if(!matchMedia('(pointer:coarse)').matches) $('zoomtip').textContent='Scroll'; $('help').onclick=()=>showTips($('tips').hidden); $('gotit').onclick=()=>showTips(false);
 mark(); keep();
-{ const h=$('split'), top=$('top'), app=$('app'), set=p=>{ top.style.height=p+'%'; top.style.flex='none'; app.classList.add('sized'); }; if(saved.split>=15&&saved.split<=85) set(saved.split); let id=null;
-  h.onpointerdown=e=>{ if(id!==null) return; id=e.pointerId; h.setPointerCapture(id); h.classList.add('dragging'); };
-  h.onpointermove=e=>{ if(e.pointerId!==id) return; const r=app.getBoundingClientRect(); saved.split=clamp((e.clientY-r.top)/r.height*100,15,85); set(saved.split); };
-  h.onpointerup=h.onpointercancel=e=>{ if(e.pointerId!==id) return; id=null; h.classList.remove('dragging'); keep(); }; }
+/* The divider. It starts slim, grows under a finger, and slims again at the next touch anywhere else.
+   Resizing never scrolls the menu: part scrolled, its rows stay where they are on the screen while the edge slides over them; at the very top, they move with the edge.
+   The place is worked out from where the drag began, so dragging there and back ends exactly where it started. */
+{ const h=$('split'), top=$('top'), app=$('app'), body=$('body'), PUSH=32, edge=()=>body.getBoundingClientRect().top, set=p=>{ top.style.height=p+'%'; top.style.flex='none'; app.classList.add('sized'); };
+  if(saved.split>=15&&saved.split<=85) set(saved.split); let id=null, off=0, moved=false, at=0, from=0;
+  // At the top of the menu the tall divider would cover the first row, so it pushes the rows down. The gap closes once no finger is down and scrolling has stopped
+  let pushed=false, held=false, timer=0;
+  const settle=()=>{ clearTimeout(timer); if(pushed) timer=setTimeout(()=>{ if(!pushed||held||!app.classList.contains('mini')) return; pushed=false;
+    const gone=Math.min(PUSH,Math.max(0,body.scrollTop)); if(gone){ const y=body.scrollTop; body.style.transition='none'; body.style.setProperty('--push',PUSH-gone+'px'); body.scrollTop=y-gone; body.offsetHeight; body.style.transition=''; }      // the part already scrolled away goes unseen
+    body.style.setProperty('--push','0px'); },180); };
+  const mini=on=>{ if(app.classList.contains('mini')===on) return; app.classList.toggle('mini',on); if(!on&&body.scrollTop<PUSH){ pushed=true; body.style.setProperty('--push',PUSH+'px'); } settle(); };
+  app.classList.add('mini'); body.addEventListener('scroll',settle,{passive:true});
+  for(const t of ['touchstart','touchend','touchcancel']) addEventListener(t,e=>{ held=e.touches.length>0; settle(); },{passive:true,capture:true});
+  document.addEventListener('pointerdown',e=>{ if(!h.contains(e.target)) mini(true); },true);
+  h.onpointerdown=e=>{ if(id!==null||e.button) return; id=e.pointerId; moved=false; off=e.clientY-h.getBoundingClientRect().top; body.style.overflowY='hidden'; at=body.scrollTop; from=edge(); mini(false); h.setPointerCapture(id); h.classList.add('dragging'); e.preventDefault(); };      // hidden: stops a scroll that is still gliding
+  h.onpointermove=e=>{ if(e.pointerId!==id) return; moved=true; const r=app.getBoundingClientRect(); saved.split=clamp((e.clientY-off-r.top)/r.height*100,15,85); set(saved.split); body.scrollTop=at>1?at+edge()-from:0; };
+  h.onpointerup=h.onpointercancel=h.onlostpointercapture=e=>{ if(e.pointerId!==id) return; id=null; h.classList.remove('dragging'); body.style.overflowY=''; if(moved) keep(); }; }
 
 let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }catch{ const m=$('msg'); m.textContent="Can't connect to download the 3D part. Check your internet, then try again."; const b=document.createElement('button'); b.textContent='Try again'; b.style.paddingInline='20px'; b.onclick=()=>location.reload(); m.append(b); }
 if(T) try{ start(T); }catch(e){ $('msg').hidden=false; $('msg').textContent='This device could not start the simulation: '+e.message; console.error(e); }
