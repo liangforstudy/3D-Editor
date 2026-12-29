@@ -1,5 +1,12 @@
 # Done
 
+## Four legs: walk, trot, run, and changing to two feet (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for the ways that end belly down on four legs, "On two feet" and "Up on one knee".
+- [x] Walk, Trot, Run (a gallop, with moments when no paw is down) and Turn round on four legs, each with a button. Either end can lead, and his back curls into the turns
+- [x] Wandering, the joystick and the keys work on four legs too: a small push walks, more trots, all the way runs
+- [x] A button, "Up on two feet" / "Down on four legs". Up: he steps into place and his trained muscles lift him. Down: he goes down on one knee facing the same way, lets go, and gravity brings him over
+- [x] A shove, a tilt of the phone, or changing your mind half-way: he sorts himself out and ends up where you asked ([numbers](experiments/training/LOG.md#19-changing-between-two-feet-and-four))
+
 ## Shaking and tilting the phone (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), phones only. Both switches are off by default.
 - [x] "Shake him": a small shake makes him wobble, a hard one knocks him over

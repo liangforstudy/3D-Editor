@@ -492,3 +492,23 @@ Fresh heaps in the page's own code, idle off, every blue paw that carries weight
 - While the formula alone holds him, a paw is still on its side about a quarter of the time. The formula doesn't learn. Next to try: stances and costs that keep the ankles level, or a stiffer ankle spring (a new body).
 
 Files: [two-feet/flat/](two-feet/flat/README.md).
+
+## 19. Changing between two feet and four
+
+2026-12-29. No new training. The lift is the one from section 14, and the Calmer brain catches him on the way down.
+
+- **Up:** on four legs he steps into the pose the lift begins with (drawn, 0.9 s), then the trained lift takes over in the physics.
+- **Down:** the lift played backwards as far as the knee (drawn), then he lets go at step 90 of 214. From there it is physics: the lift's muscle pulls in reverse, and the Calmer brain after 0.8 s.
+
+| | Smooth |
+|---|---|
+| Two feet to four | 60 of 60 |
+| Four to two feet | 60 of 60 |
+
+Smooth means he got there without falling and starting again. The first 72 were run before the shake and tilt code was merged in, the other 48 after, with 2 of the same 3 random seeds. A further 12, each interrupted by a shove, a tilt or a change of mind, all ended where asked, in 4 to 14 s.
+
+**What we learned**
+
+- Falling straight from standing always ended on his belly. He has to be low first, so he kneels.
+- His tails decide it. Held still they act as weights that keep him from tipping over. They have to swing into place as he lets go.
+- The lift twists him a quarter turn or more. Backwards that looked like a spin, so on the way down the twist is taken out, round the paw he stands on.
