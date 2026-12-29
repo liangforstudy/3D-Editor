@@ -1,5 +1,9 @@
 # Done
 
+## Hiding the hints on the picture (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for playtests: people say what they think the dog is doing, with nothing on the picture telling them.
+- [x] "Hide hints on the picture", the last switch in the settings. Off by default, and remembered. It hides what he is doing, the line under it, the count of tries, and the label over the timeline. The fps and how to steer him stay
+
 ## Four legs: walk, trot, run, and changing to two feet (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for the ways that end belly down on four legs, "On two feet" and "Up on one knee".
 - [x] Walk, Trot, Run (a gallop, with moments when no paw is down) and Turn round on four legs, each with a button. Either end can lead, and his back curls into the turns

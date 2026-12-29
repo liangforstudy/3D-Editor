@@ -73,6 +73,7 @@ html.drag *{-webkit-user-select:none;user-select:none}
 @media(max-width:400px){#play{gap:3px;padding:4px}#play button{min-width:40px}#bLive{width:54px}#play span{display:none}#play span~button{width:44px}}
 @media(min-width:820px){#play #bSave{font-size:15px;width:auto;padding:0 14px}}
 #t-clips .pt{margin-bottom:8px}#t-clips .pt button{flex:1}#t-clips .pt:first-child button{flex:none}#pFlat,#pStick,#pCam,#cCam{width:100%;margin-bottom:8px}#cOne{border-top:1px solid var(--line);padding-top:10px}#cOne[hidden],#cBackLive[hidden]{display:none}#cBackLive{width:100%;margin-bottom:8px}
+/* Hide hints on the picture: nothing says what he is doing. The fps and how to steer stay */html.bare :is(#state,#sub,#score,#tip){visibility:hidden}
 html.filming #cv{object-fit:contain}html.filming #track,html.filming #play{pointer-events:none;opacity:.4}
 </style></head><body>
 <input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;margin:0"><label for="hapSw" id="hapLb" aria-hidden="true" style="left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"></label>
