@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i), root=document.documentElement, KEY='getti
 export const isNew=()=>root.classList.contains('new');
 
 const WAY_GROUPS={ 'Ends on four legs':{fours:'Belly down, at half strength',floors:'Practised from tiles to carpet',a:'Quick, with less sliding',b:'Like Round A, with more grip',slow:'One pair of legs after the other',calm:'Like Slow, with slower muscles'},
-  'Ends on two feet':{two:'Straight up from the heap',knee:'Onto one knee, then up'},
+  'Ends on two feet':{two:'Straight up from the heap',knee:'All fours, then up on one knee'},
   'Odd ones':{bow:'One bum up, the other dog flat',back:'Up on three legs',tail:'His very first attempt',crab:'Gets up belly up'} };
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const TABS={ moves:['Moves',icon('<ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><circle cx="5.6" cy="11" r="1.7"/><circle cx="9.6" cy="6.8" r="1.8"/><circle cx="14.4" cy="6.8" r="1.8"/><circle cx="18.4" cy="11" r="1.7"/>')], drop:['Drop',icon('<path d="M12 3v11M7.5 10 12 14.5 16.5 10M4 20h16"/>')],
@@ -23,7 +23,7 @@ export function makeLayout(host){
   // what goes where in New, in order. after: put it after that element, instead of at the end of the tab
   const plan=[]; const put=(to,els,after)=>{ for(const el of els) plan.push({el,to:$(to),after:after&&$(after),home:null}); };
   put('n-moves',[row('pace'),$('going4'),$('going'),row('wander'),row('stroll')].reverse(),'mGo'); put('n-moves',[$('flips')],'mFlip'); put('n-moves',[$('moves2'),$('moves')],'mSmall');
-  put('dTop',[$('bNew'),$('bSame'),$('bPush')]); put('n-drop',['age','power','floor','speed','quick','again'].map(row));
+  put('dTop',[$('bNew'),$('bSame'),$('bPush')]); put('n-drop',['age','power','floor','speed','quick','fours','again'].map(row));
   Object.values(WAY_GROUPS).forEach((g,i)=>put('w'+i,Object.keys(g).map(k=>document.querySelector(`[data-way="${k}"]`))));
   put('n-replay',[$('track'),$('play'),$('bBook').parentElement]);
   put('n-settings',[document.querySelector('.ui'),row('idle'),row('after'),row('look'),row('sore'),...[$('n-tip')].filter(Boolean),row('shake'),row('tilt'),row('who'),row('noHints'),$('bReset')]);

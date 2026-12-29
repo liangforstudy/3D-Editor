@@ -1,5 +1,11 @@
 # Done
 
+## He starts with the newest brain, and stops on all fours (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] The page starts with "Up on one knee" and its newest copy, "Own balance". For people who were here before too, once
+- [x] A switch in Drop, "Stop on all fours first", on by default: out of a heap he stays on all fours until you ask for two feet. Off: he pushes himself up straight away, as before
+- [x] Only the last copy of the bow is loaded (`bow-last.json`), so it starts with 3.4 MB of brains instead of 5.8
+
 ## One speed that he keeps, and a reset button (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
 - [x] Slider "His speed", 0 to 2.4 m/s. The gait follows from it: walk, trot and run on four legs, walk and run on two. He keeps it until you change it. Walk, Trot, Run and Stand still set it
