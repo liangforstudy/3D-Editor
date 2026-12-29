@@ -1,5 +1,13 @@
 # Done
 
+## The soda cup and the coffee cup (2026-12-30)
+From the user's prop sheets, for the Dalmatian to drink from. [Takeaway cup](https://liangforstudy.github.io/3D-Editor/experiments/takeout-cup/), under Experiments.
+- [x] Cup, lid and straw are three separate hollow pieces. The straw goes in and out through a cross slit in the lid, whose four flaps fold down against it and shut behind it
+- [x] By hand or with buttons: **Take straw out**, **Take lid off**, **See inside**
+- [x] Soda cup: the version with slogans is canon (the user, 2026-12-29). "Reinvestment in every drop!" on the side and "Nutrition in every drop! We like to get your paycheck!" under the star are both on purpose (confirmed 2026-12-30)
+- [x] The drawing in the soda badge is a bendy straw (the user's own outline, 2026-12-30; the sheet's was unclear)
+- [x] GLB files with their labels and two animations, Straw out and Lid off
+
 ## Table for two: the new Thin cat, and a splash (2026-12-29)
 On the [restaurant page](https://liangforstudy.github.io/3D-Editor/experiments/restaurant/).
 - [x] The cat has his new head, and sleeps with his own eyelids instead of two loose pieces

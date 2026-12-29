@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Takeaway cup</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+(()=>{ // keeps the page in place when coming back to it in iOS Safari
+  const d=document.documentElement; let w=innerWidth, h=innerHeight;
+  const vis=()=>{ const v=window.visualViewport; return v&&v.height>0?{h:v.height*v.scale,top:v.offsetTop,left:v.offsetLeft,zoom:v.scale>1.01}:{h:innerHeight,top:0,left:0,zoom:false}; };
+  function fit(back){ const v=vis(), H=Math.round(v.h)+'px'; if(d.style.getPropertyValue('--appH')!==H) d.style.setProperty('--appH',H);
+    if(!v.zoom&&(scrollX||scrollY||v.top>1||v.left>1)) scrollTo(0,0);
+    for(const n of [d,document.body]) if(n&&n.scrollTop) n.scrollTop=0;
+    if(innerWidth!==w||innerHeight!==h){ w=innerWidth; h=innerHeight; if(back) dispatchEvent(new Event('resize')); } }
+  const back=()=>{ fit(true); requestAnimationFrame(()=>fit(true)); for(const t of [150,500,1200]) setTimeout(fit,t,true); };
+  for(const t of ['pageshow','focus','orientationchange']) addEventListener(t,e=>{ if(e.target===window||e.target===document) back(); });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) back(); });
+  addEventListener('resize',()=>fit()); addEventListener('DOMContentLoaded',()=>fit());
+  if(window.visualViewport) for(const t of ['resize','scroll']) visualViewport.addEventListener(t,()=>fit());
+  fit();
+})();
+</script>
+<style>
+:root{color-scheme:dark;--panel:#2b2624;--ink:#fbf4ea;--on:#e9b98a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:var(--appH,100%);overflow:hidden;margin:0;background:#8f8e8c;color:var(--ink);font:16px/1.3 -apple-system,system-ui,"Segoe UI",sans-serif}
+#hapSw,#hapLb{position:fixed;left:-99px;opacity:0;pointer-events:none}.hapOv{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:.01}
+#app{height:100%;display:flex;flex-direction:column}
+#view{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:radial-gradient(ellipse 90% 60% at 50% 72%,#a9a8a6,#8f8e8c 70%)}
+#c{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#say{position:absolute;inset:max(12px,env(safe-area-inset-top)) 16px auto;margin:auto;pointer-events:none;width:fit-content;max-width:calc(100% - 32px);padding:9px 14px;border-radius:12px;background:#2b2624e6;text-align:center;text-wrap:balance}#say:empty{display:none}
+#panel{background:var(--panel);padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;gap:8px}
+.do,.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.seg{background:#0004;border-radius:12px;padding:3px;gap:3px}
+button,a.b{position:relative;display:grid;place-items:center;min-height:44px;padding:4px 8px;border:0;border-radius:10px;background:#4a403b;color:var(--ink);font:600 16px/1.15 -apple-system,system-ui,"Segoe UI",sans-serif;text-align:center;text-decoration:none;touch-action:manipulation}
+.big button{min-height:52px;font-size:17px;background:var(--on);color:#2a1a10}.seg button{background:none}.seg button[aria-pressed=true],.small button[aria-pressed=true]{background:#fbf4ea;color:#2b2320}
+.small button,.small a{font-size:15px}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.45}
+@media (min-width:760px){#panel{grid-template-columns:1.2fr .8fr 1.4fr;gap:14px;align-items:center}}
+@media (max-height:480px){#app{flex-direction:row}#panel{width:300px;align-content:center;grid-template-columns:1fr}}
+</style></head>
+<body><div id="app">
+<div id="view"><canvas id="c" role="img" aria-label="A paper takeaway cup with a see-through lid and a bendy straw"></canvas><div id="say" role="status">Loading the cup…</div></div>
+<div id="panel">
+<div class="do big"><button id="straw" disabled>Take straw out</button><button id="lid" disabled>Take lid off</button></div>
+<div class="seg" role="group" aria-label="Which cup"><button data-choice data-kind="soda" aria-pressed="true">Soda</button><button data-choice data-kind="coffee" aria-pressed="false">Coffee</button></div>
+<div class="do small"><button id="cut" aria-pressed="false">See inside</button><button id="home">Reset view</button><a class="b" id="save" href="models/soda-cup.glb" download>Save 3D file</a></div>
+</div></div>
+<script>window.lost=()=>{ document.getElementById('say').textContent="This couldn't load. Check your connection and reload the page."; };</script>
+<input type="checkbox" switch id="hapSw" tabindex="-1" aria-hidden="true"><label for="hapSw" id="hapLb" aria-hidden="true"></label>
+<script src="../../js/haptics.js"></script><script type="module" src="main.js" onerror="lost()"></script></body></html>
