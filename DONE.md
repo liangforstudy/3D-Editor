@@ -5,7 +5,9 @@ From the user's prop sheets, for the Dalmatian to drink from. [Takeaway cup](htt
 - [x] Cup, lid and straw are three separate hollow pieces. The straw goes in and out through a cross slit in the lid, whose four flaps fold down against it and shut behind it
 - [x] By hand or with buttons: **Take straw out**, **Take lid off**, **See inside**
 - [x] Soda cup: the version with slogans is canon (the user, 2026-12-29). "Reinvestment in every drop!" on the side and "Nutrition in every drop! We like to get your paycheck!" under the star are both on purpose (confirmed 2026-12-30)
-- [x] The drawing in the soda badge is a bendy straw (the user's own outline, 2026-12-30; the sheet's was unclear)
+- [x] The straw in the soda badge is a plain bendy straw, as small and simple as on the sheet, and the whole badge is traced from it (the user, 2026-12-30)
+- [x] In the app: **File > Examples > Takeaway cups**, as finished 3D files, not turned into a recipe (the user, 2026-12-30)
+- [x] For that, the app keeps a printed label on an object: sculpting bends it, paint covers it, **Eraser** on **Base** brings it back, and projects and GLB files keep it (`js/label.js`)
 - [x] GLB files with their labels and two animations, Straw out and Lid off
 
 ## Table for two: the new Thin cat, and a splash (2026-12-29)

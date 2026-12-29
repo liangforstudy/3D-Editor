@@ -27,13 +27,13 @@ function turn(line,angles,{closed=false,shift,uv,shade}={}){ const n=line.length
 function finish(P,U,I,crease=32,C=[]){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); if(C.length) g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.setIndex(I); return mergeVertices(toCreasedNormals(g,crease*rad),1e-5).scale(.001,.001,.001); }
 const steps=(n,more=[])=>[...new Set([...Array(n+1)].map((_,i)=>i*360/n).concat(more))].sort((a,b)=>a-b);
 
-function makeWall(kind){ // the printed paper: a cone with a glued overlap, and a foot that is pressed in a little
-  const seam=SEAM[kind], line=[[wall(0)-.35,.5],[wall(9)-.35,8.7],[wall(9.2),9.1],[wall(60),60],[wall(122),122],[wall(RIM-3.4)+.1,RIM-3.4]];
-  const lap=(r,y,a)=>{ const d=(a-seam+360)%360; return [r+(a>seam||d<300?.32*clamp(1-d/11)*clamp((RIM-4-y)/5):0),y]; };
-  return turn(line,steps(120,[seam-.02,seam+.02]),{shift:lap,uv:(a,y)=>[a/360+.5,y/RIM]}); }
+function makeWall(kind){ // the printed paper: a cone with a glued overlap, and a foot that is pressed in a little. The picture is cut along that overlap, so every point has one place in it (js/label.js needs that)
+  const seam=SEAM[kind], line=[[wall(0)-.35,.5],[wall(9)-.35,8.7],[wall(9.2),9.1],...[...Array(23)].map((_,i)=>[wall(12+i*5),12+i*5]),[wall(RIM-3.4)+.1,RIM-3.4]];
+  const lap=(r,y,a)=>{ const d=(a-seam+360)%360; return [r+(a>seam||d<300?.32*clamp(1-d/11)*Math.max(.2,clamp((RIM-4-y)/5)):0),y]; };
+  return turn(line,steps(120,[seam-.03,seam-.015,seam+.02]),{shift:lap,uv:(a,y)=>[a/360+(a>seam-.02?-.5:.5),y/RIM]}); }
 function makePaper(){ // everything not printed: the rolled rim, the inside, the floor and the hollow foot
   const b=[]; for(let a=-125;a<=165;a+=290/14) b.push([BEAD.r+BEAD.s*Math.cos(a*rad),BEAD.y+BEAD.s*Math.sin(a*rad)]); const w=y=>wall(y)-PAPER;
-  const line=[...b,...round([[w(RIM-4),RIM-4],[w(FLOOR),FLOOR,1.4],[0,FLOOR]],3).slice(0,-1),[0,FLOOR],[0,FLOOR-.6],[w(7)-.7,FLOOR-.6],[w(0)-1,.3],[w(0)-.75,0],[wall(0)-.6,0],[wall(0)-.35,.5]];
+  const line=[...b,[w(RIM-4),RIM-4],...[...Array(22)].map((_,i)=>[w(122-i*5),122-i*5]),...round([[w(17),17],[w(FLOOR),FLOOR,1.4],[0,FLOOR]],3).slice(1,-1),[0,FLOOR],[0,FLOOR-.6],[w(7)-.7,FLOOR-.6],[w(0)-1,.3],[w(0)-.75,0],[wall(0)-.6,0],[wall(0)-.35,.5]];
   // Less light reaches the bottom of a cup. This is in the model as vertex colours, so it is dark in any scene.
   return turn(line,steps(96),{shade:(r,y)=>y<FLOOR-.2?.55:y>RIM-3||y<=.5?1:.4+.6*clamp((y-FLOOR)/(RIM-3-FLOOR))**1.25}); }
 
@@ -62,7 +62,7 @@ function makeStraw(){ // a tube along a line that bends; the ridges are where it
   rows.push([0,-DEPTH,0,r],[0,-DEPTH*.5,0,r],[0,0,0,r],[0,above-.6,0,r]);
   for(let i=0;i<=ridges*sub;i++){ const t=i/(ridges*sub), a=t*B, k=(i%sub)/sub; rows.push([R*(1-Math.cos(a)),above+R*Math.sin(a),a,i===0||i===ridges*sub?r:r-.12+(bell-r+.12)*Math.sin(Math.PI*k)**.8]); }
   for(const d of [.6,top]) rows.push([E[0]+d*Math.sin(B),E[1]+d*Math.cos(B),B,r]);
-  const P=[], U=[], I=[], tube=(rows,f,inward)=>{ const o=P.length/3; rows.forEach(([x,y,a,q],i)=>{ for(let j=0;j<=N;j++){ const t=j/N*TAU, c=f(q)*Math.cos(t); P.push(x+c*Math.cos(a),y-c*Math.sin(a),f(q)*Math.sin(t)); U.push(j/N,inward?0:.5); } }); for(let i=0;i<rows.length-1;i++) for(let j=0;j<N;j++){ const a=o+i*(N+1)+j, b=a+1, c=a+N+1, d=c+1; I.push(...(inward?[a,b,c,b,d,c]:[a,c,b,b,c,d])); } return o; };
+  const P=[], U=[], I=[], tube=(rows,f,inward)=>{ const o=P.length/3; rows.forEach(([x,y,a,q],i)=>{ for(let j=0;j<=N;j++){ const t=j/N*TAU, c=f(q)*Math.cos(t); P.push(x+c*Math.cos(a),y-c*Math.sin(a),f(q)*Math.sin(t)); U.push(Math.min(j,N-j)/N,inward?0:.5); } }); for(let i=0;i<rows.length-1;i++) for(let j=0;j<N;j++){ const a=o+i*(N+1)+j, b=a+1, c=a+N+1, d=c+1; I.push(...(inward?[a,b,c,b,d,c]:[a,c,b,b,c,d])); } return o; };
   const o=tube(rows,q=>q), n=tube(rows.filter((_,i)=>i<4||i>=rows.length-3||(i-4)%2===0),q=>q>r?hole+.35:Math.min(hole,q-.1),true), last=P.length/3-(N+1), end=o+(rows.length-1)*(N+1);
   for(let j=0;j<N;j++) I.push(o+j,o+j+1,n+j, o+j+1,n+j+1,n+j, end+j,last+j,end+j+1, end+j+1,last+j,last+j+1);
   return finish(P,U,I,38); }

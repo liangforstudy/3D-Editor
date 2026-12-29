@@ -16,6 +16,7 @@
 import {cleanPop} from './popin.js';
 import * as THREE from 'three';
 import {dress} from './finish.js';
+import {labelAttribute} from './label.js';
 import {wearSpots} from './spots.js';
 import {cleanGround} from './floor.js';
 import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses,cleanAnims} from './morph.js';
@@ -87,7 +88,7 @@ export function buildSkinned(parts,joints,posed,shapes=[]){
   const root=new THREE.Group();
   const bones=joints.map(j=>{ const b=new THREE.Bone(); b.name=j.name; const p=j.parent>=0?joints[j.parent].p:[0,0,0]; b.position.set(j.p[0]-p[0],j.p[1]-p[1],j.p[2]-p[2]); return b; });
   const out=parts.map(q=>{ const {id,name,m}=q, w=weights(q,joints);
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(Array.from(m.F)); g.computeVertexNormals();
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(Array.from(m.F)); g.computeVertexNormals(); const lb=q.label&&labelAttribute(m); if(lb) g.setAttribute('label',lb);
     g.setAttribute('skinIndex',new THREE.BufferAttribute(w.si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(w.sw,4));
     const D=q.morph?moves(q):null, mine=D?shapes.filter(s=>D.has(s.id)):[];
     if(mine.length){ g.morphTargetsRelative=true; g.morphAttributes.position=[]; g.morphAttributes.normal=[]; const n0=g.attributes.normal.array, t=new THREE.BufferGeometry(); t.setIndex(g.index);

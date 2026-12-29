@@ -18,6 +18,7 @@ CAMS['dalmatian-face']={lit:true,pose:'Happy',theta:.42,phi:1.46,radius:3,target
 CAMS['dolphin-v2']=CAMS['dolphin-v3']=CAMS.dolphin; CAMS['cat-dalmatian']={lit:true,pose:'Sit, knees out',centre:true,theta:.12,phi:1.36,radius:4.3,target:[0,0,0],fov:21,shift:0};
 CAMS['medium-dalmatian']={lit:true,pose:'Standing',centre:true,theta:.42,phi:1.4,radius:5.2,target:[0,0,0],fov:23,shift:0};
 CAMS['dalmatian-opus-4.8']=CAMS.dalmatian;
+CAMS['soda-cup']=CAMS['coffee-cup']={lit:true,theta:.12,phi:1.3,radius:5.2,target:[.03,0,0],fov:23,shift:0};
 CAMS['reverse-catdog']={lit:true,pose:'All fours',centre:true,theta:.35,phi:1.4,radius:4.9,target:[0,0,0],fov:23,shift:0};
 CAMS.catdog={lit:true,pose:'On two hands',centre:true,theta:.35,phi:1.4,radius:4.9,target:[0,0,0],fov:25,shift:0};
 CAMS['snow-leopard-arms']=CAMS['snow-leopard']; CAMS['medium-sized-cat-bald']=CAMS['medium-sized-cat']; CAMS['thin-cat-open-bald']=CAMS['thin-cat-open'];
@@ -31,7 +32,7 @@ const [,,name,out,size,front]=process.argv, cam=CAMS[name]&&{...CAMS[name]}; if(
 if(front){ const k=BIG[name]||1; Object.assign(cam,{centre:true,stand:true,radius:5.26,fov:2*Math.atan(Math.tan(22.4887*Math.PI/360)/k)*180/Math.PI,shift:0,tall:2.09/k,up:UP[name]}); }
 const W=+size||320, a=await open({width:W,height:W}), p=a.page;
 try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>{ __app.Lively.on=false; __app.O.clear(); });
-  await p.setInputFiles('#fMaths',path.join(ROOT,'examples',name+'.json')); await p.waitForFunction(()=>__app.O.list.length>1&&!__app.Play.on,null,{timeout:200000});
+  await p.setInputFiles(name.endsWith('-cup')?'#fImport':'#fMaths',path.join(ROOT,'examples',name+(name.endsWith('-cup')?'.glb':'.json'))); await p.waitForFunction(()=>__app.O.list.length>1&&!__app.Play.on,null,{timeout:200000});
   if(cam.even){ await p.evaluate(()=>__app.setMode('rig')); await p.locator('button',{hasText:/^Pose$/}).first().click(); await p.locator('button',{hasText:/Hide joints/}).first().click(); }
   if(cam.pose) await p.evaluate(n=>{ __app.setMode('rig'); __app.R.setTool('pose'); __app.O.usePose(n); __app.R.st.hide=true; },cam.pose);
   if(front&&!cam.pose) await p.evaluate(()=>{ __app.setMode('rig'); __app.R.setTool('pose'); __app.R.st.hide=true; });

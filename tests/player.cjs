@@ -19,7 +19,7 @@ const rec={format:'3d-editor-maths',name:'Pal',detail:.05,parts:[{name:'Body',co
 const build=async r=>{ await p.setInputFiles('#fMaths',{name:'r.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(r))}); await p.waitForFunction(()=>__app.Play.auto,null,{timeout:30000}); };
 try{
 await ok('branching order, on every example: each shape comes after the one it grew from, from the right place',async()=>{ const M=await import('../js/maths.js'), G=await import('../js/grow.js');
-  for(const f of JSON.parse(fs.readFileSync(root+'/examples/index.json'))){ const ps=M.pieces(JSON.parse(fs.readFileSync(root+'/examples/'+f.file))); assert.equal(G.growth(ps,'original'),null); const y={};
+  for(const f of JSON.parse(fs.readFileSync(root+'/examples/index.json')).filter(f=>f.file.endsWith('.json'))){ const ps=M.pieces(JSON.parse(fs.readFileSync(root+'/examples/'+f.file))); assert.equal(G.growth(ps,'original'),null); const y={};
     for(const s of ['bottom','belly','head']){ const g=G.growth(ps,s), w=f.file+' '+s, place=new Map(g.order.map((i,k)=>[i,k])); assert.deepEqual(G.growth(ps,s),g); assert.equal(place.size,ps.length,w); assert(g.bud.flat().every(Number.isFinite)&&g.bud.every(b=>b.length===3),w); assert(g.at.every(t=>t>=0&&t<=1),w);
       g.order.forEach((i,k)=>{ if(k) assert(g.at[i]>=g.at[g.order[k-1]],w); if(g.from[i]>=0) assert(place.get(g.from[i])<k&&ps[g.from[i]].kind!=='mesh',w); }); const roots=g.from.flatMap((v,i)=>v<0?[i]:[]); assert.equal(roots.length,s==='bottom'&&f.file!=='snow-leopard.json'?2:1,w);   /* her floating form has no feet: it starts from the tail */ y[s]=g.bud[roots[0]][1]; }
     assert(y.bottom<y.belly&&y.belly<y.head,f.file); }

@@ -1,4 +1,4 @@
-// Writes models/soda-cup.glb and models/coffee-cup.glb from cup.js and the labels:  node experiments/takeout-cup/tools/make-glb.mjs
+// Writes examples/soda-cup.glb and examples/coffee-cup.glb from cup.js and the labels:  node experiments/takeout-cup/tools/make-glb.mjs
 import fs from 'fs'; import {open} from '../../../tools/lib.mjs';
 const s=await open({width:300,height:300}); await s.page.goto(s.url+'experiments/takeout-cup/index.html?still=1'); await s.page.waitForFunction(()=>app.ready||app.error,null,{timeout:120000});
 for(const kind of ['soda','coffee']){ const u=await s.page.evaluate(async kind=>{ const THREE=app.THREE, {makeCup,DEPTH}=await import('./cup.js'), {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js');
@@ -13,5 +13,5 @@ for(const kind of ['soda','coffee']){ const u=await s.page.evaluate(async kind=>
     const strawOut=new THREE.AnimationClip('Straw out',len,[...put(c.straw,times,at.map(p=>c.inLid(p).pos)),new THREE.NumberKeyframeTrack('Lid_flaps.morphTargetInfluences',times,w)]);
     const lidOff=new THREE.AnimationClip('Lid off',.6,[...put(c.lid,[0,.6],[0,60].map(up=>c.lid.position.clone().add(new THREE.Vector3(0,up/1000,0)))),new THREE.NumberKeyframeTrack('Lid_flaps.morphTargetInfluences',[0,.6],[0,0,0,0])]);
     const b=await new GLTFExporter().parseAsync(c.group,{binary:true,animations:[strawOut,lidOff],maxTextureSize:4096}); const v=new Uint8Array(b); let t=''; for(let i=0;i<v.length;i+=32768) t+=String.fromCharCode(...v.subarray(i,i+32768)); return btoa(t); },kind);
-  const b=Buffer.from(u,'base64'); fs.writeFileSync(new URL(`../models/${kind}-cup.glb`,import.meta.url),b); console.log(kind,(b.length/1e6).toFixed(2)+' MB'); }
+  const b=Buffer.from(u,'base64'); fs.writeFileSync(new URL(`../../../examples/${kind}-cup.glb`,import.meta.url),b); console.log(kind,(b.length/1e6).toFixed(2)+' MB'); }
 if(s.errors.length) console.error(s.errors); await s.close();

@@ -3,7 +3,7 @@
 // Items copied off a sheet are drawn in that sheet's own pixels, through at().
 export const W=4096, H=2048, HIGH=130, ROUND=251.3;   // one turn at half height, in mm
 const SX=W/ROUND, SY=H/HIGH, rad=Math.PI/180, deg=d=>d/360*ROUND;
-const CREAM='#ebe3d3', RUST='#a8624a', TAN='#ba8e69', INK='#8f4730', COFFEE='#b98a70', DARK='#583122';
+const CREAM='#ebe3d3', RUST='#a4634c', TAN='#ba8e69', INK='#8f4730', COFFEE='#b98a70', DARK='#583122';
 let seed=1; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; }, R=(a,b)=>a+(b-a)*rnd();
 const canvas=()=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; return c.getContext('2d'); };
 // Everything is drawn three times, a turn apart, so it runs on over the edge of the picture.
@@ -17,23 +17,21 @@ const word=(g,t,x0,x1,y,high,c,{rise=0,fat=0,font='Bebas Neue',cap=.7,weight=400
 
 const stripes=(g,z0,z1,colours,from=0,skip=()=>false)=>{ for(let i=0;i<16;i++){ const a=i*22.5+from; if(!skip(a>180?a-360:a)) rect(g,deg(a-5.8-180),deg(a+5.8-180),z0,z1,colours[i%colours.length]); } };
 
-function logo(g){ // in the pixels of the front view
-  const C=[312,787], ring=(r,c,rough)=>{ g.fillStyle=c; g.beginPath(); for(let i=0;i<360;i++){ const a=i*rad, q=r+(rough?R(-1,1)*rough+(rnd()<.04?R(-6,1):0):0); g.lineTo(C[0]+q*Math.cos(a),C[1]+q*Math.sin(a)); } g.closePath(); g.fill(); };
-  ring(157,CREAM,.8); ring(151,RUST,.7); ring(139.5,CREAM); ring(134,RUST);
-  g.save(); g.beginPath(); g.arc(...C,137,0,7); g.clip();
-  line(g,5.5,CREAM,170,722,250,716,330,700,400,668); line(g,2.6,CREAM,168,734,250,729,330,712,384,690);
-  line(g,2.4,CREAM,292,748,322,745,345,739,368,730);
-  line(g,5.5,CREAM,205,912,290,884,370,862,452,846); line(g,2.6,CREAM,250,906,300,889,360,876,405,868);
-  g.restore();
-  star(g,232,687,14.5,CREAM,4); star(g,196,772,12.5,CREAM,-4); star(g,204,814,13,CREAM,6);
-  // A bendy straw stands in the word and comes out of the badge, bending to the right (the user's own outline, 2026-12-30).
-  const way=[[388,756],[407,628],[413,584],[452,569],[520,546]], tube=(w,c)=>{ g.strokeStyle=c; g.lineWidth=w; g.lineCap='butt'; g.lineJoin='round'; g.beginPath(); g.moveTo(...way[0]); g.lineTo(...way[1]); g.quadraticCurveTo(...way[2],...way[3]); g.lineTo(...way[4]); g.stroke(); };
-  const turn=Math.atan2(way[4][1]-way[3][1],way[4][0]-way[3][0]), end=(a,b,c)=>{ g.fillStyle=c; g.beginPath(); g.ellipse(...way[4],a,b,turn,0,7); g.fill(); };
-  end(17,31,CREAM); tube(62,CREAM); tube(50,RUST); tube(41,CREAM); tube(21,RUST); tube(12,CREAM);
-  for(let i=0;i<6;i++){ const t=.04+i*.184, u=1-t, q=k=>u*u*way[1][k]+2*u*t*way[2][k]+t*t*way[3][k], d=k=>u*(way[2][k]-way[1][k])+t*(way[3][k]-way[2][k]), l=Math.hypot(d(0),d(1)), n=[-d(1)/l,d(0)/l], bar=(h,w,c)=>line(g,w,c,q(0)-n[0]*h,q(1)-n[1]*h,q(0),q(1),q(0),q(1),q(0)+n[0]*h,q(1)+n[1]*h); bar(24,13.5,RUST); bar(23,6.5,CREAM); }
-  end(11.5,25,RUST); end(8,20.5,CREAM); end(5,15,INK);
-  for(const [dx,dy,c,f] of [[7,8,INK,12],[0,0,CREAM,4]]){ word(g,'S',216+dx,283+dx,880+dy,138,c,{rise:5,fat:f}); word(g,'ODA',287+dx,428+dx,856+dy,103,c,{rise:5,fat:f}); }
-}
+// The badge, traced from the front view enlarged 6 times (its left edge at pixel 205, its top at 365). flat() takes a point off the round cup and lays it on the paper.
+const flat=(x,y)=>{ const a=Math.asin((x-498)/708); return [708*a,y+98*(1-Math.cos(a))]; };
+const trace=(d,dx=0,dy=0)=>{ const p=document.createElementNS('http://www.w3.org/2000/svg','path'), out=new Path2D(); p.setAttribute('d',d); const l=p.getTotalLength(), n=Math.ceil(l/3); for(let i=0;i<=n;i++){ const q=p.getPointAtLength(l*i/n), [x,y]=flat(q.x+dx,q.y+dy); i?out.lineTo(x,y):out.moveTo(x,y); } if(/z\s*$/i.test(d)) out.closePath(); return out; };
+const LETTERS=['M333 690V650C333 566 226 572 226 664C226 742 335 782 335 880C335 984 222 988 222 895V850','M408 725C408 634 485 626 485 708V822C485 908 408 918 408 838Z','M561 628L590 624Q635 619 635 672V800Q635 850 594 858L561 864Z','M714 848V650C714 562 780 554 780 638V829','M716 748L778 736'];
+const STRAW='M702 588L762 192Q767 158 796 144L848 119';
+function logo(g){ const C=[-28,702], disc=(r,c,rough=0,low=false)=>{ g.fillStyle=c; g.beginPath(); for(let i=low?8:0;i<=(low?172:359);i++){ const a=i*rad, q=r+R(-1,1)*rough+(rough&&rnd()<.05?R(-11,2):0); g.lineTo(C[0]+q*Math.cos(a),C[1]+q*Math.sin(a)); } g.closePath(); g.fill(); };
+  const fill=(d,c=CREAM)=>{ g.fillStyle=c; g.fill(trace(d)); }, stroke=(d,w,c,dx=0,dy=0,join='round')=>{ g.strokeStyle=c; g.lineWidth=w; g.lineCap='butt'; g.lineJoin=join; g.stroke(trace(d,dx,dy)); };
+  disc(500,CREAM,5,true); disc(490,RUST,1.2); disc(458,CREAM); disc(430,RUST);
+  g.save(); g.beginPath(); g.arc(...C,444,0,7); g.clip();
+  fill('M85 497Q400 480 705 338V371Q400 508 85 523Z'); fill('M85 541Q390 518 690 401V414Q390 533 85 555Z'); fill('M412 604Q530 578 641 538V565Q530 594 412 604Z');
+  fill('M190 1078Q470 966 850 868V911Q520 996 215 1100Z'); fill('M356 1072Q530 1000 722 964Q540 1014 356 1072Z'); g.restore();
+  for(const [x,y,r,t] of [[237,418,41,3],[127,675,35,-3],[156,797,38,3]]) star(g,...flat(x,y),r,CREAM,t);
+  // The straw, as plain as on the sheet: two lines and a short bent tip (the user, 2026-12-30: a straw, no bigger than on the sheet, simple shapes).
+  stroke(STRAW,92,RUST); stroke(STRAW,78,CREAM); stroke(STRAW,26,RUST); stroke('M722 176L806 194',9,RUST); stroke('M832 84L865 153',9,RUST); stroke(LETTERS[3],74,RUST);
+  for(const [dx,dy,w,c] of [[13,13,56,'#cf987f'],[8,8,58,RUST],[0,0,50,CREAM]]) LETTERS.forEach((d,i)=>stroke(d,i===4?w-14:w,c,dx,dy,i===2?'miter':'round')); }
 function sipBack(g){ // in the pixels of the close-up
   const o={rise:9,fat:4,gap:.03}; word(g,'SIP BACK',203,637,474,118,RUST,o); word(g,'&',371,424,530,76,RUST,{fat:3}); word(g,'RELAX!',256,592,677,112,RUST,{rise:8.5,fat:4,gap:.03});
   line(g,7,TAN,254,287,250,270,224,280,226,302,228,328,262,328,300,316,370,296,430,254,512,264); line(g,6,TAN,262,303,300,300,322,272,362,268);
@@ -66,14 +64,14 @@ function dirt(g){ g.save(); g.setTransform(1,0,0,1,0,0);
   g.globalCompositeOperation='multiply'; for(let i=0;i<170;i++) blot(R(0,W),R(0,H),R(50,300),['#c9a56a','#b89a70','#c7b48c'][i%3]+['12','1c','26'][i%3]);
   for(let i=0;i<46;i++) blot(R(0,W),H-Math.pow(rnd(),2)*190,R(40,150),'#a5834f2c');
   // veins, as if the paper had been wet once
-  for(let i=0;i<64;i++){ let x=R(0,W), y=R(0,H), a=R(0,6.3); g.strokeStyle=`rgba(${R(120,150)|0},${R(105,125)|0},85,${R(.2,.55)})`; g.beginPath(); g.moveTo(x,y); for(let k=0,n=R(8,34);k<n;k++){ a+=R(-.75,.75); x+=11*Math.cos(a); y+=11*Math.sin(a); g.lineTo(x,y); } g.lineWidth=R(1.4,4.2); g.lineJoin='round'; g.stroke(); }
+  for(let i=0;i<64;i++){ let x=R(0,W), y=R(0,H), a=R(0,6.3); g.strokeStyle=`rgba(${R(120,150)|0},${R(105,125)|0},85,${R(.14,.4)})`; g.beginPath(); g.moveTo(x,y); for(let k=0,n=R(8,34);k<n;k++){ a+=R(-.75,.75); x+=11*Math.cos(a); y+=11*Math.sin(a); g.lineTo(x,y); } g.lineWidth=R(1.2,3.2); g.lineJoin='round'; g.stroke(); }
   // grey scuffs, brushed on
   for(let i=0;i<17;i++){ const x=R(0,W), y=R(0,H), a=R(-1.25,-.75), n=R(8,24)|0, big=R(.5,1.3); for(let k=0;k<n;k++){ g.strokeStyle=`rgba(118,112,104,${R(.14,.42)})`; g.lineWidth=R(1.5,8)*big; const l=R(14,74)*big, u=x+R(-24,24)*big, v=y+R(-38,38)*big; g.beginPath(); g.moveTo(u,v); g.quadraticCurveTo(u+l*.4*Math.cos(a)+R(-8,8),v+l*.5*Math.sin(a),u+l*Math.cos(a),v+l*Math.sin(a)); g.stroke(); } }
   g.globalCompositeOperation='source-over'; const d=g.getImageData(0,0,W,H), p=d.data; for(let i=0;i<p.length;i+=4){ const n=R(-5,5)+R(-3,3); p[i]+=n; p[i+1]+=n; p[i+2]+=n; } g.putImageData(d,0,0); g.restore(); }
 
 export function draw(kind){ seed=kind==='soda'?77:4242; const g=canvas(), ink=canvas(); g.fillStyle=CREAM; g.fillRect(0,0,W,H);
   if(kind==='soda'){ wrap(ink,g=>{ stripes(g,86.5,HIGH,[RUST,TAN]); stripes(g,10,43,[RUST,TAN]); rect(g,-ROUND/2,ROUND/2,9,10.5,RUST); });
-    wrap(ink,g=>{ at(g,0,62.5,.1712,312,787,logo); at(g,90,62,.0905,1082,1440,reinvest); at(g,180,64.7,.079,420,478,sipBack); at(g,180+49,64.7,.079,816,494,nutrition); }); }
+    wrap(ink,g=>{ at(g,0,62.5,.0577,0,702,logo); at(g,90,62,.0905,1082,1440,reinvest); at(g,180,64.7,.079,420,478,sipBack); at(g,180+49,64.7,.079,816,494,nutrition); }); }
   else{ const front=a=>Math.abs(a-180)<67.5||Math.abs(a+180)<67.5; wrap(ink,g=>{ stripes(g,87,HIGH,[COFFEE],11.25); stripes(g,8.6,42.5,[COFFEE],11.25); stripes(g,42.4,87.1,[COFFEE],11.25,front);
       word(g,'COFFEE',-39.5,37.5,-51.5,28.5,DARK,{fat:1.3,gap:.035}); g.fillStyle=DARK; g.beginPath(); g.moveTo(-32,-45.4); g.quadraticCurveTo(0,-47.6,32,-47.5); g.quadraticCurveTo(34,-46.3,32,-45.2); g.quadraticCurveTo(0,-44.4,-32,-45); g.fill();
       g.save(); g.translate(43.6,-52); g.rotate(-86*rad); g.transform(1,0,-.12,1,0,0); g.font='700 6.1px Nunito'; g.letterSpacing='.35px'; g.fillStyle=DARK; g.fillText('refreshing!',0,0); g.restore(); }); }

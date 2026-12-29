@@ -9,18 +9,18 @@ A paper soda cup and coffee cup, each with a snap-on lid and a bendy straw. Made
 - The lid lifts off the same way, once the straw is out of it. With the lid off, the straw can stand in the open cup.
 - **Take straw out**, **Take lid off**, **Soda / Coffee**, **See inside** (cuts away the half that faces you), **Reset view**, **Save 3D file** (GLB).
 
-**In another scene:** load `models/soda-cup.glb` or `models/coffee-cup.glb`. They are in metres, 13 cm tall without the lid, standing on y = 0 with the front of the label facing +z. About 42,000 triangles, most of them in the lid.
+**In another scene:** load `examples/soda-cup.glb` or `examples/coffee-cup.glb` (the same files the app has under **File > Examples > Takeaway cups**). They are in metres, 13 cm tall without the lid, standing on y = 0 with the front of the label facing +z. About 51,000 triangles, most of them in the lid.
 - `Cup`, `Lid` and `Straw` can each be moved, hidden or left out.
 - `Straw` slides along **its own Y axis**: its origin is the middle of the slit when it is all the way in. It is free after 143 mm.
 - `Lid_flaps` has two shapes, `Flaps half` and `Flaps down`. It opens with the flaps down, as the straw is in. Set both to 0 when the straw is out.
 - Animations: `Straw out` (1.2 s) and `Lid off` (0.6 s, for when the straw is out). Play them backwards to put things back.
-- The app itself still drops image textures when it opens a GLB (ROADMAP, section 2), so there the cup comes in without its label.
+- The label is cut along the paper's overlap and the straw's stripes are mirrored, so every point has one place in its picture. The app needs that to keep a picture (`js/label.js`).
 
 Or use `makeCup` from `cup.js`, which bends the flaps exactly for any position of the straw (`seat(pull,lift)`).
 
 **Decisions**
 - The soda cup with the slogans is canon, and both slogans are on purpose, the one under the star too (the user, 2026-12-29 and 2026-12-30).
-- The badge has a proper bendy straw, from the user's outline (2026-12-30).
+- The badge's straw is a straw, with a short bent tip, no bigger than on the sheet and drawn with simple shapes (the user, 2026-12-30). The whole badge is traced from the front view.
 - Claude's guesses, where the sheets disagree: rust and tan stripes take turns, 16 round the cup; Sip Back is right at the back, the star to its right, then the seam; between the seam and the badge there is no print; the sheets show the straw leaning right in every view, here it leans to the cup's right as seen from the front.
 - Sizes are measured on the sheets and scaled to a 16 oz cup: rim 96 mm, foot 69 mm, straw 8.7 mm.
 

@@ -36,8 +36,8 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 ## 2. Image textures
 - [ ] Automatic UV unwrap
 - [ ] Paint onto an image instead of mesh points, so low-poly models hold sharp detail
-- [ ] Keep textures when importing GLB, FBX and DAE
-- [ ] Include textures in GLB export and project files
+- [ ] Keep textures when importing GLB, FBX and DAE. (Done 2026-12-30 for a GLB whose picture lies on it in one piece, like the cups' labels: `js/label.js`. Left: pictures cut into pieces, FBX and DAE)
+- [ ] Include textures in GLB export and project files. (Done for labels, 2026-12-30)
 
 ## 3. Rigging
 - [ ] Weight painting: heat map for the selected joint, with add, remove and smooth brushes
@@ -51,7 +51,7 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Play, pause and loop
 - [ ] Include animation in GLB export
 - [ ] Dalmatian on all fours: getting down and up, a walk, and choosing moves by himself ([plan](plans/dalmatian-all-fours.md)). The player is being built separately
-- [ ] Dalmatian's face in motion: a chewing loop, and drinking through a straw. (Easing and blinking: done 2026-12-29.) His cups are ready: `experiments/takeout-cup/models/` (done 2026-12-30)
+- [ ] Dalmatian's face in motion: a chewing loop, and drinking through a straw. (Easing and blinking: done 2026-12-29.) His cups are ready: `examples/soda-cup.glb` and `examples/coffee-cup.glb`, made by `experiments/takeout-cup/` (done 2026-12-30)
 
 ## 5. Sculpting
 - [ ] Mirror for Move, Move Topo and SnakeHook

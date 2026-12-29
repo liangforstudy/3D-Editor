@@ -83,6 +83,7 @@ A project can hold many objects (a body, eyes, glasses, a tail), each one separa
 - Tap a layer to paint on it. **Hide** or **Show** it, set its opacity, rename, move, merge down, clear or delete it. **+ Layer** adds one.
 - **Eraser** takes paint off the active layer. On **Base**, it goes back to clay.
 - Layers are paint on the mesh, so they follow sculpting and modelling even while hidden.
+- An object can have a printed label, like the soda cup. Paint covers it, and **Eraser** on **Base** brings it back. It bends along when you sculpt, and projects and **Export GLB** keep it (OBJ can't).
 - Hidden layers are left out of exports. Projects and autosave keep every layer.
 
 ### Surface
@@ -105,7 +106,7 @@ A project can hold many objects (a body, eyes, glasses, a tail), each one separa
 ## The File menu
 
 - **New project from:** start from another shape
-- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the three cats, the snow leopard, the cat centaur, the reverse catdog, and the Thin cat and the Medium sized cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project
+- **Examples:** ready-made characters (the macaws, the tree frog, the dalmatians, the dolphin, the three cats, the snow leopard, the cat centaur, the reverse catdog, and the Thin cat and the Medium sized cat, who each share one body with the Dalmatian). Each character has its own folder: tap it to see its versions, with the latest at the top. Each version opens as its own project. **Takeaway cups** has the soda cup and the coffee cup: finished 3D files with printed labels, which open at once, without a pop-in
 - **Bring in:** **Import model** (GLB, FBX, DAE, OBJ) and **Build from maths** add to the open project. **Open project** adds a project file as its own gallery card
 - **Take out:** **Save project**, **Export GLB**, **Export chibi GLB**, **Export OBJ**
 - **Clear:** **Delete everything** in the open project (Undo brings it back)
@@ -205,7 +206,7 @@ Each one's README says which branch it was made from.
 - Triangles only, about 480,000 for the whole scene
 - Paint is stored per point of the mesh, not in an image yet, so sharp detail needs a dense mesh (**Add detail**)
 - Skin weights come from distance to the bones, so limbs close together can pull on each other
-- Importing brings shape and plain colours, not textures or bones
+- Importing brings shape and plain colours, not bones. Pictures come along only from a GLB, and only when they lie on the model in one piece, like a label round a cup. A picture cut into pieces is left out
 - **Mirror** uses the centre of the scene, not of the object
 - Anything raised above the neck, such as a waving arm, grows with the chibi's head
 - Undo is cleared when you open another project

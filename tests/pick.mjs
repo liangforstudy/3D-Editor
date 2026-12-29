@@ -23,6 +23,7 @@ const GROUPS={
   gallery: ['gallery.cjs',55,'projects, saving, gallery'],
   rig: ['rig.cjs',247,'characters, joints, weights, shapes, overlay, bones in recipes'],
   surface: ['surface.cjs',75,'see-through, shine, metal'],
+  label: ['label.mjs',60,'printed labels on objects, 3D files in Examples'],
   dog: ['dog.mjs',450,'dalmatian dog body, sliders that move joints, staying on the floor, saved poses'],
   animate: ['animate.mjs',30,'Animate tab, sliders in two steps, parts that grow in'],
   copy: ['copy.mjs',45,'test versions beside the live app, with their own gallery'],
@@ -36,14 +37,14 @@ const GROUPS={
 // everything, so only you know which part you changed: name the groups.
 const ASK='ask', MAP=[
   [/^(js\/main\.js|index\.html|css\/|tests\/(run\.cjs|timer\.cjs|pick\.mjs)|package(-lock)?\.json)/,ASK],
-  [/^js\/engine\.js/,['sculpt','model','paint','view','undo']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','animate','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
-  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog','animate']], [/^js\/morph\.js/,['rig','undo','dog','animate']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog']],
+  [/^js\/engine\.js/,['sculpt','model','paint','view','undo','label']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','animate','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
+  [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface','label']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog','animate']], [/^js\/morph\.js/,['rig','undo','dog','animate']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog','label']],
   [/^js\/spot(s|-tool)\.js/,['dog','animate','player','files','chibi']], [/^js\/change\.js/,['dog','animate']],[/^js\/(animate|lively)\.js/,['animate']],[/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
   [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui','restaurant','cup']], [/^js\/fit\.js/,['ui']],
   [/^experiments\/restaurant\/.*\.(js|html|glb)$/,['restaurant']], [/^experiments\/restaurant\/.*\.(mjs|jpg|md)$/,[]],
-  [/^experiments\/takeout-cup\/(.*\.(jpg|glb)|[^/]+\.(js|html))$/,['cup']], [/^experiments\/takeout-cup\//,[]], [/^experiments\/index\.html$/,[]],
+  [/^experiments\/takeout-cup\/(.*\.jpg|[^/]+\.(js|html))$/,['cup']], [/^experiments\/takeout-cup\//,[]], [/^experiments\/index\.html$/,[]],
   [/^experiments\/getting-up\/.*\.(js|html|json|xml)$/,['gettingup']], [/^experiments\/getting-up\/.*\.jpg$/,[]],
-  [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
+  [/^examples\/.*-cup\./,['label','cup']], [/^js\/label\.js/,['label','paint','undo','surface','files']], [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
   [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];
 const s=ms=>(ms/1000).toFixed(1)+'s', die=m=>{ console.error(m); process.exit(2); }, git=(...a)=>execFileSync('git',a,{cwd:root,encoding:'utf8'}).split('\n').filter(Boolean);
 const args=process.argv.slice(2), flag=args.find(a=>a.startsWith('--')), named=args.filter(a=>!a.startsWith('--')), all=Object.keys(GROUPS);

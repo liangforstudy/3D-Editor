@@ -22,7 +22,7 @@ const track=(host=S.straw,pull=S.pull)=>host==='cup'?cup.inCup(pull):cup.inLid(p
 let cup, busy=3, moved=false; const again=(n=3)=>{ busy=Math.max(busy,n); }, set=(o,p)=>{ o.position.copy(p.pos); o.quaternion.copy(p.quat); };
 const place=()=>{ if(S.lid!=='hand') set(cup.lid,S.lid==='on'?lidOn():lidRest); if(S.straw!=='hand') set(cup.straw,S.straw==='table'?strawRest:track()); cup.flap(S.straw==='lid'&&S.lid==='on'?S.pull:null); cup.lid.children[0].castShadow=S.lid!=='on'; cup.flaps.castShadow=false; again(); };
 
-const pictures={}, picture=k=>pictures[k]||=new THREE.TextureLoader().loadAsync(`labels/${k}.jpg?v=1`).then(t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); return t; }).catch(e=>{ delete pictures[k]; throw e; });
+const pictures={}, picture=k=>pictures[k]||=new THREE.TextureLoader().loadAsync(`labels/${k}.jpg?v=2`).then(t=>{ t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); return t; }).catch(e=>{ delete pictures[k]; throw e; });
 async function show(kind){ const map=(await picture(kind)).clone(), was=cup; map.needsUpdate=true; cup=app.cup=makeCup({map,kind}); S.kind=kind; for(const m of [cup.materials.print,cup.materials.paper]) m.side=THREE.DoubleSide; cup.veiled(); if(was){ scene.remove(was.group); was.dispose(); } scene.add(cup.group); clip(); place(); }
 
 // See inside: the half of the cup and the lid that faces you is cut away, from wherever you look.
@@ -88,5 +88,5 @@ try{ resize(); await show(Q.get('cup')==='coffee'?'coffee':'soda'); buttons(); s
 if(app.ready&&!STILL){ Object.assign(orbit,{enableDamping:true,dampingFactor:.12,enablePan:false,minDistance:.16,maxDistance:1.6,minPolarAngle:.02,maxPolarAngle:1.56}); orbit.addEventListener('start',()=>{ moved=true; glide=null; }); orbit.addEventListener('change',()=>again());
   new ResizeObserver(()=>{ resize(); if(!moved) home(true); }).observe($('view')); $('straw').onclick=()=>{ say(''); pressStraw(); }; $('lid').onclick=()=>{ say(''); pressLid(); }; $('home').onclick=()=>home();
   $('cut').onclick=()=>{ S.cut=!S.cut; $('cut').setAttribute('aria-pressed',S.cut); clip(); again(); };
-  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>run(async()=>{ try{ await show(b.dataset.kind); $('save').href=`models/${b.dataset.kind}-cup.glb`; }catch{ say("That cup couldn't load. Check your connection and try again."); } }));
-  $('save').href=`models/${S.kind}-cup.glb`; say('Drag the straw up to pull it out.',6000); requestAnimationFrame(frame); }
+  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>run(async()=>{ try{ await show(b.dataset.kind); $('save').href=`../../examples/${b.dataset.kind}-cup.glb`; }catch{ say("That cup couldn't load. Check your connection and try again."); } }));
+  $('save').href=`../../examples/${S.kind}-cup.glb`; say('Drag the straw up to pull it out.',6000); requestAnimationFrame(frame); }
