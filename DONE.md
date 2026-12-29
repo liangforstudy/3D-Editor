@@ -1,5 +1,12 @@
 # Done
 
+## Better walking, trotting and running on four legs (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] Fixed: in a bend one leg kept stepping again. Every paw now takes one step a stride, in all three gaits, straight or in a bend, and nothing slides
+- [x] Walk: his weight goes over the paws that are down, his hips turn with each step, and his paws no longer meet under his belly
+- [x] Trot: a real bounce, highest while no paw is down
+- [x] Run: his back folds as his back legs swing in under him and stretches as he reaches out, and the leading end comes up first
+
 ## Own balance: standing and walking by his own muscles (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), "Up on one knee", copy "Own balance", with "Idle once he is up" off.
 - [x] He stands nearly still: about 2 steps in 10 seconds instead of 9
@@ -18,7 +25,7 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 
 ## Flips, and coming down like Mixmo (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), wherever he idles on two feet or on four legs.
-- [x] "Flip forwards" and "Flip backwards". Forwards, slow or standing: a walkover. Backwards: a little backflip, with a crouch and a short jump. On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
+- [x] "Flip forwards" and "Flip backwards". Forwards, slow or standing: a walkover. Backwards on two feet: a little backflip, with a crouch and a short jump. On four legs both ways are the same walkover. On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
 - [x] Running: a handspring, with a moment in the air. On two feet it has half a twist, so he runs on the way he was going
 - [x] Taps queue up (+1 on the button), and flips the same way roll into each other
 - [x] He does one by himself now and then while "Wander about by himself" is on, about every half a minute

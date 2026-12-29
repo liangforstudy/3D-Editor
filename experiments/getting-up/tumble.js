@@ -1,18 +1,18 @@
 // Going over: walkovers and handsprings, and tipping forwards onto four legs. Drawn, like the gaits.
 // All of it is one movement, a wheel. He turns end over end, and whichever half is underneath stands on its paws. Everything follows from how far he has turned (at, in radians):
 // upright on blue, level with all four paws down, upright on yellow, level again. Tipping towards his belly he gets there belly down; tipping the other way it is a bridge, belly up.
-// Backwards is always a little backflip, with a short jump. Slow: one pair of paws lands before the other leaves (a walkover). Fast: he pushes off and flies in between (a handspring). On two feet the fast one has half a twist in the air, so he lands facing the way he runs.
+// Backwards on two feet: a little backflip, with a short jump (HOP). On four legs both ways are walkovers. Slow: one pair of paws lands before the other leaves (a walkover). Fast: he pushes off and flies in between (a handspring). On two feet the fast one has half a twist in the air, so he lands facing the way he runs.
 import {makeLegs,mood,swing} from './idle.js';
 import {OUT,SIDE,BACK} from './four.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=x=>{ x=clamp(x,0,1); return x*x*x*(x*(6*x-15)+10); }, lerp=(a,b,k)=>a+(b-a)*k, PI=Math.PI, Q=PI/2;
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; }, inv=([w,x,y,z])=>[w,-x,-y,-z];
 const turnOf=q=>{ if(q[0]<0) q=q.map(v=>-v); const n=Math.hypot(q[1],q[2],q[3]), k=n<1e-9?2:2*Math.atan2(n,q[0])/n; return [q[1]*k,q[2]*k,q[3]*k]; }, turned=r=>{ const n=Math.hypot(...r); return n<1e-9?[1,0,0,0]:about(r.map(v=>v/n),n); };
 const PAD=.035, LEGS=['BL','BR','TL','TR'], LEGJ=['hipR','hipP','knee','hock','ankle','toe'], G=9.81;
-export const NAMES6={65:'Flipping forwards',66:'Backflip!',67:'Handspring!',68:'Coming down onto four legs'};
+export const NAMES6={65:'Flipping forwards',66:'Backflip!',69:'Flipping backwards',67:'Handspring!',68:'Coming down onto four legs'};
 // speed: how fast he goes round, radians a second. fly: seconds in the air. off: how far he has tipped when he pushes off. far: metres a second in the air
 const SLOW={two:2.7,four:2.9}, FAST={two:{speed:5.4,fly:.30,off:.85,far:2.0},four:{speed:5.2,fly:.27,off:.95,far:2.3}};
-// The backflip: a crouch, a short jump, and over backwards in the air. squat: how deep he crouches first, and for how long
-const HOP={two:{speed:5,fly:.32,off:.72,far:.5,squat:[.085,.52]},four:{speed:4.6,fly:.28,off:.85,far:.6,squat:[.03,.4]}};
+// The hop: a crouch, a short jump, and over in the air. squat: how deep he crouches first, and for how long
+const HOP={two:{speed:5,fly:.32,off:.72,far:.5,squat:[.085,.52]}};
 const HIGH={stand:.775,four:.585,bridge:.60}, ARCH=.40;      // how high his standing hips are, and how far each joint of his back bends in the bridge
 const UP={hipR:.07,hipP:-.5,knee:.55,hock:-.05,ankle:0,toe:.2};      // the legs that swing over the top
 
@@ -64,7 +64,7 @@ export function makeTumble(api,{rand=Math.random,DT=.02}={}){
   const SPEED=()=>F?F.speed:SLOW[kind]*(quickIn||1);
 
   // live: how he is now. how: {kind:'two'|'four'|'down', s: 1 towards his belly or -1, fast}. down: which paws are on the floor. before: how he was a moment ago, for his speed
-  function start(live,before,moods,how){ q=Array.from(live); kind=how.kind==='down'?'two':how.kind; s=how.s; fast=!!how.fast; hop=!fast&&how.back; F=fast?FAST[kind]:hop?HOP[kind]:null; O=[]; t=0; seed=rand(); miss=0; running=how.v>.3; vel=0; quickIn=how.kind==='down'?1.1+.35*clamp((how.v||0)-.5,0,1.2):1;
+  function start(live,before,moods,how){ q=Array.from(live); kind=how.kind==='down'?'two':how.kind; s=how.s; fast=!!how.fast; hop=!fast&&how.kind==='two'&&how.back; F=fast?FAST[kind]:hop?HOP[kind]:null; O=[]; t=0; seed=rand(); miss=0; running=how.v>.3; vel=0; quickIn=how.kind==='down'?1.1+.35*clamp((how.v||0)-.5,0,1.2):1;
     const planted=how.down.filter(l=>l[0]==='B'||kind==='four'), P=Object.fromEntries(LEGS.map(l=>[l,legs.pads(q,l)])), mine=planted.filter(l=>l[0]==='B'), use=mine.length?mine:['BL','BR'], c=[0,1].map(a=>use.reduce((m,l)=>m+mid(P[l])[a],0)/use.length);
     if(kind==='four'){ const b=legs.hips(q,'BL').o, d=legs.hips(q,'TL').o; yaw=Math.atan2(d[1]-b[1],d[0]-b[0]); } else { const [w,x,y,z]=q.slice(3,7); yaw=Math.atan2(2*(x*y+w*z),1-2*(y*y+z*z)); }
     f=[Math.cos(yaw),Math.sin(yaw)]; n=[-f[1],f[0]]; o0=c[0]*f[0]+c[1]*f[1]; y0=use.length>1?c[0]*n[0]+c[1]*n[1]:lerp(q[0]*n[0]+q[1]*n[1],c[0]*n[0]+c[1]*n[1],.3);
@@ -93,5 +93,5 @@ export function makeTumble(api,{rand=Math.random,DT=.02}={}){
     more(){ if(fast||air==='down'||total-p<.5) return false; total+=kind==='four'?2*PI:PI; for(const o of feet) if(!o.on&&!o.to&&!o.step) plan(o,p); return true; },
     get done(){ return over()||running&&(fast&&kind==='two'&&total-p<.2||air==='down'&&total-p<.12||kind==='four'&&total-p<.1)&&feet.filter(o=>half(o.l)===((stand(total-.01)%2+2)%2)||kind==='four'||air==='down').every(o=>o.on); },
     get onYellow(){ return ((stand(total-.01)%2)+2)%2===1; },get v(){ return vel; },get face(){ return yaw; },get progress(){ return p; },get total(){ return total; },get kind(){ return air; },get running(){ return running; },
-    tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do:()=>false,steer(){},halt(){},busy:true,back:false,get doing(){ return air==='down'?68:fast?67:(kind==='four'?this.back:s<0)?66:65; },sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[],get paws(){ return feet; }};
+    tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do:()=>false,steer(){},halt(){},busy:true,back:false,get doing(){ return air==='down'?68:fast?67:kind==='four'?this.back?69:65:s<0?66:65; },sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[],get paws(){ return feet; }};
 }

@@ -265,7 +265,7 @@ The user's idea, 2026-12-29, for the [getting-up page](https://liangforstudy.git
 
 The idle, the walk, the run, walking backwards, turning on the spot, wandering and the joystick are built (2026-12-29, see [done](DONE.md)). Still to do:
 
-- [ ] On four legs a paw still slides now and then when he changes speed or swaps ends (about 0.5% of the time; usually under 3 cm, once 11 cm)
+- [ ] On four legs a paw still slides now and then when he changes speed or swaps ends or is steered about wildly (about 0.2% of the time, 9 cm at worst). Steady walking, trotting and running have none
 - [ ] Up on two feet: about 1 lift in 24 stumbles and he has to try again
 - [ ] Hop on both feet
 - [ ] A flick of the joystick the other way plays a quick turn, with a skid when he runs, like in Mixmo. Now he turns on the spot and sets off again
