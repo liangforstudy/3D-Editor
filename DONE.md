@@ -1,5 +1,10 @@
 # Done
 
+## Flat paws on two feet (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
+- [x] A new copy, "Flat paws", at the right end of the slider. The older ones are still there to compare
+- [x] Paws flat 55% of the time instead of 12% on two feet, and he falls about a third as often ([numbers](experiments/training/LOG.md#18-flat-paws-on-two-feet))
+
 ## Walking and running on two feet (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), for "On two feet" and "Up on one knee".
 - [x] Walk, Run (with a moment when no paw is down), Walk backwards and Turn round, each with a button

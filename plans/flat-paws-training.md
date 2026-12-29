@@ -1,6 +1,6 @@
 # Flat paws on two feet: notes for whoever trains him
 
-For **On two feet** and **Up on one knee** on the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). The user spotted it (2026-12-29): the balls under his paws let him stand on the side of a foot, and it counts as standing. Another agent does the training. Not started.
+For **On two feet** and **Up on one knee** on the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). The user spotted it (2026-12-29): the balls under his paws let him stand on the side of a foot, and it counts as standing. **Done 2026-12-29** with ideas 1 and 2, no new body: flat 18% to 50% on two feet, 45% to 55% after the knee. Results and what is left: [LOG.md](../experiments/training/LOG.md#18-flat-paws-on-two-feet). Small hops are not solved. The numbers below are from before.
 
 ## What was measured
 `node experiments/training/two-feet/standing/edges.mjs` (about a minute, no training tools needed). 25 heaps each, idle off, every blue paw that carries weight:

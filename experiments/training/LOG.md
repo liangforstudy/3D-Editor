@@ -457,3 +457,38 @@ In `getting-up/idle-two.js` (2026-12-29), drawn by code like the idle, no traini
 - **The first run looked choppy** (the owner noticed), for three reasons. He is worked out 50 times a second and a screen draws 60, so every sixth picture was the same twice: now each picture is a mix of his last two moments. The knee went from straight to folding in one step of the clock as the paw left the floor: now it folds while the heel comes up (its sharpest jerk went from about 810 to 230 rad/s²). And the steps were too quick: 0.72 s for a left and a right instead of 0.62.
 - **Turning from standing:** his weight and yellow lean towards where he is told to go, 0.2 s later the leg on that side steps out, and only then does he turn. Careful: a positive pitch in yellow's belly and waist leans him *back*.
 - **Checked again** the same way: at worst a paw slipped 9 mm in one step of the clock, under the jerked joystick.
+
+## 18. Flat paws on two feet
+
+The copy **Flat paws** (2026-12-29), for **On two feet** and **Up on one knee**. The owner noticed that he often stands on the side of a paw.
+
+Fresh heaps in the page's own code, idle off, every blue paw that carries weight:
+
+| | On two feet, before | Flat paws | Up on one knee, before | Flat paws |
+|---|---|---|---|---|
+| Heaps | 200 | 200 | 150 | 150 |
+| 4 balls down (flat) | 12% | **55%** | 28% | **51%** |
+| Only the 2 along one side | 38% | 21% | 37% | 21% |
+| 1 ball down | 34% | 4% | 18% | 5% |
+| Standing at 10 s (knee: 20 s) | 190 | 198 | 127 | 139 |
+| Falls | 177 | 61 | 39 | 17 |
+| Steps in 10 s | 26.7 | 13.6 | 15.3 | 15.7 |
+| Small hops in 10 s | 3.1 | 4.7 | 2.7 | 5.3 |
+
+`edges.mjs` (25 heaps): flat 18% to 50% on two feet, 45% to 55% after the knee.
+
+**What was wrong**
+
+- **The balance formula stood him on his edges on purpose.** 2 of its 17 stances were worked out with his feet 60 cm apart and both ankles at their 40 degree limit. Flat paws goes without them.
+- **The points let it pass.** Training called a ball "down" within 12 mm of the floor, and half a paw still earned half the points.
+- **He couldn't feel it.** His ankle angles weren't among his senses. Now they are.
+- **He had never practised a real handover** from the getting-up brain, only made-up starts. The recorded ones include his memory of the last quarter second; without that, practice and page disagreed. His own falls had to be mixed in too.
+
+**How:** from the catching brain, 28 minutes with new points, then 29 minutes with the ankle sense and real handovers. Same body, no ankle muscle. After the knee the older catching brain still helps for 2 seconds, because the knee brain practised together with it.
+
+**Not solved**
+
+- **Small hops** (landing within 12 cm) went up, though they cost points in every direction. A third practice of 28 minutes with double the cost gave 3.7 and 4.4, but 51% and 48% flat and more falls (85) on two feet. Not used.
+- While the formula alone holds him, a paw is still on its side about a quarter of the time. The formula doesn't learn. Next to try: stances and costs that keep the ankles level, or a stiffer ankle spring (a new body).
+
+Files: [two-feet/flat/](two-feet/flat/README.md).

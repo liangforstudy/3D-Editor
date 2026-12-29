@@ -268,7 +268,7 @@ The idle, the walk, the run, walking backwards, turning on the spot, wandering a
 - [ ] Hop on both feet
 - [ ] A flick of the joystick the other way plays a quick turn, with a skid when he runs, like in Mixmo. Now he turns on the spot and sets off again
 - [ ] How hard yellow kicks: a relationship meter will change it
-- [ ] Flatter paws from the brains: [notes for the training](plans/flat-paws-training.md). Another agent does this one
+- [ ] Fewer small hops on two feet: Flat paws hops a little more often than before, and paws still tip while the balance formula holds him ([what was tried](experiments/training/LOG.md#18-flat-paws-on-two-feet))
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet

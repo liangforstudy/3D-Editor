@@ -15,6 +15,7 @@ He gets up out of a heap and stands on blue's two legs, with yellow straight abo
 - `getting-up/`: `join.c` trains the getting-up brain with the other two parts in place. `getup.bin` is the brain it started from, `copies/` are snapshots of the last practice, `practice.txt` its numbers. `push.py` measures what yellow's legs do when they touch the floor. `strip.py` makes the pictures; it needs renderer files that are not here.
 - `bend/`: the copy **Bends his knee**. `bend.c` is `join.c` with that rule and the spring, `bend.bin` the brain in the page, `copies/` and `practice.txt` from its practice, `touch.py` finds and draws the moments a yellow foot lands. It started from `getting-up/twofeet.bin`.
 - `push/`: the copy **Bends and pushes**. `push.c` is `bend.c` with slower muscles for blue and the back (`EB`), for yellow's legs while one is on the floor (`EK`), and a spring that counts every touch (`AR=0`). `push.bin` is the brain in the page, `halfway.bin` the one between the two practices, `why.py` measures who lifts the foot, `pick.py` draws typical tries. `push.c` also has the ideas that didn't help (`HH`, `HB`, `RMP`), off unless you set them.
+- `flat/`: the copy **Flat paws**, a catching brain that keeps his paws flat and feels his ankles.
 - `m.xml` is the same body as Round A.
 
 **To run it:** put `join.c`, `mk.sh`, the brains, `m.xml` and `stances.bin` in one folder, with `catching.bin` renamed to `start.bin`, and `libmujoco.so` (4.2.0) beside them. The path in `mk.sh` is from the workspace it was made in.

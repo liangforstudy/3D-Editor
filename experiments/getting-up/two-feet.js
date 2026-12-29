@@ -14,9 +14,10 @@ export function makeReflex(M,D,ST,UPK,DNK){
     const x0=qp[0]-mx, y0=qp[1]-my; b[0]=c*x0+s*y0; b[1]=-s*x0+c*y0; b[2]=qp[2]; b[42]=c*qv[0]+s*qv[1]; b[43]=-s*qv[0]+c*qv[1]; b[44]=qv[2]; b[45]=qv[3]; b[46]=s1*qv[4]; b[47]=s1*qv[5];
     for(let h=0;h<2;h++) for(let j=0;j<18;j++){ const src=B?18*(1-h)+HALF[j]:18*h+j, g=B&&j===5?-1:1; b[6+18*h+j]=g*qp[7+src]; b[48+18*h+j]=g*qv[6+src]; }
     // the stance nearest to how his feet are; he sticks to it until his feet have really moved
-    const far=i=>Math.hypot(ST[i].f[0]-fx,ST[i].f[1]-fy); let near=0; for(let i=1;i<ST.length;i++) if(far(i)<far(near)) near=i; if(R.st<0||far(R.st)>=far(near)+.05) R.st=near; const S=ST[R.st], a=S.q; let d=mul([a[3],-a[4],-a[5],-a[6]],qq); if(d[0]<0) d=d.map(v=>-v); const sn=Math.hypot(d[1],d[2],d[3]), k=sn<1e-9?2:2*Math.atan2(sn,d[0])/sn;
+    const far=i=>Math.hypot(ST[i].f[0]-fx,ST[i].f[1]-fy); const n=R.n??ST.length; let near=0; for(let i=1;i<n;i++) if(far(i)<far(near)) near=i; if(R.st<0||far(R.st)>=far(near)+.05) R.st=near; const S=ST[R.st], a=S.q; let d=mul([a[3],-a[4],-a[5],-a[6]],qq); if(d[0]<0) d=d.map(v=>-v); const sn=Math.hypot(d[1],d[2],d[3]), k=sn<1e-9?2:2*Math.atan2(sn,d[0])/sn;
     for(let i=0;i<3;i++){ b[i]-=a[i]; b[3+i]=d[1+i]*k; } for(let i=0;i<36;i++) b[6+i]-=a[7+i]; let v=0; for(let i=0,n=0;i<84;i++) for(let j=i;j<84;j++) v+=(i===j?1:2)*S.P[n++]*b[i]*b[j]; R.V=Math.log(Math.max(v,0)+1e-9);
     if(R.hold?R.V>3.4:R.V<2) R.hold=!R.hold; R.g+=clamp((R.hold?1:0)-R.g,-.34,.2);
     return Array.from({length:10},(_,i)=>{ let u=S.u[i]; for(let j=0;j<84;j++) u-=S.K[84*i+j]*b[j]; u/=u>0?UPK[i]:DNK[i]; return clamp((u-.5*soft[i])/.5,-2,2); }); };
+  // R.n: use only the first n stances. The last two stand on the sides of his paws, so the flat-paws brain goes without them.
   R.up=B=>(B?-1:1)*D.xmat[9*waist+8];
   return R; }
