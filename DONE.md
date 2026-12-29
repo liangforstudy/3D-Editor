@@ -1,5 +1,11 @@
 # Done
 
+## Own balance: standing and walking by his own muscles (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), "Up on one knee", copy "Own balance", with "Idle once he is up" off.
+- [x] He stands nearly still: about 2 steps in 10 seconds instead of 9
+- [x] He walks in real physics at up to 34 cm/s, slider "Walk"
+- [x] A paw that hops costs him points in every direction, and he doesn't hop when he walks ([numbers](experiments/training/LOG.md#21-own-balance-standing-still-and-walking-by-his-own-muscles))
+
 ## The picture fills the screen, and a gear opens the menu (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
 - [x] The timeline, the buttons and the settings start closed. The gear at the bottom left opens them, and the cross in the same place closes them. Closing also presses play

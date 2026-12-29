@@ -1,0 +1,1 @@
+gcc -O3 -march=native -ffast-math -fno-finite-math-only -fopenmp -I/usr/local/lib/python3.13/site-packages/mujoco/include $1.c -o $1 -L. -lmujoco -lm -Wl,-rpath,/usr/local/lib/python3.13/site-packages/mujoco

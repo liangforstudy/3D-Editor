@@ -36,3 +36,5 @@ ONLY=1 ./push test 1 push.bin 200 5555
 AR=3 LV=15 VP=2 FP=.5 WP=110 KTOP=1 SC=.1 LEVEL=1 FREE=22 ./push 2100 31 x bend.bin       # first practice, stopped after 17 minutes
 LV=15 VP=2 FP=.5 WP=160 KTOP=1 SC=.15 LEVEL=1 FREE=22 ./push 1140 41 v halfway.bin        # second practice
 ```
+
+- `steady/`: the copy **Own balance**: standing still, and walking by his own muscles.

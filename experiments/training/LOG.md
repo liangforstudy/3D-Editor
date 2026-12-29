@@ -521,3 +521,38 @@ Smooth means he got there without falling and starting again. The first 72 were 
 - 36 shoves (1.6 m/s) in the middle of a flip or a change, with either half underneath: 36 times back to idling, in 5 to 21 s.
 - Coming down onto four legs is drawn now (0.9 s): 72 of 72 smooth. Up is still the trained lift: 69 of 72, the other 3 stumbled and got up by themselves.
 - Wandering for 5 minutes, three ways: 7 to 9 flips by himself, never fell.
+
+## 21. Own balance: standing still and walking by his own muscles
+
+The copy **Own balance** (2026-12-29), under **Up on one knee**, with **Idle once he is up** switched off. Nothing here is drawn: it is all physics, so he can stumble. The drawn walk (section 17) is still the one with the joystick.
+
+**Why he fell:** in 200 heaps he finished the push 199 times, but 64 of those fell within 10 seconds, 46 of them in the first 3. He falls as he arrives. So he practised from 1,022 recorded arrivals, on different floors and strengths.
+
+| 25 fresh heaps in the page, idle off, 20 s | Flat paws | Own balance |
+|---|---|---|
+| Never fell | 22 | 22 |
+| Steps in 10 s, standing | 8.6 | **1.7** |
+| Hops in 10 s, standing | 2.1 | **0.4** |
+| Loaded paw flat | 49% | 51% |
+
+**Walking:** 0 to 40 cm/s asked (slider **Walk**), up to 34 cm/s reached. In 115 walks of 10 seconds, at three speeds, he fell in none. 20 steps and 0 hops in 10 s. The paws pass each other: at 40 cm/s one lands 16 cm ahead and the other 12.
+
+**The hop rule** (the owner's): a paw that lands again while the other hasn't stepped in between is a hop, whichever way it went. It costs a lot, both paws in the air too, and a single catch step only a little.
+
+**How:** small corrections on top of the catching brain and the formula, for both dogs. Standing took 45 minutes. Walking also has a simple stepping pattern to follow (16 numbers, found by search) and a soft hand against tipping that fades to nothing.
+
+**What didn't work**
+
+- Walking on points alone: first one paw dragged while the other hopped, then he stood still and took the penalty.
+- The first search for a pattern: it swayed without lifting a paw. Only real left-right steps count now.
+- The numbers hid a limp: one paw always stayed in front. Seen in pictures, fixed with a rule about where each paw lands.
+- **Turning:** 20 minutes with points for it, no change. No joint in his legs can turn a paw.
+
+**Not solved**
+
+- A shove of 0.4 m/s is fine (20 of 20 kept walking), 0.8 m/s is not (4 of 20; the others got up again).
+- Told to stop, he stands still in 16 of 18.
+- Walking, a loaded paw is flat only 34 to 40% of the time, and the paws still skid.
+- On carpet the push itself fails, before any of this starts.
+
+Files: [two-feet/steady/](two-feet/steady/README.md).

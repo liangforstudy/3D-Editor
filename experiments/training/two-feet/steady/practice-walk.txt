@@ -1,0 +1,124 @@
+== w1
+    3s  0.01M | on the spot  95% 9.8s steps 23.9 hops 5.58 | at 0.15 m/s  95% 9.8s steps 23.7 hops 5.38 fly 0.03 slide 361 goes 22 cm/s | hand 0.50 reward 2.59 lr 2e-04 spread 0.22
+   95s  0.25M | on the spot  95% 9.7s steps 21.6 hops 4.33 | at 0.15 m/s  95% 9.8s steps 22.5 hops 4.02 fly 0.03 slide 322 goes 23 cm/s | hand 0.50 reward 2.81 lr 2e-04 spread 0.22
+  189s  0.45M | on the spot  97% 9.7s steps 16.9 hops 3.41 | at 0.17 m/s  98% 9.8s steps 21.1 hops 4.37 fly 0.02 slide 337 goes 21 cm/s | hand 0.40 reward 3.07 lr 2e-04 spread 0.22
+  279s  0.64M | on the spot  98% 9.8s steps 9.5 hops 2.18 | at 0.19 m/s  98% 9.8s steps 17.0 hops 5.20 fly 0.01 slide 350 goes 18 cm/s | hand 0.32 reward 3.78 lr 2e-04 spread 0.22
+  371s  0.82M | on the spot  98% 9.8s steps 8.8 hops 2.39 | at 0.21 m/s  97% 9.8s steps 21.8 hops 7.05 fly 0.02 slide 402 goes 26 cm/s | hand 0.26 reward 3.53 lr 2e-04 spread 0.21
+  462s  1.02M | on the spot  98% 9.8s steps 5.8 hops 1.10 | at 0.23 m/s  97% 9.7s steps 24.3 hops 5.44 fly 0.03 slide 389 goes 29 cm/s | hand 0.20 reward 4.03 lr 2e-04 spread 0.21
+  553s  1.22M | on the spot  98% 9.8s steps 3.1 hops 0.37 | at 0.25 m/s  97% 9.7s steps 24.7 hops 5.05 fly 0.02 slide 366 goes 27 cm/s | hand 0.16 reward 3.68 lr 1e-04 spread 0.21
+  647s  1.43M | on the spot  98% 9.8s steps 2.9 hops 0.44 | at 0.27 m/s  97% 9.7s steps 23.8 hops 6.23 fly 0.03 slide 378 goes 26 cm/s | hand 0.13 reward 4.07 lr 1e-04 spread 0.21
+  740s  1.62M | on the spot  98% 9.8s steps 2.4 hops 0.22 | at 0.29 m/s  98% 9.8s steps 23.9 hops 5.47 fly 0.02 slide 383 goes 26 cm/s | hand 0.10 reward 4.05 lr 1e-04 spread 0.21
+  833s  1.82M | on the spot  98% 9.8s steps 2.3 hops 0.19 | at 0.31 m/s  97% 9.7s steps 27.6 hops 6.38 fly 0.06 slide 400 goes 32 cm/s | hand 0.08 reward 4.49 lr 1e-04 spread 0.20
+  923s  2.02M | on the spot  98% 9.8s steps 1.8 hops 0.14 | at 0.33 m/s  98% 9.8s steps 25.1 hops 6.33 fly 0.02 slide 415 goes 30 cm/s | hand 0.07 reward 4.17 lr 1e-04 spread 0.20
+ 1014s  2.21M | on the spot  98% 9.8s steps 2.0 hops 0.19 | at 0.35 m/s  98% 9.8s steps 23.6 hops 8.84 fly 0.01 slide 466 goes 32 cm/s | hand 0.05 reward 4.19 lr 1e-04 spread 0.20
+ 1106s  2.42M | on the spot  98% 9.8s steps 1.7 hops 0.32 | at 0.37 m/s  98% 9.8s steps 24.2 hops 11.17 fly 0.01 slide 468 goes 35 cm/s | hand 0.04 reward 4.45 lr 1e-04 spread 0.20
+ 1198s  2.62M | on the spot  97% 9.8s steps 1.6 hops 0.22 | at 0.39 m/s  98% 9.8s steps 21.3 hops 10.38 fly 0.01 slide 484 goes 34 cm/s | hand 0.03 reward 4.47 lr 1e-04 spread 0.20
+ 1292s  2.81M | on the spot  98% 9.8s steps 2.5 hops 0.41 | at 0.41 m/s  98% 9.8s steps 24.1 hops 10.75 fly 0.01 slide 492 goes 36 cm/s | hand 0.03 reward 4.41 lr 1e-04 spread 0.20
+ 1384s  3.02M | on the spot  98% 9.8s steps 1.3 hops 0.10 | at 0.43 m/s  98% 9.8s steps 29.3 hops 9.61 fly 0.03 slide 427 goes 38 cm/s | hand 0.02 reward 4.64 lr 1e-04 spread 0.20
+ 1476s  3.23M | on the spot  98% 9.8s steps 1.8 hops 0.15 | at 0.45 m/s  97% 9.7s steps 29.1 hops 8.58 fly 0.04 slide 434 goes 42 cm/s | hand 0.02 reward 4.35 lr 1e-04 spread 0.20
+ 1568s  3.43M | on the spot  98% 9.8s steps 2.2 hops 0.17 | at 0.45 m/s  98% 9.8s steps 29.1 hops 9.41 fly 0.02 slide 425 goes 41 cm/s | hand 0.01 reward 4.38 lr 1e-04 spread 0.19
+== w2
+    4s  0.01M | on the spot  98% 9.8s steps 1.9 hops 0.17 | at 0.12 m/s  98% 9.8s steps 8.3 hops 2.18 fly 0.00 slide 308 goes 12 cm/s | hand 0.40 reward 1.27 lr 2e-04 spread 0.19
+   96s  0.23M | on the spot  97% 9.8s steps 2.5 hops 0.25 | at 0.12 m/s  98% 9.8s steps 8.0 hops 2.00 fly 0.00 slide 321 goes 14 cm/s | hand 0.40 reward 1.87 lr 1e-04 spread 0.19
+  186s  0.42M | on the spot  57% 7.6s steps 2.0 hops 0.13 | at 0.12 m/s  90% 9.4s steps 4.9 hops 0.82 fly 0.01 slide 235 goes 9 cm/s | hand 0.34 reward 2.04 lr 1e-04 spread 0.19
+  281s  0.61M | on the spot  90% 9.4s steps 1.5 hops 0.18 | at 0.12 m/s  85% 9.3s steps 5.9 hops 1.10 fly 0.01 slide 276 goes 12 cm/s | hand 0.32 reward 2.07 lr 1e-04 spread 0.19
+  376s  0.81M | on the spot  92% 9.5s steps 2.3 hops 0.23 | at 0.12 m/s  93% 9.5s steps 4.7 hops 0.79 fly 0.00 slide 210 goes 9 cm/s | hand 0.27 reward 2.23 lr 1e-04 spread 0.19
+  469s  1.02M | on the spot  92% 9.5s steps 3.6 hops 0.70 | at 0.12 m/s  92% 9.4s steps 7.9 hops 2.29 fly 0.00 slide 290 goes 14 cm/s | hand 0.23 reward 2.13 lr 1e-04 spread 0.18
+  559s  1.22M | on the spot  92% 9.7s steps 2.1 hops 0.31 | at 0.12 m/s  95% 9.7s steps 3.2 hops 0.57 fly 0.00 slide 142 goes 5 cm/s | hand 0.19 reward 2.28 lr 1e-04 spread 0.18
+== w3
+    3s  0.01M | on the spot  15% 5.8s steps 24.5 hops 5.96 | at 0.12 m/s  20% 5.8s steps 23.7 hops 5.13 fly 0.27 slide 465 goes 16 cm/s | hand 0.70 reward 0.97 lr 2e-04 spread 0.22
+   96s  0.26M | on the spot  10% 4.9s steps 24.8 hops 6.32 | at 0.12 m/s   7% 4.5s steps 24.7 hops 5.62 fly 0.39 slide 456 goes 37 cm/s | hand 0.70 reward 0.95 lr 2e-04 spread 0.22
+  188s  0.48M | on the spot   2% 3.2s steps 19.9 hops 4.99 | at 0.12 m/s   3% 3.5s steps 19.8 hops 3.80 fly 0.26 slide 420 goes 28 cm/s | hand 0.70 reward 1.88 lr 2e-04 spread 0.22
+  278s  0.70M | on the spot   0% 3.0s steps 19.8 hops 5.30 | at 0.12 m/s   0% 2.9s steps 18.4 hops 4.54 fly 0.29 slide 404 goes 34 cm/s | hand 0.70 reward 2.96 lr 2e-04 spread 0.22
+  372s  0.93M | on the spot   3% 3.4s steps 20.4 hops 3.93 | at 0.12 m/s   2% 3.1s steps 20.4 hops 4.20 fly 0.25 slide 429 goes 37 cm/s | hand 0.70 reward 3.46 lr 1e-04 spread 0.22
+  465s  1.17M | on the spot   0% 3.2s steps 19.0 hops 3.93 | at 0.12 m/s   3% 3.2s steps 18.8 hops 3.71 fly 0.18 slide 397 goes 29 cm/s | hand 0.70 reward 3.54 lr 1e-04 spread 0.22
+  557s  1.39M | on the spot   0% 3.3s steps 19.2 hops 3.26 | at 0.12 m/s   2% 3.4s steps 19.4 hops 3.90 fly 0.21 slide 392 goes 32 cm/s | hand 0.70 reward 3.91 lr 1e-04 spread 0.21
+  651s  1.62M | on the spot   7% 4.0s steps 19.4 hops 3.29 | at 0.12 m/s   3% 3.4s steps 18.7 hops 2.47 fly 0.13 slide 340 goes 17 cm/s | hand 0.70 reward 4.24 lr 1e-04 spread 0.21
+  744s  1.87M | on the spot   2% 3.4s steps 18.1 hops 2.01 | at 0.12 m/s   2% 3.5s steps 18.3 hops 2.82 fly 0.11 slide 340 goes 23 cm/s | hand 0.70 reward 4.26 lr 1e-04 spread 0.21
+  837s  2.11M | on the spot   3% 4.1s steps 17.8 hops 1.69 | at 0.12 m/s   3% 3.6s steps 18.0 hops 2.27 fly 0.07 slide 347 goes 21 cm/s | hand 0.70 reward 3.97 lr 1e-04 spread 0.20
+  931s  2.36M | on the spot  12% 4.3s steps 18.0 hops 1.97 | at 0.12 m/s   8% 4.4s steps 17.9 hops 1.69 fly 0.08 slide 308 goes 20 cm/s | hand 0.70 reward 4.37 lr 1e-04 spread 0.20
+ 1024s  2.58M | on the spot  12% 4.4s steps 17.9 hops 1.75 | at 0.12 m/s   8% 4.1s steps 19.0 hops 2.52 fly 0.09 slide 329 goes 26 cm/s | hand 0.70 reward 4.42 lr 1e-04 spread 0.20
+ 1117s  2.80M | on the spot   7% 4.1s steps 17.9 hops 1.50 | at 0.12 m/s   3% 3.8s steps 18.6 hops 2.53 fly 0.11 slide 338 goes 24 cm/s | hand 0.70 reward 4.38 lr 1e-04 spread 0.20
+== w4
+    5s  0.01M | on the spot   0% 3.9s steps 18.0 hops 1.83 | at 0.12 m/s   2% 3.9s steps 18.5 hops 2.67 fly 0.12 slide 341 goes 24 cm/s | hand 0.45 reward 3.63 lr 2e-04 spread 0.20
+  103s  0.14M | on the spot  20% 5.5s steps 18.2 hops 1.30 | at 0.12 m/s   7% 4.5s steps 18.6 hops 2.32 fly 0.07 slide 338 goes 27 cm/s | hand 0.45 reward 4.15 lr 1e-04 spread 0.20
+  201s  0.25M | on the spot  13% 4.6s steps 17.4 hops 1.46 | at 0.12 m/s  17% 5.0s steps 18.5 hops 1.91 fly 0.05 slide 332 goes 22 cm/s | hand 0.42 reward 4.54 lr 1e-04 spread 0.20
+  295s  0.34M | on the spot  15% 4.8s steps 17.2 hops 1.04 | at 0.12 m/s  13% 4.7s steps 18.1 hops 1.32 fly 0.04 slide 316 goes 21 cm/s | hand 0.40 reward 4.27 lr 1e-04 spread 0.20
+  391s  0.45M | on the spot  23% 5.7s steps 18.4 hops 0.59 | at 0.12 m/s  25% 5.8s steps 18.4 hops 0.89 fly 0.02 slide 282 goes 14 cm/s | hand 0.37 reward 4.40 lr 1e-04 spread 0.20
+  487s  0.57M | on the spot  40% 6.7s steps 18.6 hops 0.63 | at 0.12 m/s  25% 5.4s steps 18.7 hops 0.92 fly 0.02 slide 290 goes 15 cm/s | hand 0.35 reward 4.36 lr 1e-04 spread 0.20
+  578s  0.68M | on the spot  28% 6.1s steps 18.6 hops 0.88 | at 0.12 m/s  20% 5.3s steps 18.8 hops 1.19 fly 0.03 slide 313 goes 26 cm/s | hand 0.33 reward 4.42 lr 1e-04 spread 0.20
+  668s  0.77M | on the spot  22% 5.4s steps 18.3 hops 0.71 | at 0.12 m/s  35% 6.2s steps 18.8 hops 0.83 fly 0.01 slide 272 goes 15 cm/s | hand 0.31 reward 4.41 lr 1e-04 spread 0.20
+  760s  0.88M | on the spot  50% 7.5s steps 18.7 hops 0.56 | at 0.12 m/s  40% 6.7s steps 18.7 hops 0.52 fly 0.00 slide 258 goes 15 cm/s | hand 0.29 reward 4.50 lr 1e-04 spread 0.20
+  856s  1.00M | on the spot  55% 7.5s steps 18.6 hops 0.49 | at 0.12 m/s  60% 7.6s steps 18.6 hops 0.37 fly 0.00 slide 240 goes 14 cm/s | hand 0.27 reward 4.36 lr 1e-04 spread 0.20
+  949s  1.20M | on the spot  82% 8.8s steps 19.1 hops 0.15 | at 0.12 m/s  70% 8.1s steps 18.9 hops 0.16 fly 0.00 slide 227 goes 10 cm/s | hand 0.26 reward 4.45 lr 1e-04 spread 0.20
+ 1042s  1.41M | on the spot  85% 8.9s steps 19.2 hops 0.06 | at 0.12 m/s  85% 9.1s steps 19.2 hops 0.13 fly 0.00 slide 215 goes 9 cm/s | hand 0.24 reward 4.88 lr 1e-04 spread 0.20
+ 1132s  1.62M | on the spot  90% 9.3s steps 19.3 hops 0.11 | at 0.12 m/s  90% 9.3s steps 19.4 hops 0.09 fly 0.00 slide 200 goes 10 cm/s | hand 0.21 reward 4.55 lr 1e-04 spread 0.20
+ 1222s  1.83M | on the spot  93% 9.6s steps 19.4 hops 0.09 | at 0.12 m/s  82% 8.9s steps 19.4 hops 0.15 fly 0.00 slide 203 goes 9 cm/s | hand 0.18 reward 4.73 lr 1e-04 spread 0.19
+ 1313s  2.04M | on the spot  90% 9.3s steps 19.5 hops 0.02 | at 0.12 m/s  85% 9.0s steps 19.5 hops 0.04 fly 0.00 slide 196 goes 9 cm/s | hand 0.15 reward 4.66 lr 1e-04 spread 0.19
+ 1405s  2.25M | on the spot  92% 9.4s steps 19.5 hops 0.04 | at 0.12 m/s  95% 9.7s steps 19.6 hops 0.07 fly 0.00 slide 192 goes 8 cm/s | hand 0.13 reward 4.53 lr 1e-04 spread 0.19
+ 1498s  2.47M | on the spot  95% 9.6s steps 19.5 hops 0.03 | at 0.12 m/s  93% 9.5s steps 19.5 hops 0.02 fly 0.00 slide 184 goes 8 cm/s | hand 0.11 reward 4.74 lr 7e-05 spread 0.19
+ 1592s  2.69M | on the spot  95% 9.6s steps 19.5 hops 0.02 | at 0.12 m/s  92% 9.4s steps 19.5 hops 0.00 fly 0.00 slide 185 goes 9 cm/s | hand 0.09 reward 4.75 lr 7e-05 spread 0.19
+ 1685s  2.92M | on the spot  92% 9.4s steps 19.6 hops 0.02 | at 0.12 m/s  93% 9.5s steps 19.6 hops 0.05 fly 0.00 slide 176 goes 7 cm/s | hand 0.08 reward 5.25 lr 7e-05 spread 0.19
+ 1775s  3.13M | on the spot  95% 9.6s steps 19.7 hops 0.03 | at 0.12 m/s  97% 9.7s steps 19.7 hops 0.09 fly 0.00 slide 174 goes 9 cm/s | hand 0.07 reward 4.88 lr 7e-05 spread 0.19
+ 1866s  3.34M | on the spot  95% 9.6s steps 19.6 hops 0.05 | at 0.12 m/s  97% 9.7s steps 19.7 hops 0.02 fly 0.00 slide 170 goes 7 cm/s | hand 0.06 reward 4.82 lr 7e-05 spread 0.19
+ 1959s  3.55M | on the spot  97% 9.7s steps 19.6 hops 0.07 | at 0.12 m/s  95% 9.6s steps 19.6 hops 0.07 fly 0.00 slide 166 goes 10 cm/s | hand 0.05 reward 4.97 lr 7e-05 spread 0.19
+ 2053s  3.78M | on the spot  98% 9.8s steps 19.6 hops 0.05 | at 0.12 m/s  97% 9.7s steps 19.6 hops 0.10 fly 0.00 slide 169 goes 8 cm/s | hand 0.04 reward 4.85 lr 7e-05 spread 0.19
+ 2145s  4.02M | on the spot  95% 9.6s steps 19.7 hops 0.07 | at 0.12 m/s  97% 9.7s steps 19.7 hops 0.07 fly 0.00 slide 165 goes 8 cm/s | hand 0.03 reward 5.18 lr 7e-05 spread 0.18
+ 2238s  4.21M | on the spot  98% 9.8s steps 19.7 hops 0.05 | at 0.12 m/s  98% 9.8s steps 19.7 hops 0.02 fly 0.00 slide 163 goes 11 cm/s | hand 0.03 reward 4.99 lr 7e-05 spread 0.18
+ 2331s  4.45M | on the spot  98% 9.8s steps 19.7 hops 0.05 | at 0.12 m/s  97% 9.7s steps 19.7 hops 0.00 fly 0.00 slide 169 goes 8 cm/s | hand 0.02 reward 5.55 lr 7e-05 spread 0.18
+ 2423s  4.66M | on the spot  97% 9.7s steps 19.7 hops 0.05 | at 0.12 m/s  97% 9.7s steps 19.7 hops 0.03 fly 0.00 slide 168 goes 9 cm/s | hand 0.02 reward 5.07 lr 7e-05 spread 0.18
+ 2513s  4.87M | on the spot  98% 9.8s steps 19.7 hops 0.07 | at 0.12 m/s  98% 9.8s steps 19.7 hops 0.07 fly 0.00 slide 168 goes 9 cm/s | hand 0.02 reward 4.92 lr 7e-05 spread 0.18
+ 2607s  5.07M | on the spot  98% 9.8s steps 19.7 hops 0.08 | at 0.12 m/s  98% 9.8s steps 19.8 hops 0.02 fly 0.00 slide 160 goes 9 cm/s | hand 0.02 reward 5.39 lr 7e-05 spread 0.18
+== w5
+    3s  0.01M | on the spot  98% 9.8s steps 19.7 hops 0.08 | at 0.16 m/s  98% 9.8s steps 19.8 hops 0.02 fly 0.00 slide 159 goes 11 cm/s | hand 0.05 reward 3.61 lr 2e-04 spread 0.18
+   95s  0.18M | on the spot  97% 9.7s steps 19.7 hops 0.10 | at 0.16 m/s  95% 9.6s steps 19.7 hops 0.07 fly 0.00 slide 158 goes 11 cm/s | hand 0.05 reward 4.70 lr 7e-05 spread 0.18
+  186s  0.39M | on the spot  98% 9.8s steps 19.8 hops 0.05 | at 0.18 m/s  97% 9.7s steps 19.8 hops 0.03 fly 0.00 slide 156 goes 12 cm/s | hand 0.04 reward 4.36 lr 7e-05 spread 0.18
+  277s  0.61M | on the spot  97% 9.7s steps 19.8 hops 0.03 | at 0.18 m/s  95% 9.6s steps 19.8 hops 0.02 fly 0.00 slide 155 goes 13 cm/s | hand 0.04 reward 4.72 lr 7e-05 spread 0.18
+  368s  0.85M | on the spot  95% 9.6s steps 19.8 hops 0.00 | at 0.20 m/s  97% 9.7s steps 19.8 hops 0.02 fly 0.00 slide 155 goes 15 cm/s | hand 0.03 reward 5.03 lr 7e-05 spread 0.18
+  459s  1.06M | on the spot  97% 9.7s steps 19.8 hops 0.00 | at 0.22 m/s  97% 9.7s steps 19.8 hops 0.00 fly 0.00 slide 149 goes 16 cm/s | hand 0.03 reward 4.71 lr 7e-05 spread 0.18
+  559s  1.16M | on the spot  98% 9.8s steps 19.9 hops 0.00 | at 0.24 m/s  95% 9.6s steps 19.9 hops 0.00 fly 0.00 slide 151 goes 18 cm/s | hand 0.02 reward 4.81 lr 7e-05 spread 0.18
+  654s  1.24M | on the spot  97% 9.7s steps 19.9 hops 0.03 | at 0.26 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 150 goes 18 cm/s | hand 0.02 reward 4.78 lr 7e-05 spread 0.18
+  744s  1.43M | on the spot  98% 9.8s steps 19.8 hops 0.02 | at 0.26 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 151 goes 22 cm/s | hand 0.02 reward 5.05 lr 8e-05 spread 0.18
+  839s  1.62M | on the spot  98% 9.8s steps 19.9 hops 0.00 | at 0.28 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 149 goes 22 cm/s | hand 0.01 reward 4.57 lr 8e-05 spread 0.17
+  933s  1.82M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.30 m/s  93% 9.4s steps 19.8 hops 0.00 fly 0.00 slide 153 goes 24 cm/s | hand 0.01 reward 4.87 lr 8e-05 spread 0.17
+== w6
+    3s  0.01M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.25 m/s  93% 9.5s steps 19.9 hops 0.00 fly 0.00 slide 151 goes 20 cm/s lands ahead L 21 R -6 cm | hand 0.25 reward 3.82 lr 2e-04 spread 0.17
+   94s  0.23M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.25 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 148 goes 24 cm/s lands ahead L 25 R -6 cm | hand 0.25 reward 4.82 lr 7e-05 spread 0.17
+  185s  0.44M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.27 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 148 goes 24 cm/s lands ahead L 21 R -2 cm | hand 0.21 reward 4.58 lr 7e-05 spread 0.17
+  277s  0.66M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.29 m/s  97% 9.7s steps 20.0 hops 0.00 fly 0.00 slide 141 goes 25 cm/s lands ahead L 22 R -3 cm | hand 0.18 reward 4.93 lr 7e-05 spread 0.17
+  372s  0.87M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.31 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 136 goes 23 cm/s lands ahead L 21 R -3 cm | hand 0.15 reward 4.65 lr 7e-05 spread 0.17
+  466s  1.08M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.33 m/s  95% 9.6s steps 20.0 hops 0.00 fly 0.00 slide 143 goes 27 cm/s lands ahead L 22 R -2 cm | hand 0.13 reward 4.76 lr 7e-05 spread 0.17
+  559s  1.29M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.35 m/s  97% 9.7s steps 20.0 hops 0.00 fly 0.00 slide 143 goes 27 cm/s lands ahead L 20 R 0 cm | hand 0.11 reward 4.83 lr 7e-05 spread 0.17
+  651s  1.50M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.37 m/s  97% 9.7s steps 20.0 hops 0.00 fly 0.00 slide 152 goes 33 cm/s lands ahead L 21 R 2 cm | hand 0.09 reward 5.26 lr 7e-05 spread 0.17
+  743s  1.71M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.39 m/s  97% 9.7s steps 20.0 hops 0.00 fly 0.00 slide 150 goes 32 cm/s lands ahead L 21 R 2 cm | hand 0.08 reward 4.86 lr 7e-05 spread 0.17
+  835s  1.92M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 162 goes 34 cm/s lands ahead L 20 R 5 cm | hand 0.07 reward 5.13 lr 7e-05 spread 0.17
+  925s  2.13M | on the spot  97% 9.7s steps 19.9 hops 0.03 | at 0.40 m/s  95% 9.6s steps 19.9 hops 0.00 fly 0.00 slide 162 goes 36 cm/s lands ahead L 21 R 6 cm | hand 0.06 reward 5.28 lr 7e-05 spread 0.16
+ 1018s  2.35M | on the spot  97% 9.7s steps 19.9 hops 0.00 | at 0.40 m/s  95% 9.6s steps 19.9 hops 0.00 fly 0.00 slide 163 goes 35 cm/s lands ahead L 20 R 6 cm | hand 0.05 reward 4.87 lr 7e-05 spread 0.16
+ 1111s  2.57M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 169 goes 36 cm/s lands ahead L 19 R 6 cm | hand 0.04 reward 4.97 lr 7e-05 spread 0.16
+ 1204s  2.79M | on the spot  97% 9.7s steps 19.9 hops 0.07 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 158 goes 33 cm/s lands ahead L 20 R 5 cm | hand 0.04 reward 4.95 lr 7e-05 spread 0.16
+ 1294s  3.00M | on the spot  97% 9.7s steps 19.9 hops 0.03 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 161 goes 36 cm/s lands ahead L 20 R 6 cm | hand 0.03 reward 5.07 lr 7e-05 spread 0.16
+ 1386s  3.22M | on the spot  97% 9.7s steps 19.9 hops 0.05 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 159 goes 33 cm/s lands ahead L 18 R 6 cm | hand 0.03 reward 4.91 lr 5e-05 spread 0.16
+ 1479s  3.45M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.40 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 161 goes 33 cm/s lands ahead L 17 R 6 cm | hand 0.02 reward 5.15 lr 5e-05 spread 0.16
+ 1573s  3.67M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.40 m/s  97% 9.7s steps 19.8 hops 0.02 fly 0.00 slide 172 goes 32 cm/s lands ahead L 15 R 7 cm | hand 0.02 reward 5.12 lr 6e-05 spread 0.16
+ 1665s  3.90M | on the spot  98% 9.8s steps 19.9 hops 0.03 | at 0.40 m/s  98% 9.8s steps 19.9 hops 0.00 fly 0.00 slide 176 goes 33 cm/s lands ahead L 16 R 8 cm | hand 0.02 reward 5.02 lr 4e-05 spread 0.16
+== w7
+    6s  0.01M | on the spot  98% 9.8s steps 19.9 hops 0.03 | at 0.30 m/s  98% 9.8s steps 19.9 hops 0.02 fly 0.00 slide 162 goes 26 cm/s lands ahead L 13 R 6 cm | hand 0.12 reward 3.26 lr 2e-04 spread 0.16
+  102s  0.12M | on the spot  98% 9.8s steps 19.9 hops 0.03 | at 0.30 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 151 goes 26 cm/s lands ahead L 13 R 6 cm | hand 0.12 reward 4.51 lr 7e-05 spread 0.16
+  197s  0.22M | on the spot  97% 9.7s steps 19.9 hops 0.02 | at 0.32 m/s  95% 9.6s steps 19.9 hops 0.02 fly 0.00 slide 159 goes 30 cm/s lands ahead L 15 R 6 cm | hand 0.10 reward 4.47 lr 7e-05 spread 0.16
+  290s  0.33M | on the spot  98% 9.8s steps 19.9 hops 0.02 | at 0.34 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 154 goes 31 cm/s lands ahead L 16 R 6 cm | hand 0.09 reward 4.22 lr 7e-05 spread 0.16
+== w8
+    7s  0.01M | on the spot  98% 9.8s steps 19.9 hops 0.02 | at 0.36 m/s  97% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 156 goes 33 cm/s lands ahead L 17 R 6 cm turns -1 and -0 deg/s | hand 0.15 reward 3.47 lr 2e-04 spread 0.16
+   98s  0.12M | on the spot  98% 9.8s steps 19.9 hops 0.05 | at 0.36 m/s  97% 9.7s steps 19.9 hops 0.00 fly 0.00 slide 149 goes 29 cm/s lands ahead L 15 R 6 cm turns -2 and -1 deg/s | hand 0.15 reward 4.85 lr 5e-05 spread 0.16
+  189s  0.25M | on the spot  98% 9.8s steps 19.9 hops 0.05 | at 0.38 m/s  95% 9.6s steps 19.9 hops 0.00 fly 0.00 slide 158 goes 33 cm/s lands ahead L 17 R 8 cm turns -1 and 0 deg/s | hand 0.13 reward 5.11 lr 5e-05 spread 0.16
+  281s  0.44M | on the spot  98% 9.8s steps 19.9 hops 0.02 | at 0.40 m/s  93% 9.7s steps 19.9 hops 0.02 fly 0.00 slide 165 goes 37 cm/s lands ahead L 18 R 11 cm turns 1 and 2 deg/s | hand 0.11 reward 4.88 lr 5e-05 spread 0.15
+  375s  0.64M | on the spot  98% 9.8s steps 19.9 hops 0.02 | at 0.40 m/s  98% 9.8s steps 20.0 hops 0.02 fly 0.00 slide 162 goes 34 cm/s lands ahead L 17 R 10 cm turns 0 and 1 deg/s | hand 0.09 reward 5.29 lr 5e-05 spread 0.15
+  469s  0.84M | on the spot  98% 9.8s steps 19.9 hops 0.02 | at 0.40 m/s  97% 9.8s steps 19.9 hops 0.05 fly 0.00 slide 170 goes 35 cm/s lands ahead L 16 R 12 cm turns 0 and 2 deg/s | hand 0.08 reward 4.94 lr 5e-05 spread 0.15
+  561s  1.03M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  95% 9.7s steps 19.9 hops 0.03 fly 0.00 slide 163 goes 35 cm/s lands ahead L 16 R 11 cm turns 1 and 2 deg/s | hand 0.07 reward 5.31 lr 6e-05 spread 0.15
+  655s  1.23M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 20.0 hops 0.00 fly 0.00 slide 164 goes 35 cm/s lands ahead L 17 R 12 cm turns 1 and 2 deg/s | hand 0.06 reward 5.40 lr 6e-05 spread 0.15
+  747s  1.43M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 19.9 hops 0.02 fly 0.00 slide 169 goes 39 cm/s lands ahead L 17 R 12 cm turns -0 and 0 deg/s | hand 0.05 reward 5.34 lr 6e-05 spread 0.15
+  839s  1.61M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 19.9 hops 0.05 fly 0.00 slide 161 goes 35 cm/s lands ahead L 16 R 12 cm turns 2 and 2 deg/s | hand 0.04 reward 5.08 lr 6e-05 spread 0.15
+  931s  1.79M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 19.9 hops 0.00 fly 0.00 slide 163 goes 33 cm/s lands ahead L 15 R 12 cm turns 1 and 1 deg/s | hand 0.03 reward 5.42 lr 6e-05 spread 0.15
+ 1022s  1.97M | on the spot  98% 9.8s steps 20.0 hops 0.02 | at 0.40 m/s  98% 9.8s steps 19.9 hops 0.00 fly 0.00 slide 159 goes 34 cm/s lands ahead L 16 R 11 cm turns -1 and -1 deg/s | hand 0.03 reward 5.66 lr 6e-05 spread 0.15
+ 1112s  2.14M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 20.0 hops 0.00 fly 0.00 slide 157 goes 33 cm/s lands ahead L 15 R 12 cm turns -0 and -1 deg/s | hand 0.03 reward 5.38 lr 6e-05 spread 0.15
+ 1202s  2.30M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  98% 9.8s steps 20.0 hops 0.00 fly 0.00 slide 159 goes 35 cm/s lands ahead L 16 R 12 cm turns -1 and -1 deg/s | hand 0.02 reward 5.48 lr 6e-05 spread 0.15
+ 1294s  2.47M | on the spot  98% 9.8s steps 20.0 hops 0.00 | at 0.40 m/s  97% 9.7s steps 20.0 hops 0.03 fly 0.00 slide 161 goes 34 cm/s lands ahead L 16 R 12 cm turns 0 and 0 deg/s | hand 0.02 reward 5.27 lr 6e-05 spread 0.15
