@@ -3,12 +3,12 @@
 //   node tools/catdog/pictures.mjs take after
 //   node tools/catdog/pictures.mjs compare before after                   -> says which differ, and draws them side by side in out/pictures/after/changed.jpg
 //   node tools/catdog/pictures.mjs list
-// ONLY=first,mix takes only those stories. Take "before" and "after" on the same computer: another one draws slightly different pixels.
+// ONLY=first,mix takes only those stories. WIDE=1: a wide window. SHARP=2: a screen with twice as many dots, like a phone's. Take "before" and "after" on the same computer: another one draws slightly different pixels.
 //
 // The page runs on a clock of its own (CLOCK), so every picture is one exact moment, however slow this computer is, and chance is always the same.
 // The stories press the page's real buttons. What reaches inside the page is all in HOOKS: when a step of the plan moves things, change it there, not the moments.
 import fs from 'fs'; import path from 'path'; import {open,ROOT} from '../lib.mjs';
-const OUT=path.join(ROOT,'out/pictures'), SIZE={width:393,height:760};
+const OUT=path.join(ROOT,'out/pictures'), SIZE=process.env.WIDE?{width:1280,height:760}:{width:393,height:760}, SHARP=process.env.SHARP?{deviceScaleFactor:+process.env.SHARP}:{};
 
 /* ---------- the clock: put into every page and frame before its own scripts ---------- */
 const CLOCK=()=>{
@@ -62,6 +62,7 @@ const STORIES={
   third:{had:{[KEY]:'1'},play:async s=>{ await merge(s); await s.shot(1.5,'1.5 s'); await s.shot(1.5,'3 s'); await end(s); await s.shot(.1,'arrived'); }},
   tenth:{had:{[KEY]:'9'},play:async s=>{ await merge(s); await s.shot(1,'1 s'); await s.shot(1,'2 s'); }},
   swapped:{pick:[[0,1],[1,-1]],play:async s=>{ await s.shot(.5,'choosing'); await s.do('press','merge'); await s.shot(.8,'walking round'); await s.until(MERGING); await s.shot(1.5,'1.5 s'); }},
+  tune:{had:{[KEY]:'9'},play:async s=>{ await merge(s); await end(s); await s.do('tab','tune'); await s.shot(1,'merging'); await s.do('press','f-p1'); await s.shot(1.3,'pull apart'); await s.do('press','v-solo'); await s.shot(1,'on their own'); await s.do('press','v-both'); await s.shot(.5,'merging again'); await s.do('tab','moves'); await s.shot(.1,'half gone'); await s.shot(1,'the pair'); await s.do('tab','tune'); await s.shot(.5,'tune again'); await s.do('press','apart'); await s.shot(.2,'apart from here'); await s.shot(.5,'on the way'); await s.until(CHOOSING); await s.shot(.5,'back'); }},
   mirror:{pick:[[1,-1]],play:async s=>{ await s.shot(.5,'two Thins'); await merge(s); await s.shot(1.5,'1.5 s'); await s.shot(2,'3.5 s'); await s.shot(2.5,'6 s'); await end(s,true); await s.shot(.1,'arrived'); }},
   cats:{pick:[[1,1]],play:async s=>{ await s.shot(.5,'Thin and Medium'); await merge(s); await s.wait(1); await mix(s); await sit(s); }},
   'cat-wins':absorb(.1,'the cat'), 'dog-wins':absorb(.9,'the dog') };
@@ -69,7 +70,7 @@ const STORIES={
 /* ---------- taking them ---------- */
 const clean=s=>s.replace(/[^\w.-]+/g,'-'), here=u=>path.isAbsolute(u)?u:path.resolve(u);
 async function take(name,from=path.join(ROOT,'out/page')){ const dir=path.join(OUT,name), src=here(from), only=process.env.ONLY?.split(','), t0=Date.now(); if(!fs.existsSync(path.join(src,'index.html'))) throw Error('no page in '+src); for(const k of only||[]) if(!STORIES[k]) throw Error('no story '+k); fs.mkdirSync(dir,{recursive:true});
-  for(const [key,S] of Object.entries(STORIES)){ if(only&&!only.includes(key)) continue; for(const f of fs.readdirSync(dir)) if(f.startsWith(key+'_')) fs.rmSync(path.join(dir,f)); const t=Date.now(), b=await open(SIZE), p=b.page; let n=0;
+  for(const [key,S] of Object.entries(STORIES)){ if(only&&!only.includes(key)) continue; for(const f of fs.readdirSync(dir)) if(f.startsWith(key+'_')) fs.rmSync(path.join(dir,f)); const t=Date.now(), b=await open(SIZE,SHARP), p=b.page; let n=0;
     try{ await p.route('**/pictured/**',r=>{ const f=path.join(src,decodeURI(new URL(r.request().url()).pathname.split('/pictured/')[1])||'index.html'); return fs.existsSync(f)?r.fulfill({path:f,contentType:f.endsWith('.json')?'application/json':'text/html'}):r.fulfill({status:404,body:''}); });
       await p.addInitScript(CLOCK); await p.addInitScript(had=>{ if(window===top) for(const k in had) localStorage.setItem(k,had[k]); },S.had||{}); await p.goto(b.url+'pictured/'); await p.evaluate(HOOKS);
       const truth=async(f,most=300)=>{ for(const e=Date.now()+most*1000;Date.now()<e;){ if(await p.evaluate(f)) return; await new Promise(r=>setTimeout(r,100)); } throw Error('waited too long: '+f); };

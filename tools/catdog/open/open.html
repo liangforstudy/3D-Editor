@@ -71,14 +71,12 @@ const words=()=>{ { const one=!!pairOf()?.one; $('h1').disabled=!one; $('h1s').t
 $('again').onclick=()=>{ const q=pairOf(); if(!q?.film) return; count[q.id]=0; keep(q.id); words(); $('count').textContent='The next one is their first time'; };
 
 /*HEAVY*/
+// the room, and the whole bodies that merge in it
+/*FULL*/
 let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }catch{ stop("Can't download three.js, the 3D library.\nCheck the connection, then reload the page."); }
 if(T) try{
-/* ---------- the turntables: the same room, light and camera as the full body merge ---------- */
-const rd=new T.WebGLRenderer({canvas:cv,antialias:true}); rd.shadowMap.enabled=true; rd.shadowMap.type=T.PCFShadowMap; const sc=new T.Scene(); sc.background=new T.Color(0x3a4249); sc.fog=new T.Fog(0x3a4249,11,22);
-const sun=new T.DirectionalLight(0xfff4e6,2.7); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-1.7,right:1.7,top:1.6,bottom:-1.4,near:.5,far:10}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.01; sun.shadow.radius=4; sun.position.set(-2.6,3.6,3); sun.target.position.set(0,.85,0); const rim=new T.DirectionalLight(0xbcd4ff,.7); rim.position.set(2.4,2.6,-3.4); sc.add(sun,sun.target,rim,new T.HemisphereLight(0xeaf2ff,0x5a5049,1.05));
-const wood=new T.MeshStandardMaterial({color:0x6b4a33,roughness:.75}), floor=new T.Mesh(new T.CircleGeometry(16,48),new T.MeshStandardMaterial({color:0x4a545c,roughness:1})); floor.rotation.x=-Math.PI/2; floor.position.y=-.052; floor.receiveShadow=true; sc.add(floor);
-const disc=(r)=>{ const m=new T.Mesh(new T.CylinderGeometry(r,r+.03,.05,96),wood); m.position.y=-.025; m.receiveShadow=true; return m; }, table=side.map(()=>{ const g=new T.Group(); g.add(disc(.6)); sc.add(g); return g; }), big=disc(1.2); big.position.y=-.026; big.visible=false; sc.add(big);
-const cam=new T.PerspectiveCamera(26,1,.1,40), HOME={az:.1,el:.06,di:5.9,y:.92}, APART=.68;
+/* ---------- the turntables, in the room that they share with the whole bodies (stage/stage.js) ---------- */
+const stage=STAGE(T,cv), {rd,sc,cam,disc,board:big}=stage, spin=stage.add(new T.Group()), table=side.map(()=>{ const g=new T.Group(); g.add(disc(.6)); spin.add(g); return g; }), HOME=SHOTS.choose, APART=.68;
 const smooth=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, mix=(a,b,t)=>a+(b-a)*t;
 
 const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.82,side:T.DoubleSide}); mat.onBeforeCompile=s=>{ s.vertexShader='attribute float shiny; varying float vShiny;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvShiny=shiny;'); s.fragmentShader='varying float vShiny;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,vShiny);'); };
@@ -99,10 +97,11 @@ const early=(()=>{ const S=new T.Scene(), m=new T.Mesh(new T.BufferGeometry(),ne
 const looks=(i,k=side[i].who)=>CAST.look(k,i,side[0].who), put=async i=>{ const k=looks(i), m=await load(k); if(looks(i)===k) body[i].geometry=m.g; };
 
 /* ---------- a picture. p: 1 choosing (the panel covers the bottom), 0 the whole screen, as the merge will show it. go: 0 apart, 1 where the merge begins ---------- */
-let w=0,h=0,ph=0; const size=()=>{ w=cv.clientWidth; h=cv.clientHeight; ph=panel.offsetHeight; if(!w||!h) return; rd.setPixelRatio(Math.min(2,devicePixelRatio||1)); rd.setSize(w,h,false); dirty=true; if(state!=='splash'&&state!=='app') draw(); /* at once: a new size clears the picture, and waiting for the next frame shows as a flicker (the user's fix) */ }; let dirty=true;
-const half=a=>Math.tan(13*Math.PI/180)*Math.max(1,1.05/a);
-const draw=()=>{ const b=ph*p, hh=h-b, R=show_?.at||{x:0,y:0,w,h:hh}, need=half(R.w/R.h)*h/R.h; cam.aspect=w/h; cam.fov=2*Math.atan(need)*180/Math.PI; cam.setViewOffset(w,h,w/2-R.x-R.w/2,h/2-R.y-R.h/2,w,h); const c=Math.cos(HOME.el)*HOME.di; cam.position.set(Math.sin(HOME.az)*c,HOME.y+Math.sin(HOME.el)*HOME.di,Math.cos(HOME.az)*c); cam.lookAt(0,HOME.y,0);
-  const q=pairOf(), k=smooth(go), turn=q?.swap?Math.PI*k:0; table.forEach((t,i)=>{ const x=mix(i?APART:-APART,q?.swap?stands[1-i]*-1:stands[i],k); t.position.set(x*Math.cos(turn),0,x*Math.sin(turn)*.9); body[i].rotation.y=side[i].yaw+act[i].yaw; }); moveAll(); const g=smooth((go-.35)/.65); big.visible=g>0; big.scale.set(Math.max(.01,g),1,Math.max(.01,g)); rd.render(sc,cam); };
+let w=0,h=0,ph=0; const size=()=>{ w=cv.clientWidth; h=cv.clientHeight; ph=panel.offsetHeight; if(!w||!h) return; dirty=true; if(state!=='splash'&&state!=='app') draw(); /* at once: a new size clears the picture, and waiting for the next frame shows as a flicker (the user's fix) */ }; let dirty=true;
+// While the merged page is open the room is the whole bodies', unless its Tune tab shows the turntables
+const mine=()=>state!=='app'||!!show_;
+const draw=()=>{ if(!mine()||!w||!h) return; stage.again=draw; stage.size(w,h,Math.min(2,devicePixelRatio||1)); stage.region(null); stage.light('dark'); const b=ph*p, hh=h-b, R=show_?.at||{x:0,y:0,w,h:hh}, need=Math.tan(stage.fov(R.w/R.h)*Math.PI/360)*h/R.h; cam.aspect=w/h; cam.fov=2*Math.atan(need)*180/Math.PI; cam.setViewOffset(w,h,w/2-R.x-R.w/2,h/2-R.y-R.h/2,w,h); stage.stand(HOME.az,HOME.el,HOME.di,HOME.y);
+  const q=pairOf(), k=smooth(go), turn=q?.swap?Math.PI*k:0; table.forEach((t,i)=>{ const x=mix(i?APART:-APART,q?.swap?stands[1-i]*-1:stands[i],k); t.position.set(x*Math.cos(turn),0,x*Math.sin(turn)*.9); body[i].rotation.y=side[i].yaw+act[i].yaw; }); moveAll(); const g=smooth((go-.35)/.65); big.visible=g>0; big.position.y=-.026; big.scale.set(Math.max(.01,g),1,Math.max(.01,g)); stage.floor.visible=true; stage.floor.position.y=-.052; stage.floor.scale.setScalar(1); stage.show(spin); stage.draw(); };
 
 /* ---------- idles and getting dizzy (the user, 2026-12-29): the animations themselves are in moves.js ----------
    act: what each one is doing. T: his own clock for breathing. clip, t: the animation and how far in. on: how much he moves at all; 0 is the exact stance the merge begins with, so it goes to 0 on the way there.
@@ -175,6 +174,10 @@ splash.classList.add('ready');
 { state='choose'; prepare(); splash.classList.add('gone'); setTimeout(()=>SPLASH.stop(),600); panel.inert=false; words(); tidy(); if(!light) for(const k of WHO) load(k).then(m=>{ if(!side.some(s=>s.who===k)) early(m.g); }).catch(()=>{}); }
 // The merged page's Tune tab shows the animations on these turntables: its own picture is see-through meanwhile. `at`: where its picture is, in this page's pixels. show(null): over.
 const onStage=x=>{ if(!x){ if(show_){ show_=null; act.forEach(a=>a.on=0); go=1; p=0; side.forEach(s=>{ s.yaw=s.v=0; }); } return; } const first=!show_; show_={...x,clip:MOVES.byId[x.id]}; if(first){ go=0; p=0; side.forEach(s=>{ s.yaw=s.v=0; s.held=false; }); act.forEach(a=>{ a.on=1; a.clip=a.woozy=null; }); size(); } act.forEach(a=>{ a.yaw=show_.clip.yaw?show_.clip.yaw(show_.t):0; }); dirty=true; };
-globalThis.OPEN={act,start,stage:x=>{ onStage(x); if(!x) act.forEach(a=>{ a.yaw=0; }); else if(x.now) draw(); },turn:(i,d)=>{ side[i].yaw=d===null?0:side[i].yaw+d; dirty=true; },clips:MOVES.CLIPS,tidy,frames,trouble:()=>{ if(!light) setLight(true,'The picture was lost, so Light mode is on now'); },light:()=>light,swipe:(i,k,d)=>{ swipe(i,k,d); draw(); },body,old,model,state:()=>state,side,change,ready:()=>ready,table};
+// The whole bodies of a pair, for its merged page (`win`): it says what to play, this page has them in its room. Models from another page can't be drawn here, so they are loaded here too.
+// They are only drawn while it is their turn. null: that page was let go of while they were loading.
+const bodies=async(win,url,given)=>{ const there=()=>Object.values(frames).some(x=>x.f.contentWindow===win), data=await HEAVY('full',url); if(!there()) return null; const s=await fullScene(data,stage,w,h,true,given); if(!there()){ s.letgo(); return null; } let box=null;
+ return {...s,resize:(a,b,x)=>{ box=[a,b,x]; },frame:t=>{ if(state!=='app'||show_||frame?.contentWindow!==win) return; if(box) s.resize(...box); s.frame(t); }}; };
+globalThis.OPEN={bodies,stage_:stage,act,start,stage:x=>{ onStage(x); if(!x) act.forEach(a=>{ a.yaw=0; }); else if(x.now) draw(); },turn:(i,d)=>{ side[i].yaw=d===null?0:side[i].yaw+d; dirty=true; },clips:MOVES.CLIPS,tidy,frames,trouble:()=>{ if(!light) setLight(true,'The picture was lost, so Light mode is on now'); },light:()=>light,swipe:(i,k,d)=>{ swipe(i,k,d); draw(); },body,old,model,state:()=>state,side,change,ready:()=>ready,table};
 }catch(e){ console.error(e); stop(e?.message==='download'?"The characters couldn't be downloaded.\nCheck the connection, then reload the page.":'This browser could not show the 3D scene.\n'+(e?.message||'')); }
 </script></body></html>
