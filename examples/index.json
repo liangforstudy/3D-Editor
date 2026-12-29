@@ -2,6 +2,7 @@
  {"character": "Macaw", "name": "Macaw v2", "file": "macaw-v2.json", "picture": "macaw-v2.jpg"},
  {"character": "Macaw", "name": "Macaw v1", "file": "macaw.json", "picture": "macaw.jpg"},
  {"character": "Tree frog", "name": "Tree frog", "file": "frog.json", "picture": "frog.jpg"},
+ {"character": "Dalmatian", "name": "Dalmatian, explorer clothes", "file": "dalmatian-explorer.json", "picture": "dalmatian-explorer.jpg"},
  {"character": "Dalmatian", "name": "Dalmatian, expressions", "file": "dalmatian-face.json", "picture": "dalmatian-face.jpg"},
  {"character": "Dalmatian", "name": "Dalmatian", "file": "dalmatian-dog.json", "picture": "dalmatian-dog.jpg"},
  {"character": "Dalmatian", "name": "Dalmatian, open mouth", "file": "dalmatian-open.json", "picture": "dalmatian-open.jpg"},

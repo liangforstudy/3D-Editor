@@ -30,6 +30,7 @@ This page is written so an AI (or you) can write recipes. See [examples/dalmatia
 | `smooth` | smoothing passes after meshing (default 3) |
 | `fine` | a region with a closer grid: `{"detail": 0.0043, "smooth": 4, "from": [x,y,z], "to": [x,y,z]}`. Use it to keep a face detailed on a light body. `"also": [{"from": ..., "to": ...}]` adds more regions, for a second face |
 | `feathers` | thin cards: feathers, leaves, hair strands, fins |
+| `sheets` | cloth, hats, collars, paper: thin sheets through a net of points |
 | `paint` | colour layers, applied in order |
 | `opacity` | how solid it looks, 0 to 1 (default 1). Glass is about 0.2 |
 | `shine` | 0 matte to 1 mirror-sharp (default 0.35). Glass 0.95, wet skin 0.5 |
@@ -81,6 +82,15 @@ A row spreads feathers along a path:
 ```
 Any number setting can be `[first, last]`, easing along the row. `dirEnd` does the same for the direction.
 
+## Sheets
+`{"rows": [[[x,y,z], ...], ...], "thick": 0.006}` is a thin sheet through a net of points. Every row has as many points; `steps` (2) is how many pieces the smooth curve makes between two of them.
+- `"closed": true` joins each row's end to its start: a sleeve, a hat, a trouser leg.
+- `"mirror": true` adds the other side.
+- `"attach": "Body"` on the part makes it move with the skin under it, for clothes. It works for `shapes` without a `joint` too, so buttons can be worn on a vest: `"attach": "Vest"`. The part underneath comes first. `soften` evens out how it bends.
+- Give clothes a gap to the body: 0.008 for a shirt, 0.02 for a vest over it. Make seams from sheets that overlap a little, not ones that share points.
+
+`tools/examples/dalmatian-explorer.mjs` is a whole outfit made this way.
+
 ## Paint
 `{"color": "#f2be3c", "shapes": [ ... ], "soft": 0.02}` colours the part wherever it is inside those shapes. `soft` fades the edge. Later layers go on top. Paint shapes use the same types as above.
 
@@ -120,6 +130,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `"blink": 1` on a slider: where it goes for a moment when the character blinks by itself. 1 for eyelids; 0 for one that holds the eyes open, like Eyes wide.
 - `"face": true` on a slider lists it under **Face sliders**. Expressions set these (see Expressions).
 - A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge. A push may also `scale` around `at` (a number or [x, y, z]) and `puff` outwards by a distance. `within` (shapes, with `soft`) can mark the area in place of `r`.
+- `"half": true` keeps a push to its own side of the middle, with a hard edge at x = 0: the two fronts of a vest swing apart.
 - A push may `turn` (degrees around x, y, z) what is in reach about `at`: rolling an eyeball. Skin goes there in a straight line, so for more than about 15 degrees add `"arc": true` to the shape: it gets a halfway step, so an eyelid rolls round the eye and not through it. `turned` says how far another slider has usually rolled it already.
 - `{"pins": [[[x,y,z], [dx,dy,dz]], ...], "r": 0.05, "mirror": true}` in the list of pushes: each pinned spot moves exactly that far, and the skin between flows along smoothly, fading out `r` from the pins. A pin that moves `[0,0,0]` holds its spot still. Use it for eyelids, brows and lips, where spots side by side go different ways. Up to 200 pins. Give every part that lies there the same pins (skin, lid lines, whiskers, fur) and they stay together. `tools/examples/thin-cat-face.mjs` is a whole face made this way.
 - `joints` on a shape moves joints, and every part goes along with them: `"joints": {"Elbow": {"at": [0.34,1.26,0.04], "scale": [1,1.2,1]}}`. Each bone stretches to reach the next joint, and `scale` sizes what is around it. A joint you don't name goes along with the one above. This is how a slider makes legs longer and still bends them in the right place. `parts` can add pushes on top.

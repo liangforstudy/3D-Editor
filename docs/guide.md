@@ -147,6 +147,7 @@ Each character has one skeleton, and all its parts follow it. There is no automa
 ### Model poses
 **Rig › Model poses** holds:
 - **Saved poses:** buttons that set every joint and slider at once, as one undo step. **+ Save pose** keeps the current one. Try **All fours**, **Real dog** or **Puppy sit** on *Dalmatian*, or the expressions (**Happy**, **Sad**, **Hissing**, **Shocked**...) on *Thin cat, open mouth*, then change them with his face sliders.
+- **Clothes:** *Dalmatian, explorer clothes* wears a hat, a shirt and a vest. Each is made of a few objects: hide them in the Objects list to take a piece off (the vest is **Vest**, **Vest trim**, **Vest pockets**, **Vest zip** and **Vest buttons**). The **Vest open** slider opens the vest.
 - **Expressions:** on a character that has some, buttons that change only the face. Any expression goes with any pose, and a pose leaves the face as it is. **+ Save expression** keeps the face he has now. The face eases from one to the next. **Blinking: on** lets him blink by himself; tap it to stop, for a still picture. Try *Dalmatian, expressions*: tap **Puppy sit**, then **Laughing**.
 - **Face sliders:** eyelids, eyes, eyebrows, lips, cheeks, tongue and tears, one by one, to change an expression or make your own. **Reset pose** clears the face too.
 - **+ Slider:** an expression or body change with a 0 to 100% slider, like a smile, a blink or the dalmatian's **Dog body**. Sculpt it with the brushes on the posed model, then tap **Done**.

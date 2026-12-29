@@ -146,6 +146,29 @@ function featherList(list,where){ const out=[], at=(x,t)=>Array.isArray(x)&&!Arr
       if(it.mirror) out.push({...it,side:'R',from:mirrorX(it.from),dir:mirrorX(it.dir),twist:-(it.twist||0),...(it.sway?{sway:-it.sway}:{})}); } });
   return out; }
 
+/* ---------- sheets ----------
+   Cloth, hat brims, collars, paper: {"rows": [[[x,y,z], ...], ...], "thick": 0.005}. The points are a net, every row with
+   as many; a smooth curve goes through them, `steps` (2) pieces between each pair. It gets a front, a back and a round edge.
+   "closed": true joins the end of each row to its start: a sleeve, a hat. */
+export function sheet(o,P,F,where='sheet'){ let G=o.rows; const cl=!!o.closed, thick=num(o.thick,where+' thick',.005)/2, st=clamp(Math.round(num(o.steps,where+' steps',2)),1,6);
+  if(!Array.isArray(G)||G.length<2||!Array.isArray(G[0])||G[0].length<(cl?3:2)) throw Error(where+' needs 2 or more rows of points'); if(!(thick>0)) throw Error(where+': thick must be above 0');
+  G.forEach((r,i)=>{ if(!Array.isArray(r)||r.length!==G[0].length) throw Error(`${where}: row ${i+1} needs as many points as the first`); r.forEach((p,k)=>vec(p,`${where} row ${i+1} point ${k+1}`)); });
+  const fill=(L,round)=>{ if(st===1) return L; const n=L.length, at=i=>round?L[(i+n)%n]:i<0?V.sub(V.mul(L[0],2),L[1]):i>=n?V.sub(V.mul(L[n-1],2),L[n-2]):L[i], r=[]; for(let i=0;i<(round?n:n-1);i++){ const [a,b,c,d]=[-1,0,1,2].map(k=>at(i+k)); for(let j=0;j<st;j++){ const t=j/st; r.push([0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t))); } } if(!round) r.push(L[n-1]); return r; };
+  G=G.map(r=>fill(r,cl)); const cols=G[0].map((_,k)=>fill(G.map(r=>r[k]),false)), n=cols.length, m=cols[0].length, base=P.length/3, g=(i,k)=>cols[cl?(k+n)%n:clamp(k,0,n-1)][clamp(i,0,m-1)], T=(i,k)=>base+2*(i*n+(k+n)%n);
+  for(let i=0;i<m;i++) for(let k=0;k<n;k++){ const p=g(i,k), q=V.mul(V.norm(V.cross(V.sub(g(i,k+1),g(i,k-1)),V.sub(g(i+1,k),g(i-1,k)))),thick); P.push(...V.add(p,q),...V.sub(p,q)); }
+  const quad=(a,b,c,d)=>F.push(a,b,c,a,c,d);
+  for(let i=0;i<m-1;i++) for(let k=0;k<(cl?n:n-1);k++){ const a=T(i,k),b=T(i,k+1),c=T(i+1,k+1),d=T(i+1,k); quad(a,b,c,d); quad(d+1,c+1,b+1,a+1); }
+  // The edge: one more line of points, half the thickness further out, so it looks turned over and not cut.
+  const rim=(L,round)=>{ const e=P.length/3, N=L.length; for(const [i,k,di,dk] of L){ const p=g(i,k); let o=[0,0,0]; if(di) o=V.add(o,V.norm(V.sub(p,g(i-di,k)))); if(dk) o=V.add(o,V.norm(V.sub(p,g(i,k-dk)))); P.push(...V.add(p,V.mul(V.norm(o),thick))); }
+    for(let j=0;j<(round?N:N-1);j++){ const q=(j+1)%N, a=T(L[j][0],L[j][1]), b=T(L[q][0],L[q][1]); quad(b,a,e+j,e+q); quad(e+q,e+j,a+1,b+1); } };
+  if(cl){ rim(Array.from({length:n},(_,k)=>[0,k,-1,0]),true); rim(Array.from({length:n},(_,k)=>[m-1,n-1-k,1,0]),true); }
+  else { const L=[]; for(let k=0;k<n-1;k++) L.push([0,k,-1,k?0:-1]); for(let i=0;i<m-1;i++) L.push([i,n-1,i?0:-1,1]); for(let k=n-1;k>0;k--) L.push([m-1,k,1,k<n-1?0:1]); for(let i=m-1;i>0;i--) L.push([i,0,i<m-1?0:1,-1]); rim(L,true); } }
+function sheetList(list,where){ if(list===undefined) return []; if(!Array.isArray(list)) throw Error(where+' sheets must be a list'); return list.flatMap(s=>s.mirror?[s,{...s,rows:s.rows.map(r=>r.map(mirrorX))}]:[s]); }
+// Clothes move with the skin under them: each point takes the bones of the nearest few points of a finished part.
+function wornBy(o,cell=.03){ const {P,j,w}=o.skin, by=new Map(), key=(x,y,z)=>x+','+y+','+z, at=p=>p.map(x=>Math.floor(x/cell)); for(let v=0;v<P.length/3;v++){ const k=key(...at([P[v*3],P[v*3+1],P[v*3+2]])); if(!by.has(k)) by.set(k,[]); by.get(k).push(v); }
+  return (p,J)=>{ const c=at(p), best=[]; for(let r=1;r<9;r++){ best.length=0; for(let x=-r;x<=r;x++) for(let y=-r;y<=r;y++) for(let z=-r;z<=r;z++) for(const v of by.get(key(c[0]+x,c[1]+y,c[2]+z))||[]){ const d=(P[v*3]-p[0])**2+(P[v*3+1]-p[1])**2+(P[v*3+2]-p[2])**2; if(best.length<6||d<best[5][0]){ best.push([d,v]); best.sort((a,b)=>a[0]-b[0]); best.length=Math.min(6,best.length); } } if(best.length===6&&best[5][0]<=(r*cell)**2) break; }
+    const W=new Float64Array(J); for(const [d,v] of best) for(let k=v*4;k<v*4+4;k++) W[j[k]-1]+=w[k]/(d+1e-5); return W; }; }
+
 /* ---------- skeleton and hand-set weights ----------
    recipe.joints: [{name, at, parent, mirror, bend}]. A mirrored joint makes "Name L" (+x, the
    character's left) and "Name R". Shapes name the joints they follow: one name, or a chain in
@@ -206,7 +229,7 @@ function pinned(h,where){ const r=num(h.r,where+' r'), L=[]; if(!(r>0)) throw Er
 function shapeMoves(how,P,F,skin,rot,where,share=1){ const n=P.length/3, M=new Float64Array(n*3);
   if(Array.isArray(how)){ const N=new Float64Array(n*3); for(let i=0;i<F.length;i+=3){ const [a,b,c]=[0,1,2].map(k=>[0,1,2].map(x=>P[F[i+k]*3+x])), q=V.cross(V.sub(b,a),V.sub(c,a)); for(let k=0;k<3;k++) for(let x=0;x<3;x++) N[F[i+k]*3+x]+=q[x]; }
     const pins=how.filter(h=>h.pins).map(h=>pinned(h,where)), L=how.filter(h=>!h.pins).map(h=>{ if(h.path) return bend(h,where); if(h.turn&&!h.at) throw Error(where+': turn needs at'); if(h.at||!h.within) vec(h.at,where+' at'); if(h.by) vec(h.by,where+' by'); else if(!h.scale&&!h.puff&&!h.turn) throw Error(where+': a push needs by, scale, puff, turn, path or pins'); if(!h.within) num(h.r,where+' r'); if(h.scale&&!h.at) throw Error(where+': scale needs at'); return {...h,spin:h.turn&&rolled(h,share,where),scale:h.scale&&(Array.isArray(h.scale)?vec(h.scale,where+' scale'):[0,1,2].map(()=>num(h.scale,where+' scale'))),zone:h.within&&field(shapeList(h.within,where),0),soft:num(h.soft,where+' soft',.02),puff:num(h.puff,where+' puff',0)}; });
-    for(let v=0;v<n;v++) for(const h of L) for(const m of h.mirror?[1,-1]:[1]){ const p=[P[v*3]*m,P[v*3+1],P[v*3+2]]; let k; if(h.line){ const d=h.line(p); if(d) for(let a=0;a<3;a++) M[v*3+a]+=d[a]*share*(a?1:m); continue; } if(h.zone) k=clamp(.5-h.zone(p)/h.soft,0,1); else { const d=V.len(V.sub(p,h.at))/h.r; k=d<1?(1-d*d)**2:0; } if(!k) continue; if(h.zone) k=k*k*(3-2*k);
+    for(let v=0;v<n;v++) for(const h of L) for(const m of h.mirror?[1,-1]:[1]){ const p=[P[v*3]*m,P[v*3+1],P[v*3+2]]; let k; if(h.half&&p[0]<=0) continue; if(h.line){ const d=h.line(p); if(d) for(let a=0;a<3;a++) M[v*3+a]+=d[a]*share*(a?1:m); continue; } if(h.zone) k=clamp(.5-h.zone(p)/h.soft,0,1); else { const d=V.len(V.sub(p,h.at))/h.r; k=d<1?(1-d*d)**2:0; } if(!k) continue; if(h.zone) k=k*k*(3-2*k);
       const c=h.puff?V.norm([N[v*3]*m,N[v*3+1],N[v*3+2]]):null, s=h.spin?.(p); for(let a=0;a<3;a++) M[v*3+a]+=(((h.by?.[a]||0)+(h.scale?(p[a]-h.at[a])*(h.scale[a]-1):0)+(c?c[a]*h.puff:0))*share+(s?s[a]:0))*k*(a?1:m); }
     for(const f of pins) for(let v=0;v<n;v++){ const d=f([P[v*3],P[v*3+1],P[v*3+2]]); for(let a=0;a<3;a++) M[v*3+a]+=d[a]*share; }
     return M; }
@@ -391,7 +414,10 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
       // Stiff: the whole feather moves with its joint, or with the skin of `attach` at its root.
       let W=null; const jn=fe.joint??part.joint; if(jn!==undefined){ W=new Float64Array(sk.joints.length); sk.add(W,sk.chain(jn,fe.side,where),fe.from,1); } else if(part.attach!==undefined){ const f=skins.get(part.attach); if(!f) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); W=f(fe.from); }
       if(W) for(let v=from;v<P.length/3;v++) put(W); }
-    if(!F.length) throw Error(where+' made no surface. Check its sizes, or give it shapes or feathers.');
+    sheetList(part.sheets,where).forEach((s,i)=>sheet(s,P,F,`${where}, sheet ${i+1}`));
+    // Worn on an earlier part: clothes, and what is sewn on them.
+    if(sk&&part.attach!==undefined&&!part.feathers&&!J.length&&rigid===undefined){ const under=out.find(p=>p.name===part.attach); if(!under?.skin) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); const near=wornBy(under); let ws=[]; for(let v=0;v<P.length;v+=3) ws.push(near([P[v],P[v+1],P[v+2]],sk.joints.length)); softer(ws,F,num(part.soften,where+' soften',0)).forEach(put); }
+    if(!F.length) throw Error(where+' made no surface. Check its sizes, or give it shapes, feathers or sheets.');
     // Colour: the part's colour, then each paint entry on top where its shapes are. An entry
     // with "layer": "Name" goes on that paint layer instead (made on first use, in order),
     // so it can be hidden or repainted in Texture mode without touching the colour below.
@@ -420,5 +446,6 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
 export function pieces(recipe){ const out=[], later=new Set((recipe.shapes||[]).flatMap(s=>s.grow?.parts||[]));   // not there until a slider brings them in
   for(const part of recipe.parts){ if(later.has(part.name)) continue; const c=colour(part.color), finish=finishFor(part,part.name||'part');
     for(const s of part.layerOf!==undefined?[]:part.shapes||[]){ if(s.cut) continue; out.push({...s,kind:s.type,color:c,finish}); if(s.mirror) out.push({...flipShape(s),kind:s.type,color:c,finish}); }
-    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,root:[...f.from],color:c,finish}); } }
+    for(const f of featherList(part.feathers,part.name||'part')){ const P=[],F=[]; feather(f,P,F); out.push({kind:'mesh',P,F,root:[...f.from],color:c,finish}); }
+    for(const s of sheetList(part.sheets,part.name||'part')){ const P=[],F=[]; sheet(s,P,F); const r=s.rows[0]; out.push({kind:'mesh',P,F,root:[0,1,2].map(a=>r.reduce((q,p)=>q+p[a],0)/r.length),color:c,finish}); } }
   return out; }

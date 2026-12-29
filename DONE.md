@@ -1,5 +1,13 @@
 # Done
 
+## The Dalmatian's explorer clothes, step 1 (2026-12-30)
+From the user's turnaround sheet. **File > Examples > Dalmatian > Dalmatian, explorer clothes**. Made by `tools/examples/dalmatian-explorer.mjs`.
+- [x] Hat with a band and bow, shirt with a collar and rolled sleeves, vest with five pockets, zip, snaps, ring, straps and buckles
+- [x] Every piece comes off, and his body is whole underneath
+- [x] **Vest open** slider. The sheet only shows it shut, so the open vest is Claude's design
+- [x] The clothes already follow his joints: Standing, All fours and Sit, legs out, and every expression
+- [x] Recipes: `sheets` for cloth, `attach` for anything worn, `half` for things that part in the middle (MATHS.md)
+
 ## The soda cup and the coffee cup (2026-12-30)
 From the user's prop sheets, for the Dalmatian to drink from. [Takeaway cup](https://liangforstudy.github.io/3D-Editor/experiments/takeout-cup/), under Experiments.
 - [x] Cup, lid and straw are three separate hollow pieces. The straw goes in and out through a cross slit in the lid, whose four flaps fold down against it and shut behind it

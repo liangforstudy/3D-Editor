@@ -187,11 +187,16 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 - [ ] When the red dolphin lies down, the seabed follows gravity and brings the seaweed with it
 
 ## 20. Clothes
-The user's idea, 2026-12-26. Not started: talk it through with the user before building.
+The user's idea, 2026-12-26. Step 1 done for the Dalmatian.
 - [ ] The big dolphin can wear clothes, and so can others, like the Dalmatian
 - [ ] Animations for putting them on, taking them off, folding them and putting them on a shelf
 - [ ] Follow the user's own plan in [Mixmo's roadmap](https://github.com/liangforstudy/mixmo/blob/main/roadmap.md), PF-3c: dressing and undressing, then five choices (fold and shelve; fold and leave; toss at the ground; just drop; toss in the air). Folding there is set fold poses, not loose cloth. Its W8 is real clothes. Build once and share
 - [ ] Coming to rest by itself (proposed): loose cloth until it lies still, then he lays it flat and smooths it, which eases it into the first fold pose
+
+The Dalmatian's explorer clothes (hat, shirt, vest). Step 1, the models, is in DONE.md. The user's order, 2026-12-30:
+- [ ] Step 2, in every pose: where a thigh or his belly pushes into the vest or shirt, the cloth there shrinks upwards out of the way, and slides back when he stands (the user's idea). Also: raised ears poke through the hat's brim (Hissing), and the clothes don't fit the real dog's body yet, so that slider and its poses are left out of the example
+- [ ] Step 3, cloth: take the table out of the restaurant's simulation (`experiments/restaurant/cloth-sim.js`) so it takes any net of points, then let the vest's hem and open fronts swing. Stiff canvas; the rest follows his body
+- [ ] Step 4: dress, undress, drop, toss and fold (see above)
 
 ## 21. The Dalmatian's story: the ring in the temple
 The user's story, 2026-12-26. Not started: talk it through with the user before building.
