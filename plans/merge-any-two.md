@@ -1,4 +1,6 @@
-# PLAN: merge any two
+# PLAN: Character Merger (merge any two)
+
+**Character Merger** is the page's name since 2026-12-29 (the user). The address stays `/cat-dog/`.
 
 The user's plan, 2026-12-26. Written, not started: the user said not to start yet. It grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), so merging stays in one place. The code is on the branch `merging-characters` (`tools/catdog/README.md` there says how the page is made).
 
@@ -74,10 +76,50 @@ Each one is shown to the user before the next, on a test page. The live page cha
 - [x] 2. Full body merge, Thin cat + Dalmatian (live 2026-12-28, at the user's request before step 1)
 - [x] 3. Slots A and B with the two pairs that work today (2026-12-28, as turntables; no Bust)
 - [ ] 3b. Full body merge for Thin cat + Medium sized cat
-- [ ] 4. Two of the same: Dalmatians, Thins, Mediums
+- [ ] 4. Two of the same: Dalmatians, Thins, Mediums. The two cats' acting is below, in this order:
+  - [ ] 4a. The base merge for two of the same: whole bodies, stepping together, merging and pulling apart
+  - [ ] 4b. Two Thins: Mirror
+  - [ ] 4c. Two Thins: Impostor, and the First time setting
+  - [ ] 4d. Two Mediums: the sumo shove
+  - [ ] 4e. Two Mediums: another version, later (the user). Idea open
 - [ ] 5. Medium sized cat + Dalmatian
 - [ ] 6. Tree frog, then Macaw
 - [ ] 7. More merge patterns
+
+## Two of the same cat (talked through with the user, 2026-12-29)
+The user liked the Mirror and asked for a second 1st time, picked at random or in the settings. The details of the acting are Claude's suggestions.
+
+**The setting: First time** - Random (standard), Mirror, Impostor. After Start over, Random gives the one that wasn't just seen. Hidden for two Mediums until they have a second version.
+
+**Two Thins, Mirror.** Each thinks he is looking in a mirror.
+1. Both glance sideways and jump into the same surprised pose, tails puffed.
+2. One raises a paw and the other copies. Then a head tilt, then a lean.
+3. One waves, the other is a beat late. Both freeze and squint.
+4. The palms meet flat, like on glass, and sink in. The merge starts there.
+5. Merged: the heads turn to each other and bump noses.
+
+**Two Thins, Impostor.** Each is sure he is the real one.
+1. Backs arched, tails puffed, ears flat.
+2. They sidestep round each other, low.
+3. Each points at the other, then at himself.
+4. A silly slap fight with their heads turned away.
+5. Two paws stick. They pull back, snap together like elastic, and merge.
+6. Merged: heads turned away, noses up, the free arms still swat.
+
+**Two Mediums, sumo shove.** The Medium sized cat always opposes his twin (the user). He merges by pushing in, Thin's Impostor by pulling away.
+1. No jump: both square up, chest out.
+2. They walk in until the foreheads press together.
+3. A sumo push, feet sliding, neither gains ground.
+4. They push so hard that they sink into each other, foreheads first, and don't notice.
+5. Merged: each has one arm to cross, so they cross them together, annoyed.
+
+**Merged poses the user loves (2026-12-29)**, for two of the same, played after the merge:
+- [ ] The two tails curl into a heart, by accident, and both look away
+- [ ] Rock, paper, scissors that always ties
+
+**Ideas for later:** 3rd time, finger guns and a paw bump that sticks; 10th time, a bored lean into each other; pulling apart, both walk off the same way first.
+
+**Mind:** the Medium sized cat's mouth can't open. No character's eyes shut fully yet, so no yawning or sleeping. Today's merge hides the inner arms between the bodies: palms that join in plain view are new work.
 
 ## Still to decide
 - Smooth or choppy: decided from the rough test
