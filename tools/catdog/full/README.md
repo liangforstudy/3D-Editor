@@ -16,7 +16,10 @@ The third tab of the cat and dog page. The Bust tab stays as it was (the user, 2
 
 ## Two Thins (2026-12-29)
 `FULL=two-thins` in front of `prep.mjs`, `stills.mjs`, `check.mjs`, `jumps.mjs` and `speed.mjs`. In the code the one on the viewer's right is still called Dog or D; what only a Dalmatian does hangs on `dog` (from `kind` in the file), and `PAIRED` is off when both are the same.
-Known: in the 1st time their arms go 4 cm into each other at 4.4 s, in the borrowed shoving.
+
+**The Mirror (2026-12-29)** is their 1st time: `mirror.js`, whose first lines say what happens when. `acting.mjs` puts it in the place of the cat and dog's 1st time when both are cats (`TWINS`). After the palms the hands go up between the chests (`folded`), so the flat arms are never seen. `puff` makes a tail thick. The other five animations are still the cat and dog's.
+
+A video of one animation: `FULL=two-thins node tools/catdog/full/film.mjs out.mp4 0`.
 
 ## Checks
 ```
