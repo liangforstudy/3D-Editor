@@ -1,5 +1,11 @@
 # Done
 
+## Getting up onto two feet with steady paws (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), the button for two feet. Both ways are drawn now; his own trained push wobbled on his feet all the way up ([numbers](experiments/training/LOG.md#21-getting-up-drawn)).
+- [x] Standing on four legs: up on one knee. A paw forward, the other knee down, yellow swings up, he gathers himself and pushes
+- [x] Walking, trotting or running on four legs: he comes up over his stepping paws and walks on, like Mixmo
+- [x] A shove half-way still hands him to the physics, and out of a heap he still gets up with his own muscles
+
 ## A new layout for the getting-up page, with a switch back to Classic (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). What is left is in the [roadmap](ROADMAP.md).
 - [x] **Layout: New / Classic** at the top of the settings in both. Classic is the same as before and still comes first. He keeps moving while you switch

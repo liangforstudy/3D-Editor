@@ -556,3 +556,7 @@ The copy **Own balance** (2026-12-29), under **Up on one knee**, with **Idle onc
 - On carpet the push itself fails, before any of this starts.
 
 Files: [two-feet/steady/](two-feet/steady/README.md).
+
+## 21. Getting up, drawn
+
+2026-12-29. Going from four legs to two used the trained lift of section 14. In 18 lifts his ankles wobbled at about 120 degrees a second, both feet together shuffled about 1.4 m, and he took 4 or 5 small steps. It was rewarded for getting up, not for quiet feet. Now it is drawn, with his paws pinned: 48 of 48 got up (standing, walking, trotting, running), shuffling 1 to 2 cm in all. The trained lift is still what he uses out of a heap.

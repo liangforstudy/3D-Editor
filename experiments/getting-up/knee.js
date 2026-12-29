@@ -8,7 +8,7 @@ export function makeMove(M,D,o,waist){
   const N=o.steps, Q=un(o.q), W=un(o.v), C=un(o.c), KQ=un(o.kq), KV=un(o.kv), e=new Float64Array(84); let t=0, turn=0, x0=0, y0=0;
   const tail=[]; for(let j=0;j<M.njnt;j++) if(/tail/.test(M.jnt(j).name)) tail.push(M.jnt_dofadr[j]);
   const ahead=(w,x,y,z)=>Math.atan2(2*(y*z-w*x),2*(x*z+w*y));      // which way the other dog lies, seen from above
-  return { ref:{Q,W,C,N}, get t0(){ return Math.max(0,t-1); }, done:()=>t>=N,
+  return { get t0(){ return Math.max(0,t-1); }, done:()=>t>=N,
     start(){ t=0; const q=D.qpos; turn=ahead(Q[3],Q[4],Q[5],Q[6])-ahead(q[3],q[4],q[5],q[6]); x0=q[0]; y0=q[1]; },
     orders(soft){ const q=D.qpos, v=D.qvel, a=43*t, b=42*t, c=Math.cos(turn), s=Math.sin(turn), dx=q[0]-x0, dy=q[1]-y0;
       e[0]=c*dx-s*dy+Q[0]-Q[a]; e[1]=s*dx+c*dy+Q[1]-Q[a+1]; e[2]=q[2]-Q[a+2]; e[42]=c*v[0]-s*v[1]-W[b]; e[43]=s*v[0]+c*v[1]-W[b+1]; e[44]=v[2]-W[b+2];
