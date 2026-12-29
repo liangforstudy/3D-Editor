@@ -1,5 +1,11 @@
 # Done
 
+## The picture fills the screen, and a gear opens the menu (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] The timeline, the buttons and the settings start closed. The gear at the bottom left opens them, and the cross in the same place closes them. Closing also presses play
+- [x] Steering him while he adjusts himself (from the trained brain to the drawn idle) also says to hold on
+- [x] "Hide hints on the picture" is off again for everyone, also where it was on
+
 ## Flips, and coming down like Mixmo (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), wherever he idles on two feet or on four legs.
 - [x] "Flip forwards" and "Flip backwards". Slow or standing: a walkover (backwards through a bridge). On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
