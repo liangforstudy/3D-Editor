@@ -314,7 +314,7 @@ function stage(bin,meta){ const cv=$('cv'), R=new THREE.WebGLRenderer({canvas:cv
   stage.circle=circle; stage.pose=pose; stage.cam=v=>{ if(v){ [yaw,pitch,dist]=v; } return [yaw,pitch,dist]; }; pose(); addEventListener('resize',size); size(); }
 
 /* ---- shaking and tilting the phone ---- */
-let toastT=0; const toast=(s,ms=2600)=>{ const t=$('toast'); t.textContent=s; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); };
+let toastT=0; const toast=(s,ms=2600,corner=false)=>{ const t=$('toast'); t.classList.toggle('corner',corner); t.textContent=s; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),ms); };
 const SHAKY=['shake','tilt'], TOLD={shake:'Shake is on. Give your phone a shake!',tilt:'Gravity follows your phone. Tip it!'}; let told='';
 // what is right and up on the screen, in the physics (the same as for the joystick)
 const onFloor=(x,y)=>{ const a=bearing(); return [-Math.cos(a)*y-Math.sin(a)*x,-Math.sin(a)*y+Math.cos(a)*x]; };
@@ -332,7 +332,7 @@ else val.shake=val.tilt=false;
 document.addEventListener('visibilitychange',sensing);
 /* ---- now and then: you can poke him ---- */
 let pokeIn=12;      // seconds until the hint, counted only while he is up and nobody is steering him. A poke puts it off for longer
-function pokeHint(dt){ if(!sim||paused||past!==null||saved||clip||film||document.hidden||!sim.idling||sim.idle.busy||sim.idle.doing>=60||stick.id!==null||held.size||ptrs()) return; if((pokeIn-=dt)>0||$('toast').classList.contains('on')) return; pokeIn=40; toast(matchMedia('(pointer:coarse)').matches?'Poke him with your finger!':'Click on him to poke him!',4500); }
+function pokeHint(dt){ if(!sim||paused||past!==null||saved||clip||film||document.hidden||!sim.idling||sim.idle.busy||sim.idle.doing>=60||stick.id!==null||held.size||ptrs()) return; if((pokeIn-=dt)>0||$('toast').classList.contains('on')) return; pokeIn=40; toast(matchMedia('(pointer:coarse)').matches?'Poke him with your finger!':'Click on him to poke him!',4500,true); }
 /* ---- every frame ---- */
 let was=0, tick=.016, owed=0, frames=0, since=0;
 const SAY={fours:['He\'s up!','Trying to get up'],back:['He\'s up!','Trying to get up'],bow:['Bow!','Getting into his bow'],tail:['Propped up!','Trying to get up'],crab:['Crab!','Trying to get up'],two:['On two feet!','Trying to get up']};
