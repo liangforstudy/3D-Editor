@@ -190,13 +190,55 @@ const byId=Object.fromEntries(CLIPS.map(c=>[c.id,c]));
 // breathing at time T with a clip, t seconds in, over it
 const clip=(C,T,c,t,p=breathe(C,T))=>{ if(!c||t<0||t>c.d) return p; const e=c.ease||.38, w=Math.min(sm(t/e),sm((c.d-t)/e)); const q=pose(); q.all.set(p.all); c.f(q,t,C); return blend(p,q,w); };
 return {CLIPS,byId,character,pose,blend,solve,breathe,clip,spinning,dizzy,stars,sm,clamp}; })();
+// Who there is, who can do what with whom, and what the words say. The only place for that: the opening (open/open.html), the merged page (page.html) and the scripts that build them all ask this list (step 1 of plans/one-room.md on main).
+// page.mjs puts it into both pages. How a body is made and fitted stays with the scripts that build it: pairs.mjs, full/whole.mjs, ../examples/merge.mjs.
+const CAST=(()=>{
+ // ---------- the characters, in the order the arrows go through ----------
+ // name: on the turntables and in the pickers. short: after "50% towards". called: "You absorbed ...!" (the user: just "cat"). second: marks of his own for the second one of two on the turntables; without it both look the same
+ const who={
+  thin:{name:'Thin cat',short:'Thin cat',called:'cat',second:'thin2'},
+  dalmatian:{name:'Dalmatian',short:'Dalmatian',called:'dog'},
+  medium:{name:'Medium sized cat',short:'Medium',called:'cat'}};
+ // ---------- the merged models that Mix shows: two characters, half of each on either side of a line ----------
+ // ends: who the line belongs to at 100 and at -100. In the code of Mix and the merge the first is always Cat, on the viewer's left, and the other one Dog.
+ // files: their names start with it. out: the folders in out/ that they and the busts are built in. set: what it says at -100, 0 and 100.
+ // line: the slider's two colours, -100 first. cut, top: the colour inside the cut, below and at the head. spots, furry: what the soft divide does. lift, when: how arms and legs swing, for each pose (../README.md, "How it works")
+ const models={
+  dog:{ends:['thin','dalmatian'],files:'cat-dog',out:['catdog','squish'],title:'Cat and dog',set:['Two dogs','Cat and dog','Two cats'],line:['#f3f1ec','#d9a93a'],cut:['#94702b','#b9b4ae'],top:['#263731','#b9b4ae'],spots:true,lift:[0,.06,.2],when:[[.06,.38,1],[.07,.36,1],[.12,.48,1.5]]},
+  cats:{ends:['thin','medium'],files:'two-cats',out:['twocats','squish-cats'],title:'Two cats',set:['Two Mediums','Thin and Medium','Two Thins'],line:['#cf7f22','#2f5a4d'],cut:['#94702b','#94702b'],top:['#263731','#94702b'],furry:true,lift:[0,.03,.05],when:[[.06,.38,1],[.07,.36,1],[.12,.48,1.5]]}};
+ // ---------- the pairs that can merge. Who isn't here together is "Not ready yet" ----------
+ // who: in the order above. id: the page they open, app.html#id. models: whose models that page uses, if not its own; only one page of the same models is kept in memory.
+ // film: they have a full body merge, in <film>-full.json; without it the merged page just opens. one: 1 head works. mix: where the line starts; the same one twice is an end of it (the user, 2026-12-28)
+ const pairs=[
+  {who:['thin','dalmatian'],id:'dog',film:'cat-dog',one:true},
+  {who:['thin','medium'],id:'cats'},
+  {who:['dalmatian','dalmatian'],id:'dog',mix:-100},
+  {who:['thin','thin'],id:'thins',models:'dog',film:'two-thins',mix:100,title:'Two cats'},
+  {who:['medium','medium'],id:'cats',mix:-100}];
+ // ---------- what can be asked ----------
+ const order=Object.keys(who), ids=[...new Set(pairs.map(p=>p.id))], first=id=>pairs.find(p=>p.id===id), family=id=>first(id)?.models||id, is=(p,a,b)=>p.who[0]===a&&p.who[1]===b;
+ return {who,order,models,pairs,ids,family,
+  sorted:l=>[...l].sort((a,b)=>order.indexOf(a)-order.indexOf(b)),
+  // the pair these two make, a on the left. swap: they stand the other way round. null: they can't merge yet
+  pair:(a,b)=>{ const p=pairs.find(p=>is(p,a,b)); if(p) return {...p,swap:false}; const q=pairs.find(p=>is(p,b,a)); return q?{...q,swap:true}:null; },
+  // the models that have these two at the ends of the line. null: the same one twice, or not made yet
+  mix:([a,b])=>a===b?null:Object.keys(models).find(k=>models[k].ends.includes(a)&&models[k].ends.includes(b))||null,
+  // everything a merged page has to know about its pair
+  page:id=>{ const p=first(id), m=models[family(id)]; return {...m,title:p.title||m.title,film:p.film||null}; },
+  // who comes out when they are pulled apart with the line at v (the user, 2026-12-28): from 50% on that character twice, in between one of each. Rounded as the number beside the slider is
+  apart:(id,v)=>{ const [a,b]=models[family(id)].ends; return Math.round(Math.abs(v))<50?[a,b]:v>0?[a,a]:[b,b]; },
+  // which take is played: 0, 1, 2 are the 1st, 3rd and 10th time. From 3 on it is 1 head, and the winner is 0 (the first of the two) or 1
+  take:w=>3+w, winner:n=>n>2?n-3:null,
+  // every look on a turntable, and the look of the one on side i when `other` is on the left
+  looks:order.flatMap(k=>who[k].second?[k,who[k].second]:[k]), look:(k,i,other)=>i===1&&k===other&&who[k].second||k};
+})();
 // The opening of the cat and dog page (the user, 2026-12-28): splash, two turntables, choose, Merge. The rest is app.html in a frame: it plays the merge, then shows its controls. Notes: tools/catdog/README.md, "The opening".
-const $=i=>document.getElementById(i), WHO=['thin','dalmatian','medium'], NAME={thin:'Thin cat',dalmatian:'Dalmatian',medium:'Medium sized cat'};
-// Which two can merge, and the page's name for them. `film`: they have a full body merge; without it the merged page just opens. `mix`: where its line starts; the same character twice is one end of it (the user, 2026-12-28). `of`: the pair whose merged page they share; only one of the two pages is kept in memory
-const PAIRS={'thin+dalmatian':{id:'dog',film:true,one:true},'thin+medium':{id:'cats'},'dalmatian+dalmatian':{id:'dog',mix:-100},'thin+thin':{id:'thins',of:'dog',mix:100,film:true},'medium+medium':{id:'cats',mix:-100}}, still=matchMedia('(prefers-reduced-motion: reduce)');
+const $=i=>document.getElementById(i), WHO=CAST.order;
+// Who there is, which two can merge and how: stage/cast.js
+const still=matchMedia('(prefers-reduced-motion: reduce)');
 const cv=$('cv'), panel=$('panel'), splash=$('splash'), stop=t=>{ $('say').textContent=t; $('say').className=''; $('bar').hidden=true; };
 const side=[0,1].map(i=>({who:WHO[location.hash==='#cats'&&i?2:i],yaw:0,v:0,touched:false,next:null,dir:1})); let state='splash', p=1, go=0, frame=null, ready=null, loadedFor='', raf=0;
-const pairOf=()=>{ const [a,b]=side.map(s=>s.next||s.who); return PAIRS[a+'+'+b]?{...PAIRS[a+'+'+b],swap:false}:PAIRS[b+'+'+a]?{...PAIRS[b+'+'+a],swap:true}:null; };
+const pairOf=()=>{ const [a,b]=side.map(s=>s.next||s.who); return CAST.pair(a,b); };
 
 /* ---------- Light mode (the user, 2026-12-28) ----------
    Off: everything that was loaded stays, so choosing it again needs no internet. On: only what is on the turntables stays in memory; the rest is downloaded again when it is chosen.
@@ -207,10 +249,10 @@ const lightWord=()=>{ $('light').textContent='Light mode: '+(light?'on':'off'); 
 
 /* ---------- how often they have merged: the 1st time they are shocked, later ones are calmer ---------- */
 // Every pair with a merge of its own counts for itself, so each has a first time. The cat and the dog keep the old name.
-const KEY='cat-and-dog-merges', keyOf=id=>KEY+(id==='dog'?'':'-'+id), read=id=>{ try{ return Math.max(0,Math.floor(+localStorage.getItem(keyOf(id))))||0; }catch{ return 0; } }, count={dog:read('dog'),thins:read('thins')}, keep=id=>{ try{ localStorage.setItem(keyOf(id),count[id]); }catch{} }, take=n=>n<=1?0:n<10?1:2;
-// 1 head or 2 (the user, 2026-12-29): with 1 a random tug of war decides who absorbs the other. `one` in PAIRS: they have it
+const KEY='cat-and-dog-merges', keyOf=id=>KEY+(id==='dog'?'':'-'+id), read=id=>{ try{ return Math.max(0,Math.floor(+localStorage.getItem(keyOf(id))))||0; }catch{ return 0; } }, count=Object.fromEntries(CAST.pairs.filter(p=>p.film).map(p=>[p.id,read(p.id)])), keep=id=>{ try{ localStorage.setItem(keyOf(id),count[id]); }catch{} }, take=n=>n<=1?0:n<10?1:2;
+// 1 head or 2 (the user, 2026-12-29): with 1 a random tug of war decides who absorbs the other. `one` in cast.js: they have it
 const HEADS='cat-and-dog-heads'; let heads=(()=>{ try{ return localStorage.getItem(HEADS)==='1'?1:2; }catch{ return 2; } })(); const single=()=>heads===1&&!!pairOf()?.one; for(const k of [1,2]) $('h'+k).onclick=()=>{ if(state!=='choose') return; heads=k; try{ localStorage.setItem(HEADS,k); }catch{} words(); };
-const words=()=>{ { const one=!!pairOf()?.one; $('h1').disabled=!one; $('h1s').textContent=one?'One absorbs the other':'Not ready yet'; $('h1').setAttribute('aria-pressed',single()); $('h2').setAttribute('aria-pressed',!single()); } side.forEach((s,i)=>{ $('n'+i).textContent=NAME[s.next||s.who]; }); const q=pairOf(), b=$('merge'); b.disabled=!q||state!=='choose'; b.textContent=!q?'Not ready yet':'Merge'; $('work').hidden=state!=='wait'; $('work').style.bottom=panel.offsetHeight+12+'px'; const merges=q?.film?count[q.id]:0, c=merges>0; $('count').textContent=c?`Merged ${merges===1?'once':merges===2?'twice':merges+' times'}`:q||state==='splash'?'Drag them to spin':'These two can\'t merge yet'; $('again').hidden=!c; if(news&&state!=='splash') $('count').textContent=news; };
+const words=()=>{ { const one=!!pairOf()?.one; $('h1').disabled=!one; $('h1s').textContent=one?'One absorbs the other':'Not ready yet'; $('h1').setAttribute('aria-pressed',single()); $('h2').setAttribute('aria-pressed',!single()); } side.forEach((s,i)=>{ $('n'+i).textContent=CAST.who[s.next||s.who].name; }); const q=pairOf(), b=$('merge'); b.disabled=!q||state!=='choose'; b.textContent=!q?'Not ready yet':'Merge'; $('work').hidden=state!=='wait'; $('work').style.bottom=panel.offsetHeight+12+'px'; const merges=q?.film?count[q.id]:0, c=merges>0; $('count').textContent=c?`Merged ${merges===1?'once':merges===2?'twice':merges+' times'}`:q||state==='splash'?'Drag them to spin':'These two can\'t merge yet'; $('again').hidden=!c; if(news&&state!=='splash') $('count').textContent=news; };
 $('again').onclick=()=>{ const q=pairOf(); if(!q?.film) return; count[q.id]=0; keep(q.id); words(); $('count').textContent='The next one is their first time'; };
 
 // The heavy part of loading: download, unpack and prepare the models. It runs in a worker, in the background, so the turntables keep spinning and the splash keeps moving (the user, 2026-12-28: "they lag when loading the models for the first time").
@@ -302,7 +344,7 @@ const swipe=(i,k,d)=>{ const on=k<1; [[body[i],comes[i],0,d*FAR*(1-k),k*1.25],[o
 // hands a character to the graphics card before he is needed, so that choosing him doesn't make the picture stop
 const early=(()=>{ const S=new T.Scene(), m=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial()), to=new T.WebGLRenderTarget(1,1); m.frustumCulled=false; S.add(m); return g=>{ m.geometry=g; rd.setRenderTarget(to); rd.render(S,cam); rd.setRenderTarget(null); }; })();
 // The second of two Thins has marks of his own (the user, 2026-12-26: no copies), the same as in their merge, so nothing changes when that begins
-const looks=(i,k=side[i].who)=>i===1&&k==='thin'&&side[0].who==='thin'?'thin2':k, put=async i=>{ const k=looks(i), m=await load(k); if(looks(i)===k) body[i].geometry=m.g; };
+const looks=(i,k=side[i].who)=>CAST.look(k,i,side[0].who), put=async i=>{ const k=looks(i), m=await load(k); if(looks(i)===k) body[i].geometry=m.g; };
 
 /* ---------- a picture. p: 1 choosing (the panel covers the bottom), 0 the whole screen, as the merge will show it. go: 0 apart, 1 where the merge begins ---------- */
 let w=0,h=0,ph=0; const size=()=>{ w=cv.clientWidth; h=cv.clientHeight; ph=panel.offsetHeight; if(!w||!h) return; rd.setPixelRatio(Math.min(2,devicePixelRatio||1)); rd.setSize(w,h,false); dirty=true; if(state!=='splash'&&state!=='app') draw(); /* at once: a new size clears the picture, and waiting for the next frame shows as a flicker (the user's fix) */ }; let dirty=true;
@@ -354,23 +396,22 @@ document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>change(+b.dat
 const frames={}; let later=0; const prepare=(now=false)=>{ clearTimeout(later); const q=pairOf(); if(!q) return ready; if(loadedFor===q.id) return ready; const pick=()=>{ loadedFor=q.id; frame=frames[q.id].f; ready=frames[q.id].r; for(const k in frames) frames[k].f.style.visibility=k===q.id?'':'hidden'; return ready; }; if(frames[q.id]) return pick();
  const start=()=>{ const id=q.id; loadedFor=id; if(light) drop(id); else for(const k in frames) if(FAM(k)===FAM(id)) dropOne(k); const f=Object.assign(document.createElement('iframe'),{className:'app',title:'The merged pair',src:`app.html?flow#${id}`}); f.inert=true; const r=new Promise((ok,no)=>{ f.onload=()=>{ const F=f.contentWindow.FLOW; if(!F) return no(Error('page')); F.apart=()=>apart(); F.choose=choose; F.picked=picked; F.ready.then(()=>ok(F),no); }; }).catch(e=>{ if(frames[id]?.f===f){ delete frames[id]; f.remove(); if(loadedFor===id) loadedFor=''; } throw e; }); r.catch(()=>{}); frames[id]={f,r}; cv.after(f); return pick(); }; if(now) return start(); later=setTimeout(()=>start().catch(()=>{}),700); return null; };
 // lets go of the merged pages but one
-const FAM=id=>Object.values(PAIRS).find(q=>q.id===id&&q.of)?.of||id, dropOne=k=>{ const {f}=frames[k]; f.contentWindow.FLOW?.bye(); f.remove(); delete frames[k]; }, drop=keep=>{ for(const k in frames) if(k!==keep) dropOne(k); };
+const FAM=CAST.family, dropOne=k=>{ const {f}=frames[k]; f.contentWindow.FLOW?.bye(); f.remove(); delete frames[k]; }, drop=keep=>{ for(const k in frames) if(k!==keep) dropOne(k); };
 // Light mode: only what is needed now stays
-const tidy=()=>{ if(!light||state!=='choose'||side.some(s=>s.busy||s.next)) return; drop(loadedFor); for(const k of [...WHO,'thin2']) if(model[k]&&!side.some((s,i)=>looks(i)===k)){ const m=model[k]; delete model[k]; m.then(m=>{ if(!body.some(b=>b.geometry===m.g)){ for(const l of [old,...veil]) for(const x of l) if(x.geometry===m.g) x.geometry=EMPTY(); m.g.dispose(); } }).catch(()=>{}); } };
+const tidy=()=>{ if(!light||state!=='choose'||side.some(s=>s.busy||s.next)) return; drop(loadedFor); for(const k of CAST.looks) if(model[k]&&!side.some((s,i)=>looks(i)===k)){ const m=model[k]; delete model[k]; m.then(m=>{ if(!body.some(b=>b.geometry===m.g)){ for(const l of [old,...veil]) for(const x of l) if(x.geometry===m.g) x.geometry=EMPTY(); m.g.dispose(); } }).catch(()=>{}); } };
 const show=on=>{ frame.classList.toggle('on',on); frame.inert=!on; }, wait=ms=>new Promise(r=>setTimeout(r,still.matches?10:ms));
 let turnNow=0;
 $('merge').onclick=async()=>{ if(state!=='choose') return; const q=pairOf(); if(!q) return; state='wait'; fingers.clear(); for(const s of side){ s.yaw=near(s.yaw); s.v=s.held||s.touched?Math.max(-4,Math.min(4,s.v)):.35; s.held=false; } words(); let F; try{ F=await prepare(true); }catch(e){ state='choose'; words(); $('count').textContent="They couldn't be downloaded. Check the connection, then press Merge again."; return; }
   while(side.some(s=>s.busy)) await wait(30);
-  state='going'; words(); panel.inert=true; panel.classList.add('away'); const from=side.map(s=>{ s.yaw=near(s.yaw); s.v=0; return s.yaw; }); const both=side.map(s=>s.who).sort((a,b)=>WHO.indexOf(a)-WHO.indexOf(b)); if(single()){ turnNow=3+(Math.random()<.5?0:1); /* 3: the cat wins, 4: the dog */ F.cue(0,turnNow,true,0,both); } else if(q.film){ count[q.id]++; keep(q.id); turnNow=take(count[q.id]); F.cue(0,turnNow,true,q.mix||0,both); } else { turnNow=take(count.dog); F.cue(0,0,false,q.mix||0,both); }
+  state='going'; words(); panel.inert=true; panel.classList.add('away'); const from=side.map(s=>{ s.yaw=near(s.yaw); s.v=0; return s.yaw; }); const both=CAST.sorted(side.map(s=>s.who)); if(single()){ turnNow=CAST.take(Math.random()<.5?0:1); F.cue(0,turnNow,true,0,both); } else if(q.film){ count[q.id]++; keep(q.id); turnNow=take(count[q.id]); F.cue(0,turnNow,true,q.mix||0,both); } else { turnNow=take(count.dog); F.cue(0,0,false,q.mix||0,both); }
   const calmly=act.map(a=>a.on); await ease(q.swap?1.5:1.1,k=>{ act.forEach((a,i)=>{ a.on=calmly[i]*(1-smooth(k*1.35)); }); go=k; p=1-smooth(k*1.6); side.forEach((s,i)=>{ s.yaw=from[i]*(1-smooth(k*1.25)); }); }); show(true); await wait(q.film?300:420); state='app'; F.play(); };
 // Mix, in the merged page: other characters were picked there. The turntables follow, and if their pair isn't loaded yet its page takes over when it is.
 const picked=async who=>{ side.forEach((s,i)=>{ s.who=who[i]; s.next=null; }); await Promise.all([put(0),put(1)]).catch(()=>{}); words(); };
 const choose=async(who,keep)=>{ const before=frame, had=side.map(s=>s.who), cover=$('cover'); cover.hidden=!light; $('work').hidden=!light; $('work').style.bottom=''; side.forEach((s,i)=>{ s.who=who[i]; }); const q=pairOf(); try{ const soon=prepare(true); if(before.isConnected&&before!==frame) before.style.visibility=''; const F=await soon; await picked(who); turnNow=take(Math.max(1,count.dog)); F.cue(0,0,false,q.mix||0,who); F.carryOn(keep); frame.style.visibility=''; frame.style.zIndex=2; show(true); for(let i=0;i<60&&getComputedStyle(frame).opacity<1;i++) await wait(50); /* the old one stays behind it until it is all there */ if(before.isConnected&&before!==frame){ before.classList.remove('on'); before.inert=true; before.style.visibility='hidden'; before.contentWindow.FLOW?.rest(); } frame.style.zIndex=''; cover.hidden=$('work').hidden=true; return true; }
  catch{ cover.hidden=$('work').hidden=true; side.forEach((s,i)=>{ s.who=had[i]; }); if(before.isConnected){ const id=Object.keys(frames).find(k=>frames[k].f===before); frame=before; ready=frames[id].r; loadedFor=id; before.style.visibility=''; return false; } state='choose'; go=0; p=1; panel.inert=false; panel.classList.remove('away'); await picked(had); $('count').textContent="They couldn't be downloaded. Check the connection, then try again."; dirty=true; return true; } };
 // Pull apart, pressed in the merged page: he plays it, then the turntables take over again.
-// Who comes out is what the line says (the user, 2026-12-28): from 50% on, that character twice; in between, one of each. A pair's names say it, so new pairs follow by themselves: 100 is the first name, -100 the second. Rounded as the number beside the slider is.
-const outcome=(id,v)=>{ const [a,b]=Object.keys(PAIRS).find(k=>PAIRS[k].id===FAM(id)&&!PAIRS[k].mix).split('+'); return Math.round(Math.abs(v))<50?[a,b]:v>0?[a,a]:[b,b]; };
-const apart=async()=>{ const F=await ready, to=turnNow>2?outcome(pairOf().id,0):outcome(pairOf().id,F.mix()); let lost=false;
+// Who comes out is what the line says: `apart` in cast.js.
+const apart=async()=>{ const F=await ready, to=CAST.apart(pairOf().id,CAST.winner(turnNow)===null?F.mix():0); let lost=false;
   try{ await Promise.all(to.map(k=>load(k))); side.forEach((s,i)=>{ s.who=to[i]; }); }catch{ lost=true; /* Light mode without internet: the two who merged come out again */ }
   const q=pairOf(); if(q.film&&q.id===loadedFor) /* the page has the film of the two who merged, not of others */ await F.pull(turnNow); else await F.leave();
   await Promise.all([put(0),put(1)]); if(q.swap){ /* they walked round each other before the merge: now they stay where they are, and the choice below follows them (the user, 2026-12-28) */ const [a,b]=side; [a.who,b.who]=[b.who,a.who]; await Promise.all([put(0),put(1)]); words(); } state='back'; act.forEach((a,i)=>Object.assign(a,{on:0,clip:null,woozy:null,turned:0,v:0,next:2+i*3})); go=1; p=0; side.forEach(s=>{ s.yaw=0; s.v=0; s.touched=true; }); size(); draw(); show(false); await wait(q.film?200:380); panel.classList.remove('away'); await ease(.9,k=>{ go=1-k; p=smooth(k*1.4); }); F.rest(); state='choose'; panel.inert=false; words(); if(lost) $('count').textContent="The others couldn't be downloaded. Check the connection."; prepare(); tidy(); $('merge').focus({preventScroll:true}); };

@@ -31,6 +31,12 @@ In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald 
 - [x] Recipes: `pins` move chosen spots of skin exactly, and `turn` rolls an eyeball (MATHS.md)
 - Not changed: the closed-mouth Thin cat, and the one on the Character Merger page
 
+## Character Merger: one room, steps 0 and 1 (2026-12-29)
+The first two steps of [the plan](plans/one-room.md). The page looks the same.
+- [x] A script that takes 59 pictures of the page at fixed moments and says what a change altered
+- [x] One list of who there is and who can do what, instead of five
+- [x] The **Front** button no longer shows after **Legs out** or **Knees out** when nobody turned the view
+
 ## Character Merger: armpits (2026-12-29)
 On the [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/), on the turntables and in Tune, **On their own**.
 - [x] Arms can go up without the skin webbing, tearing or folding into a lump: both cats and the Dalmatian, in every animation
