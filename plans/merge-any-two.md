@@ -122,5 +122,21 @@ The user liked the Mirror and asked for a second 1st time, picked at random or i
 
 **Mind:** the Medium sized cat's mouth can't open. No character's eyes shut fully yet, so no yawning or sleeping. Today's merge hides the inner arms between the bodies: palms that join in plain view are new work.
 
+## 1 head or 2 heads: absorbing (the user's idea, 2026-12-29)
+Not started. Thin cat + Dalmatian first.
+
+**Decided by the user**
+- Before the big **Merge** button you choose **1 head** or **2 heads**. 2 heads is today's merge.
+- With 1 head, one absorbs the other. A random tug of war decides who; there is no choice of winner, as the player can pick the other one again on the turntables afterwards.
+- Then it says "CONGRATULATIONS! You absorbed Thin cat!", with the name of whoever was absorbed.
+- The winner looks the same as before. The joke: **if the cat wins, he took the Dalmatian's glasses**.
+
+**Suggested by Claude, not decided**
+- The loser notices while he sinks in. Arm, leg and tail first, the head last, one ear poking out for a moment. The winner wobbles like jelly and pats his belly.
+- Pull apart: the loser pops back out, annoyed. If the cat won, the Dalmatian takes his glasses back.
+- Two Thins: "You absorbed... yourself?"
+
+**New work:** the inner arm and leg sink in today; the loser's head, outer arm, outer leg and tail don't yet.
+
 ## Still to decide
 - Smooth or choppy: decided from the rough test
