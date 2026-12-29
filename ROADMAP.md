@@ -274,10 +274,8 @@ The idle, the walk, the run, walking backwards, turning on the spot, wandering a
 - [ ] Fewer small hops on two feet: Flat paws hops a little more often than before, and paws still tip while the balance formula holds him ([what was tried](experiments/training/LOG.md#18-flat-paws-on-two-feet))
 
 ## 28. The getting-up page's new layout: what is left
-Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [done](DONE.md)); Replay and Settings hold the old controls for now.
+Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [done](DONE.md)). Replay and Settings keep the old controls: they are fine on the phone as they are (the user, 2026-12-29).
 
-- [ ] Replay: a tidier page for one saved pose and for making animations
-- [ ] Settings: grouped, with the phone switches (shake, tilt) together
 - [ ] Laptop: check the side panel with the user
 
 ## Fixes

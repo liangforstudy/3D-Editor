@@ -2,11 +2,11 @@
 // His brains never get him calm on two feet, so it doesn't wait for that. It takes over in the middle of a wobble. It looks back over his last few seconds (S.look, a slider) and sees how each part of him was swaying: round which middle, how fast and how far. Each part carries on with that same sway, from exactly where it is, and slowly gives way to the drawn pose. His feet keep the rhythm they were stepping in, and the steps get smaller and rarer. The further back he looks, the longer that takes (WIND).
 // Paws on the floor are pinned. His weight is what is steered: the rest of the body is placed so that his weight ends up there. So when yellow leans or kicks, blue makes up for it by himself.
 import {makeLegs,mood,swing,tailState} from './idle.js';
-export const MOVES2={shift2:'Weight on one foot',foot2:'One foot up',reach2:'Yellow stretches up',paddle2:'Yellow paddles',look2:'Yellow looks round',wobble2:'Nearly fell over!',wag2:'Wagging',y2:'Making a Y',x2:'Making an X',yp2:'Paddling in a Y',xp2:'Paddling in an X'}, FIRST=20;      // FIRST: where these names start in the list of everything he can be doing
+export const MOVES2={shift2:'Weight on one foot',foot2:'One foot up',reach2:'Yellow stretches up',paddle2:'Yellow paddles',look2:'Yellow looks round',wobble2:'Nearly fell over!',wag2:'Wagging',y2:'Making a Y',x2:'Making an X',yp2:'Paddling in a Y',xp2:'Paddling in an X',hop2:'Hopping on one foot'}, FIRST=20;      // FIRST: where these names start in the list of everything he can be doing
 // Getting about: walking, running, walking backwards and turning on the spot. ROAM: the ones with a button, and how often he does them by himself when he may wander.
 export const ROAM={walk2:'Walking',run2:'Running',back2:'Walking backwards',turn2:'Turning round'}, GOING=40;
 export const NAMES2={...Object.fromEntries(Object.values(ROAM).map((n,i)=>[GOING+i,n])),[FIRST-1]:'Finding his balance',...Object.fromEntries(Object.values(MOVES2).map((n,i)=>[FIRST+i,n]))};
-const OFTEN={shift2:3,foot2:3.5,reach2:1.7,paddle2:3.5,look2:2,wobble2:.5,wag2:1.2,y2:1.2,x2:1.2,yp2:1.5,xp2:1.5};      // how often he picks each by himself. The wobble is rare
+const OFTEN={shift2:3,foot2:3.5,reach2:1.7,paddle2:3.5,look2:2,wobble2:.5,wag2:1.2,y2:1.2,x2:1.2,yp2:1.5,xp2:1.5,hop2:1};      // how often he picks each by himself. The wobble is rare
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=x=>{ x=clamp(x,0,1); return x*x*x*(x*(6*x-15)+10); }, lerp=(a,b,k)=>a+(b-a)*k;
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; }, inv=([w,x,y,z])=>[w,-x,-y,-z];
 const turnOf=q=>{ if(q[0]<0) q=q.map(v=>-v); const n=Math.hypot(q[1],q[2],q[3]), k=n<1e-9?2:2*Math.atan2(n,q[0])/n; return [q[1]*k,q[2]*k,q[3]*k]; }, turned=r=>{ const n=Math.hypot(...r); return n<1e-9?[1,0,0,0]:about(r.map(v=>v/n),n); };
@@ -20,6 +20,8 @@ const STROLL={walk2:4,run2:.8,back2:1,turn2:1.5};
 const WALK={v:.62,cycle:1.04,down:.62,wide:.115,high:.075,sway:.034,tilt:.035,kick:.15,turn:1.5,wag:.25}, RUN={v:1.65,cycle:.72,down:.38,wide:.08,high:.125,sway:.012,tilt:.12,kick:.12,turn:2.4,wag:1};
 const TOP2=1.9;      // the fastest he goes on two feet
 const OUT={L:-1,R:1};      // which way yellow's hips turn to spread that leg outwards
+// Hopping on one foot. high: how far his body rises, the lowest and the highest hop. floor: seconds on the floor between two hops. squat: how deep he goes before the first one and after the last. tip: how much taller he is when he leaves the floor, off his toes. soft: how much lower when he lands, so his knee is bent. far: how far forwards each hop takes him. times: how many, at least and at most.
+const HOP1={high:[.05,.085],floor:.27,squat:.1,tip:0,soft:.03,far:[.03,.08],times:[3,6]}, GRAV=9.81;
 const WIND=.7;      // seconds of winding down for every second he looks back
 // How something was swaying: xs are its last positions, newest last, DT apart. x and v: where it is and how fast it goes now. Gives a sway that starts at exactly that place and speed.
 // The latest second counts most, so the end of getting up doesn't look like a sway. most: never wider than this, however fast he goes.
@@ -59,13 +61,13 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   const at=(f,p,h=STAND.half)=>[p[0]+n[0]*f.side*h,p[1]+n[1]*f.side*h];
 
   // ---- one paw: up, over and down flat. From any shape it had, so a tipped paw straightens in the air.
-  function lift(f,to,d,o={}){ const A=f.P.map(p=>[...p]), cA=mid(A), len=Math.hypot(to[0]-cA[0],to[1]-cA[1]); f.go={A,cA,fA:print(f.name,cA,e),B:print(f.name,to,e),to,t:0,d,high:o.high??.03+.14*Math.min(len,.4),hold:o.hold||0,toe:o.toe??.35,aim:o.near&&[...to],bent:f.bend||0,track:o.track}; f.down=false; }
+  function lift(f,to,d,o={}){ const A=f.P.map(p=>[...p]), cA=mid(A), len=Math.hypot(to[0]-cA[0],to[1]-cA[1]); f.go={A,cA,fA:print(f.name,cA,e),B:print(f.name,to,e),to,t:0,d,high:o.high??.03+.14*Math.min(len,.4),hold:o.hold||0,toe:o.toe??.35,aim:o.near&&[...to],bent:f.bend||0,track:o.track,arc:o.arc}; f.down=false; }
   // no further from under his hip than his leg can really reach, at the height his hip is now
   function reachable(f,p){ const h=legs.hips(q,f.name).o, up=h[2]-PAD, far=clamp(Math.sqrt(Math.max(0,.68**2-up*up)),.1,.33), d=[p[0]-h[0],p[1]-h[1]], l=Math.hypot(...d); return l<=far?p:[h[0]+d[0]*far/l,h[1]+d[1]*far/l]; }
-  function fly(f){ const g=f.go; g.t+=DT; if(g.track&&g.t<g.d*.85){ g.to=g.track(g.d-g.t); g.B=print(f.name,g.to,e); } if(g.aim&&g.t<g.d*.8){ g.to=reachable(f,g.aim); g.B=print(f.name,g.to,e); } const rise=g.d*.45, T=g.d+g.hold, x=g.t, L=g.track?Math.sin(Math.PI*clamp(x/g.d,0,1))**1.5*(1+.25*Math.cos(Math.PI*clamp(x/g.d,0,1))):x<rise?ease(x/rise):x<rise+g.hold?1:1-ease((x-rise-g.hold)/(g.d-rise)), k=g.hold?ease((x-rise-g.hold*.8)/(g.d*.5+g.hold*.2)):g.track?lerp(ease(x/g.d),clamp(x/g.d,0,1),0.25):ease(x/(g.d*.92)), back=1-ease(x/(g.d*(g.track?.8:.6))), droop=g.hold?g.toe*L+.05*Math.sin(5*x)*L:g.toe*Math.sin(Math.PI*Math.min(1,x/(T*.85))), tuck=g.hold?.05*L:0;
-    const C=[0,1].map(a=>lerp(g.cA[a],g.to[a],k)-e[a]*tuck), zA=Math.max(0,g.cA[2]-PAD); f.P=api.flatShape(f.name).map(([u,s],i)=>{ const uu=u*Math.cos(droop), dz=-u*Math.sin(droop)+Math.abs(Math.sin(droop))*.0885; return [C[0]+uu*e[0]-s*e[1],C[1]+uu*e[1]+s*e[0],PAD+g.high*L+Math.max(0,dz)].map((p,j)=>p+(g.A[i][j]-(j<2?g.fA[i][j]:PAD))*back*(j===2&&zA>0?1:1)); });
-    f.bend=Math.max(g.bent*(1-ease(x/.2)),ease(x/.16))*(1-(g.aim||g.track?.35:1)*ease((x-T+.22)/.2));      // while he is still settling, the knee keeps being pulled forwards as the paw lands, so a nearly straight leg can't snap backwards
-    if(f.raise) for(const p of f.P) p[2]+=f.raise; if(x>=T&&!(f.late>.006&&x<T+.25)){ f.P=g.B; f.go=null; f.down=true; f.flat=true; } }
+  function fly(f){ const g=f.go; g.t+=DT; if(g.track&&g.t<g.d*.85){ g.to=g.track(g.d-g.t); g.B=print(f.name,g.to,e); } if(g.aim&&g.t<g.d*.8){ g.to=reachable(f,g.aim); g.B=print(f.name,g.to,e); } const rise=g.d*.45, T=g.d+g.hold, x=g.t, L=g.arc?4*clamp(x/g.d,0,1)*(1-clamp(x/g.d,0,1)):g.track?Math.sin(Math.PI*clamp(x/g.d,0,1))**1.5*(1+.25*Math.cos(Math.PI*clamp(x/g.d,0,1))):x<rise?ease(x/rise):x<rise+g.hold?1:1-ease((x-rise-g.hold)/(g.d-rise)), k=g.hold?ease((x-rise-g.hold*.8)/(g.d*.5+g.hold*.2)):g.track?lerp(ease(x/g.d),clamp(x/g.d,0,1),0.25):ease(x/(g.d*.92)), back=1-ease(x/(g.d*(g.track?.8:.6))), droop=g.hold?g.toe*L+.05*Math.sin(5*x)*L:g.toe*Math.sin(Math.PI*Math.min(1,x/(T*.85))), tuck=g.hold?.05*L:0;
+    const C=[0,1].map(a=>lerp(g.cA[a],g.to[a],k)-e[a]*tuck), zA=Math.max(0,g.cA[2]-PAD); f.P=api.flatShape(f.name).map(([u,s],i)=>{ const uu=u*Math.cos(droop), dz=-u*Math.sin(droop)+Math.abs(Math.sin(droop))*.0885; return [C[0]+uu*e[0]-s*e[1],C[1]+uu*e[1]+s*e[0],PAD+g.high*L+(g.up||0)*L+Math.max(0,dz)].map((p,j)=>p+(g.A[i][j]-(j<2?g.fA[i][j]:PAD))*back*(j===2&&zA>0?1:1)); });
+    f.bend=Math.max(g.bent*(1-ease(x/.2)),ease(x/.16))*(1-(g.arc?0:g.aim||g.track?.35:1)*ease((x-T+.22)/.2));      // while he is still settling, the knee keeps being pulled forwards as the paw lands, so a nearly straight leg can't snap backwards
+    if(f.raise) for(const p of f.P) p[2]+=f.raise; if(x>=T&&!(f.late>.006&&x<T+.25&&!g.arc)){ f.P=g.B; f.go=null; f.down=true; f.flat=true; } }
 
   // ---- what he does now and then. Each move is a small function of time; when it returns true it is over.
   // pull: where his weight goes. over: added to the drawn pose of the back and yellow's legs (names as in the physics, without the letter for whose).
@@ -84,6 +86,18 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     y2(a,o){ return spread(a,o,.115,1); }, x2(a,o){ return spread(a,o,.33,1); },
     // the same with yellow paddling, his legs not so far apart, and blue's feet not quite so wide
     yp2(a,o){ return spread(a,o,.115,.58,true); }, xp2(a,o){ return spread(a,o,.27,.58,true); },
+    // Weight over one foot, the other one up, and off he goes. In the air he falls the way anything falls; on the floor the knee gives and pushes. Yellow's legs are held out wide and come down a moment after him.
+    hop2(a,o){ const side=a.s, g=feet[side>0?0:1], f=feet[side>0?1:0], go=ease(a.t/.75); a.back??=0; if(a.H&&!f.go&&!g.go) a.back+=DT; const k=go*(1-ease(a.back/.9)); a.pull=[0,side*STAND.half*k]; a.z=a.vel=a.over=null; a.air=false;
+      if(!a.H){ if(a.t>2.5) return true; if(a.t>.7&&Math.abs(along(n)-side*STAND.half)<.03){ a.H=hops(mid(g.P)); a.h=-.36; lift(f,mid(f.P),.9,{high:.13,hold:a.H.end+.12,toe:.55}); a.from=[...f.go.cA]; } }
+      let bounce=0; if(a.H&&(f.go||g.go)){ const H=a.H; a.h+=DT; const x=clamp(a.h,0,H.end), i=H.parts.findIndex(p=>x<=p.t+p.T), p=H.parts[i], u=(x-p.t)/p.T, w=u*u, v=w*u;
+        // his path under the hops: over each spot halfway through his time on it
+        let j=0; while(j<H.spots.length-2&&x>H.spots[j+1].t) j++; const A=H.spots[j], B=H.spots[j+1], y=clamp((x-A.t)/(B.t-A.t),0,1); a.over=[0,1].map(m=>lerp(A.p[m],B.p[m],y)); a.pull=[0,0]; a.vel=y>0&&y<1?[0,1].map(m=>(B.p[m]-A.p[m])/(B.t-A.t)):[0,0];
+        const moved=[0,1].map(m=>a.over[m]-H.spots[0].p[m]); if(f.go){ const last=H.spots.at(-1).p; f.go.cA=a.from.map((c,m)=>m<2?c+moved[m]:c); f.go.to=[0,1].map(m=>last[m]+n[m]*f.side*2*STAND.half); f.go.B=print(f.name,f.go.to,e); }
+        if(a.h>=0&&a.h<=H.end){ a.z0??=z; const off=p.fly?p.p0+p.v0*p.T*u-GRAV/2*(p.T*u)**2:(2*v-3*w+1)*p.p0+(v-2*w+u)*p.T*p.v0+(3*w-2*v)*p.p1+(v-w)*p.T*p.v1, vz=p.fly?p.v0-GRAV*p.T*u:((6*w-6*u)*p.p0+(3*w-4*u+1)*p.T*p.v0+(6*u-6*w)*p.p1+(3*w-2*u)*p.T*p.v1)/p.T; a.z={at:a.z0+(STAND.z-a.z0)*ease(x/.4)+off,v:vz}; bounce=off;
+          a.air=!!p.fly; if(p.fly&&a.leg!==i){ a.leg=i; if(g.free>.02) g.P=legs.pads(q,g.name).map(m=>[...m]); lift(g,p.to,p.T,{high:p.high+.015,toe:.4,arc:true}); g.go.t=x-p.t-DT; g.free=0; } if(!p.fly&&g.go) g.go.t=g.go.d; if(!p.fly&&!g.go) g.free=p.off?ease((p.t+p.T-x>.13?0:1-(p.t+p.T-x)/.13))*.9:0; }
+        else g.free=0; }
+      a.lag=(a.lag||0)+(bounce-(a.lag||0))*.16; if(f.go) f.go.up=clamp(.8*a.lag,-.07,.09); const b=a.lag/.1, sway=.05*Math.sin(5.3*a.t+seed)+.035*Math.sin(8.1*a.t);
+      o.roll=side*.035*k; o.pitch=.03*k-.02*b; o.TwaistR=-side*.07*k+sway*k; o.TwaistP=-.05*b; for(const s of 'LR'){ o['ThipR'+s]=OUT[s]*(.42-.16*b)*k+sway*k; o['ThipP'+s]=.2*k-.08*b; o['Tknee'+s]=(-.3+.3*b)*k; o['Thock'+s]=.1*k+.12*b; } return a.back>.9; },
     wag2(a){ const k=a.t<2.6; wag=k?(a.s>0?[1,.35]:[.35,1]):[0,0]; return a.t>3.2; } };
   function spread(a,o,half,much,paddle){ const x=a.t, end=3.9+a.r*.8+(paddle?2.4:0), wide=half>STAND.half, one=a.s>0?0:1, f=feet[one], g=feet[1-one]; a.k??=0; a.at??=0; a.c??=[...mid(feet[0].P)].map((v,i)=>(v+mid(feet[1].P)[i])/2).slice(0,2);
     // the feet: out one after the other, hold, and back the same way
@@ -93,6 +107,10 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
       if(paddle){ const w=6.283*(.66+.2*a.r), p=w*x+Math.PI*i; o['ThipP'+sd]=late*(.42+.4*Math.sin(p)); o['Tknee'+sd]=late*(-.42+.42*Math.sin(p-1.1)); o['Thock'+sd]=late*(.1+.25*Math.sin(p-1.9)); o['Ttoe'+sd]=late*.25*Math.sin(p-2.5); o['ThipR'+sd]=out1; o.TwaistR=.04*out*Math.sin(w*x); }
       else { const shake=out*ease((x-2)/.4)*.01*Math.sin(37*x+i); for(const j of LEGJ) o['T'+j+sd]=(LONG[j]-REST[j]+(j==='hock'?-.15:0))*late+(j==='hipP'?shake:0); o['ThipR'+sd]=out1+OUT[sd]*shake; } }
     o.TbellyP=.04*out; o.TwaistP=.05*out; o.BwaistP=wide?.02*out:0; o.long=.03*out; o.z=.03*out; sigh=paddle?0:.9*env(x-.6,1.3,1.6,1); return a.at>3&&!feet.some(h=>h.go)&&x>end+2; }
+  // A row of hops, worked out before the first: how high his body is all the way through (parts: a height and a speed at both ends, or free fall), and the spots he lands on.
+  function hops(at){ const N=HOP1.times[0]+Math.floor(rand()*(HOP1.times[1]-HOP1.times[0]+1)), up=Array.from({length:N},(_,i)=>lerp(...HOP1.high,i?rand():0)), v=up.map(h=>Math.sqrt(2*GRAV*h)), D=-HOP1.squat, Z=HOP1.tip, L=-HOP1.soft, down=v.map(w=>Math.sqrt(w*w+2*GRAV*(Z-L))), parts=[], spots=[{t:.3,p:at}]; let t=0; const add=(T,o)=>{ parts.push({t,T,...o}); t+=T; };
+    add(.36,{p0:0,v0:0,p1:D,v1:0}); add(.2,{p0:D,v0:0,p1:Z,v1:v[0],off:true}); for(let i=0;i<N;i++){ const d=lerp(...HOP1.far,rand()), s=(rand()-.5)*.04; at=[0,1].map(m=>at[m]+e[m]*d+n[m]*s); add((v[i]+down[i])/GRAV,{fly:true,p0:Z,v0:v[i],to:at,high:up[i]}); spots.push({t:t+(i<N-1?HOP1.floor/2:.1),p:at}); if(i<N-1) add(HOP1.floor,{p0:L,v0:-down[i],p1:Z,v1:v[i+1],off:true}); }
+    add(.2,{p0:L,v0:-down[N-1],p1:D,v1:0}); add(.55,{p0:D,v0:0,p1:0,v1:0}); return {parts,spots,end:t-1e-6,N}; }
   const along=d=>{ const m=between(); return (c[0].x-m[0])*d[0]+(c[1].x-m[1])*d[1]; };
 
   // ---- getting about. cmd: where he is told to go (the joystick), {dir: which way he should face, go: 0 to 1, run}. auto: the same, made up by himself or by a button, for a few seconds.
@@ -152,7 +170,7 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   function choose(m){ if(m in ROAM){ last=m; stroll(m); return; } last=m; doing=FIRST+Object.keys(MOVES2).indexOf(m); act={m,t:0,s:rand()<.5?-1:1,r:rand()}; }
 
   function advance(){ t+=DT; const s=t+seed, o={}; let to=between(), pull=[0,0]; sigh=0; if(G.fade){ G.fade=false; ghost={o:lastO,t:0}; }
-    if(G.cmd&&doing!==FIRST-1&&!G.on) setOff(); const walk=G.on?going(o):null; if(walk) playing(o); else G.play=null; if(!walk) G.m=Math.max(0,G.m-DT*2.2);
+    if(G.cmd&&doing!==FIRST-1&&!G.on&&!act?.air) setOff(); const walk=G.on?going(o):null; if(walk) playing(o); else G.play=null; if(!walk) G.m=Math.max(0,G.m-DT*2.2);
     // his feet first
     if(steps.length&&!feet.some(f=>f.go)){ const p=steps[0], sore=feet.find(f=>f.pull>.003&&feet[1-f.i].down); if(sore&&!p.catch){ p.i=sore.i; p.rest=0; }      // a leg at the end of its reach steps at once
       p.rest=(p.rest||0)-DT; if(!(p.rest>0)){ steps.shift(); const f=feet[p.i], g=feet[1-p.i]; if(p.catch){ let h=heading(); const G=mid(g.P), w=((h[0]-G[0])*n[0]+(h[1]-G[1])*n[1])*f.side; const H=halfNow(); if(w<H) h=h.map((v,a)=>v+n[a]*f.side*(H-w)*.8); lift(f,at(f,h,H*.9),p.d,{high:.03,near:true}); steps.push(tread(1-p.i)); } else { const G=mid(g.P), a=(rand()-.5)*.06*(1.2-clamp(t/T,0,1)); lift(f,[0,1].map(k=>G[k]+n[k]*f.side*(2*halfNow()+.02*rand())+e[k]*a),p.d,{high:.03+.02*(1-clamp(t/T,0,1)),near:true}); f.trod=(f.trod||0)+1; if(!p.only&&(t<T*.8||!g.trod)) steps.push(tread(1-p.i)); } } }
@@ -163,8 +181,8 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     // while a foot is in the air to be put right, his weight goes some way over the other one
     const air=feet.find(f=>f.go&&!act&&!walk); if(air){ const g=mid(feet[1-air.i].P); to=to.map((v,a)=>lerp(v,g[a],act?0:.4)); }
     // Swaying. Slow drifting from foot to foot, and on top of it the small quick corrections of someone who has to work at it.
-    const k=ease((t+.6)/2.5), busy=1+1.1*(1-wound()), slow=act&&act.pull?.25:1, sx=busy*.011*Math.sin(.83*s)+.006*Math.sin(2.1*s+1), sy=slow*(.036*Math.sin(.41*s+2)+.02*Math.sin(.67*s))+busy*.006*Math.sin(2.6*s+.5); to=walk?walk.at:to.map((v,a)=>v+e[a]*(sx*k+pull[0])+n[a]*(sy*k+pull[1])); const tv=walk?walk.v:[0,0];
-    const W=act?.m==='wobble2'?7:steps.length||air?lerp(3.3,4.4,clamp(t/T,0,1)):walk?6:4, was=c.map(o=>o.v); for(const [a,o] of c.entries()) for(let i=0;i<2;i++){ const h=DT/2; o.v+=h*(W*W*(to[a]-o.x)-2*W*(o.v-tv[a])); o.x+=h*o.v; }
+    const k=ease((t+.6)/2.5), busy=1+1.1*(1-wound()), slow=act&&act.pull?.25:1, sx=busy*.011*Math.sin(.83*s)+.006*Math.sin(2.1*s+1), sy=slow*(.036*Math.sin(.41*s+2)+.02*Math.sin(.67*s))+busy*.006*Math.sin(2.6*s+.5); to=walk?walk.at:to.map((v,a)=>v+e[a]*(sx*k+pull[0])+n[a]*(sy*k+pull[1])); const tv=walk?walk.v:act?.vel||[0,0];
+    const W=act?.m==='wobble2'||act?.vel?7:steps.length||air?lerp(3.3,4.4,clamp(t/T,0,1)):walk?6:4, was=c.map(o=>o.v); for(const [a,o] of c.entries()) for(let i=0;i<2;i++){ const h=DT/2; o.v+=h*(W*W*(to[a]-o.x)-2*W*(o.v-tv[a])); o.x+=h*o.v; }
     const acc=[0,1].map(a=>(c[a].v-was[a])/DT), fwd=acc[0]*e[0]+acc[1]*e[1], sid=acc[0]*n[0]+acc[1]*n[1]; drag[0]+=(clamp(fwd,-3,3)-drag[0])*.12; drag[1]+=(clamp(sid,-3,3)-drag[1])*.12;      // yellow's legs and hips lag behind when blue moves under them
     // the drawn pose
     const pose={BbellyP:.012*Math.sin(.41*s),BwaistP:.03+.014*Math.sin(.37*s+1),BbellyR:0,BwaistR:.02*Math.sin(.41*s+2.3)*slow-.02*drag[1],TbellyP:.02*Math.sin(.33*s+2),TwaistP:.03*Math.sin(.47*s)-.03*drag[0],TbellyR:.02*Math.sin(.39*s+4),TwaistR:.03*Math.sin(.53*s+1)+.03*drag[1]};
@@ -180,19 +198,19 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     { const p=[...q]; const m=com(p); for(let a=0;a<2;a++){ rel[a]+=(m[a]-q[a]-rel[a])*(t<.05?1:.4); q[a]=c[a].x-rel[a]; } }
     // height: as tall as his legs allow with his paws where they are, and a little lower as his knees go soft
     { q[2]=z; const long=lerp(long0,STAND.long,u)+(o.long||0)+.042*G.m*(1-.4*G.run); let top=lerp(STAND.z+.045,STAND.z,u)-.018*ease((t-T*.5)/7)+.004*api.breath()+(o.z||0)+(G.bob||0)*G.m; for(const f of feet){ if(f.go&&(f.go.hold||walk)) continue; const h=legs.hips(q,f.name).o, P=mid(f.go?f.go.B:f.P), d=Math.hypot(h[0]-P[0],h[1]-P[1]); if(walk&&G.run>.6) continue; top=Math.min(top,q[2]-h[2]+PAD+.05*(f.free||0)+Math.sqrt(Math.max(.2,long**2-d*d))); } if(walk) top=Math.max(top,STAND.z-.1*(1+G.run*.2)-.12*(1-ease(G.m*1.5)));      // on the move he doesn't crouch for a paw that is far away: he brings it in
-      const w=act?.m==='wobble2'?9:walk?lerp(9,16,G.run):lerp(3.6,5,u); for(let i=0;i<2;i++){ const d=DT/2; zv+=d*(w*w*(top-z)-2*w*zv); z+=d*zv; } }
-    for(const f of feet) if(f.go) fly(f); else f.bend=Math.max(f.bend>.01?f.bend*.9:0,walk?f.want||0:0); for(const f of feet) if(f.go) continue; else if(!f.flat&&!f.down) for(const p of f.P) p[2]=Math.max(PAD,p[2]-DT*.25);
+      const w=act?.m==='wobble2'?9:walk?lerp(9,16,G.run):lerp(3.6,5,u); for(let i=0;i<2;i++){ const d=DT/2; zv+=d*(w*w*(top-z)-2*w*zv); z+=d*zv; } if(act?.z){ z=act.z.at; zv=act.z.v; } }
+    for(const f of feet) if(f.go) fly(f); else f.bend=Math.max(f.bend>.01?f.bend*.9:0,walk?f.want||0:act?.z?1:0); for(const f of feet) if(f.go) continue; else if(!f.flat&&!f.down) for(const p of f.P) p[2]=Math.max(PAD,p[2]-DT*.25);
     // the legs. If a planted paw can't be reached, he comes down until it can, so no paw is ever dragged
     dip*=.95; const before=['BL','BR'].flatMap(l=>LEGJ.map(j=>byName['B'+j+l[1]])).map(h=>[h,q[h.q]]);
     for(let i=0;i<5;i++){ q[2]=z+dip; for(const [h,v] of before) q[h.q]=v; let bad=0; for(const f of feet){ const P=legs.solve(q,f.name,f.P,14,true,f.go?0:f.free||0,0,f.bend); f.pull=0; if(!f.go){ const tip=X=>f.free>.02?[0,1,2].map(k=>(X[2][k]+X[3][k])/2):mid(X), a=tip(P), b=tip(f.P); f.pull=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); if(q[hq['Bknee'+f.name[1]]]<.25) bad=Math.max(bad,f.pull); } } miss=Math.max(...feet.map(f=>f.pull));      // the middle of the paw: its toes may turn a little, because no joint in the leg can turn it back
       if(bad<.004||i===4) break; dip=Math.max(-.04,dip-clamp(bad,.002,.006)); }
     for(const f of feet) if(!f.go&&!f.flat&&f.pull>.004){ const P=legs.pads(q,f.name); f.P=P.map(p=>[p[0],p[1],Math.max(PAD,p[2])]); }      // a tipped paw he can't hold any more is dragged along by its toes, like in the physics
-    for(const [h,v] of before){ const m=feet[h.name.endsWith('L')?0:1].go?(walk?.42:.3):walk?.3:.2; q[h.q]=v+clamp(q[h.q]-v,-m,m); }
+    for(const [h,v] of before){ const m=feet[h.name.endsWith('L')?0:1].go?(walk||act?.z?.42:.3):walk||act?.z?.3:.2; q[h.q]=v+clamp(q[h.q]-v,-m,m); }
     // when he turns, a paw on the floor turns on the spot with him, because no joint in the leg can turn it. It stays where it is and keeps the direction it has turned to
     if(walk) for(const f of feet) if(!f.go&&f.flat&&!(f.free>.02)){ const P=legs.pads(q,f.name), x=P[2][0]+P[3][0]-P[0][0]-P[1][0], y=P[2][1]+P[3][1]-P[0][1]-P[1][1], l=Math.hypot(x,y); if(l>.05) f.P=print(f.name,mid(f.P),[x/l,y/l]); }
     // a paw only counts as landed once the leg has really brought it there
     for(const f of feet) if(f.go){ const P=legs.pads(q,f.name), a=mid(P), b=mid(f.P); f.late=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); f.raise=clamp((f.raise||0)*.8+Math.max(0,PAD+.002-Math.min(...P.map(p=>p[2]))),0,.05); } else f.late=f.raise=0;
-    const step=walk?clamp((zv-(G.zv||0))/DT,-14,14):0; G.zv=zv; G.k[0]+=DT*(-90*G.k[1]-9*G.k[0]-3.2*step); G.k[1]+=DT*G.k[0];      // the tails bounce on every step, on a soft spring
+    const step=walk||act?.z?clamp((zv-(G.zv||0))/DT,-14,14):0; G.zv=zv; G.k[0]+=DT*(-90*G.k[1]-9*G.k[0]-3.2*step); G.k[1]+=DT*G.k[0];      // the tails bounce on every step, on a soft spring
     tails.forEach((T,i)=>{ T.now+=(wag[i]-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; for(let j=0;j<2;j++){ const d=DT/2, w=6; T.v+=d*(-w*w*T.off-2*w*T.v); T.off+=d*T.v; } const kk=ease(t/1.6); q[T.y]=g.amp*Math.sin(T.ph)+kk*.05*Math.sin(.31*s+i); q[T.p]=T.p0+T.off+kk*.05*Math.sin(.43*s+2*i)-.03*drag[0]*(i?1:-1)+clamp(G.k[1],-.4,.4)*(i?-1:1); });
     return shown=[...q]; }
 

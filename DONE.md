@@ -1,5 +1,12 @@
 # Done
 
+## Hopping on one foot (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), on two feet.
+- [x] Button "Hop on one foot" in Moves: he puts his weight on one foot, tucks the other up and hops 3 to 6 times, a little forwards each time. Yellow's legs are held out wide for balance
+- [x] He falls at the speed of real gravity, and no two hops are the same height. He picks the left or the right foot himself
+- [x] He does it by himself now and then. The joystick and the flips work in the middle of it: he lands first
+- [x] Replay and Settings in the new layout stay as they are on the phone (the user)
+
 ## Running on four legs, his paws and ankles no longer clash (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), whichever end he runs with in front.
 - [x] Like the pushmi-pullyu horse: the pair of legs at the end that leads tucks in, and the other pair goes round the outside (`pass` in `four.js`)
