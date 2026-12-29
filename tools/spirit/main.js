@@ -1,6 +1,6 @@
 const $=i=>document.getElementById(i), clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), mix=(a,b,t)=>a+(b-a)*t, smooth=(a,b,x)=>{ x=clamp((x-a)/(b-a),0,1); return x*x*(3-2*x); };
 const KEY='spirit-paws-extras', saved=(()=>{ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch{ return {}; } })();
-const S={look:'fire',gait:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,icon:-1,loop:false,...saved.S,act:'',tab:'moves',on:true}, TEST=window.__TEST, LOOKS=['ghost','gold','fire'], NAMES=['Hand','Hand','Front','Front','Back','Back'];
+const S={look:'fire',gait:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,icon:-1,loop:false,...saved.S,act:'',tab:'main',on:true}, TEST=window.__TEST, LOOKS=['ghost','gold','fire'], NAMES=['Hand','Hand','Front','Front','Back','Back'];
 // Each paw has a look and a mood of its own, and can be hidden. 0,1 hands; 2,3 front paws; 4,5 back paws
 const PAWS=[0,1,2,3,4,5].map(i=>({look:'fire',mood:'',hide:false,...saved.paws?.[i]})), picked=new Set();
 // Every setting belongs to one look, except those with `all`. def: blue, gold, fire
@@ -20,9 +20,9 @@ let limbs=[]; const avg=k=>limbs.reduce((s,l)=>s+val(k,l),0)/6;
 const keep=()=>{ const {on,tab,asking,repeat,act,...s}=S; try{ localStorage.setItem(KEY,JSON.stringify({S:s,V,paws:PAWS,split:saved.split,tips:saved.tips,cat:saved.cat})); }catch{} };
 
 /* ---------- controls ----------
-   Four tabs. Looks and moods act on the paws picked under Paws, or on all six when none is picked. */
+   Two tabs, Main and Settings, each one long scroll. Looks and moods act on the paws picked under Look, or on all six when none is picked. */
 let api={};
-/* Colour designs (Paws, Designs): which look each paw gets, from the three there are. S.dz: id, flip, pos (which corner or paw, -1 is random), who (the paws it runs), hold (seconds between changes), rest (held still).
+/* Colour designs (Main, Designs): which look each paw gets, from the three there are. S.dz: id, flip, pos (which corner or paw, -1 is random), who (the paws it runs), hold (seconds between changes), rest (held still).
    A look or mood picked by hand takes its paws out of the design. `at` gives the looks at change n; those with `hold` keep changing. quick: how much faster paws light and burn out. */
 const RING=[0,2,4,5,3,1], other=l=>l==='fire'?'ghost':'fire';      // RING: once around her, from the left hand
 const DESIGNS={random:{name:'Random'},traffic:{name:'Traffic lights',hold:3,min:2,quick:1.6,at:i=>['fire','gold','ghost'][i>>1]},ice:{name:'Fire to ice',flip:1,at:(i,n,d)=>['fire','gold','ghost'][d.flip?2-(i>>1):i>>1]},split:{name:'Split in half',flip:1,at:(i,n,d)=>(i&1)===(d.flip?1:0)?'fire':'ghost'},
@@ -47,7 +47,7 @@ const ONCE=new Set(ACTIONS.map(a=>a[0]));      // played once a tap, then she st
 { const old=S.move; delete S.move; if(saved.S&&!saved.S.gait&&old) S.gait=old; if(!GAITS.some(g=>g[0]===S.gait)) S.gait='float'; }
 Object.defineProperty(S,'move',{get:()=>S.act||S.gait,set:v=>{ if(ONCE.has(v)) S.act=v; else { S.gait=v; S.act=''; } }});
 if(!TUNE[S.tune]||['speed','room','lift'].includes(S.tune)) S.tune='light'; if(PAWS.every(p=>p.hide)) for(const p of PAWS) p.hide=false;
-/* The Moves icon: one of four, a different one each visit, or the one picked under Scene, Icon (S.icon, -1 is random). 0 and 1 are the first drawings, running and rearing up; 2 and 3 are the user's own edits of them, with whiskers, and a second arm on the runner. */
+/* The Main tab icon: one of four, a different one each visit, or the one picked under Settings (S.icon, -1 is random). 0 and 1 are the first drawings, running and rearing up; 2 and 3 are the user's own edits of them, with whiskers, and a second arm on the runner. */
 const RUN='<path fill="currentColor" stroke-width="1" d="M16.4 1.2L17.8 2.3H19.4L20.8 1.2V4.2A2.2 2 0 0 1 16.4 4.2Z"/><path d="M17.8 6L14.8 13C12 14.2 9 12.4 6.2 13.6C3.6 13.4 3.8 10 1.6 9.6M14.8 13L18.6 14.6L21.4 17.4M14.8 13L16.2 17L19 20M6.2 13.6L6.4 17.2L3 20.4M6.2 13.6L4 16.4L1.4 17.4M16.6 8.8L12.8 9.6L10.2 8"/>', REAR='<path fill="currentColor" stroke-width="1" d="M13.8 1.2L15.2 2.3H16.8L18.2 1.2V4.2A2.2 2 0 0 1 13.8 4.2Z"/><path d="M15.6 6L13 12L6.6 16C3.6 16.4 4 12.4 1.8 12.2M13 12L17.4 12.2L18.6 15.4M13 12L16 14.6L15.4 17.8M6.6 16L9.6 18.4L8.6 21.4M6.6 16L5.4 18.8L6 21.4M14.9 8.2L18 9.4L20.8 7.4"/>',
  WHISK=x=>`<path stroke-width=".45" transform="translate(${x})" d="M16 3.9Q14.5 3.3 13.8 3.2M16 4.4Q14.7 4.4 13.9 4.7M21.2 3.9L23.1 3.5M21.2 4.2L22.8 4.7"/>`, CATS=[RUN,REAR,RUN+WHISK(0)+'<path d="M17 9.1L19.8 11.3L23.1 8.4"/>',REAR+WHISK(-2.6)];
 let visit=TEST?.cat??Math.floor(Math.random()*4); if(visit===saved.cat&&TEST?.cat===undefined) visit=(visit+1+Math.floor(Math.random()*3))%4; saved.cat=visit;
@@ -58,43 +58,42 @@ fill('gaits',GAITS); fill('actions',ACTIONS); fill('coats',COATS); fill('views',
 $('pawlist').innerHTML=[1,3,5,0,2,4].map(i=>`<button data-i="${i}"><i></i>${i&1?'Right':'Left'} ${NAMES[i].toLowerCase()}</button>`).join('');
 const mine=()=>picked.size?[...picked]:[0,1,2,3,4,5], same=k=>{ const a=mine(), v=PAWS[a[0]][k]; return a.every(i=>PAWS[i][k]===v)?v:null; };
 const SLIDERS={speed:()=>'speed',rise:()=>'lift',room:()=>'room',one:()=>S.tune};
-function mark(){ const look=same('look'), mood=same('mood'), press=(r,v)=>{ for(const b of $(r).children) b.setAttribute('aria-pressed',b.dataset.v===v); }; press('looks',look); press('pawlooks',look); press('moods',mood||'-'); press('lighting',S.tune); press('effects',S.tune); press('quals',S.qual); press('gaits',S.gait); press('actions',S.act); $('loop').setAttribute('aria-checked',!!S.loop); press('coats',S.coat); press('views',S.view); press('icons',String(S.icon)); $('rise').hidden=S.gait!=='slither';
+function mark(){ const look=same('look'), mood=same('mood'), press=(r,v)=>{ for(const b of $(r).children) b.setAttribute('aria-pressed',b.dataset.v===v); }; press('looks',look); press('moods',mood||'-'); press('lighting',S.tune); press('effects',S.tune); press('quals',S.qual); press('gaits',S.gait); press('actions',S.act); $('loop').setAttribute('aria-checked',!!S.loop); press('coats',S.coat); press('views',S.view); press('icons',String(S.icon)); $('rise').hidden=S.gait!=='slither';
   document.documentElement.dataset.look=S.look; $('fog').setAttribute('aria-pressed',S.fog);
-  const main={fine:'look',icon:'scene',designs:'paws'}[S.tab]||S.tab; for(const t of ['moves','look','fine','paws','designs','scene','icon']) $('p-'+t).hidden=S.asking||S.tab!==t; $('ask').hidden=!S.asking; for(const b of $('tabs').children){ const on=b.dataset.v===main; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; }
+  for(const t of ['main','settings']) $('p-'+t).hidden=S.tab!==t; $('ask').hidden=!S.asking; $('over').hidden=S.asking; for(const b of $('tabs').children){ const on=b.dataset.v===S.tab; b.setAttribute('aria-selected',on); b.tabIndex=on?0:-1; }
   for(const b of $('pawlist').children){ const i=+b.dataset.i, p=PAWS[i]; b.dataset.look=p.look; b.classList.toggle('off',p.hide); b.setAttribute('aria-pressed',picked.has(i)); }
   { const d=S.dz, X=d&&DESIGNS[d.id], some=picked.size&&picked.size<6; press('designs',d?.id); $('dznote').textContent=d?.id==='random'?'Tap Random again to reshuffle':d?.id==='traffic'?'Fire is red, gold is amber, blue is green':d?.id==='diagonal'?'Which corners burn?':d?.id==='odd'?'Which one is different?':some?'Changes only the paws you picked':X?.flip?'Flip swaps the two ends':X?.hold?'The paws keep changing':'Uses blue, gold and fire';
     if(d?.id==='split') $('dznote').textContent='Flip swaps the two sides';
     $('dzcorner').hidden=d?.id!=='diagonal'; $('dzodd').hidden=d?.id!=='odd'; for(const b of [...$('dzcorner').children,...$('dzodd').children]) b.setAttribute('aria-pressed',+b.dataset.v===d?.pos);
     $('dzflip').hidden=!X?.flip; $('dzrest').hidden=$('dzmove').hidden=!X?.hold; if(X?.hold){ $('holdR').min=X.min; $('holdR').value=d.hold; $('dzmove').querySelector('.val').textContent=d.hold+' s'; $('dzmove').classList.toggle('changed',d.hold!==X.hold); $('dzrest').textContent=d.rest?'Start':'Stop'; } }
   const n=picked.size, one=n===1?[...picked][0]:0, who=n===1?(one&1?'right ':'left ')+NAMES[one].toLowerCase()+(one>1?' paw':''):n===6||!n?'all six':n+' paws';
-  $('lookcap').textContent=n&&n<6?'Pick a look for her '+who:'Pick a look'; $('pawnote').textContent=n?'2. Give '+(n>1?'them':'it')+' a look, or a mood under Look':'2. Pick a look (none picked: changes all six)';
+  $('lookcap').textContent=n&&n<6?'Pick a look for her '+who:'Pick a look (changes all six)';
   $('pawhide').textContent=(mine().every(i=>PAWS[i].hide)?'Show ':'Hide ')+(n&&n<6?'picked':'all'); $('pawall').textContent=n===6?'Pick none':'Pick all';
   for(const b of [...$('lighting').children,...$('effects').children]){ const k=b.dataset.v; b.classList.toggle('changed',V[home(k)][k]!==defOf(k)); }
   for(const id in SLIDERS){ const k=SLIDERS[id](), t=TUNE[k], row=$(id), r=$(id+'R'), v=V[home(k)][k]; r.min=t.min||0; r.max=t.max; r.value=v; row.querySelector('label').textContent=(t.long||t.name)+(t.all===undefined&&new Set(PAWS.map(p=>p.look)).size>1?', '+{ghost:'blue',gold:'gold',fire:'fire'}[S.look]:''); row.querySelector('.val').textContent=v+'%'; row.classList.toggle('changed',v!==defOf(k)); const b=row.querySelector('.rs'); b.title='Reset to default ('+defOf(k)+'%)'; b.setAttribute('aria-label','Reset '+t.name); } }
 const tap=(row,f)=>{ for(const b of $(row).children) b.onclick=()=>{ f(b.dataset.v??+b.dataset.i); mark(); keep(); }; };
 const give=o=>{ leave(mine()); const back=picked.size||PAWS.every(p=>p.hide); S.look=o.look; for(const i of mine()) Object.assign(PAWS[i],o,back?{hide:false}:{}); };
-for(const r of ['looks','pawlooks']) tap(r,v=>give({look:v,mood:''})); tap('moods',v=>give({look:MOODS[v].look,mood:v}));
+tap('looks',v=>give({look:v,mood:''})); tap('moods',v=>give({look:MOODS[v].look,mood:v}));
 for(const r of ['lighting','effects']) tap(r,v=>S.tune=v); tap('quals',v=>{ S.qual=v; api.quality?.(); }); tap('pawlist',i=>{ if(!picked.delete(i)) picked.add(i); if(picked.has(i)) S.look=PAWS[i].look; });
 tap('coats',v=>{ S.coat=v; api.coat?.(); }); tap('views',v=>{ S.view=v; api.view?.(); });
 $('loop').onclick=()=>{ S.loop=!S.loop; mark(); keep(); };
 for(const r of ['gaits','actions']) tap(r,v=>{ if(v===S.move&&!ONCE.has(v)) return; S.move=v; if(PAWS.every(p=>p.hide)&&v!=='float') for(const p of PAWS) p.hide=false; if(/swipe|punch|clap|run6/.test(v)&&PAWS[0].hide&&PAWS[1].hide) PAWS[0].hide=PAWS[1].hide=false; api.move?.(); });
-const go_=t=>{ S.tab=t; S.asking=false; if(t==='moves'||t==='scene') picked.clear(); $('body').scrollTop=0; mark(); };
-for(const b of $('tabs').children) b.onclick=()=>go_(b.dataset.v); $('tabs').onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; const a=[...$('tabs').children], b=a[(a.indexOf(document.activeElement)+d+4)%4]; b.focus(); go_(b.dataset.v); };
+const at_={}, go_=t=>{ at_[S.tab]=$('body').scrollTop; S.tab=t; S.asking=false; mark(); $('body').scrollTop=at_[t]||0; };      // each tab keeps its place
+for(const b of $('tabs').children) b.onclick=()=>go_(b.dataset.v); $('tabs').onkeydown=e=>{ const d={ArrowRight:1,ArrowLeft:-1}[e.key]; if(!d) return; const a=[...$('tabs').children], b=a[(a.indexOf(document.activeElement)+d+2)%2]; b.focus(); go_(b.dataset.v); };
 fill('designs',Object.entries(DESIGNS).map(([k,d])=>[k,d.name])); $('dzcorner').innerHTML='<button data-v="0">Left front</button><button data-v="1">Right front</button><button data-v="-1">Random</button>';
 $('dzodd').innerHTML=[1,3,5,-1,0,2,4].map(i=>`<button data-v="${i}">${i<0?'Random':(i&1?'Right':'Left')+' '+NAMES[i].toLowerCase()}</button>`).join('');
 $('designs').append($('dzflip'),$('dzrest'));      // the ninth place in the grid: what the chosen design can do
 for(const b of $('designs').children) if(b.dataset.v) b.onclick=()=>{ design(b.dataset.v); mark(); keep(); }; for(const r of ['dzcorner','dzodd']) tap(r,v=>{ S.dz.pos=+v; if(+v>=0&&S.dz.id==='odd'&&!S.dz.who.includes(+v)) S.dz.who.push(+v); place(); paint(); });
 $('dzflip').onclick=()=>{ S.dz.flip=!S.dz.flip; paint(); mark(); keep(); }; $('dzrest').onclick=()=>{ S.dz.rest=!S.dz.rest; beat_=0; mark(); keep(); };
 $('holdR').oninput=()=>{ S.dz.hold=+$('holdR').value; mark(); }; $('holdR').onchange=keep; $('dzmove').querySelector('.rs').onclick=()=>{ S.dz.hold=DESIGNS[S.dz.id].hold; mark(); keep(); };
-$('todesigns').onclick=()=>go_('designs'); $('dzback').onclick=()=>go_('paws');
-tap('icons',v=>{ S.icon=+v; drawCat(); }); $('icon').onclick=()=>go_('icon'); $('iconback').onclick=()=>go_('scene'); $('fine').onclick=()=>go_('fine'); $('back').onclick=()=>go_('look');
+tap('icons',v=>{ S.icon=+v; drawCat(); });
 $('pawall').onclick=()=>{ if(picked.size===6) picked.clear(); else for(let i=0;i<6;i++) picked.add(i); mark(); };
 $('pawhide').onclick=()=>{ const off=mine().every(i=>PAWS[i].hide); for(const i of mine()) PAWS[i].hide=!off; mark(); keep(); };
 $('fog').onclick=()=>{ S.fog=!S.fog; mark(); keep(); api.fog?.(); };
 for(const id in SLIDERS){ const k=SLIDERS[id], r=$(id+'R'); r.oninput=()=>{ V[home(k())][k()]=+r.value; mark(); if(id==='rise') api.rise?.(); }; r.onchange=keep; $(id).querySelector('.rs').onclick=()=>{ if(V[home(k())][k()]===defOf(k())) return; V[home(k())][k()]=defOf(k()); mark(); keep(); if(id==='rise') api.rise?.(); }; }
-$('over').onclick=()=>{ S.asking=true; mark(); $('no').focus(); }; $('no').onclick=()=>{ S.asking=false; mark(); };
+$('over').onclick=()=>{ S.asking=true; mark(); $('ask').scrollIntoView({block:'nearest'}); $('no').focus({preventScroll:true}); }; $('no').onclick=()=>{ S.asking=false; mark(); };
 $('yes').onclick=()=>{ Object.assign(S,{look:'fire',move:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,icon:-1,loop:false,dz:null}); drawCat(); for(const p of PAWS) Object.assign(p,{look:'fire',mood:'',hide:false}); LOOKS.forEach((l,i)=>{ for(const k in V[l]) V[l][k]=TUNE[k].def[i]; }); for(const k in V.all) V.all[k]=TUNE[k].all;
-  delete saved.split; $('top').style.height=$('top').style.flex=''; $('app').classList.remove('sized'); go_('moves'); keep(); for(const f of ['coat','fog','quality','move','view']) api[f]?.(); };
+  delete saved.split; $('top').style.height=$('top').style.flex=''; $('app').classList.remove('sized'); picked.clear(); go_('main'); $('body').scrollTop=0; keep(); for(const f of ['coat','fog','quality','move','view']) api[f]?.(); };
 const showTips=on=>{ $('tips').hidden=!on; $('help').setAttribute('aria-expanded',on); if(!on&&!saved.tips){ saved.tips=1; keep(); } };
 if(!matchMedia('(pointer:coarse)').matches) $('zoomtip').textContent='Scroll'; $('help').onclick=()=>showTips($('tips').hidden); $('gotit').onclick=()=>showTips(false);
 mark(); keep();
