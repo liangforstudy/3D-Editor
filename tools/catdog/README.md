@@ -68,6 +68,18 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - With reduced motion on: no idles and no dizziness by themselves; in Tune they start paused.
 - Test: `node tools/catdog/open/moves-check.mjs [folder]`, about 6 minutes.
 
+## Pictures before and after a change
+`pictures.mjs` takes 59 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
+```
+node tools/catdog/pictures.mjs take before ../3d-editor/cat-dog   # the live page, from a checkout of main (or leave it out: out/page)
+node tools/catdog/pictures.mjs take after                         # out/page, after your change and page.mjs
+node tools/catdog/pictures.mjs compare before after               # names what differs; out/pictures/after/changed.jpg shows it side by side
+```
+- `ONLY=first,cats` takes or compares only those stories; `list` names them. `all.jpg` in each folder has all pictures of it.
+- An unchanged page gives the same pictures every time (checked 2026-12-29, three runs), so **every difference is real**. A turntable 1 cm to the side is found. Take before and after on the same computer.
+- The page runs on a clock of its own and only the frames that are looked at are drawn. So this says nothing about speed, stutter or flicker between two moments.
+- It presses the real buttons. What it knows of the page's insides is in `HOOKS` and the lines below it. When code moves, change it there and leave the moments alone, or before and after can't be compared.
+
 ## The controls: where new things go
 (the user, 2026-12-28: "the ui will get more cluttered the more we add stuff on it, can you tidy it up") Laid out like the spirit paws page, the same in all three scenes. The player (scrubber, Play, Slow, Loop) is always there. Everything else sits in one of the tabs:
 - **Moves:** poses and animations. A new animation is one more button in the Move row, three to a line; its own options get a row with a short name in front, like Hand.
