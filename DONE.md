@@ -11,7 +11,8 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 - [x] The timeline, the buttons and the settings start closed. The gear at the bottom left opens them, and the cross in the same place closes them. Closing also presses play
 - [x] A floating button at the bottom right, "On two feet" / "On four legs": it offers the one he isn't on
 - [x] Now and then, while he is up and left alone, a hint at the top left says you can poke him. It waits longer after a poke
-- [x] Once he is up it says "He Stands!", with what he is doing in small under it ("Idling"). With the hints hidden, "Getting up" still shows while he gets up
+- [x] Just after he gets up it says "Stabilising" while "Idle once he is up" is on (with it off: "On two feet!" or "He's up!")
+- [x] Then it says "He Stands!", with what he is doing in small under it ("Idling"). With the hints hidden, "Getting up" still shows while he gets up
 - [x] Steering him while he adjusts himself (from the trained brain to the drawn idle) also says to hold on
 - [x] "Hide hints on the picture" is off again for everyone, also where it was on
 
