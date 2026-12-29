@@ -1,5 +1,9 @@
 # Done
 
+## The round button says what he prefers (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] "On four legs" / "On two feet" is now "Prefers: on 4 legs" / "Prefers: on 2 legs". It shows what he is set to now, and a tap swaps it. Before, it showed what a tap would do
+
 ## Character Merger: the Mirror (2026-12-29)
 On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/), two Thin cats, 1st time.
 - [x] Each thinks he is looking in a mirror: a fright with thick tails, a paw up, a head tilt, a wave that the other one does too late, both squint
