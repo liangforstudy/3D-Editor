@@ -25,7 +25,7 @@ Two pages, one inside the other. `index.html` is the opening. It loads `app.html
 ## The new shape
 One page, one canvas, one renderer. Five parts, each in a file of its own.
 
-1. **Stage** (`stage/stage.js`): the only renderer, scene, camera, lights, floor and turntables. Knows nothing about cats. A **room** is an entry in `ROOMS` (colours, lights, fog, floor, props); `stage.room(name, seconds)` changes it for real. The camera has named **shots** in `SHOTS` (choose, merge, party, mix, sit) and glides between them. The menus tell it how much of the window they cover (`setViewOffset`, as now).
+1. **Stage** (`stage/stage.js`): the only renderer, scene, camera, lights, floor and turntables. Knows nothing about cats. **One room with two lighting profiles (the user):** `LIGHTS.dark` from the turntables and the merge, `LIGHTS.light` from today's Mix. A profile is the colours, lights, fog and floor colour; `stage.light(name, seconds)` glides from one to the other. `HERE` and `THERE` in `scene.js` already hold both sets of numbers. Props, like the turntable, are separate from the light: `stage.prop('turntable', on)`. The camera has named **shots** in `SHOTS` (choose, merge, party, mix, sit) and glides between them. The menus tell it how much of the window they cover (`setViewOffset`, as now).
 2. **Cast** (`stage/cast.js`): one list of characters (name, file, size, what he wears) and one of pairs (what they can do: film, 1 head, mix, fold; how the line runs; what the words say). Everything else asks this list. It replaces the five places above.
 3. **Bodies** (`stage/bodies/*.js`): the three kinds of model, each behind the same few functions, all in the one scene:
    `load(pair)`, `show(on)`, `at(state)` (put him exactly there), `stance()` (where he stands and how, for handing over), `free()`.
@@ -38,7 +38,8 @@ One page, one canvas, one renderer. Five parts, each in a file of its own.
 
 | To add | Do this |
 |---|---|
-| a room | one entry in `ROOMS` |
+| a lighting profile | one entry in `LIGHTS` |
+| something in the room | one prop with its own switch |
 | a character or a pair | one entry in the cast, and his files |
 | an idle | one entry in `CLIPS` (`moves.js`, as now) |
 | a merge like the Mirror or the Impostor | one script file, named in the pair |
@@ -51,13 +52,14 @@ Each step leaves the live page working and is published by itself. Show the user
 - [ ] **0. Pictures to compare with.** A script that saves the page at about 25 fixed moments: choosing, every merge at a few seconds, Mix at -100, -50, 0, 50, 100, the three poses, half a fold, both absorbs. Run it before and after every step. Without this you won't see what you broke
 - [ ] **1. One cast.** `cast.js` for `PAIRS`, `WHO`, `needs`, the names and the words. No change to be seen
 - [ ] **2. One stage.** `stage.js`. The turntables and the whole bodies move onto it: their rooms are already the same, so this is the easy half. The page inside the page still does Mix
-- [ ] **3. Mix moves in.** `startSlide` becomes `halves.js`, on the same stage, in the same room as the merge. The iframe and the crossfades go: `G.shot`, `HERE`, `THERE`, `land`, `pull`, `toMix` and `fromMix` become camera moves. This is the big one
+- [ ] **3. Mix moves in.** `startSlide` becomes `halves.js`, on the same stage, in the same room as the merge, with the lighting switch and the turntable switch. The iframe and the crossfades go: `G.shot`, `HERE`, `THERE`, `land`, `pull`, `toMix` and `fromMix` become camera moves. This is the big one
 - [ ] **4. One director and one set of menus.** Delete what steps 2 and 3 left behind
-- [ ] **5. Prove it.** Add one small thing using only the lists, such as a second room, and write down in the README how it went
+- [ ] **5. Prove it.** Add one small thing using only the lists, such as a third lighting profile, and write down in the README how it went
 
 ## Watch out for
 - **Hand-overs must be exact.** The three models only match at certain moments: the turntable character and the merge's first moment (`bake.mjs` catches it from the scene's own shader), and the merged body standing with Mix at 0. Swap there and only there, in one frame. If two models are visible together they flicker.
-- **The skins look different in the two rooms today**, because the light does. When Mix moves into the merge's room, compare the fur and the white with the pictures from step 0 and ask the user, don't tune by yourself.
+- **The skins look different in the two rooms today**, because the light does. Both profiles are kept, so each has something to match: Mix in `light` against today's Mix, the merge in `dark` against today's merge. New are the merge in `light` and Mix in `dark`: show the user those.
+- **Without the turntable the floor must come up to the feet.** Today the merge's floor lies 5 cm lower and `aim` lifts it on the way to Mix. Feet, seats and tails stay where they are, only the floor moves.
 - **The graphics chip's limits.** The whole bodies use 13 of 16 attributes and the fold 15. Nothing can simply be added per point.
 - **Programs are compiled in the background** (`WARM` in `open/heavy.js`), or the turntables stutter on a GTX 1050. One renderer means all of them are compiled in the same one: keep it gentle, one model a frame.
 - **Memory (iPhone).** The iframes also cleaned up: removing one freed everything. Now every body needs a real `free()`. Load one pair at a time, keep Light mode and the way it switches itself on after a crash. Before, on 2026-12-28: about 465 MB at most while loading, then 230 to 380 MB. It must not get worse.
@@ -77,12 +79,16 @@ Each step leaves the live page working and is published by itself. Show the user
 
 ## Done when
 - One canvas and one renderer on the page, whichever pair is chosen, and no iframe.
-- Going from choosing to Mix and back never changes the room unless the user asks for another room.
-- The pictures from step 0 match, apart from the light in Mix, which the user has seen and accepted.
+- Going from choosing to Mix and back never leaves the room. The two lighting profiles and the turntable switch work, and are remembered.
+- The pictures from step 0 match, each in its own profile.
 - All the page's tests pass: `absorb-check`, `thins-check`, `moves-check`, `check` (in `open/`), `mix-check`, `tabs-check`, `touch-check`. They reach into the iframe with `p.frames()`, so each needs changing in step 3: change how they find things, not what they expect. Together they take about 45 minutes here, so run them in the background.
 - The user has tried it on their iPhone and on the laptop with the GTX 1050.
 
-## Ask the user first
-1. **Which room?** Claude suggests the dark one with the wooden turntable, everywhere. The light grey one could stay as a second room to choose.
-2. **In Mix, does he keep standing on the wooden turntable,** also when he sits? Claude suggests yes: it is 2.4 m across, but check the feet and tails in both sitting poses.
-3. **Bust:** leave it in the old `app.html`, unlinked as now, or bring it into the new system at the end? Claude suggests leaving it.
+## Decided by the user (2026-12-29)
+- **One room with two lighting profiles,** the ones from both of today's rooms.
+- **The turntable can be hidden in Mix with a switch.**
+- **Bust stays as it is:** in the old `app.html`, not linked, not part of the new system. So keep `app.html` working for it.
+
+## Suggested by Claude, still to ask
+- **When which light?** Claude suggests a switch, Dark | Light, in Mix, starting on Dark so that nothing changes on the way in. The choice then holds everywhere, on the turntables too.
+- The turntable starts out shown in Mix, also when he sits. It is 2.4 m across, but check the feet and tails in both sitting poses.
