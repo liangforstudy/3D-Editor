@@ -25,7 +25,7 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 
 ## Flips, and coming down like Mixmo (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), wherever he idles on two feet or on four legs.
-- [x] "Flip forwards" and "Flip backwards". Forwards, slow or standing: a walkover. Backwards on two feet: a little backflip, with a crouch and a short jump. On four legs both ways are the same walkover. On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
+- [x] "Flip forwards" and "Flip backwards". Forwards, slow or standing: a walkover. Backwards on two feet: a little backflip, with a crouch and a short jump. On four legs forwards is a walkover, and backwards the same with a little hop. On two feet yellow ends up underneath and stays there; on four legs he goes all the way round and lands on four again
 - [x] Running: a handspring, with a moment in the air. On two feet it has half a twist, so he runs on the way he was going
 - [x] Taps queue up (+1 on the button), and flips the same way roll into each other
 - [x] He does one by himself now and then while "Wander about by himself" is on, about every half a minute
