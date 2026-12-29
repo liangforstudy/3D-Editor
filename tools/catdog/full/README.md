@@ -19,6 +19,8 @@ The third tab of the cat and dog page. The Bust tab stays as it was (the user, 2
 
 **The Mirror (2026-12-29)** is their 1st time: `mirror.js`, whose first lines say what happens when. `acting.mjs` puts it in the place of the cat and dog's 1st time when both are cats (`TWINS`). After the palms the hands go up between the chests (`folded`), so the flat arms are never seen. `puff` makes a tail thick. The other five animations are still the cat and dog's.
 
+**1 head (the user's idea, 2026-12-29), cat and dog only:** one absorbs the other. `absorb.js` is the script, once for winner and loser; `ab` in it says how far everything is. Scenes 6 (the cat wins) and 8 (the dog wins); 7 and 9 are the same backwards and faster, for pulling apart (`PLAY`). They become one body as always, then the winner's side of the line grows (`uEdge`), his missing arm and leg lie exactly on the loser's and take over from the top down (`uRing`), and the loser's head shrinks inside his. The glasses have a matrix of their own on the way from one face to the other (`uGlass`, `FIT`): they never fly (the user). `prep.mjs` marks them in `K` and gives arms their length in `T`; files made before that don't work with it.
+
 A video of one animation: `FULL=two-thins node tools/catdog/full/film.mjs out.mp4 0`.
 
 ## Checks

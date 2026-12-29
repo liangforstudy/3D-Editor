@@ -11,7 +11,7 @@ try{ const n=localStorage.getItem(KEY+'-2'), old=localStorage.getItem(KEY); if(n
 const save=()=>{ try{ localStorage.setItem(KEY+'-2',JSON.stringify(F)); }catch{} };
 const past=[], next=[]; const mark=()=>{ past.push(JSON.stringify(F)); if(past.length>100) past.shift(); next.length=0; };
 const step=(a,b)=>{ if(!a.length) return; b.push(JSON.stringify(F)); F=JSON.parse(a.pop()); save(); show(); };
-const now=()=>cur*2+part, WHO=()=>NAME[cur]+', '+(part?'pull apart':'merge'), end=()=>(len[now()]||1)-.001, one=k=>F[LS[k]][now()];
+const now=()=>cur*2+part, WHO=()=>NAME[cur]+', '+(part?'pull apart':'merge'), end=()=>(len[now()]||1)-.001, OFF=[{v:40},{v:0}], one=k=>F[LS[k]][now()]||OFF[k]; // the animations after the first six (1 head) have no settings of their own
 const val=(o,t)=>{ const K=o.k; if(!K) return o.v; let i=K.length-1; while(i>0&&K[i][0]>t) i--; const a=K[i],b=K[i+1]; if(!b||t<=a[0]||a[2]===2) return a[1]; let u=(t-a[0])/(b[0]-a[0]); if(a[2]) u=u*u*(3-2*u); return a[1]+(b[1]-a[1])*u; };
 const NEAR=.02, here=o=>o.k?o.k.findIndex(a=>Math.abs(a[0]-pos)<=NEAR):-1;
 const put=(o,v)=>{ if(!o.k){ o.v=v; return; } const i=here(o); if(i>=0) o.k[i][1]=v; else { let p=o.k.findLast(a=>a[0]<pos); o.k.push([pos,v,p?p[2]:0]); o.k.sort((a,b)=>a[0]-b[0]); } };
@@ -26,10 +26,10 @@ const draw=k=>{ const c=$('l'+k), o=one(k); if(c.hidden||!ready) return; const d
 const follow=()=>{ const n=now(); for(let k=0;k<2;k++){ const o=one(k), v=Math.round(val(o,pos)), m=here(o); $('i'+k).value=v; $('n'+k).textContent=v+'%'; if(!o.k) continue; draw(k); if(k!==act) continue; $(`k${k}a`).setAttribute('aria-pressed',m>=0); $(`k${k}a`).setAttribute('aria-label',m>=0?'Remove this keyframe':'Add a keyframe here'); $(`k${k}p`).disabled=!o.k.some(a=>a[0]<pos-NEAR); $(`k${k}n`).disabled=!o.k.some(a=>a[0]>pos+NEAR); for(let q=0;q<3;q++){ $(`k${k}${q}`).disabled=m<0; $(`k${k}${q}`).setAttribute('aria-pressed',m>=0&&o.k[m][2]===q); } } };
 const show=()=>{ const n=now(); for(let i=0;i<3;i++) $('t'+i).setAttribute('aria-pressed',i===cur);
   const word=o=>o.k?'◆':o.v, on=o=>o.k||o.v;
-  for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); $('v'+k).textContent=on(F.s[m])||on(F.w[m])?`Squash ${word(F.s[m])} · Waves ${word(F.w[m])}`:'Off'; }
-  for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); const d=DEF[LS[k]][n], to=d.k?'its keyframes':d.v+'%'; $('b'+k).title=`Reset to default (${to})`; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to ${to}`); $('r'+k).classList.toggle('changed',!same(o,d)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
+  for(let k=0;k<2;k++){ const m=cur*2+k; $('p'+k).setAttribute('aria-pressed',k===part); if(!F.s[m]) continue; $('v'+k).textContent=on(F.s[m])||on(F.w[m])?`Squash ${word(F.s[m])} · Waves ${word(F.w[m])}`:'Off'; }
+  for(let k=0;k<2;k++){ const o=one(k); $('i'+k).setAttribute('aria-label',WHAT[k]+', '+WHO()); $('w'+k).setAttribute('aria-pressed',!!o.k); $('w'+k).setAttribute('aria-label',`Keyframes for ${WHAT[k]}`); const d=DEF[LS[k]][n]||OFF[k], to=d.k?'its keyframes':d.v+'%'; $('b'+k).title=`Reset to default (${to})`; $('b'+k).setAttribute('aria-label',`Reset ${WHAT[k]}, ${WHO()}, to ${to}`); $('r'+k).classList.toggle('changed',!same(o,d)); $('l'+k).hidden=!o.k; $('k'+k).hidden=!o.k||k!==act; }
   $('undo').disabled=!past.length; $('redo').disabled=!next.length;
-  $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('tuning').textContent=WHO(); $('hint').textContent=on(F.w[n])?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
+  $('din').setAttribute('aria-pressed',F.d[n]>0); $('dout').setAttribute('aria-pressed',F.d[n]<0); $('tuning').textContent=WHO(); $('hint').textContent=on(one(1))?'In rolls towards the line, Out rolls away from it.':'Skin waves are off here. Turn them up to see the direction.'; follow(); dirty=true; };
 // picking an animation or a direction plays it from the start, so you see it at once
 const go=(t,k)=>{ cur=t; part=k; pos=hold=0; show(); play(true); };
 const way=d=>{ mark(); F.d[now()]=d; save(); go(cur,part); };
@@ -59,7 +59,7 @@ const loop=T=>{ requestAnimationFrame(loop); if(o.root.hidden){ last=T; return; 
   const n=now(), E=end(); glide(dt);
   if(playing&&!drag){ if(pos<E){ pos=Math.min(E,pos+dt*(slow?.35:1)); dirty=true; } else if(!again||o.done){ play(false); const f=o.done; o.done=null; if(f){ [again,slow]=o.was; f(); } } else if((hold+=dt)>.7) pos=hold=0; } // the end stays up for a moment
   if(o.adapt) sharp(T);
-  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; S.SQUASH[n]=val(F.s[n],pos)/100; S.WAVES[n]=val(F.w[n],pos)/100; S.WAVEDIR[n]=F.d[n]; S.frame(start[n]+pos); follow(); $('lab').textContent=S.SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
+  if(!dirty) return; dirty=false; if(!drag) seek.value=pos/E; S.SQUASH[n]=val(one(0),pos)/100; S.WAVES[n]=val(one(1),pos)/100; S.WAVEDIR[n]=F.d[n]||1; S.frame(start[n]+pos); follow(); $('lab').textContent=S.SCENES[n][1]+' · '+pos.toFixed(2)+' s'; };
 // the turntable: one finger turns and tilts it, two fingers zoom
 // Full body only: a picture that can't keep up is drawn a little less sharp while it moves, and sharp again once it stands still.
 let fullSize=null, coarse=0, slowFor=0, movedAt=0, lastT=0, drew=false; const SIZES=[1,.8,.65], sharp=T=>{ const gap=T-lastT; lastT=T; const to=k=>{ coarse=k; slowFor=0; S.resize(Math.round(fullSize[0]*SIZES[k]),Math.round(fullSize[1]*SIZES[k])); dirty=true; };
@@ -81,6 +81,6 @@ $('front').onclick=()=>{ spin=0; Object.assign(O,HOME); see(); };
 try{ await new Promise(r=>setTimeout(r,30)); o.redraw=()=>{ dirty=true; };
   // for the opening: stand at the first moment of an animation, play one through once at its own speed, jump to its end
   o.hold=(t,k)=>{ go(t,k); play(false); spin=0; Object.assign(O,HOME); see(); }; o.run=(t,k,f)=>{ o.was=[again,slow]; slow=false; o.done=f; go(t,k); }; o.skip=()=>{ if(o.done){ pos=end(); play(true); dirty=true; } }; o.test={at:(t,k,x)=>{ cur=t; part=k; again=false; play(false); pos=Math.min(x,end()); hold=0; show(); },O,see}; const size=()=>{ const w=$('stage').clientWidth, h=$('stage').clientHeight, d=Math.min(2,devicePixelRatio||1,1400/Math.max(w,h)); return w&&h?[Math.round(w*d),Math.round(h*d)]:null; }; fullSize=size()||[600,600]; S=await o.start($('cv'),...fullSize,O,F); const fit=()=>{ const z=size(); if(!z) return; fullSize=z; S.resize(...z.map(x=>Math.round(x*SIZES[coarse]))); S.frame(start[now()]+pos); dirty=true; /* drawn at once: a new size clears the picture, and waiting for the next frame shows as a flicker (the user's fix) */ };
-  for(let i=0,t=0;i<6;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; if(o.quiet){ playing=false; S.frame(0); } show(); new ResizeObserver(fit).observe($('stage')); }
+  for(let i=0,t=0;i<S.SCENES.length;i++){ start[i]=t; len[i]=S.SCENES[i][0]; t+=len[i]; } msg.textContent=''; ready=true; if(o.quiet){ playing=false; S.frame(0); } show(); new ResizeObserver(fit).observe($('stage')); }
 catch(e){ console.error(e); msg.textContent=/downloaded/.test(e?.message)?e.message:"The 3D library couldn't load.\nCheck your connection, then reload the page."; }
 requestAnimationFrame(loop);
