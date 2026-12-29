@@ -131,11 +131,13 @@ Not started. Thin cat + Dalmatian first.
 - The winner looks the same as before. He looks down at his body and feels it, then looks at us in confusion. Then the words: "CONGRATULATIONS! You absorbed cat!" Just "cat", not "Thin cat". No burp.
 - The joke: **if the cat wins, he took the Dalmatian's glasses**. They don't fly or fall: while the heads go through each other, the rims pass through too and end up cleanly on the cat, straight and fitting.
 - **The Mix slider works with 1 head too.**
+- With the slider in the middle he has a **half-and-half face with a line down the middle**, not one new mixed face.
 - **An option on the merged page separates only the heads**: the body stays one.
+- **Glasses can be turned on and off, for the cat and for the dog.**
 
 **Suggested by Claude, not decided**
 - The loser notices while he sinks in. Arm, leg and tail first, the head last.
-- With 1 head the line runs down the middle of the face: Divide at hard gives half a cat face and half a dog face, at soft they blend.
+- Glasses start on for the Dalmatian and off for the cat. If the cat wins, the merge itself switches his on and the Dalmatian's off. On a half-and-half face each half follows its own switch, so there can be half a pair.
 - The option is a switch in Moves, 1 head | 2 heads, that also brings the heads back together.
 - Pull apart: the loser pops back out, annoyed. If the cat won, the Dalmatian takes his glasses back.
 - Two Thins: "You absorbed... yourself?"
