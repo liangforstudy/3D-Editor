@@ -12,7 +12,7 @@ const splash=document.getElementById('splash'), got={}; let built=0, shown=0; if
 const bar=()=>{ const k=Object.values(got); shown=Math.max(shown,.7*(k.length?k.reduce((a,b)=>a+b)/k.length:1)+.3*built/PIECES.length); splash.querySelector('i').style.width=shown*100+'%'; splash.querySelector('#bar').setAttribute('aria-valuenow',Math.round(shown*100)); };
 const breathe=()=>STILL?0:new Promise(r=>{ requestAnimationFrame(()=>setTimeout(r)); setTimeout(r,100); });   // lets the bar be drawn between two heavy pieces; the timer is for a tab in the background, which gets no frames
 // The characters download from the first moment, while the room is being built. SIZE is for servers that don't say how much is coming.
-const SIZE={dog:3.41e6,cat:4.56e6}, bytes={}, down=async n=>{ const r=await fetch(`models/${n}.glb?v=2`); if(!r.ok) throw Error(`models/${n}.glb: ${r.status}`); const all=!r.headers.get('content-encoding')&&+r.headers.get('content-length')||SIZE[n], from=r.body.getReader(), parts=[]; let sum=0;
+const SIZE={dog:4.97e6,cat:4.56e6}, bytes={}, down=async n=>{ const r=await fetch(`models/${n}.glb?v=3`); if(!r.ok) throw Error(`models/${n}.glb: ${r.status}`); const all=!r.headers.get('content-encoding')&&+r.headers.get('content-length')||SIZE[n], from=r.body.getReader(), parts=[]; let sum=0;
   for(;;){ const {done,value}=await from.read(); if(done) break; parts.push(value); sum+=value.length; got[n]=Math.min(1,sum/all); bar(); } got[n]=1; bar(); return new Blob(parts).arrayBuffer(); };
 for(const n in SIZE) if(!ONLY||ONLY.includes(n)){ got[n]=0; bytes[n]=down(n); bytes[n].catch(()=>{}); }
 app.model=async n=>new GLTFLoader().parseAsync(await bytes[n],'models/');

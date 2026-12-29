@@ -8,7 +8,7 @@ import {MeshoptSimplifier as S} from 'meshoptimizer';
 import {build} from '../../../js/maths.js'; import {buildSkinned,cleanJoints} from '../../../js/rig.js'; import {cleanFinish} from '../../../js/finish.js';
 globalThis.FileReader??=class{ async readAsArrayBuffer(b){ this.result=await b.arrayBuffer(); this.onloadend(); } async readAsDataURL(b){ this.result='data:;base64,'+Buffer.from(await b.arrayBuffer()).toString('base64'); this.onloadend(); } };
 const HERE=path.dirname(fileURLToPath(import.meta.url)), ROOT=path.join(HERE,'../../..');
-const LIST=[{from:'dalmatian-dog',to:'dog',coarser:1.15,keep:.36,shapes:['Mouth shut']},{from:'thin-cat-open',to:'cat',coarser:1.15,keep:.3,shapes:['Mouth shut','Eyes closed']}];
+const LIST=[{from:'dalmatian-face',to:'dog',coarser:1.15,keep:.36,shapes:['Mouth shut','Eyes wide','Brow up L','Brow up R','Smile']},{from:'thin-cat-open',to:'cat',coarser:1.15,keep:.3,shapes:['Mouth shut','Eyes closed']}];
 await S.ready;
 // Every point that stays is one of the app's own, so its colour, joints and mouth shape stay exactly right.
 function thin(mesh,keep){ const g=mesh.geometry, P=g.attributes.position.array, N=g.attributes.normal.array, C=g.attributes.color.array, n=P.length/3, at=new Float32Array(n*6), ix=Uint32Array.from(g.index.array); if(ix.length<4500) return;
@@ -18,7 +18,7 @@ function thin(mesh,keep){ const g=mesh.geometry, P=g.attributes.position.array, 
   for(const k in g.attributes) g.setAttribute(k,cut(g.attributes[k])); for(const k in g.morphAttributes) g.morphAttributes[k]=g.morphAttributes[k].map(cut); g.setIndex([...out].map(v=>to[v])); }
 const pack=(a,T,max)=>new THREE.BufferAttribute(T.from(a.array,x=>Math.round(Math.max(-1,Math.min(1,x))*max)),a.itemSize,true);
 for(const c of LIST.filter(c=>!process.argv[2]||c.to===process.argv[2])){
-  const r=JSON.parse(fs.readFileSync(path.join(ROOT,'examples',c.from+'.json'))); delete r.poses; delete r.animations;
+  const r=JSON.parse(fs.readFileSync(path.join(ROOT,'examples',c.from+'.json'))); delete r.poses; delete r.animations; delete r.expressions;
   { const later=new Set((r.shapes||[]).flatMap(s=>s.grow?.parts||[])); r.parts=r.parts.filter(p=>!later.has(p.name)); }   // parts only a slider brings in, like the Thin cat's tears
   const all=(r.shapes||[]).map(s=>s.name); r.shapes=(r.shapes||[]).filter(s=>c.shapes.includes(s.name)); if(!r.shapes.length) delete r.shapes;
   const k=c.coarser; r.detail=(r.detail??.01)*k; for(const p of r.parts){ if(p.detail) p.detail*=k; if(p.fine) p.fine.detail*=k; }

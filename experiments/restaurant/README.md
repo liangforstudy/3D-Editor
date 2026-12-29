@@ -14,7 +14,7 @@ A Dalmatian in a high-class restaurant raises his arm to call a waiter, menu in 
 
 **Files:** `layout.js` says where everything stands and holds the shared colours. `main.js` is the page. Every other piece has a `make(app)`: `room*.js`, `curtains.js`, `chairs.js`, `table.js`, `cloth*.js` (the simulation is `cloth-sim.js`), `draped-table.js` (background tables), `menu.js`, `dog.js` and `cat.js`.
 
-**The characters** are the app's own Dalmatian and Thin cat (`examples/dalmatian-dog.json`, `examples/thin-cat-open.json`), only posed. `tools/make-characters.mjs` writes `models/*.glb` from them, with fewer triangles where it doesn't show. The cat sleeps with his own eyelids: his **Eyes closed** slider from the app, all the way.
+**The characters** are the app's own Dalmatian and Thin cat (`examples/dalmatian-face.json`, `examples/thin-cat-open.json`), only posed. `tools/make-characters.mjs` writes `models/*.glb` from them, with fewer triangles where it doesn't show. The dog's hopeful look is `FACE` in `dog.js`. The cat sleeps with his own eyelids: his **Eyes closed** slider from the app, all the way.
 
 **After changing a character in the app**, he does not change here by himself: run `make-characters.mjs`, raise `?v=` in `main.js` so phones don't keep the old file, and take `picture.jpg` again (the experiments page and the splash both show it):
 `node experiments/restaurant/tools/shot.mjs /tmp/p.png --size 1200x822 --cam .09,1.4,2.3 --at .02,.95,-.62 --fov 38`, then save it as `picture.jpg`.

@@ -20,9 +20,12 @@ export const RECIPES={
 };
 RECIPES.raised={...RECIPES.other,arms:{R:{...RECIPES.other.arms.R,fingers:[-.35,1,.05],curl:-22},L:{collar:[0,-14,-6],to:[.17,.795,.31],pole:[1,-.1,-.4],fingers:[-.12,-.05,1],palm:[0,-1,-.05],curl:0,share:.5}},menu:{hand:'R',at:[.1571,-.0024,.048],spine:[.7,0,.7],out:[-.7,0,.7],open:6,tassel:42}};
 
+// His face while he calls, from the app's face sliders (0 to 1): hopeful, one brow higher than the other. Same in every pose. A slider used here must also be in the list in tools/make-characters.mjs.
+const FACE={'Smile':.7,'Eyes wide':.45,'Brow up L':.6,'Brow up R':1};
+
 export async function make(app){
   const {scene:group}=await app.model('dog'), bone={}, mouths=[];
-  group.traverse(o=>{ if(o.isBone) bone[o.name]=o; if(o.isMesh){ o.castShadow=o.receiveShadow=true; o.frustumCulled=false; if(o.morphTargetDictionary?.['Mouth shut']!==undefined) mouths.push(o); } });
+  group.traverse(o=>{ if(o.isBone) bone[o.name]=o; if(o.isMesh){ o.castShadow=o.receiveShadow=true; o.frustumCulled=false; for(const n in FACE){ const i=o.morphTargetDictionary?.[n]; if(i!==undefined) o.morphTargetInfluences[i]=FACE[n]; } if(o.morphTargetDictionary?.['Mouth shut']!==undefined) mouths.push(o); } });
   const seat=turn([0,DOG.turn/rad,0]), names=Object.keys(bone), rest={}, at={};
   group.updateMatrixWorld(true); for(const n of names){ rest[n]=bone[n].quaternion.clone(); at[n]=bone[n].getWorldPosition(V()); }   // at rest every bone's own axes are the world's
 
