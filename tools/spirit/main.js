@@ -97,10 +97,23 @@ $('yes').onclick=()=>{ Object.assign(S,{look:'fire',move:'float',view:'all',qual
 const showTips=on=>{ $('tips').hidden=!on; $('help').setAttribute('aria-expanded',on); if(!on&&!saved.tips){ saved.tips=1; keep(); } };
 if(!matchMedia('(pointer:coarse)').matches) $('zoomtip').textContent='Scroll'; $('help').onclick=()=>showTips($('tips').hidden); $('gotit').onclick=()=>showTips(false);
 mark(); keep();
-{ const h=$('split'), top=$('top'), app=$('app'), set=p=>{ top.style.height=p+'%'; top.style.flex='none'; app.classList.add('sized'); }; if(saved.split>=15&&saved.split<=85) set(saved.split); let id=null;
-  h.onpointerdown=e=>{ if(id!==null) return; id=e.pointerId; h.setPointerCapture(id); h.classList.add('dragging'); };
-  h.onpointermove=e=>{ if(e.pointerId!==id) return; const r=app.getBoundingClientRect(); saved.split=clamp((e.clientY-r.top)/r.height*100,15,85); set(saved.split); };
-  h.onpointerup=h.onpointercancel=e=>{ if(e.pointerId!==id) return; id=null; h.classList.remove('dragging'); keep(); }; }
+/* The divider. It starts slim, grows under a finger, and slims again at the next touch anywhere else.
+   Resizing never scrolls the menu: part scrolled, its rows stay where they are on the screen while the edge slides over them; at the very top, they move with the edge.
+   The place is worked out from where the drag began, so dragging there and back ends exactly where it started. */
+{ const h=$('split'), top=$('top'), app=$('app'), body=$('body'), PUSH=32, edge=()=>body.getBoundingClientRect().top, set=p=>{ top.style.height=p+'%'; top.style.flex='none'; app.classList.add('sized'); };
+  if(saved.split>=15&&saved.split<=85) set(saved.split); let id=null, off=0, moved=false, at=0, from=0;
+  // At the top of the menu the tall divider would cover the first row, so it pushes the rows down. The gap closes once no finger is down and scrolling has stopped
+  let pushed=false, held=false, timer=0;
+  const settle=()=>{ clearTimeout(timer); if(pushed) timer=setTimeout(()=>{ if(!pushed||held||!app.classList.contains('mini')) return; pushed=false;
+    const gone=Math.min(PUSH,Math.max(0,body.scrollTop)); if(gone){ const y=body.scrollTop; body.style.transition='none'; body.style.setProperty('--push',PUSH-gone+'px'); body.scrollTop=y-gone; body.offsetHeight; body.style.transition=''; }      // the part already scrolled away goes unseen
+    body.style.setProperty('--push','0px'); },180); };
+  const mini=on=>{ if(app.classList.contains('mini')===on) return; app.classList.toggle('mini',on); if(!on&&body.scrollTop<PUSH){ pushed=true; body.style.setProperty('--push',PUSH+'px'); } settle(); };
+  app.classList.add('mini'); body.addEventListener('scroll',settle,{passive:true});
+  for(const t of ['touchstart','touchend','touchcancel']) addEventListener(t,e=>{ held=e.touches.length>0; settle(); },{passive:true,capture:true});
+  document.addEventListener('pointerdown',e=>{ if(!h.contains(e.target)) mini(true); },true);
+  h.onpointerdown=e=>{ if(id!==null||e.button) return; id=e.pointerId; moved=false; off=e.clientY-h.getBoundingClientRect().top; body.style.overflowY='hidden'; at=body.scrollTop; from=edge(); mini(false); h.setPointerCapture(id); h.classList.add('dragging'); e.preventDefault(); };      // hidden: stops a scroll that is still gliding
+  h.onpointermove=e=>{ if(e.pointerId!==id) return; moved=true; const r=app.getBoundingClientRect(); saved.split=clamp((e.clientY-off-r.top)/r.height*100,15,85); set(saved.split); body.scrollTop=at>1?at+edge()-from:0; };
+  h.onpointerup=h.onpointercancel=h.onlostpointercapture=e=>{ if(e.pointerId!==id) return; id=null; h.classList.remove('dragging'); body.style.overflowY=''; if(moved) keep(); }; }
 
 let T; try{ T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'); }catch{ const m=$('msg'); m.textContent="Can't connect to download the 3D part. Check your internet, then try again."; const b=document.createElement('button'); b.textContent='Try again'; b.style.paddingInline='20px'; b.onclick=()=>location.reload(); m.append(b); }
 if(T) try{ start(T); }catch(e){ $('msg').hidden=false; $('msg').textContent='This device could not start the simulation: '+e.message; console.error(e); }

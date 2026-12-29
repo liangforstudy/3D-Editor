@@ -37,3 +37,6 @@ To update the live page, copy `out/spirit/index.html` to `spirit-paws-extras/ind
 
 ## Colour designs (2026-12-28)
 `DESIGNS` near the top of `main.js`: each gives every paw one of the three looks (`at`). Those with `hold` keep changing (`changes`), and `quick` makes their paws light and burn out faster. `S.dz` is the one in use, with the paws it runs (`who`). A look or mood picked by hand takes its paws out of it. In Run on 4 the smoke of her hands streams back like that of her other paws, with no pull of its own (the user's wish).
+
+## The divider (2026-12-29)
+Same as in the user's Pixel Art App and horse game: 44px under a finger (.25s), slim (12px, .42s) at the next touch anywhere else. Resizing never scrolls the menu: part scrolled, the rows stay still on the screen; at the top, they move with the edge.
