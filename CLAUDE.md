@@ -1,5 +1,7 @@
 # 3D Editor
 
+@AGENTS.md
+
 A browser sculpting app, used mostly on an iPhone. Static files, no build step. Where the files are: CONTRIBUTING.md. What every button does: docs/guide.md (keep it up to date when you add or change a feature).
 
 ## Making or fixing a character, or anything from a picture
@@ -15,7 +17,7 @@ The recipe format is in MATHS.md. How the app and its reference images work is i
 
 ## Changing the app
 - Before pushing, run only the tests for what you changed. See Tests below. `main` is the live site.
-- Fetch first: other sessions push here too.
+- **Always check upstream right before every push**, and before copying a built page into `main`: the steps are in AGENTS.md.
 - The user is an artist, not a coder. Explain in plain steps with the exact button names.
 
 ## Tests
