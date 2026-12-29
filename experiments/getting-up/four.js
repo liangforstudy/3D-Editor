@@ -80,7 +80,7 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
   function advance(){ if(cmd&&!G) setOff(); if(G) return go(); const out=idle.advance(); q=out; last=[...out]; if(idle.doing===0){ if(next){ if(idle.do(next)) next=null; } else if(api.S.wander&&(left-=DT)<=0){ left=7+9*rand(); const x=rand(); stroll(x<.55?'walk4':x<.75?'trot4':x<.87?'turn4':'run4'); } } return out; }
   return {start,advance,tail(i){ if(!G) return idle.tail(i); return tailState(tails[i],t); },
     do(m){ if(m in ROAM4){ if(idle.doing===1&&!G) return false; stroll(m); return true; } if(G&&m==='wag'){ G.wag=2.6; return true; } if(G){ auto=null; then=m; return true; } return idle.do(m); },
-    resume({v,gait,dir}){ last=[...q]; auto={m:'walk4',t:0,T:gait>1?1.2:.8,dir,go:1,gait,v}; setOff(); G.v=Math.min(v,TOP4); G.kind=gait; G.g=gait; G.at=GAITS[gait].at.slice(); G.m=.6; G.age=.3; },
+    resume({v,gait,dir}){ last=[...q]; cmd=null; auto={m:'walk4',t:0,T:gait>1?1.2:.8,dir,go:1,gait,v}; setOff(); G.v=Math.min(v,TOP4); G.kind=gait; G.g=gait; G.at=GAITS[gait].at.slice(); G.m=.6; G.age=.3; },
     halt(){ auto=then=next=null; },plays:m=>m==='wag',steer(c){ if(c){ if(!c.cruise) auto=then=next=null; cmd={dir:c.dir,go:1,gait:c.run?2:c.go>.75?1:0,v:c.v,cruise:c.cruise}; } else cmd=null; },
     get busy(){ return !G&&idle.doing===1; },get going(){ return G?{on:true,v:G.v,g:G.g,yaw:G.yaw,D:G.D,ph:G.ph}:{on:false,v:0,g:0,yaw:q?heading():0,D:1}; },get doing(){ if(!G) return idle.doing; const C=cmd||auto; return GOING4+(Math.abs(G.v)<.15&&Math.abs(G.om)>.2?3:G.g>1.5?2:G.g>.5?1:0); },get sigh(){ return G?0:idle.sigh; },get miss(){ return G?Math.max(...G.feet.map(f=>f.pull)):idle.miss; },get feet(){ return G?G.feet:idle.feet; },get inner(){ return idle; } };
 }
