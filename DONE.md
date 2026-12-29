@@ -1,5 +1,11 @@
 # Done
 
+## Character Merger: dizzy, and idles (2026-12-29)
+On the [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). The user's ideas.
+- [x] Spin a turntable fast and he gets dizzy when it slows down: he staggers with stars round his head, then shakes it off. The more he was spun, the longer it lasts
+- [x] While they wait to be chosen they breathe, blink and look about, and now and then do an idle: Ready to fight, Hands on hips, Big stretch, Wave hello, Claws. Whoever you switch to jumps with a fist up (Picked!)
+- [x] Tune, **On their own**: all seven to watch, with Play, Slow, Loop and the slider. Works for every pair, also Thin cat with the Medium sized cat
+
 ## The round button says what he prefers (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
 - [x] "On four legs" / "On two feet" is now "Prefers: on 4 legs" / "Prefers: on 2 legs". It shows what he is set to now, and a tap swaps it. Before, it showed what a tap would do
