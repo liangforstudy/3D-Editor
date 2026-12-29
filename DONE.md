@@ -1,5 +1,14 @@
 # Done
 
+## One speed that he keeps, and a reset button (2026-12-29)
+On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/).
+- [x] Slider "His speed", 0 to 2.4 m/s. The gait follows from it: walk, trot and run on four legs, walk and run on two. He keeps it until you change it. Walk, Trot, Run and Stand still set it
+- [x] Small moves play on top while he goes: yellow's on two feet, a good wag on four. They don't change his speed
+- [x] A move that needs him to stand (a bow, one foot up) stops him, and then he picks up the same speed again. By himself he only does those while he stands
+- [x] Flips forwards, changing between two feet and four, shoves and the joystick: afterwards he goes on at his speed
+- [x] The joystick is smooth too: the further out, the faster, and the gait follows
+- [x] "Reset menu settings", at the bottom of the settings. Two taps
+
 ## Getting up onto two feet with steady paws (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), the button for two feet. Both ways are drawn now; his own trained push wobbled on his feet all the way up ([numbers](experiments/training/LOG.md#21-getting-up-drawn)).
 - [x] Standing on four legs: up on one knee. A paw forward, the other knee down, yellow swings up, he gathers himself and pushes

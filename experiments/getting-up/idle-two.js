@@ -18,6 +18,7 @@ const LEGJ=Object.keys(REST);
 const STROLL={walk2:4,run2:.8,back2:1,turn2:1.5};
 // The two gaits; everything between them is a mix. v: metres a second. cycle: seconds for a left and a right step. down: the part of it a paw is on the floor (under a half there is a moment with no paw down at all). wide: how far each paw is from the middle line. high: how high a paw is lifted. sway: how far his weight goes over the standing paw. tilt: leaning forward. kick: how far yellow's legs swing. turn: radians a second. wag: how much livelier the tails get.
 const WALK={v:.62,cycle:1.04,down:.62,wide:.115,high:.075,sway:.034,tilt:.035,kick:.15,turn:1.5,wag:.25}, RUN={v:1.65,cycle:.72,down:.38,wide:.08,high:.125,sway:.012,tilt:.12,kick:.12,turn:2.4,wag:1};
+const TOP2=1.9;      // the fastest he goes on two feet
 const OUT={L:-1,R:1};      // which way yellow's hips turn to spread that leg outwards
 const WIND=.7;      // seconds of winding down for every second he looks back
 // How something was swaying: xs are its last positions, newest last, DT apart. x and v: where it is and how fast it goes now. Gives a sway that starts at exactly that place and speed.
@@ -104,16 +105,18 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
   function tidy(){ const [A,B]=feet.map(f=>mid(f.P)), d=[A[0]-B[0],A[1]-B[1]], fore=d[0]*e[0]+d[1]*e[1], side=d[0]*n[0]+d[1]*n[1]; if(Math.abs(fore)<=.03&&Math.abs(side-2*STAND.half)<=.05) return false; steps=[{i:fore>0?1:0,d:.4,beside:true,rest:0,only:true}]; return true; }
   // a move that is cut short fades out instead of snapping back
   function drop(){ ghost={o:lastO,t:0}; act=null; wag=[0,0]; doing=0; }
-  function going(o){ const A=G.auto; if(A) A.t+=DT; if(A&&A.t>A.T) G.auto=null; const C=G.cmd||(G.auto&&{dir:A.dir,go:A.m==='turn2'?0:1,run:A.m==='run2',back:A.m==='back2'});
+  function going(o){ const A=G.auto; if(A) A.t+=DT; if(A&&A.t>A.T) G.auto=null; const C=G.cmd||(G.auto&&{dir:A.dir,go:A.m==='turn2'?0:1,run:A.m==='run2',v:A.v,back:A.m==='back2'});
+    // His speed picks the gait: he runs from 1.05 m/s up, walks below 0.88, and in between keeps to the one he is in
+    const V=C?Math.min(TOP2,(C.v??(C.run?RUN.v:WALK.v))*C.go):0; if(V>1.05) G.jog=true; else if(V<.88) G.jog=false;
     let rem=C?wrap(C.dir-yaw):0; G.age+=DT; if(Math.abs(rem)>2.5&&Math.sign(rem)!==G.side) rem+=2*Math.PI*G.side; else if(Math.abs(rem)>.1) G.side=Math.sign(rem);      // right behind him either way round is as short: he keeps to the side he started with
     // Leaning. far: how much he still has to turn. His weight and yellow, up on top, tip towards where he wants to go before anything else moves: sideways, or back for something behind him. It eases off as he comes round. G.L: [forwards, to his left], on a soft spring.
     const far=C&&!C.back?ease((Math.abs(rem)-.12)/.75):0, aim=[Math.min(0,Math.cos(rem))*far*.9,(Math.abs(rem)>Math.PI/2?Math.max(.4,Math.abs(Math.sin(rem))):Math.abs(Math.sin(rem)))*G.side*far+(C?0:0)]; for(const a of [0,1]) for(let i=0;i<2;i++){ const h=DT/2, w=7.5; G.Lv[a]+=h*(w*w*(aim[a]-G.L[a])-2*.85*w*G.Lv[a]); G.L[a]+=h*G.Lv[a]; }
     if(A&&!G.cmd&&A.m==='turn2'&&Math.abs(rem)<.06) G.auto=null;
-    G.run+=clamp((C?.run&&Math.abs(rem)<1.2?1:0)-G.run,-DT*2.2,DT*1.6); G.m=clamp(G.m+DT*(C||Math.abs(G.v)>.12?1.8:-2.2),0,1);
+    G.run+=clamp((G.jog&&Math.abs(rem)<1.2?1:0)-G.run,-DT*2.2,DT*1.6); G.m=clamp(G.m+DT*(C||Math.abs(G.v)>.12?1.8:-2.2),0,1);
     // facing the wrong way he turns on the spot first, and sets off as he comes round
-    const want=C?(C.back?-.62:1)*C.go*(C.run?lerp(WALK.v,RUN.v,G.run):WALK.v)*clamp((Math.cos(rem)-.35)/.5,0,1):0; G.v+=clamp(want-G.v,-DT*(1.1+2.4*G.run),DT*(.9+1.6*G.run)); if(C?.go&&C.go<1&&want<G.v) G.v=Math.max(want,G.v-DT);
+    const want=C?(C.back?-.62*WALK.v:Math.min(V,lerp(1,TOP2,G.run)))*clamp((Math.cos(rem)-.35)/.5,0,1):0; G.v+=clamp(want-G.v,-DT*(1.1+2.4*G.run),DT*(.9+1.6*G.run)); if(C?.go&&C.go<1&&C.v===undefined&&want<G.v) G.v=Math.max(want,G.v-DT);
     const still=1-clamp(Math.abs(G.v)/.5,0,1), tw=Math.sign(rem)*Math.min(mix('turn')+.7*still,Math.abs(rem)*2.6)*ease((G.age-.12)/.45); G.om+=clamp(tw-G.om,-8*DT,8*DT); yaw+=G.om*DT; e=[Math.cos(yaw),Math.sin(yaw),0]; n=[-e[1],e[0],0];
-    const cyc=mix('cycle')*(1+(.12-.34*far)*still), down=mix('down'); G.ph=(G.ph+DT/cyc)%1; const stuck=feet.reduce((m,f)=>f.go?m:Math.max(m,(f.pull||0)-.003),0), held=1-clamp(stuck/.02,0,1); const slip=[0,1].map(a=>(e[a]*G.L[0]+n[a]*G.L[1])*.2*still*(C?.go||0)); for(const a of [0,1]) G.b[a]+=(e[a]*G.v+slip[a])*DT*held; G.held=held;
+    const cyc=mix('cycle')*(1+(.12-.34*far)*still)*lerp(1,clamp(Math.abs(G.v)/mix('v'),.6,1.3)**-.4,1-still), down=mix('down'); G.ph=(G.ph+DT/cyc)%1; const stuck=feet.reduce((m,f)=>f.go?m:Math.max(m,(f.pull||0)-.003),0), held=1-clamp(stuck/.02,0,1); const slip=[0,1].map(a=>(e[a]*G.L[0]+n[a]*G.L[1])*.2*still*(C?.go||0)); for(const a of [0,1]) G.b[a]+=(e[a]*G.v+slip[a])*DT*held; G.held=held;
     // a paw on the floor at the end of its reach holds him back until the other one is down, and that one hurries
     if(stuck>0) for(const f of feet) if(f.go&&f.go.t<f.go.d*.8) f.go.t+=DT*.7;
     const parts=feet.map((f,i)=>(G.ph+.5*i)%1), moving=C||Math.abs(G.v)>.1;
@@ -137,10 +140,19 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     // he has stopped: a last step or two bring his paws side by side
     if(!C&&Math.abs(G.v)<.04&&Math.abs(G.om)<.05&&!feet.some(f=>f.go)){ G.on=false; G.v=G.om=0; wag=[0,0]; G.fade=true; for(const f of feet) f.free=0; tidy(); doing=0; wait=1.2+2.5*rand(); if(G.then){ const m=G.then; G.then=null; wait=.5; G.next=m; } }
     return {at:W,v:rv}; }
+  // Things yellow does while blue just keeps going at the same speed. They play on top of the gait and fade in and out.
+  const PLAY={reach2:4.1,paddle2:5.4,look2:5,wag2:3.2,y2:4.4,x2:4.4,yp2:5.4,xp2:5.4};
+  const play=m=>{ G.play={m,t:0,s:rand()<.5?-1:1,r:rand()*.4,T:PLAY[m]}; G.rest=2.5+4.5*rand(); };
+  function playing(o){ if(G.cmd?.cruise&&!G.play&&(G.rest=(G.rest??2)-DT)<=0){ const ks=Object.keys(PLAY).filter(k=>k!==G.was); play(ks[Math.floor(rand()*ks.length)]); } const a=G.play; if(!a) return; a.t+=DT; G.was=a.m; const w0=wag, x={}, K=env(a.t,.7,a.T-1.5,.8);
+    if(a.m==='wag2'){ DO.wag2(a,x); wag=wag.map((v,i)=>Math.max(v,w0[i])); }
+    else if(a.m in {y2:1,x2:1}) for(const s of 'LR'){ for(const j of LEGJ) x['T'+j+s]=LONG[j]-REST[j]+(j==='hock'?-.15:0); x['ThipR'+s]=OUT[s]*(a.m==='y2'?.5:.68); }
+    else if(a.m in {yp2:1,xp2:1}) for(const [i,s] of ['L','R'].entries()){ const p=6.283*.7*a.t+Math.PI*i; x['ThipP'+s]=.42+.4*Math.sin(p); x['Tknee'+s]=-.42+.42*Math.sin(p-1.1); x['Thock'+s]=.1+.25*Math.sin(p-1.9); x['Ttoe'+s]=.25*Math.sin(p-2.5); x['ThipR'+s]=OUT[s]*(a.m==='yp2'?.36:.5); }
+    else DO[a.m](a,x);
+    for(const j in x) if(j[0]==='T') o[j]=lerp(o[j]||0,x[j],K); if(a.t>=a.T) G.play=null; }
   function choose(m){ if(m in ROAM){ last=m; stroll(m); return; } last=m; doing=FIRST+Object.keys(MOVES2).indexOf(m); act={m,t:0,s:rand()<.5?-1:1,r:rand()}; }
 
   function advance(){ t+=DT; const s=t+seed, o={}; let to=between(), pull=[0,0]; sigh=0; if(G.fade){ G.fade=false; ghost={o:lastO,t:0}; }
-    if(G.cmd&&doing!==FIRST-1&&!G.on) setOff(); const walk=G.on?going(o):null; if(!walk) G.m=Math.max(0,G.m-DT*2.2);
+    if(G.cmd&&doing!==FIRST-1&&!G.on) setOff(); const walk=G.on?going(o):null; if(walk) playing(o); else G.play=null; if(!walk) G.m=Math.max(0,G.m-DT*2.2);
     // his feet first
     if(steps.length&&!feet.some(f=>f.go)){ const p=steps[0], sore=feet.find(f=>f.pull>.003&&feet[1-f.i].down); if(sore&&!p.catch){ p.i=sore.i; p.rest=0; }      // a leg at the end of its reach steps at once
       p.rest=(p.rest||0)-DT; if(!(p.rest>0)){ steps.shift(); const f=feet[p.i], g=feet[1-p.i]; if(p.catch){ let h=heading(); const G=mid(g.P), w=((h[0]-G[0])*n[0]+(h[1]-G[1])*n[1])*f.side; const H=halfNow(); if(w<H) h=h.map((v,a)=>v+n[a]*f.side*(H-w)*.8); lift(f,at(f,h,H*.9),p.d,{high:.03,near:true}); steps.push(tread(1-p.i)); } else { const G=mid(g.P), a=(rand()-.5)*.06*(1.2-clamp(t/T,0,1)); lift(f,[0,1].map(k=>G[k]+n[k]*f.side*(2*halfNow()+.02*rand())+e[k]*a),p.d,{high:.03+.02*(1-clamp(t/T,0,1)),near:true}); f.trod=(f.trod||0)+1; if(!p.only&&(t<T*.8||!g.trod)) steps.push(tread(1-p.i)); } } }
@@ -184,9 +196,9 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     tails.forEach((T,i)=>{ T.now+=(wag[i]-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; for(let j=0;j<2;j++){ const d=DT/2, w=6; T.v+=d*(-w*w*T.off-2*w*T.v); T.off+=d*T.v; } const kk=ease(t/1.6); q[T.y]=g.amp*Math.sin(T.ph)+kk*.05*Math.sin(.31*s+i); q[T.p]=T.p0+T.off+kk*.05*Math.sin(.43*s+2*i)-.03*drag[0]*(i?1:-1)+clamp(G.k[1],-.4,.4)*(i?-1:1); });
     return shown=[...q]; }
 
-  return {start,advance,falling,tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
+  return {start,advance,falling,tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else if(m in PLAY) play(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
     // the joystick or the keys: dir is which way to go on the floor (radians), go how fast (0 to 1), run. null lets go
     // straight out of a flip: he is already on his way, so he carries on walking or running
-    resume({v,run}){ doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw}; setOff(); G.v=Math.min(v,run?RUN.v:WALK.v+.15); G.run=run?.8:0; G.m=.6; G.age=1; },
-    halt(){ G.auto=G.then=G.next=null; },steer(cmd){ if(cmd) G.auto=G.then=G.next=null; G.cmd=cmd; },get going(){ return {on:G.on,v:G.v,run:G.run,yaw,ph:G.ph,bob:G.bob,m:G.m}; },get busy(){ return doing===FIRST-1; },get doing(){ return doing; },get sigh(){ return sigh; },get miss(){ return miss; },get feet(){ return feet; },get dip(){ return dip; }};
+    resume({v,run}){ doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw,v}; setOff(); G.v=Math.min(v,TOP2); G.jog=run; G.run=run?clamp((v-.62)/.5,.5,1):0; G.m=.6; G.age=1; },
+    halt(){ G.auto=G.then=G.next=null; },plays:m=>m in PLAY,steer(cmd){ if(cmd&&!cmd.cruise) G.auto=G.then=G.next=null; G.cmd=cmd; },get going(){ return {on:G.on,v:G.v,run:G.run,yaw,ph:G.ph,bob:G.bob,m:G.m}; },get busy(){ return doing===FIRST-1; },get doing(){ return G.play?FIRST+Object.keys(MOVES2).indexOf(G.play.m):doing; },get sigh(){ return sigh; },get miss(){ return miss; },get feet(){ return feet; },get dip(){ return dip; }};
 }

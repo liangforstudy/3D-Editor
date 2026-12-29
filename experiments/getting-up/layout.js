@@ -22,11 +22,11 @@ export function makeLayout(host){
 
   // what goes where in New, in order. after: put it after that element, instead of at the end of the tab
   const plan=[]; const put=(to,els,after)=>{ for(const el of els) plan.push({el,to:$(to),after:after&&$(after),home:null}); };
-  put('n-moves',[$('going4'),$('going'),row('wander'),row('stroll')].reverse(),'mGo'); put('n-moves',[$('flips')],'mFlip'); put('n-moves',[$('moves2'),$('moves')],'mSmall');
+  put('n-moves',[row('pace'),$('going4'),$('going'),row('wander'),row('stroll')].reverse(),'mGo'); put('n-moves',[$('flips')],'mFlip'); put('n-moves',[$('moves2'),$('moves')],'mSmall');
   put('dTop',[$('bNew'),$('bSame'),$('bPush')]); put('n-drop',['age','power','floor','speed','quick','again'].map(row));
   Object.values(WAY_GROUPS).forEach((g,i)=>put('w'+i,Object.keys(g).map(k=>document.querySelector(`[data-way="${k}"]`))));
   put('n-replay',[$('track'),$('play'),$('bBook').parentElement]);
-  put('n-settings',[document.querySelector('.ui'),row('idle'),row('after'),row('look'),row('sore'),...[$('n-tip')].filter(Boolean),row('shake'),row('tilt'),row('who'),row('noHints')]);
+  put('n-settings',[document.querySelector('.ui'),row('idle'),row('after'),row('look'),row('sore'),...[$('n-tip')].filter(Boolean),row('shake'),row('tilt'),row('who'),row('noHints'),$('bReset')]);
   const bare=el=>el.querySelectorAll('.hapOv').forEach(o=>o.remove());      // the iPhone tick is put on again to suit the new place (index.html)
 
   let tab='moves', ways=false, shelf=false;
