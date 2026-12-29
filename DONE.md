@@ -1,5 +1,11 @@
 # Done
 
+## Character Merger: the Mirror (2026-12-29)
+On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/), two Thin cats, 1st time.
+- [x] Each thinks he is looking in a mirror: a fright with thick tails, a paw up, a head tilt, a wave that the other one does too late, both squint
+- [x] Palm to palm as on glass. The paws sink into each other and get stuck, and the two are drawn together
+- [x] Merged, they bump noses and jump back
+
 ## A flip on the run flows into the next step (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/). The user's idea: the legs on top keep their momentum.
 - [x] On two feet: the legs on top swing on through the landing and come back like a pendulum. They used to freeze (`WHIP` in `tumble.js`, `FLOW` in `idle-two.js`)

@@ -79,7 +79,7 @@ Each one is shown to the user before the next, on a test page. The live page cha
 - [ ] 3b. Full body merge for Thin cat + Medium sized cat
 - [ ] 4. Two of the same: Dalmatians, Thins, Mediums. The two cats' acting is below, in this order:
   - [x] 4a. The base merge for two Thins: whole bodies, stepping together, merging and pulling apart (2026-12-29, with the cat and dog's acting for now). Two Mediums get theirs with 4d
-  - [ ] 4b. Two Thins: Mirror
+  - [x] 4b. Two Thins: Mirror (2026-12-29). Their 3rd and 10th time and pulling apart still have the cat and dog's acting
   - [ ] 4c. Two Thins: Impostor, and the First time setting
   - [ ] 4d. Two Mediums: the sumo shove
   - [ ] 4e. Two Mediums: another version, later (the user). Idea open

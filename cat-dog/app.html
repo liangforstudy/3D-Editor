@@ -678,10 +678,37 @@ const prepareFull=({who,grid},T)=>{ const dec=(s,C)=>{ const u=atob(s), a=new Ui
   // how his own body faces, worked out once: before, the graphics chip did it for every point on every frame (the frame rate drop in the 1st time, seen by the user 2026-12-28)
   const D=a.aD=real(m.D); if(D.some(x=>x)){ const h=new T.BufferGeometry(), P=a.position.slice(); for(let i=0;i<P.length;i++) P[i]+=D[i]; h.setAttribute('position',new T.BufferAttribute(P,3)); h.setIndex(g.index); h.computeVertexNormals(); a.aN=h.attributes.normal.array; } else a.aN=a.normal;
   Object.assign(a,{color:dec(m.C,Uint8Array),aE:dec(m.E,Uint8Array),aM:real(m.M),aA:real(m.A),aJ:dec(m.J,Uint8Array),aW:dec(m.W,Uint8Array),aR:real(m.R),aT:dec(m.T,Int16Array).slice(),aK:dec(m.K,Uint8Array)}); o.both=both; o.full=full.length; o.low=low.length; return o; })}; };
+// Two Thins, the 1st time: the Mirror (the user liked it, 2026-12-29). Each thinks he is looking in a mirror that stands between them, at x = 0.
+// The same kinds of tracks as SC in ../../squish/film.mjs (faces) and BODY in scene.js (bodies), in seconds. The one on the right (D) does what the one on the left (C) does, a blink later, and once much too late.
+//  0.0 side by side   1.2 a glance   1.7 the fright   3.0 a closer look   4.2 paw up   5.3 heads tilt   6.5 a wave, and the late one   8.4 both freeze and squint
+//  9.6 palm to palm, as on glass   10.7 they sink in   11.0 they notice and pull   12.4 drawn together   16.9 one body   17.5 nose to nose
+const MIRROR=(()=>{ const late=(T,d)=>T.map(([t,...v])=>[t?t+d:0,...v]);
+ const C={out:[[0,0],[17,0],[17.6,.026],[17.72,.026],[17.98,.085],[18.5,.05],[19.2,0]],
+  lean:[[0,0],[1.7,0],[1.95,5],[2.8,3],[3.4,-3],[5.2,-3],[5.55,-25],[6.1,-25],[6.45,0],[8.2,0],[8.6,-8],[9.5,-8],[9.9,0],[11,2],[11.3,9],[12.3,7],[13.4,4],[17,8],[17.65,0],[18,6],[19.2,8]],
+  look:[[0,0],[1,0],[1.3,24],[1.65,30],[1.95,34],[3.4,42],[9.6,42],[10.9,36],[11.2,30],[11.7,44],[12.2,30],[12.8,24],[13.6,10],[15.4,6],[17,4],[17.55,33],[17.7,34],[17.98,22],[18.5,20],[19.2,3]],
+  nod:[[0,0],[1.6,2],[1.9,-9],[2.8,-5],[3.4,7],[5.2,4],[8.2,2],[8.7,10],[9.6,8],[10.7,8],[11,20],[11.45,17],[11.7,-4],[12.3,6],[13,-6],[14.4,9],[15.4,13],[16.6,6],[17.6,3],[17.72,4],[17.95,-7],[18.5,3],[19.2,5]],
+  shut:[[0,1],[1.7,1],[1.9,.15],[2.6,.35],[3.2,1],[10.95,1],[11.2,.1],[12.2,.2],[13.4,.05],[14.6,.5],[15.6,.9],[16.8,1],[19.2,1]],
+  ear:[[1.65,0],[1.85,1],[2.9,.7],[3.6,.15],[8.3,.1],[8.7,.45],[9.7,.2],[10.9,.2],[11.15,1],[13.6,.8],[17,.35],[17.65,.1],[17.9,1],[18.5,.5],[19.2,.35]],
+  eye:[[1.6,0],[1.82,1],[2.8,.8],[3.3,-.3],[4.2,0],[8.3,0],[8.65,-.6],[9.5,-.55],[9.9,0],[10.95,0],[11.12,1],[13.4,.9],[14.8,0],[15.6,-.4],[16.6,0],[17.7,0],[17.85,.9],[18.3,.5],[18.8,0]]};
+ const D={...Object.fromEntries(Object.entries(C).map(([k,T])=>[k,late(T,.09)]))};
+ // he alone finds out first that something is wrong with this mirror
+ D.lean=[[0,0],[1.79,0],[2.04,5],[2.89,3],[3.49,-3],[5.4,-3],[5.75,-25],[6.3,-25],[6.65,0],[8.2,0],[8.6,-8],[9.5,-8],[9.9,0],[11.1,2],[11.4,9],[12.3,7],[13.4,4],[17,8],[17.65,0],[18,6],[19.2,8]];
+ const face={d:19.2,label:'1st time',tau:[[0,0],[12.3,.0],[12.55,.2],[13.2,1.95],[13.8,2.9],[14.5,3.6],[15.2,5.2]],pull:[[0,0]],tug:[[11.1,0],[11.35,.07],[11.6,-.07],[11.85,.08],[12.1,-.05],[12.35,0]],C,D};
+ const spring={tau:[[15.2,5.2],[16.3,8.6],[16.75,8.9],[16.95,9.5],[19.2,9.5]],press:[[15.2,0],[16.3,1],[16.75,1],[16.76,0]],shud:[16.2,16.76]};
+ const body={far:[[0,.25],[9.3,.25],[9.9,.12],[10.8,.105],[11.2,.15],[12.2,.15],[12.6,.1],[13.2,0]],
+  C:{o:[[0,'hang'],[1.68,'up'],[2.9,'hang'],[4.1,'paw'],[6.45,'wave'],[7.6,'paw'],[8.5,'hang'],[11.05,'up'],[11.6,'flail'],[13.6,'up'],[14.6,'flail'],[15.5,'belly'],[17.3,'hang']],
+   i:[[0,'hang'],[1.68,'startle'],[2.9,'hang'],[9.45,'glass'],[10.55,'sunk'],[13.6,'droop']],
+   twist:[[0,0],[1.3,0],[1.9,12],[3.1,18],[3.6,34],[9.6,34],[11,30],[12.4,22],[13.3,6],[14,0]],
+   bow:[[0,0],[1.65,1],[1.9,-8],[2.7,-4],[3.4,8],[4.1,4],[5.4,3],[8.3,3],[8.8,9],[9.5,8],[10.4,4],[11.15,-3],[12.2,-6],[13,0],[14.4,8],[15.4,10],[16.4,4],[17.6,2],[19.2,0]],
+   dip:[[0,0],[1.65,0],[1.82,.055],[2.3,.02],[3.4,.02],[5.4,.01],[8.8,.02],[10.4,.01],[11.2,.05],[12.3,.05],[13.4,.02],[15.4,.045],[16.4,.06],[16.95,-.004],[17.3,.012],[19.2,0]],
+   lift:[[0,.2],[1.65,.2],[1.85,1.5],[2.9,1.1],[4,.5],[8.4,.6],[9.6,.5],[11,.6],[11.2,1.5],[13,1.2],[16,.7],[19.2,.2]],swing:[[0,.14],[1.6,.14],[1.8,.02],[2.8,.03],[3.8,.25],[8.3,.25],[8.6,.02],[9.6,.1],[11.1,.02],[13,.1],[17,.2],[19.2,.14]],
+   puff:[[1.65,0],[1.85,1],[2.9,.9],[4.2,0],[11.05,0],[11.25,1],[14,.8],[16.5,0]]}};
+ const c=body.C; body.D={o:[[0,'hang'],[1.76,'up'],[2.98,'hang'],[4.2,'paw'],[7.15,'wave'],[8.25,'paw'],[8.6,'hang'],[11.15,'up'],[11.7,'flail'],[13.6,'up'],[14.6,'flail'],[15.5,'belly'],[17.3,'hang']],i:c.i.map(([t,p])=>[t===9.45?9.55:t,p]),twist:late(c.twist,.06),lift:late(c.lift,.09),swing:late(c.swing,.09),puff:late(c.puff,.08)};
+ return {face,spring,body}; })();
 // The Full body scene: two whole characters step together, melt into one body and pull apart again.
 // The timing, the faces and the squash and stretch are the busts' own (page.mjs puts that part of ../../squish/film.mjs in at ACTING), so both scenes always play the same take.
 // What is new here: steps, legs, arms, tails, and the inner arm and leg that sink into the body and grow back (the user, 2026-12-26).
-const fullScene=async(given,canvas,W,H,warm)=>{ const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'), G={}, SPRING=true, SQUASH0=[0,0,0,0,0,0], WAVES0=[0,0,0,0,0,0], WAVEDIR0=[1,1,1,1,-1,-1], {who,grid}=given.ready?given:prepareFull(given,T);
+const fullScene=async(given,canvas,W,H,warm)=>{ const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'), G={}, SPRING=true, SQUASH0=[0,0,0,0,0,0], WAVES0=[0,0,0,0,0,0], WAVEDIR0=[1,1,1,1,-1,-1], {who,grid}=given.ready?given:prepareFull(given,T), TWINS=who.every(m=>m.kind==='cat');
  const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=x=>{ x=cl(x); return x*x*(3-2*x); }, key=(K,t)=>{ if(t<=K[0][0]) return K[0][1]; for(let i=1;i<K.length;i++) if(t<=K[i][0]){ const u=sm((t-K[i-1][0])/(K[i][0]-K[i-1][0])); return K[i-1][1]+(K[i][1]-K[i-1][1])*u; } return K.at(-1)[1]; };
  const mono=(K,t)=>{ // smooth through the keys without stopping at each
    const n=K.length; if(t<=K[0][0]) return K[0][1]; if(t>=K[n-1][0]) return K[n-1][1]; let i=1; while(t>K[i][0]) i++; const s=j=>j<=0||j>=n-1?0:((K[j][1]-K[j-1][1])*(K[j+1][1]-K[j][1])<=0?0:(K[j+1][1]-K[j-1][1])/(K[j+1][0]-K[j-1][0])), h=K[i][0]-K[i-1][0],u=(t-K[i-1][0])/h,a=K[i-1][1],b=K[i][1]; return a*(1+2*u)*(1-u)**2+s(i-1)*h*u*(1-u)**2+b*u*u*(3-2*u)+s(i)*h*u*u*(u-1); };
@@ -711,7 +738,7 @@ const fullScene=async(given,canvas,W,H,warm)=>{ const T=await import('https://cd
   {d:2.3,label:'10th time, pulling apart',tau:[[0,9.5],[.2,9.3],[.75,4],[1.1,1.4],[1.4,.2],[2.3,0]],rev:1,pull:[[0,0]],
    C:{out:[[0,0]],lean:[[0,13],[.8,1],[2.3,0]],look:[[0,3],[1.2,0]],nod:[[0,3],[1,-1],[2.3,0]],shut:[[0,1]],ear:[[0,0]],eye:[[0,-.1],[.5,0]]},
    D:{out:[[0,0]],lean:[[0,13],[.8,1],[2.3,0]],look:[[0,4],[1.2,3],[2.3,0]],nod:[[0,1],[1,-2],[2.3,0]],shut:[[0,.3],[2.3,.35]],ear:[[0,0]],eye:[[0,0]],brow:[[0,0]]}}];
- G.SCENES=SC.map(c=>[c.d,c.label]);
+ if(TWINS) SC[0]=MIRROR.face; G.SCENES=SC.map(c=>[c.d,c.label]);
  for(const c of SC) if(c.duel){ let u=0,v=0; const h=1/240; c.sway=[]; for(let i=0;i<=c.d*240;i++){ const w=(mono(c.duel.D,i*h)-mono(c.duel.C,i*h))*.95; v+=((w-u)*170-v*15)*h; u+=v*h; c.sway.push(u); } }
  // Squash and stretch, after the realistic horse's Pop / Squeeze: press = how hard they are squeezed together (1) or stretched (below 0). Letting go is a sudden drop, and the spring does the rest.
  // shud: the shiver at the tightest point. No travelling bulge: that belongs to the horse's long body (the user).
@@ -723,7 +750,7 @@ const fullScene=async(given,canvas,W,H,warm)=>{ const T=await import('https://cd
   {tau:[[0,0],[.2,.1],[.6,1.95],[1,6],[1.25,8.8],[1.45,9.1],[1.6,9.5],[3.3,9.5]],press:[[.6,0],[1.25,.85],[1.42,.85],[1.43,0]],shud:[1.2,1.43]},
   {tau:[[0,9.5],[.3,9.3],[.5,8],[.8,4],[1,2.1],[1.08,1],[1.2,.2],[2.3,0]],press:[[0,0],[.3,.75],[.42,.75],[.43,0],[.6,0],[1,-.7],[1.01,0]],shud:[.26,.43]}];
  // SQUASH: how much the bodies squash and stretch, 0 to 1, for each of the six scenes . WAVES: the same for the skin folds. Both are off (the user); film.mjs takes SQUASH=50,10,0 WAVES=100,100,100 in front.
- const SQ=G.SQUASH=SQUASH0, WV=G.WAVES=WAVES0, WD=G.WAVEDIR=WAVEDIR0; // WAVEDIR: the way the folds roll in each of the six scenes, 1 towards the line, -1 away from it
+ if(TWINS) SPR[0]=MIRROR.spring; const SQ=G.SQUASH=SQUASH0, WV=G.WAVES=WAVES0, WD=G.WAVEDIR=WAVEDIR0; // WAVEDIR: the way the folds roll in each of the six scenes, 1 towards the line, -1 away from it
  if(SPRING) SC.forEach((c,i)=>{ const q=SPR[i], cut=q.tau[0][0]; c.tau=c.tau.filter(k=>k[0]<cut).concat(q.tau); Object.assign(c,{press:q.press,shud:q.shud}); let u=0,v=0,f=0,g=0; const h=1/240; c.sq=[]; c.fx=[];
    for(let k=0;k<=c.d*240;k++){ const x=k*h, tn=c.duel?Math.min(1.2,Math.abs(c.sway[k])*.8+Math.min(mono(c.duel.C,x),mono(c.duel.D,x))*.9):0, w=lin2(q.press,x)-tn*.8; v+=((w-u)*160-v*8.4)*h; u+=v*h; const rt=Math.max(-1.5,Math.min(1.5,v*.9)); g+=((rt-f)*70-g*5.86)*h; f+=g*h; c.sq.push(u); c.fx.push(f+.45*Math.max(0,u)); } });
  const PULL={out:.07,lean:23,look:-20,nod:4,shut:.72,ear:.9,eye:-.5,brow:-.5}, DRAG={out:-.005,lean:-3,look:21,nod:-8,shut:.03,ear:1,eye:1,brow:1};
@@ -827,6 +854,7 @@ const BODY=[
  {far:[[1,0],[1.3,.14],[1.7,.22],[2.1,.25]],
   C:{o:[[0,'hang'],[.9,'hip']],i:[[0,'droop'],[1.2,'hang']],bow:[[0,0],[.35,3],[1.1,-2],[1.5,1],[2.3,0]],dip:[[0,0],[.35,.035],[.55,.004],[1.05,.02],[1.5,0]],lift:[[0,.2],[1.2,.6],[2.3,.4]],swing:[[0,.14],[2.3,.14]]},
   D:{o:[[0,'hang'],[1.3,'wave'],[2.2,'hang']],i:[[0,'droop'],[1.2,'hang']],lift:[[0,.7],[1.1,.4],[2.3,.7]],swing:[[0,.6],[.9,.3],[1.4,.7],[2.3,.6]]}}];
+if(TWINS) BODY[0]=MIRROR.body;
 // Inner arms are squashed like pancakes between the two bodies before they sink in, and stay hidden between them while they are flat (the user, 2026-12-28).
 // Pulled apart, they are round again by the time there is a gap to see them in, with a small wobble.
 const FREE=[0,4.62,0,2.12,0,1.08], flatAt=(si,lt,t)=>{ const w=lt-FREE[si]; return sm((t-1.35)/.8)-(FREE[si]&&w>0?.22*Math.exp(-w*6)*Math.max(0,Math.sin(w*20)):0); };
@@ -863,6 +891,8 @@ const POSE={
  brace:q=>({at:q.chest(-.05,1.17,.06),p:[.8,-.6,.35],d:[-.75,.65,.12],n:[-.2,0,-1],c:.1}), shove:q=>({at:q.him(-.15,-.17,.17),p:[.8,-.7,.45],d:[-.12,1,.12],n:[-1,.1,-.25],c:.05}), neck:q=>({at:q.him(-.1,-.15,.17),p:[.8,-.6,.5],d:[-.7,.7,.1],n:[-.3,.1,-1],c:.05}), stuck:q=>({h:[.35,-.35+.12*Math.sin(q.lt*13),.62],p:[.3,-1,-.2],d:[.2,.5,1],n:[0,-1,.3],c:.1+.4*Math.max(0,Math.sin(q.lt*7))}),
  hip:()=>({h:[.2,-.66,.04],p:[1,0,-.5],d:[-.8,-.45,.45],n:[-.75,.2,-.6],c:.15}), shrug:q=>({h:[.58,-.42,.42],p:[.3,-1,-.5],d:[.8,.15,.6],n:[0,1,.2],c:.1}), belly:q=>({at:q.chest(.05+.012*Math.sin(q.lt*6),1.03+.025*Math.sin(q.lt*6),.035),p:[1,-.25,-.35],d:[-1,.1,.1],n:[0,0,-1],c:.1}),
  look:q=>({at:q.face(.19,-.2,.3),p:[.8,-1,0],d:[-.15,1,.15],n:[0,.1,-1],c:.35+.35*Math.sin(q.lt*7)}), show:q=>({h:[-.02,-.3,.72],p:[.4,-1,-.2],d:[-.1,.55,1],n:[0,1,-.4],c:.35+.4*Math.sin(q.lt*8)}), arm:q=>({at:q.inner(),p:[1,-.5,.2],d:[-.8,-.1,.3],n:[0,-1,-.15],c:.2}),
+ // the Mirror: a paw held up to the glass; the inner palm flat on it, and then through it, into the other one's
+ startle:()=>({h:[.34,-.32,.5],p:[.5,-1,-.3],d:[.15,1,.3],n:[-.2,0,1],c:0}), folded:q=>({at:q.between(1.24),p:[0,-1,-.1],d:[0,1,0],n:[-1,0,0],c:0}), paw:()=>({h:[.44,.06,.5],p:[.7,-1,-.2],d:[.05,1,.12],n:[-.75,0,.65],c:0}), glass:q=>({at:V(q.m.sgn*.034,1.3,.27),p:[-.1,-1,-.35],d:[0,1,.1],n:[1,0,0],c:0}), sunk:q=>({at:V(q.m.sgn*(.034-.05*sm((q.lt-10.6)/.35)),1.3+.012*Math.sin(q.lt*23)*sm((q.lt-11)/.2),.27),p:[-.1,-1,-.35],d:[0,1,.1],n:[1,0,0],c:0}),
  wave:q=>({h:[.55,.42,.28],p:[.6,-1,-.1],d:[.15+.5*Math.sin(q.lt*13),1,.1],n:[0,0,1],c:0})};
 const basis=(y,z)=>{ y=y.clone().normalize(); z=z.clone().addScaledVector(y,-z.dot(y)); if(z.lengthSq()<1e-6){ z.set(y.y,-y.x,.3); z.addScaledVector(y,-z.dot(y)); } z.normalize(); return new T.Matrix4().makeBasis(V().crossVectors(y,z),y,z); };
 // a bone's matrix: from its rest place and direction to the new ones, `k` along itself and `w` across
@@ -926,7 +956,7 @@ const frame=T0=>{ let q0=T0, si=0; while(si<SC.length-1&&q0>=SC[si].d-1e-6){ q0-
       const c={lt,m,ease:si>3?.28:si>1?.32:.38,chest:(X0,y,out)=>{ // on the front of the body: X0 past the middle of the two, towards him (minus) or on my own side
           const a=join<.5?-Math.max(.02,X0):X0, z=.155*(y>1.15?1:.72)+out; return x.bend(V(sg*(join*0+a*1),y,z).add(V(sg*(1-join)*q.C0,0,0))); },face:x.face,inside:()=>him.post(V(him.sg*(q.C0-(m.dog?.12:.1)),m.dog?1.13:.97,m.dog?-.045:-.02)),between:y=>x.bend(V(sg*.012,y,-.02)),him:him.face,inner:()=>innerArm};
       let l=poseAt((m.ci?B.D:B.C)[inner?'i':'o'],G.more?{...c,lt:lt+G.more}:c); if(G.shot&&!inner) l=[...l.map(([p,w])=>[p,w*(1-G.shot.k)]),[POSE.stand(c),G.shot.k]];  const pu=clamp01(x.own*1.3)*(1-0), dr=clamp01((m.ci?-q.aTug:q.aTug)*1.4)*(1-pu); if(s.duel&&(pu>0||dr>0)){ l=l.map(([p,w])=>[p,w*(1-pu)*(1-dr)]); l.push(...(inner?[[POSE.stuck(c),pu]]:m.ci?[[POSE.brace(c),pu*clamp01(q.aC*2)],[POSE.neck(c),pu*(1-clamp01(q.aC*2))]]:[[POSE.shove(c),pu]]),[POSE[inner?'droop':'flail'](c),dr*(1-pu)]); const z=l.reduce((a,[,w])=>a+w,0); l=l.map(([p,w])=>[p,w/z]); }
-      if(press>0){ l=l.map(([p,w])=>[p,w*(1-press*.92)]); l.push([POSE.pressed(c),press*.92]); }
+      if(press>0){ l=l.map(([p,w])=>[p,w*(1-press*.92)]); l.push([POSE[TWINS&&si===0?'folded':'pressed'](c),press*.92]); /* after the glass the hands stay up between the chests, where they can't be seen */ }
       if(inner&&FREE[si]){ const w0=FREE[si], hold=[0,.26,0,.2,0,.15][si], on=sm((lt-w0+.12)/.1)*(1-sm((lt-w0-hold)/.16)); if(on>0){ l=l.map(([p,w])=>[p,w*(1-on)]); l.push([POSE.inside(c),on]); } }
       const L=l1+l2, aim=V(); let curl=0; for(const [p,w] of l){ aim.addScaledVector(p.at?p.at:f.o.clone().add(F(p.h).multiplyScalar(L)),w); curl+=p.c*w; } aim.sub(f.o).multiplyScalar(k).add(f.o); const pole=lerpDir(l,'p',F)||F([0,0,-1]);
       let [E1,W1]=reach(f.o,aim,l1,l2,pole); if(press<.5) [E1,W1]=clear(f.o,E1,W1,l1,l2,l.some(([p,w])=>p.at&&w>.5)); if(!inner) x.arm=[f.o.clone(),E1,W1]; const up=E1.clone().sub(f.o).normalize(), lo=W1.clone().sub(E1).normalize(), front=pole.clone().negate(), thin=1, flat=basis(up,front), low=basis(lo,front);
@@ -944,7 +974,7 @@ const frame=T0=>{ let q0=T0, si=0; while(si<SC.length-1&&q0>=SC[si].d-1e-6){ q0-
       const ft=V(fx,t0.y+fy*high,mix(t0.z,.07,m1)), foot=new T.Matrix4().makeRotationX(fy*.35), ank=a0.clone().sub(t0).applyMatrix4(foot).add(ft), pole=V(sd*(inner?.18*(1-q.near):.18),.1,1), [K1,A1]=reach(f.o,ank,l1,l2,pole), up=K1.clone().sub(f.o), lo=A1.clone().sub(K1);
       const T1=bone(mb[I['hip '+n]],h0,null,basis(k0.clone().sub(h0),FWD),f.o,basis(up,pole)); mb[I['thigh '+n]].copy(T1); bone(mb[I['knee '+n]],k0,null,basis(a0.clone().sub(k0),FWD),K1,basis(lo,pole)); const F2=mb[I['hock '+n]].multiplyMatrices(TM(A1),foot).multiply(TM(a0,-1)); mb[I['toes '+n]].copy(F2); }
     // tails: every piece a little later than the one before
-    { const names=m.bones.filter(b=>/^tail \d$/.test(b)), lift=tr(m,'lift'), sw=tr(m,'swing'), sp=m.dog?11:3.2+m.ci*.5, f=x.frameAt(J['tail 1']); let p=f.o.clone().add(V(sg*.055*one,0,0)); names.forEach((nm,i)=>{ const a=J[nm], b=J[names[i+1]]||J['tail tip'], d0=b.clone().sub(a), side=sw*Math.sin((lt+G.more)*sp-i*(m.dog?.55:.8))*(.35+.4*i)+sg*one*.32*(i?1:.6)-tug*.25*i, el=lift*(m.dog?.55:.42)*(i?1:.5), d=d0.clone().applyMatrix4(f.B).applyAxisAngle(V(1,0,0),el).applyAxisAngle(V(0,1,0),-side); if(p.y+d.y<.045) d.y=.045-p.y; bone(mb[I[nm]],a,null,basis(d0,V(1,0,0)),p,basis(d,V(Math.cos(side),0,Math.sin(side))),d.length()/d0.length()); p=p.clone().add(d); if(!names[i+1]&&I['tail tip']!==undefined) mb[I['tail tip']].copy(mb[I[nm]]); }); } }
+    { const names=m.bones.filter(b=>/^tail \d$/.test(b)), lift=tr(m,'lift'), sw=tr(m,'swing'), puff=1+.75*(B[m.ci?'D':'C'].puff?mono(B[m.ci?'D':'C'].puff,lt):0), sp=m.dog?11:3.2+m.ci*.5, f=x.frameAt(J['tail 1']); let p=f.o.clone().add(V(sg*.055*one,0,0)); names.forEach((nm,i)=>{ const a=J[nm], b=J[names[i+1]]||J['tail tip'], d0=b.clone().sub(a), side=sw*Math.sin((lt+G.more)*sp-i*(m.dog?.55:.8))*(.35+.4*i)+sg*one*.32*(i?1:.6)-tug*.25*i, el=lift*(m.dog?.55:.42)*(i?1:.5), d=d0.clone().applyMatrix4(f.B).applyAxisAngle(V(1,0,0),el).applyAxisAngle(V(0,1,0),-side); if(p.y+d.y<.045) d.y=.045-p.y; bone(mb[I[nm]],a,null,basis(d0,V(1,0,0)),p,basis(d,V(Math.cos(side),0,Math.sin(side))),d.length()/d0.length(),puff); p=p.clone().add(d); if(!names[i+1]&&I['tail tip']!==undefined) mb[I['tail tip']].copy(mb[I[nm]]); }); } }
   // The two inner legs join into one middle leg, half his and half his. It lifts and swings out behind as a third tail, shrinks to a stub and sinks in: the user's own sergal in Mixmo, whose third leg grows as a tail, played backwards.
   { U.uTail.value=q.tail; U.uCut.value=q.fuse; const w=q.swing, root=X[0].bend(V(0,.8,-.015)), end=V((X[0].foot[1][0]+X[1].foot[1][0])/2,.05,.05), wag=(.12+.5*w)*(si===0?1+.5*taut:1), long=.8*(1-.93*q.gone), C=U.uC.value; let p=root.clone(); C[0].copy(p); U.uMid.value.set(end.x,root.x); const down=end.clone().sub(root).multiplyScalar(1/9);
     for(let i=1;i<10;i++){ const u=i/9, el=mix(-90,-38+85*u*u,w)*RED, yaw=w*wag*Math.sin(lt*(si===0?6.5:9)-u*2.4)*(.25+u), d=V(Math.sin(yaw)*Math.cos(el),Math.sin(el),-Math.cos(yaw)*Math.cos(el)).multiplyScalar(long/9), leg=down.clone(); p.add(w<1?leg.lerp(d,sm(w*1.3)):d); C[i].copy(p); }
