@@ -20,8 +20,12 @@ export function breath(x){ if(!(x>0)) return 0; const f=(.27*x+.75*6*(1-Math.exp
 
 // A tail keeps the mood it had: how fast and how wide it wagged. It starts exactly where it was in its swing. Over about a minute it calms down; a sleepy tail never gets livelier. Shared by the idle on four legs and the one on two (idle-two.js).
 export const TAIL={from:5,to:65,hz:3.5,amp:.65};      // seconds: when it starts to calm down and when it is calm. hz and amp: how far a happy wag may push it
-export function mood({hz=.85,amp=.2,v=0},y,rand){ const w=6.283*hz, A=Math.hypot(y,v/w); return {hz,amp,ph:Math.atan2(y,v/w),jolt:A-amp,calmHz:Math.min(hz,.7+.3*rand()),calmAmp:Math.min(amp,.16+.08*rand())}; }
-export function swing(T,t){ const c=calmly(clamp((t-TAIL.from)/(TAIL.to-TAIL.from),0,1)), hz=T.hz+(T.calmHz-T.hz)*c, amp=T.amp+(T.calmAmp-T.amp)*c; return {hz:hz+T.now*clamp(TAIL.hz-hz,0,1.9),amp:amp+T.now*clamp(TAIL.amp-amp,0,.32)+T.jolt*Math.exp(-t/.7)}; }
+// hz and amp: his mood. now: how excited he is on top of that (0 to 1), hzNow: how fast the tail really goes because of it. They stay apart, so handing a tail from one animation to the next never makes it any livelier.
+export function mood({hz=.85,amp=.2,v=0,now=0,hzNow=hz},y,rand){ const w=6.283*hzNow, A=Math.min(1.2,Math.hypot(y,v/w)); return {hz,amp,now,ph:Math.atan2(y,v/w),jolt:A-amp-excited(now,amp),calmHz:Math.min(hz,.7+.3*rand()),calmAmp:Math.min(amp,.16+.08*rand())}; }
+const excited=(now,amp)=>now*clamp(TAIL.amp-amp,0,.32), plain=(T,t)=>{ const c=calmly(clamp((t-TAIL.from)/(TAIL.to-TAIL.from),0,1)); return {hz:T.hz+(T.calmHz-T.hz)*c,amp:T.amp+(T.calmAmp-T.amp)*c}; };
+export function swing(T,t){ const {hz,amp}=plain(T,t); return {hz:hz+T.now*clamp(TAIL.hz-hz,0,1.9),amp:amp+excited(T.now,amp)+T.jolt*Math.exp(-t/.7)}; }
+// everything the next animation needs to carry on with this tail
+export function tailState(T,t){ const g=swing(T,t); return {...plain(T,t),p0:T.p0,now:T.now,hzNow:g.hz,ph:T.ph,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; }
 
 // The legs: given where the hips are and where a paw should be, find the angles of hip, knee, ankle and toes. The middle of the paw and its flat sole matter most; which way the toes point gives way first, because no joint in the leg turns the paw sideways.
 export function makeLegs(M,api){ const bp=Array.from(M.body_pos), gp=Array.from(M.geom_pos), ax=Array.from(M.jnt_axis), B=api.bodies, of=b=>api.hinges.filter(h=>h.body===b).map(h=>({q:h.q,lo:h.lo,hi:h.hi,a:ax.slice(3*h.j,3*h.j+3)}));
@@ -53,7 +57,7 @@ export function makeIdle(api,{rand=Math.random,DT=.02}={}){
     ch={}; for(const k in CH){ ch[k]={x:0,v:0,w:CH[k][0]}; want[k]=0; } ch.x.v=clamp(vel[0]*e[0]+vel[1]*e[1],-.3,.3); ch.y.v=clamp(vel[0]*n[0]+vel[1]*n[1],-.3,.3); ch.z.v=clamp(vel[2],-.3,.3);
     // paws: where the pads are now. Flat ones settle by a few millimetres; tipped ones stay as they are until their turn.
     feet=LEGS.map((name,i)=>{ const P=pads(q0,name), hi=Math.max(...P.map(p=>p[2]))-.035, h=3*bodies[name[0]+'thigh'+name[1]], c=mid(P), far=Math.hypot(c[0]-s[h],c[1]-s[h+1])>FAR, bad=hi>TIP||far; return {name,i,free:0,P,from:P,flat:api.flatAt(q0,name).map(p=>[...p,.035]),bad,far,hi}; });
-    tails=['B','T'].map(k=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:q0[hq[k+'tailP']],y0:q0[hq[k+'tailY']],now:0,...mood(moods[+(k==='T')],q0[hq[k+'tailY']],rand)})); wag=[0,0];
+    tails=['B','T'].map(k=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:moods[+(k==='T')].p0??q0[hq[k+'tailP']],off:q0[hq[k+'tailP']]-(moods[+(k==='T')].p0??q0[hq[k+'tailP']]),y0:q0[hq[k+'tailY']],now:0,...mood(moods[+(k==='T')],q0[hq[k+'tailY']],rand)})); wag=[0,0];
     const bad=feet.filter(f=>f.bad).sort((a,b)=>b.far-a.far||b.hi-a.hi); low=soften(); plan=[{pause:SINK.wait}]; for(const f of bad) plan.push({leg:f.i,fix:true}); wait=1.6; }
 
   // the body: how he stood, plus the slow offsets
@@ -136,7 +140,7 @@ if(step?.need){ think(9,step.need); if(known[step.need]) step=null; }
     { const was=q, B=body(vals()), at=()=>{ const p=[...B]; for(let a=0;a<3;a++) p[a]+=tug[a]; return p; }; for(let a=0;a<3;a++) tug[a]*=.955; q=solve(at(),8,null,true);
       // a planted paw holds the body back: when a leg is stretched to its end, the body comes along instead of the paw sliding
       if(deep||feet.some(f=>f.free>.02)) for(let k=0;k<5;k++){ let bad=0; const m=[0,0,0]; let c=0; for(const f of feet){ if(f.fly||lay.length&&f.free>.02||step?.leg===f.i&&step.ready||q[hq[f.name[0]+'knee'+f.name[1]]]>-.3) continue; const P=pads(q,f.name), d=f.free>.5?[0,1,2].map(a=>(f.P[2][a]+f.P[3][a]-P[2][a]-P[3][a])/2):mid(f.P).map((v,a)=>v-mid(P)[a]), D=Math.hypot(...d); if(D>.003){ c++; bad=Math.max(bad,D); d.forEach((v,a)=>{ m[a]+=v; }); } } if(bad<.004) break; for(let a=0;a<3;a++) tug[a]=clamp(tug[a]+clamp(.9*m[a]/c,-.02,.02),lay.length?-.03:-.16,lay.length?.03:.16); { const w=1.0*Math.min(height(B,'B'),height(B,'T'))-.115; tug[2]=clamp(tug[2]-.2*bad,-Math.max(0,Math.min(w,B[2]-.14,.09)),.03); } q=solve(at(),8,null,true); } for(const h of hinges) if(!/tail/.test(h.name)) q[h.q]=was[h.q]+clamp(q[h.q]-was[h.q],-.24,.24); if(deep||feet.some(f=>f.free>.02)) keepUp(q); if(lay.length) for(const f of feet) if(f.free>.02&&!f.fly) for(const m of LEGJ){ const j=hq[f.name[0]+m+f.name[1]]; q[j]=was[j]+.35*(q[j]-was[j]); } } miss=Math.max(...feet.map(f=>off(q,f)));
-    tails.forEach((T,i)=>{ const k=ease(t/1.6), big=wag[i]; T.now+=(big-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; q[T.y]=g.amp*(1-.8*stiff)*Math.sin(T.ph)+k*.05*Math.sin(.31*s+i); q[T.p]=T.p0+k*.05*Math.sin(.43*s+2*i)+LIFT*stiff+.02*tremble()*Math.sin(55*t+i); });
+    tails.forEach((T,i)=>{ const k=ease(t/1.6), big=wag[i]; T.now+=(big-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; q[T.y]=g.amp*(1-.8*stiff)*Math.sin(T.ph)+k*.05*Math.sin(.31*s+i); T.off*=.95; q[T.p]=T.p0+T.off+k*.05*Math.sin(.43*s+2*i)+LIFT*stiff+.02*tremble()*Math.sin(55*t+i); });
     const out=[...q]; for(const f of feet) if(f.fly) fly(f,out); if(over) over(out); shown=out; return out; }
 
   // Never through the floor: a paw that would dip under it bends its toes and ankle up until it doesn't.
@@ -165,5 +169,5 @@ if(step?.need){ think(9,step.need); if(known[step.need]) step=null; }
     f.P=F.map(([u,v],i)=>{ const a=droop+dangle, uu=u*Math.cos(a), z=-u*Math.sin(a)+Math.abs(Math.sin(a))*.0885; return [c[0]+uu*h[0]-v*h[1],c[1]+uu*h[1]+v*h[0],.035+height*L+z].map((p,k)=>p+(A[i][k]-fA[i][k])*back); });
     if(x>=T){ f.bend=0; f.P=B; f.from=B; hold={}; step=null; if(plan[0]?.leg===undefined) plan.unshift({hold:{},pause:.7}); } }
 
-  return {start,advance,tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do(m){ if(step?.leg!==undefined||doing===1||deep||step?.act||feet.some(f=>f.fly)) return false; plan=[]; step=null; hold={}; wag=[0,0]; choose(m); wait=1e9; return true; }, get doing(){ return doing; }, get sigh(){ return sigh; },get miss(){ return miss; }, get costs(){ return costs; }, get deep(){ return deep; }, get feet(){ return feet; }, get hold(){ return hold; }, get step(){ return step; }, com:()=>com(q), margin:i=>lean(i,0).margin};
+  return {start,advance,tail(i){ return tailState(tails[i],t); },do(m){ if(step?.leg!==undefined||doing===1||deep||step?.act||feet.some(f=>f.fly)) return false; plan=[]; step=null; hold={}; wag=[0,0]; choose(m); wait=1e9; return true; }, get doing(){ return doing; }, get sigh(){ return sigh; },get miss(){ return miss; }, get costs(){ return costs; }, get deep(){ return deep; }, get feet(){ return feet; }, get hold(){ return hold; }, get step(){ return step; }, com:()=>com(q), margin:i=>lean(i,0).margin};
 }

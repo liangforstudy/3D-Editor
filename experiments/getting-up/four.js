@@ -1,6 +1,6 @@
 // Getting about on four legs, drawn by code like the gaits on two (idle-two.js). It wraps the idle on four legs (idle.js): while he stands, that one plays; told to go, this one takes over from exactly how he stands, and hands him back when he has stopped.
 // Both halves of him are the same, with their legs pointing towards each other, so either end can go first. Sent the other way he doesn't turn round: he just sets off with his other end in front ("swap ends", as Mixmo's robot dog does).
-import {makeIdle,makeLegs,mood,swing} from './idle.js';
+import {makeIdle,makeLegs,mood,swing,tailState} from './idle.js';
 export const ROAM4={walk4:'Walking',trot4:'Trotting',run4:'Running',turn4:'Turning round'}, GOING4=50, NAMES4B=Object.fromEntries(Object.values(ROAM4).map((n,i)=>[GOING4+i,n]));
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=x=>{ x=clamp(x,0,1); return x*x*x*(x*(6*x-15)+10); }, lerp=(a,b,k)=>a+(b-a)*k, wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; }, inv=([w,x,y,z])=>[w,-x,-y,-z];
@@ -28,7 +28,7 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
   function setOff(){ if(G) return; if(!homes) measure(); if(!last) last=[...q]; q=[...last]; const B=[0,1].map(a=>(legs.hips(q,'BL').o[a]+legs.hips(q,'BR').o[a])/2), T=[0,1].map(a=>(legs.hips(q,'TL').o[a]+legs.hips(q,'TR').o[a])/2), yaw=Math.atan2(B[1]-T[1],B[0]-T[0]);
     G={yaw,D:1,v:0,om:0,ph:0,g:0,m:0,age:0,b:q.slice(0,2),z:q[2],zv:0,pull:[0,0],spin:turnOf(mul(q.slice(3,7),inv(base(yaw)))),carry:SPINE.map(h=>q[h.q]-(/P$/.test(h.name)?BACK:0)),curl:0,at:null,bob:0,k:[0,0],zw:0};
     axes(); G.feet=LEGS.map((name,i)=>{ const P=legs.pads(q,name); return {name,i,P,go:null,cyc:0,pull:0,bend:0,free:0,out:homes[i][2],side:homes[i][3]}; });
-    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:q[hq[k+'tailP']],now:0,...mood({...moods[i],...(({v})=>({v}))(idle.tail(i))},q[hq[k+'tailY']],rand)}));
+    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:idle.tail(i).p0,off:q[hq[k+'tailP']]-idle.tail(i).p0,now:0,...mood(idle.tail(i),q[hq[k+'tailY']],rand)}));
     const C=cmd||auto, to=C?wrap(C.dir-yaw):0; if(Math.abs(to)>1.75) G.D=-1; G.at=GAITS[0].at.slice(); G.ph=.93; seed=rand()*100; }
   const mix=k=>{ const a=GAITS[Math.floor(G.g)], b=GAITS[Math.min(2,Math.floor(G.g)+1)]; return lerp(a[k],b[k],G.g%1); };
   // which place in a gait's list a paw has, now that end D leads
@@ -73,12 +73,12 @@ export function makeFour(api,{rand=Math.random,DT=.02}={}){
     for(const f of G.feet){ const js=LEGJ.map(j=>hq[f.name[0]+j+f.name[1]]), was=js.map(j=>q[j]), P0=legs.solve(q,f.name,f.P,14,true,f.go?0:f.free,0,f.bend), P=f.go?P0:legs.solve(q,f.name,f.P,8,true,f.free,0,f.bend*.5), tip=X=>!f.go&&f.free>.02?[0,1,2].map(k=>(X[2][k]+X[3][k])/2):mid(X), a=tip(P), c=tip(f.P); f.pull=f.go?0:Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2]); js.forEach((j,i)=>{ const lim=f.go?.42:.32; q[j]=was[i]+clamp(q[j]-was[i],-lim,lim); });
       const X=legs.pads(q,f.name); if(f.go){ const y=mid(X), z=mid(f.P); f.late=Math.hypot(y[0]-z[0],y[1]-z[1],y[2]-z[2]); f.raise=clamp((f.raise||0)*.8+Math.max(0,PAD+.002-Math.min(...X.map(p=>p[2]))),0,.05); } else { f.late=f.raise=0; if(!(f.free>.02)){ const x=X[2][0]+X[3][0]-X[0][0]-X[1][0], y=X[2][1]+X[3][1]-X[0][1]-X[1][1], l=Math.hypot(x,y); if(l>.05) f.P=print(f.name,mid(f.P),[x/l,y/l]); } } }
     const rise=(q[2]-(G.zl??q[2]))/DT, jolt=clamp((rise-G.zw)/DT,-14,14); G.zl=q[2]; G.zw=rise; G.k[0]+=DT*(-90*G.k[1]-9*G.k[0]-3.2*jolt); G.k[1]+=DT*G.k[0];
-    tails.forEach((T,i)=>{ const big=Math.max(m*mix('wag')*clamp(G.v/.5+.3,0,1),G.wag>0?1:0); T.now+=(big-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; q[T.y]=g.amp*Math.sin(T.ph); q[T.p]=T.p0+clamp(G.k[1],-.4,.4); });
-    last=[...q]; if(!C&&G.v<.03&&Math.abs(G.om)<.04&&G.feet.every(f=>!f.go)&&G.m<=0&&G.feet.every(f=>{ const a=home(f,G.yaw,G.b), c=mid(f.P); return Math.hypot(a[0]-c[0],a[1]-c[1])<.06; })||!C&&G.v<.03&&G.feet.every(f=>!f.go)&&(G.idle=(G.idle||0)+DT)>1.6){ const m2=tails.map(T=>{ const g=swing(T,t); return {hz:g.hz,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; }); start(q,Array(M.nv).fill(0),m2); if(then){ next=then; then=null; } }
+    tails.forEach((T,i)=>{ const big=Math.max(m*mix('wag')*clamp(G.v/.5+.3,0,1),G.wag>0?1:0); T.now+=(big-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; q[T.y]=g.amp*Math.sin(T.ph); T.off*=.94; q[T.p]=T.p0+T.off+clamp(G.k[1],-.4,.4); });
+    last=[...q]; if(!C&&G.v<.03&&Math.abs(G.om)<.04&&G.feet.every(f=>!f.go)&&G.m<=0&&G.feet.every(f=>{ const a=home(f,G.yaw,G.b), c=mid(f.P); return Math.hypot(a[0]-c[0],a[1]-c[1])<.06; })||!C&&G.v<.03&&G.feet.every(f=>!f.go)&&(G.idle=(G.idle||0)+DT)>1.6){ const m2=tails.map(T=>tailState(T,t)); start(q,Array(M.nv).fill(0),m2); if(then){ next=then; then=null; } }
     return [...q]; }
   let next=null;
   function advance(){ if(cmd&&!G) setOff(); if(G) return go(); const out=idle.advance(); q=out; last=[...out]; if(idle.doing===0){ if(next){ if(idle.do(next)) next=null; } else if(api.S.wander&&(left-=DT)<=0){ left=7+9*rand(); const x=rand(); stroll(x<.55?'walk4':x<.75?'trot4':x<.87?'turn4':'run4'); } } return out; }
-  return {start,advance,tail(i){ if(!G) return idle.tail(i); const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },
+  return {start,advance,tail(i){ if(!G) return idle.tail(i); return tailState(tails[i],t); },
     do(m){ if(m in ROAM4){ if(idle.doing===1&&!G) return false; stroll(m); return true; } if(G&&m==='wag'){ G.wag=2.6; return true; } if(G){ auto=null; then=m; return true; } return idle.do(m); },
     resume({v,gait,dir}){ last=[...q]; auto={m:'walk4',t:0,T:gait>1?1.2:.8,dir,go:1,gait,v}; setOff(); G.v=Math.min(v,TOP4); G.kind=gait; G.g=gait; G.at=GAITS[gait].at.slice(); G.m=.6; G.age=.3; },
     halt(){ auto=then=next=null; },plays:m=>m==='wag',steer(c){ if(c){ if(!c.cruise) auto=then=next=null; cmd={dir:c.dir,go:1,gait:c.run?2:c.go>.75?1:0,v:c.v,cruise:c.cruise}; } else cmd=null; },

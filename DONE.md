@@ -8,6 +8,7 @@ On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/g
 - [x] Flips forwards, changing between two feet and four, shoves and the joystick: afterwards he goes on at his speed
 - [x] The joystick is smooth too: the further out, the faster, and the gait follows
 - [x] "Reset menu settings", at the bottom of the settings. Two taps
+- [x] Fixed: every flip made his tails wag wider and faster, without end. A tail's mood and its excitement are now handed on separately (`tailState` in `idle.js`)
 
 ## Getting up onto two feet with steady paws (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), the button for two feet. Both ways are drawn now; his own trained push wobbled on his feet all the way up ([numbers](experiments/training/LOG.md#21-getting-up-drawn)).

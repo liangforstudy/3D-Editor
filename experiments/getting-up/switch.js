@@ -1,7 +1,7 @@
 // Getting up from standing on four legs onto two, up on one knee. Drawn: his trained lift (knee.js) wobbled on his feet all the way up, and it is still what he uses out of a heap.
 // Blue's front paw steps in under him, his other knee goes down, yellow's paws push off and swing up, he gathers himself, and then he pushes up with his legs and brings the back paw next to the front one.
 // Paws on the floor are pinned. Walking on four he doesn't kneel: he comes up over his stepping paws (tumble.js, 'up').
-import {makeLegs,mood,swing} from './idle.js';
+import {makeLegs,mood,swing,tailState} from './idle.js';
 import {BACK} from './four.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=x=>{ x=clamp(x,0,1); return x*x*x*(x*(6*x-15)+10); }, lerp=(a,b,k)=>a+(b-a)*k;
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; }, inv=([w,x,y,z])=>[w,-x,-y,-z];
@@ -25,7 +25,7 @@ export function makeSwitch(api,{DT=.02,rand=Math.random}={}){
     A=line([[0,1.57],[.55,1.45],[1,.95],[1.5,.10],[1.85,.20],[2.3,.17],[2.75,-.02],[END,0]]); S=line([[0,0],[.35,-side*.02],[.9,0],[1.6,side*.015],[2.1,side*.06],[2.4,side*.06],[2.85,0]]);
     const spot=l=>print(l,fx,y0+(l==='BL'?1:-1)*.15);
     feet=LEGS.map(l=>({l,P:P[l].map(p=>[...p]),free:0,on:true,step:l===front?{t:.1,d:.5,high:.09,to:spot(l)}:l===back?{t:2.22,d:.46,high:.07,to:spot(l)}:null,off:l[0]==='T'?(l[1]===front[1]?.86:.72):null}));
-    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:clamp(q[hq[k+'tailP']],-.9,.9),x:0,v:0,now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
+    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9),x:q[hq[k+'tailP']]-(moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9)),v:0,now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
     // what is different between how he is and where this begins fades out, his speed with it
     const g=pose(0,q), p=before||q, diff=(a,c)=>[a[0]-c[0],a[1]-c[1],a[2]-c[2],...turnOf(mul(a.slice(3,7),inv(c.slice(3,7)))),...SPINE.map(h=>a[h.q]-c[h.q])], now=diff(q,g), was=diff(p,g); carry=now.map((x,i)=>({x,v:clamp((x-was[i])/DT,-1.5,1.5)})); }
   function advance(){ t+=DT; const was=q, d=pose(t,q), W=6; for(const c of carry){ const x=(c.x+(c.v+W*c.x)*DT)*Math.exp(-W*DT); c.v=(x-c.x)/DT; c.x=x; } for(let i=0;i<3;i++) d[i]+=carry[i].x; const r=mul(turned(carry.slice(3,6).map(c=>c.x)),d.slice(3,7)), l=Math.hypot(...r); for(let i=0;i<4;i++) d[3+i]=r[i]/l; SPINE.forEach((h,i)=>{ d[h.q]=clamp(d[h.q]+carry[6+i].x,h.lo,h.hi); }); q=d; miss=0;
@@ -41,5 +41,5 @@ export function makeSwitch(api,{DT=.02,rand=Math.random}={}){
     tails.forEach((T,i)=>{ const g=swing(T,t); T.ph+=6.283*DT*g.hz; const pull=clamp((A(t)-A(t-DT))/DT*.16,-.5,.5)*(i?-1:1); T.v+=DT*(70*(pull-T.x)-9*T.v); T.x+=DT*T.v; q[T.y]=g.amp*Math.sin(T.ph); q[T.p]=clamp(T.p0+T.x,-1.6,1.6); });
     last=was; return [...q]; }
   const q0=(js,v)=>{ const p=[...q]; js.forEach((j,i)=>{ p[j]=v[i]; }); return p; };
-  return {start,advance,get last(){ return last; },get done(){ return t>=END-1e-9; },kind:'kneel',onYellow:false,running:false,fast:false,v:0,get face(){ return yaw; },tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do:()=>false,steer(){},halt(){},busy:true,doing:61,sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[]};
+  return {start,advance,get last(){ return last; },get done(){ return t>=END-1e-9; },kind:'kneel',onYellow:false,running:false,fast:false,v:0,get face(){ return yaw; },tail(i){ return tailState(tails[i],t); },do:()=>false,steer(){},halt(){},busy:true,doing:61,sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[]};
 }

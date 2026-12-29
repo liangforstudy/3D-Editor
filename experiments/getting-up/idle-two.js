@@ -1,7 +1,7 @@
 // The hand-written idle on two feet. Blue stands, yellow is upside down on top. Written as an animation, not physics, like the idle on four legs (idle.js), and it uses the same legs and the same tail moods.
 // His brains never get him calm on two feet, so it doesn't wait for that. It takes over in the middle of a wobble. It looks back over his last few seconds (S.look, a slider) and sees how each part of him was swaying: round which middle, how fast and how far. Each part carries on with that same sway, from exactly where it is, and slowly gives way to the drawn pose. His feet keep the rhythm they were stepping in, and the steps get smaller and rarer. The further back he looks, the longer that takes (WIND).
 // Paws on the floor are pinned. His weight is what is steered: the rest of the body is placed so that his weight ends up there. So when yellow leans or kicks, blue makes up for it by himself.
-import {makeLegs,mood,swing} from './idle.js';
+import {makeLegs,mood,swing,tailState} from './idle.js';
 export const MOVES2={shift2:'Weight on one foot',foot2:'One foot up',reach2:'Yellow stretches up',paddle2:'Yellow paddles',look2:'Yellow looks round',wobble2:'Nearly fell over!',wag2:'Wagging',y2:'Making a Y',x2:'Making an X',yp2:'Paddling in a Y',xp2:'Paddling in an X'}, FIRST=20;      // FIRST: where these names start in the list of everything he can be doing
 // Getting about: walking, running, walking backwards and turning on the spot. ROAM: the ones with a button, and how often he does them by himself when he may wander.
 export const ROAM={walk2:'Walking',run2:'Running',back2:'Walking backwards',turn2:'Turning round'}, GOING=40;
@@ -49,7 +49,7 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     { const A=was(p=>turnOf(mul([p[3],p[4],p[5],p[6]],inv(about([0,0,1],yaw))))); spin.s=[0,1].map(a=>swayOf(A.map(o=>o[a]),spin.x[a],spin.v[a],DT,.1)); }
     feet=['BL','BR'].map((name,i)=>{ const P=legs.pads(q,name); return {name,i,side:i?-1:1,P:P.map(p=>[...p]),up:mid(P)[2]-PAD,flat:P.every(p=>p[2]-PAD<.006),down:false,go:null,bend:0}; }); for(const f of feet) f.down=f.flat;
     { const [A,B]=feet.map(f=>mid(f.P)); half0=clamp(((A[0]-B[0])*n[0]+(A[1]-B[1])*n[1])/2,STAND.half,.34); long0=clamp(Math.max(...feet.map(f=>{ const h=legs.hips(q,f.name).o, P=mid(f.P); return Math.hypot(h[0]-P[0],h[1]-P[1],h[2]-PAD); })),STAND.long,.70); }
-    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:clamp(q[hq[k+'tailP']],-.9,.9),off:q[hq[k+'tailP']]-clamp(q[hq[k+'tailP']],-.9,.9),v:clamp(v[hq[k+'tailP']-1],-6,6),now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
+    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9),off:q[hq[k+'tailP']]-(moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9)),v:clamp(v[hq[k+'tailP']-1],-6,6),now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
     // The loose foot lands first, where his weight is heading. After that they take turns in his own rhythm (tread), until he has wound down.
     const to=heading(), loose=Math.abs(feet[0].up-feet[1].up)>.012?+(feet[1].up>feet[0].up):+(far(feet[1],to)>far(feet[0],to)); steps=[{i:loose,d:feet[loose].up>.03?.34:.4,catch:true}]; }
   const wound=()=>ease(t/T), halfNow=()=>lerp(half0*.92,STAND.half,ease((t+.4)/T));
@@ -196,7 +196,7 @@ export function makeIdleTwo(api,{rand=Math.random,DT=.02}={}){
     tails.forEach((T,i)=>{ T.now+=(wag[i]-T.now)*.05; const g=swing(T,t); T.ph+=6.283*DT*g.hz; for(let j=0;j<2;j++){ const d=DT/2, w=6; T.v+=d*(-w*w*T.off-2*w*T.v); T.off+=d*T.v; } const kk=ease(t/1.6); q[T.y]=g.amp*Math.sin(T.ph)+kk*.05*Math.sin(.31*s+i); q[T.p]=T.p0+T.off+kk*.05*Math.sin(.43*s+2*i)-.03*drag[0]*(i?1:-1)+clamp(G.k[1],-.4,.4)*(i?-1:1); });
     return shown=[...q]; }
 
-  return {start,advance,falling,tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else if(m in PLAY) play(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
+  return {start,advance,falling,tail(i){ return tailState(tails[i],t); },do(m){ if(!(DO[m]||m in ROAM)||doing===FIRST-1||act?.m==='wobble2'&&!act.back) return false; if(G.on){ if(m in ROAM) stroll(m); else if(m in PLAY) play(m); else { G.auto=null; G.then=m; } return true; } if(feet.some(f=>f.go)) return false; if(act) drop(); G.next=null; if(!(m in ROAM)&&tidy()){ G.next=m; wait=0; } else choose(m); return true; },
     // the joystick or the keys: dir is which way to go on the floor (radians), go how fast (0 to 1), run. null lets go
     // straight out of a flip: he is already on his way, so he carries on walking or running
     resume({v,run}){ doing=0; steps=[]; wait=1.5; G.auto={m:run?'run2':'walk2',t:0,T:run?1.1:.7,dir:yaw,v}; setOff(); G.v=Math.min(v,TOP2); G.jog=run; G.run=run?clamp((v-.62)/.5,.5,1):0; G.m=.6; G.age=1; },

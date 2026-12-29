@@ -2,7 +2,7 @@
 // All of it is one movement, a wheel. He turns end over end, and whichever half is underneath stands on its paws. Everything follows from how far he has turned (at, in radians):
 // upright on blue, level with all four paws down, upright on yellow, level again. Tipping towards his belly he gets there belly down; tipping the other way it is a bridge, belly up.
 // Backwards he does a little hop (HOP), so for a moment no paw is on the floor. Slow: one pair of paws lands before the other leaves (a walkover). Fast: he pushes off and flies in between (a handspring). On two feet the fast one has half a twist in the air, so he lands facing the way he runs.
-import {makeLegs,mood,swing} from './idle.js';
+import {makeLegs,mood,swing,tailState} from './idle.js';
 import {OUT,SIDE,BACK} from './four.js';
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, ease=x=>{ x=clamp(x,0,1); return x*x*x*(x*(6*x-15)+10); }, lerp=(a,b,k)=>a+(b-a)*k, PI=Math.PI, Q=PI/2;
 const mul=([a,b,c,d],[e,f,g,h])=>[a*e-b*f-c*g-d*h,a*f+b*e+c*h-d*g,a*g-b*h+c*e+d*f,a*h+b*g-c*f+d*e], about=(ax,t)=>{ const s=Math.sin(t/2); return [Math.cos(t/2),ax[0]*s,ax[1]*s,ax[2]*s]; }, inv=([w,x,y,z])=>[w,-x,-y,-z];
@@ -72,7 +72,7 @@ export function makeTumble(api,{rand=Math.random,DT=.02}={}){
     f=[Math.cos(yaw),Math.sin(yaw)]; n=[-f[1],f[0]]; o0=c[0]*f[0]+c[1]*f[1]; y0=use.length>1?c[0]*n[0]+c[1]*n[1]:lerp(q[0]*n[0]+q[1]*n[1],c[0]*n[0]+c[1]*n[1],.3);
     S0=kind==='four'?Q:0; p=0; total=how.kind==='down'||how.kind==='up'?Q:kind==='four'?2*PI:PI; rate=0; wait=how.v>.3?0:hop?.3:.16; air=how.kind;
     feet=LEGS.map(l=>{ const o={l,on:planted.includes(l),P:P[l].map(v=>[...v]),bend:0}; return o; });
-    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:clamp(q[hq[k+'tailP']],-.9,.9),x:0,v:0,now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
+    tails=['B','T'].map((k,i)=>({p:hq[k+'tailP'],y:hq[k+'tailY'],p0:moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9),x:q[hq[k+'tailP']]-(moods[i].p0??clamp(q[hq[k+'tailP']],-.9,.9)),v:0,now:0,...mood(moods[i],q[hq[k+'tailY']],rand)}));
     rate=running?SPEED()*.55:0; for(const o of feet) if(!o.on){ if(o.l[0]==='B'&&!(fast&&kind==='two')){ o.k=0; o.A=o.P; o.P=spot(o.l,0); o.step=.2; o.at=0; } else plan(o,0); }      // the other paw he stands on, if it was still in the air, finishes its step first
     else o.k=half(o.l)?-1:0;
     // Coming up out of a walk: his standing paws keep stepping, so they are under him again when he is upright. glide: how far he gets meanwhile, from the speed he has to a walk
@@ -102,5 +102,5 @@ export function makeTumble(api,{rand=Math.random,DT=.02}={}){
     more(){ if(fast||air==='down'||air==='up'||total-p<.5) return false; total+=kind==='four'?2*PI:PI; for(const o of feet) if(!o.on&&!o.to&&!o.step) plan(o,p); return true; },
     get done(){ return air==='up'?total-p<.03&&t>=.84:over()||running&&(fast&&kind==='two'&&total-p<.2||air==='down'&&total-p<.12||kind==='four'&&total-p<.1)&&feet.filter(o=>half(o.l)===((stand(total-.01)%2+2)%2)||kind==='four'||air==='down').every(o=>o.on); },
     get onYellow(){ return ((stand(total-.01)%2)+2)%2===1; },get v(){ return vel; },get vin(){ return vin; },get face(){ return yaw; },get progress(){ return p; },get total(){ return total; },get kind(){ return air; },get running(){ return running; },
-    tail(i){ const T=tails[i], g=swing(T,t); return {ph:T.ph,amp:g.amp,v:6.283*g.hz*g.amp*Math.cos(T.ph)}; },do:()=>false,steer(){},halt(){},busy:true,back:false,get doing(){ return air==='down'?68:air==='up'?70:fast?67:kind==='four'?this.back?69:65:s<0?66:65; },sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[],get paws(){ return feet; }};
+    tail(i){ return tailState(tails[i],t); },do:()=>false,steer(){},halt(){},busy:true,back:false,get doing(){ return air==='down'?68:air==='up'?70:fast?67:kind==='four'?this.back?69:65:s<0?66:65; },sigh:0,get miss(){ return miss; },going:{on:false,v:0,yaw:0,D:1},feet:[],get paws(){ return feet; }};
 }
