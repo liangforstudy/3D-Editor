@@ -1,5 +1,12 @@
 # Done
 
+## Character Merger: two Thin cats merge (2026-12-29)
+On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/).
+- [x] The page has its new name, Character Merger. The address stays the same
+- [x] Two Thin cats have a full body merge and pull apart of their own, for now with the cat and dog's acting. The Mirror and the Impostor come next
+- [x] The Thin cat on the right has his own marks, on the turntable too
+- [x] Every pair with a merge counts for itself, so two Thins get a 1st time even if the cat and the dog have merged before
+
 ## Hopping on one foot (2026-12-29)
 On the [getting-up page](https://liangforstudy.github.io/3D-Editor/experiments/getting-up/), on two feet.
 - [x] Button "Hop on one foot" in Moves: he puts his weight on one foot, tucks the other up and hops 3 to 6 times, a little forwards each time. Yellow's legs are held out wide for balance

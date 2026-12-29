@@ -27,7 +27,8 @@ The user's plan, 2026-12-26. Written, not started: the user said not to start ye
 | Thin cat + Dalmatian | yes | no | full body |
 | Thin cat + Medium sized cat | yes | no | full body |
 | Medium sized cat + Dalmatian | no | no | both; the merged model is in Examples |
-| Two Dalmatians, two Thins, two Mediums | no | no | both; the merged bodies are already on the Slide scene |
+| Two Thins | no | yes | acting of their own |
+| Two Dalmatians, two Mediums | no | no | both; the merged bodies are already on the Slide scene |
 | Anyone + Tree frog, then Macaw | no | no | everything. The frog has no tail; the macaw has wings and tail feathers |
 
 A pair that isn't ready is greyed out in the slots, with "Not ready yet". Each new pair is fitted by hand.
@@ -77,7 +78,7 @@ Each one is shown to the user before the next, on a test page. The live page cha
 - [x] 3. Slots A and B with the two pairs that work today (2026-12-28, as turntables; no Bust)
 - [ ] 3b. Full body merge for Thin cat + Medium sized cat
 - [ ] 4. Two of the same: Dalmatians, Thins, Mediums. The two cats' acting is below, in this order:
-  - [ ] 4a. The base merge for two of the same: whole bodies, stepping together, merging and pulling apart
+  - [x] 4a. The base merge for two Thins: whole bodies, stepping together, merging and pulling apart (2026-12-29, with the cat and dog's acting for now). Two Mediums get theirs with 4d
   - [ ] 4b. Two Thins: Mirror
   - [ ] 4c. Two Thins: Impostor, and the First time setting
   - [ ] 4d. Two Mediums: the sumo shove
