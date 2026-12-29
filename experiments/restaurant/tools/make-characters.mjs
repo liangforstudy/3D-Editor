@@ -19,6 +19,7 @@ function thin(mesh,keep){ const g=mesh.geometry, P=g.attributes.position.array, 
 const pack=(a,T,max)=>new THREE.BufferAttribute(T.from(a.array,x=>Math.round(Math.max(-1,Math.min(1,x))*max)),a.itemSize,true);
 for(const c of LIST.filter(c=>!process.argv[2]||c.to===process.argv[2])){
   const r=JSON.parse(fs.readFileSync(path.join(ROOT,'examples',c.from+'.json'))); delete r.poses; delete r.animations;
+  { const later=new Set((r.shapes||[]).flatMap(s=>s.grow?.parts||[])); r.parts=r.parts.filter(p=>!later.has(p.name)); }   // parts only a slider brings in, like the Thin cat's tears
   const all=(r.shapes||[]).map(s=>s.name); r.shapes=(r.shapes||[]).filter(s=>c.shapes.includes(s.name)); if(!r.shapes.length) delete r.shapes;
   const k=c.coarser; r.detail=(r.detail??.01)*k; for(const p of r.parts){ if(p.detail) p.detail*=k; if(p.fine) p.fine.detail*=k; }
   const parts=build(r), {root,parts:made}=buildSkinned(parts.map((p,i)=>({id:i,name:p.name,m:{P:p.P,C:p.C,F:p.F},follow:p.follow,skin:p.skin,morph:p.morph,finish:cleanFinish(p.finish)})),cleanJoints(parts.joints),false,parts.shapes||[]);

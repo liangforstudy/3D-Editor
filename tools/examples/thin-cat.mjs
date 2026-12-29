@@ -8,6 +8,7 @@ import fs from 'fs'; import {fileURLToPath} from 'url';
 import {ell,ball,cap,tube,curve,steps,lookup,solid,save} from '../kit.mjs'; import {field,shapeList} from '../../js/maths.js';
 const S=1.8/648, M={mirror:true}, X=x=>x*S, Y=y=>(756-y)*S, Z=z=>(555-z)*S, P=(x,y,z)=>[X(x),Y(y),Z(z)];
 const MK=JSON.parse(fs.readFileSync(fileURLToPath(new URL('./thin-cat.marks.json',import.meta.url))));
+const OPEN=process.argv.includes('--open');   // the open-mouth version also has the rigged face (thin-cat-face.mjs), with fuller cheeks and bigger ears from the expression sheets
 const F=(sh,blend=.03)=>field(shapeList(sh.map(({joint,...s})=>s),'x'),blend), on=(joint,L)=>L.map(s=>s.cut?s:{...s,joint});
 const add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(q=>q/l); }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 
@@ -34,7 +35,7 @@ const bones=[tube([P(18,228,574),P(30,250,583),P(29,272,592)],[8,9,7.5].map(X),{
 
 /* ---------- head ---------- y, half width, front, back */
 const HEAD=mid([[113,17,404,436],[118,29,392,449],[126,38.5,384,459],[136,44.5,379,465],[148,48,376.5,467],[160,49.5,377,466],[172,47.5,379,462],[182,43,383,455],[190,37.5,389,448],[197,30,394,440]]);
-const skull=fit(table(HEAD,steps(125,195,7.7)),X(15),X(10));
+const skull=fit(table(HEAD,steps(125,195,7.7)),X(15),X(10)); if(OPEN) skull.push(ell(P(33,184,418),[X(15),X(17),X(21)],{...M,blend:.035}));   // cheeks, wide under the eyes
 const FB=.018, face=[
   tube([P(0,130,396.5),P(0,138,385),P(0,147,379.5),P(0,158,376.5),P(0,168,372),P(0,178,366.5),P(0,184,363.5)],[16,16.5,16.5,15,12.5,10.8,10].map(X),{blend:FB}),   // forehead and bridge
   ell(P(12,192.8,370.5),[X(13.8),X(13.4),X(15.5)],{...M,blend:X(3)}),ell(P(0,186.5,362.5),[X(9.5),X(8),X(11)],{blend:.012}),                                          // whisker pads, nose base
@@ -43,7 +44,8 @@ const FB=.018, face=[
   tube([P(7,206.5,386),P(20,198.5,402),P(31,190,423)],[6.5,9,10.5].map(X),{...M,blend:.022}),
   tube(curve([P(12,155.5,374),P(20,152,376.5),P(29,150.5,382),P(37,153,391)],3),[4,4.2,4.5,4.6,4.6,4.4,4.2,3.8,3.2,2.6].map(X),{...M,blend:.014})];              // brow over the eye
 // Ears laid flat and out sideways, as on the sheet: a cupped sheet of skin between its top and lower edge.
-const earTop=curve([P(33,119,426),P(46,119.5,440),P(61,124,455),P(77,131,468)],5), earLow=curve([P(47,155,441),P(57,149.5,451),P(66,139.5,461),P(77,131.5,468)],5), earN=norm([.25,-.35,.9]), EAR=[];
+const big=OPEN?1.3:1, earAt=([x,y,z])=>P(40+(x-40)*big,137+(y-137)*(1+(big-1)*.6),440+(z-440)*big);
+const earTop=curve([[33,119,426],[46,119.5,440],[61,124,455],[77,131,468]].map(earAt),5), earLow=curve([[47,155,441],[57,149.5,451],[66,139.5,461],[77,131.5,468]].map(earAt),5), earN=norm([.25,-.35,.9]), EAR=[];
 for(let j=0;j<=9;j++){ const v=j/9, line=earTop.map((p,i)=>add(add(p.map(q=>q*(1-v)),earLow[i],v),earN,-X(9)*Math.sin(Math.PI*v)*(1-i/(earTop.length-1))**.7)); EAR.push(line); }
 const ear=EAR.map((L,j)=>tube(L,L.map((_,i)=>X(3.3-1.3*i/(L.length-1))*(j===0||j===9?.92:1)),{...M,blend:.006}));
 ear.push(ell(P(38,136,441),[X(12),X(17),X(12)],{...M,blend:.025}));
@@ -55,7 +57,7 @@ let hf=headNow(); const drop=(f,[u,v],up=0,from=.06)=>{ const o=add(add(EC,EU,u)
 const scale=(k)=>EDGE.map(([u,v])=>{ const c=[-.0005,0]; return [c[0]+(u-c[0])*k,c[1]+(v-c[1])*k]; });
 const holes=[...scale(.86),...scale(.55).filter((_,i)=>i%3===0),[0,0]].map((q,i)=>{ const p=drop(hf,q); return cap(add(p,EN,.03),add(p,EN,-.02),i<EDGE.length?X(1.35):X(3.6),undefined,{...M,cut:true,blend:.0015}); }).map(c=>({...c,r2:c.r}));
 // Eyeball: small balls packed just under the head's own surface, fuller in the middle, so it sits in the lids from every side.
-const ER=X(26), EY=add(drop(hf,[0,0]),EN,-ER-X(.4)), ball_=[ball(EY,ER,M),...[[[0,Y(161),Z(395)-.2],[.3,.3,.2]],[[0,Y(149)+.2,Z(380)],[.3,.2,.3]],[[0,Y(175)-.2,Z(380)],[.3,.2,.3]],[[0,Y(161),Z(380)],[X(8),.3,.3]]].map(([at,size])=>({type:'box',at,size,cut:true,blend:.001}))];
+const ER=X(26), EY=add(drop(hf,[0,0]),EN,-ER-X(.4)), ball_=[ball(EY,ER,M),...[[[0,Y(161),Z(395)-.2],[.3,.3,.2]],[[0,Y(OPEN?146:149)+.2,Z(380)],[.3,.2,.3]],[[0,Y(OPEN?178:175)-.2,Z(380)],[.3,.2,.3]],[[0,Y(161),Z(380)],[X(8),.3,.3]]].map(([at,size])=>({type:'box',at,size,cut:true,blend:.001}))];
 const bf=F(ball_,.005), onEye=q=>drop(bf,eyeP(q),-.0004);
 
 /* ---------- arms ---------- x, y, z, radius: hanging forward of a hunched body */
@@ -174,7 +176,7 @@ const parts=[
 /* ---------- bones ---------- */
 const J=(name,at,parent,bend,m)=>({name,at:at.map(v=>+v.toFixed(4)),...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})}), aj=i=>armP[i], tj=l=>tailAt(l)[0];
 const joints=[J('Hips',P(0,430,580)),J('Spine',P(0,365,580),'Hips',.17),J('Chest',P(0,300,556),'Spine',.2),J('Neck',P(0,214,512),'Chest',.15),J('Head',P(0,172,452),'Neck',.12),J('Head top',P(0,125,405),'Head'),
-  J('Ear',P(44,137,442),'Head',.05,1),J('Ear tip',P(77,131.5,468),'Ear',0,1),
+  J('Ear',P(44,137,442),'Head',.05,1),J('Ear tip',earAt([77,131.5,468]),'Ear',0,1),
   J('Shoulder',P(57,242,506),'Chest',.09,1),J('Elbow',P(95,368,502),'Shoulder',.1,1),J('Wrist',P(111.5,466,454.5),'Elbow',.06,1),...Object.entries(FJ).flatMap(([n,[p,q,t]])=>[J(n,p,'Wrist',.02,1),J(n+' mid',q,n,.018,1),J(n+' tip',t,n+' mid',0,1)]),
   J('Hip',P(40,455,575),'Hips',.14,1),J('Knee',P(60,562,527),'Hip',.13,1),J('Hock',P(38,657,582),'Knee',.08,1),J('Toes',ft(0,744,14),'Hock',.05,1),J('Toe tips',ft(0,748,44),'Toes',0,1),
   J('Tail 1',tj(48),'Hips',.1),J('Tail 2',tj(100),'Tail 1',.12),J('Tail 3',tj(155),'Tail 2',.12),J('Tail 4',tj(210),'Tail 3',.12),J('Tail 5',tj(258),'Tail 4',.1),J('Tail tip',tj(L_END-3),'Tail 5')];
@@ -184,6 +186,7 @@ const swing=k=>({'Tail 1':[0,0,10*k],'Tail 2':[0,0,14*k],'Tail 3':[0,-62*k,10*k]
 const about=(ax,deg)=>{ const t=-deg*Math.PI/360; return [...ax.map(v=>v*Math.sin(t)),Math.cos(t)].map(v=>+v.toFixed(5)); }, hands=(k,m,th)=>Object.fromEntries([...FN.map(q=>q[0]),'Thumb'].flatMap(n=>[[n,n==='Thumb'?th:k],[n+' mid',n==='Thumb'?th:m]]).flatMap(([n,g])=>{ const [x,y,z,w]=about(HU,g); return [[n+' L',[x,y,z,w]],[n+' R',[x,-y,-z,w]]]; }));
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:swing(1)},{name:'Tail to his right',joints:swing(-1)},{name:'Hands open',joints:hands(-9,-34,-14)},{name:'Hands hooked',joints:hands(20,34,12)},{name:'Ears up',joints:{'Ear L':[0,12,62],'Ear R':[0,-12,-62]}}];
 const recipe={name:'Thin cat',poses,detail:.0052,joints,parts,ground:{front:'Wrist',back:'Hock'}};
-const OPEN=process.argv.includes('--open'), BALD=process.argv.includes('--bald'), low=OPEN?(await import('./thin-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM}):null;
+const BALD=process.argv.includes('--bald'), low=OPEN?(await import('./thin-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM}):null;
 if(!BALD) (await import('./thin-cat-fur.mjs')).growFur(recipe,{P,X,S,M,add,norm,cross,skull,face,ear,tC,low,EAR,earN}); else recipe.name+=', bald';
+if(OPEN) (await import('./thin-cat-face.mjs')).rigFace(recipe,{P,X,Y,Z,S,M,add,norm,EDGE,EN,EU,EY,ER,eyeP,hf,drop,low});
 save(process.argv[2]||'thin-cat.json',recipe);

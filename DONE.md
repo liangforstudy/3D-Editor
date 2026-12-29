@@ -1,5 +1,13 @@
 # Done
 
+## Thin cat: a rigged face (2026-12-29)
+In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald one), then **Rig > Model poses**. From the user's two expression sheets.
+- [x] Eight expressions, one tap each: Happy, Sad, Not in a mood, Hissing, Curious, Angry, Upset, Shocked. Snarl, Yowl and Mouth half open stay
+- [x] 18 sliders to mix your own: eyelids, wink, squint, pupils, where he looks, brows, lips, snarl and tears
+- [x] His head: fuller cheeks, bigger ears, larger eyeballs behind the lids
+- [x] Recipes: `pins` move chosen spots of skin exactly, and `turn` rolls an eyeball (MATHS.md)
+- Not changed: the closed-mouth Thin cat, and the one on the Character Merger page
+
 ## Character Merger: 1 head, one absorbs the other (2026-12-29)
 On the [Character Merger page](https://liangforstudy.github.io/3D-Editor/cat-dog/), Thin cat + Dalmatian.
 - [x] A switch above Merge: 1 head or 2 heads
