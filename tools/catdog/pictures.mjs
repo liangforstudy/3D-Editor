@@ -29,9 +29,10 @@ const CLOCK=()=>{
   window.requestAnimationFrame=f=>{ const k=++id; raf.set(k,{f,r:held?0:real.raf(t=>{ raf.delete(k); f(t); })}); return k; }; window.cancelAnimationFrame=k=>{ const x=raf.get(k); if(x?.r) real.caf(x.r); raf.delete(k); };
   window.setTimeout=(f,ms=0,...a)=>{ const k=++id, at=performance.now()+(+ms||0); late.set(k,{at,f:()=>f(...a),r:held?0:real.set(()=>{ late.delete(k); f(...a); },ms)}); return k; }; window.clearTimeout=k=>{ const x=late.get(k); if(x?.r) real.clear(x.r); else if(!x) real.clear(k); late.delete(k); };
   const run=f=>{ try{ f(); }catch(e){ console.error(e); } };
-  window.__clock={hold:()=>{ now=real.now(); held=true; for(const x of raf.values()) real.caf(x.r); for(const x of late.values()) real.clear(x.r); },
-    frame:ms=>{ now+=ms; for(const a of document.getAnimations()){ const t=(seen.get(a)??-ms)+ms, end=a.effect?.getComputedTiming().endTime??0; seen.set(a,t); if(t>=end) run(()=>a.finish()); else { a.pause(); a.currentTime=t; } }
-      for(const [k,x] of [...late].sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])) if(x.at<=now&&late.delete(k)) run(x.f); for(const [k,x] of [...raf]) if(raf.delete(k)) run(()=>x.f(now)); }};
+  let n=0; // held, it always goes on from the same number: a wait that ends exactly on a frame would otherwise be rounded up one time and down the next
+  window.__clock={hold:()=>{ now=1e6; held=true; for(const x of raf.values()) real.caf(x.r); for(const x of late.values()) real.clear(x.r); },
+    frame:ms=>{ now=1e6+ ++n*ms; for(const a of document.getAnimations()){ const t=(seen.get(a)??-ms)+ms, end=a.effect?.getComputedTiming().endTime??0; seen.set(a,t); if(t>=end) run(()=>a.finish()); else { a.pause(); a.currentTime=t; } }
+      for(const [k,x] of [...late].sort((a,b)=>a[1].at-b[1].at||a[0]-b[0])) if(x.at<=now+.001&&late.delete(k)) run(x.f); for(const [k,x] of [...raf]) if(raf.delete(k)) run(()=>x.f(now)); }};
   for(const C of [window.WebGL2RenderingContext,window.WebGLRenderingContext]) if(C) for(const n of ['clear','drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','drawRangeElements']){ const f=C.prototype[n]; if(f) C.prototype[n]=function(...a){ if(!T.dry) return f.apply(this,a); }; }
 };
 
