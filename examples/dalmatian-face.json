@@ -7905,7 +7905,8 @@
      }
     ]
    },
-   "arc": true
+   "arc": true,
+   "blink": 1
   },
   {
    "name": "Eye shut R",
@@ -7941,7 +7942,8 @@
      }
     ]
    },
-   "arc": true
+   "arc": true,
+   "blink": 1
   },
   {
    "name": "Lower lids up",
@@ -8016,7 +8018,8 @@
       "mirror": true
      }
     ]
-   }
+   },
+   "blink": 0
   },
   {
    "name": "Lids angry",

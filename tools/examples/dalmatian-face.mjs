@@ -54,9 +54,9 @@ R.parts.push({name:'Tears',color:'#bcdff2',opacity:.7,shine:.95,blend:.004,smoot
 const F=(name,parts,o={})=>({name,value:0,face:true,parts,...o});
 const TONGUE=[[0,1.464,.1],[0,1.47,.13],[0,1.452,.17],[0,1.431,.21],[0,1.41,.256]];
 R.shapes=[...R.shapes,
- F('Eye shut L',{'Upper eyelids':[{...one(1),turn:[OPEN.up+25,0,0]}],'Lower eyelids':[{...one(1),turn:[-14,0,0]}]},{arc:true}), F('Eye shut R',{'Upper eyelids':[{...one(-1),turn:[OPEN.up+25,0,0]}],'Lower eyelids':[{...one(-1),turn:[-14,0,0]}]},{arc:true}),
+ F('Eye shut L',{'Upper eyelids':[{...one(1),turn:[OPEN.up+25,0,0]}],'Lower eyelids':[{...one(1),turn:[-14,0,0]}]},{arc:true,blink:1}), F('Eye shut R',{'Upper eyelids':[{...one(-1),turn:[OPEN.up+25,0,0]}],'Lower eyelids':[{...one(-1),turn:[-14,0,0]}]},{arc:true,blink:1}),
  F('Lower lids up',{'Lower eyelids':[{...both,turn:[-27,0,0]}],Body:[{at:[.08,1.605,.17],r:.045,by:[.001,.005,.002],...M}]}),
- F('Eyes wide',{'Upper eyelids':[{...both,turn:[-13,0,0]}],'Lower eyelids':[{...both,turn:[10,0,0]}],Body:[{at:[.0726,1.6485,.185],r:.075,scale:[1.13,1.17,1],...M}]}),
+ F('Eyes wide',{'Upper eyelids':[{...both,turn:[-13,0,0]}],'Lower eyelids':[{...both,turn:[10,0,0]}],Body:[{at:[.0726,1.6485,.185],r:.075,scale:[1.13,1.17,1],...M}]},{blink:0}),
  F('Lids angry',{'Upper eyelids':[{...both,turned:[22,0,0],turn:[0,0,19]}]}), F('Lids sad',{'Upper eyelids':[{...both,turned:[22,0,0],turn:[0,0,-17]}]}),
  F('Look left',{Eyes:[{...one(1),turn:[0,24,0]},{...one(-1),turn:[0,24,0]}]}), F('Look right',{Eyes:[{...one(1),turn:[0,-24,0]},{...one(-1),turn:[0,-24,0]}]}),
  F('Look up',{Eyes:[{...both,turn:[-17,0,0]}]}), F('Look down',{Eyes:[{...both,turn:[18,0,0]}]}),

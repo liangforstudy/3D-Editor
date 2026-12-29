@@ -51,7 +51,7 @@ Parts stay separate and editable. Melt is a toggle that shows them blended into 
 - [ ] Play, pause and loop
 - [ ] Include animation in GLB export
 - [ ] Dalmatian on all fours: getting down and up, a walk, and choosing moves by himself ([plan](plans/dalmatian-all-fours.md)). The player is being built separately
-- [ ] Dalmatian's face in motion: easing from one expression to the next, blinking by himself, a chewing loop, and drinking through a straw. Props: the soda cup with the slogans on its side and back (the user, 2026-12-29: that one is canon, both slogans on purpose) and the coffee cup
+- [ ] Dalmatian's face in motion: a chewing loop, and drinking through a straw. (Easing and blinking: done 2026-12-29.) Props: the soda cup with the slogans on its side and back (the user, 2026-12-29: that one is canon, both slogans on purpose) and the coffee cup
 
 ## 5. Sculpting
 - [ ] Mirror for Move, Move Topo and SnakeHook

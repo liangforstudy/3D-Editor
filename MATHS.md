@@ -117,6 +117,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
             "parts": {"Head": {"match": [ ...solid shapes... ], "blend": 0.024, "within": [{"type": "ellipsoid", "at": [0,1.41,0.16], "size": [0.17,0.14,0.2]}]}}}]
 ```
 - A push along a line, for lips and eyebrows: `{"path": [[x,y,z], ...], "to": [[x,y,z], ...], "r": 0.03}`. The line bends from `path` to `to`, and skin within `r` goes along with the nearest place on it.
+- `"blink": 1` on a slider: where it goes for a moment when the character blinks by itself. 1 for eyelids; 0 for one that holds the eyes open, like Eyes wide.
 - `"face": true` on a slider lists it under **Face sliders**. Expressions set these (see Expressions).
 - A list of pushes: skin within `r` of `at` moves `by` that much, fading to the edge. A push may also `scale` around `at` (a number or [x, y, z]) and `puff` outwards by a distance. `within` (shapes, with `soft`) can mark the area in place of `r`.
 - A push may `turn` (degrees around x, y, z) what is in reach about `at`: rolling an eyeball. Skin goes there in a straight line, so for more than about 15 degrees add `"arc": true` to the shape: it gets a halfway step, so an eyelid rolls round the eye and not through it. `turned` says how far another slider has usually rolled it already.

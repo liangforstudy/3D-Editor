@@ -1,5 +1,13 @@
 # Done
 
+## The Dalmatian eases between expressions and blinks (2026-12-29)
+Asked for by the user. **File > Examples > Dalmatian > Dalmatian, expressions**, then **Rig > Model poses**.
+- [x] Tapping an expression eases into it in under half a second. Tap another half-way and he goes on from there
+- [x] He blinks by himself every few seconds, now and then twice. A wink blinks with the other eye, sleepy eyes blink more slowly
+- [x] **Blinking: on / off** under Expressions, remembered
+- [x] An expression no longer rebuilds the whole model, so it answers at once
+- [x] Any character can blink: `"blink"` on a slider in its recipe (MATHS.md). Code: `js/lively.js`
+
 ## The Dalmatian's face moves (2026-12-29)
 From the user's expression sheets. **File > Examples > Dalmatian > Dalmatian, expressions**, then **Rig > Model poses**. Made by `tools/examples/dalmatian-face.mjs`.
 - [x] 25 expressions: the ten on the sheets (Happy, Sad, Not in a mood, Hissing, Curious, Angry, Upset, Shocked, Chewing, Drinking), Neutral, and 14 new ones (Laughing, Crying, Smug, Wink, Suspicious, Unamused, Scared, Disgusted, Embarrassed, Sleepy, Eyes shut, Yawning, Howling, Panting)

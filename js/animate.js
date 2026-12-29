@@ -6,7 +6,7 @@
 //  - Move along slides the floor back at the animation's own pace, so she seems to travel and stays in view
 import {key} from './site.js'; import {animAt} from './morph.js'; import {ease,stages} from './change.js';
 const KEEP=key('3d-editor-anim-speed'), AWAY=key('3d-editor-anim-along'), LO=.25, HI=2, CELL=.5, I=[0,0,0,1];
-const slerp=(a,b,t)=>{ let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3], s=1; if(d<0){ d=-d; s=-1; } let u=1-t, v=t; if(d<.9995){ const h=Math.acos(d), k=Math.sin(h); u=Math.sin(u*h)/k; v=Math.sin(v*h)/k; } const q=a.map((x,i)=>x*u+b[i]*v*s), l=Math.hypot(...q); return q.map(x=>x/l); };
+export const slerp=(a,b,t)=>{ let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3], s=1; if(d<0){ d=-d; s=-1; } let u=1-t, v=t; if(d<.9995){ const h=Math.acos(d), k=Math.sin(h); u=Math.sin(u*h)/k; v=Math.sin(v*h)/k; } const q=a.map((x,i)=>x*u+b[i]*v*s), l=Math.hypot(...q); return q.map(x=>x/l); };
 export function createAnimate({O,R,grid,onStart,onStop,onChange}){
   const $=id=>document.getElementById(id); let s=null, inside=null, speed=1, along=true; try{ const v=+localStorage.getItem(KEEP); if(v>=LO&&v<=HI) speed=v; along=localStorage.getItem(AWAY)!=='off'; }catch{}
   const put=(id,t)=>{ const e=$(id); if(e.textContent!==t) e.textContent=t; }, keep=(k,v)=>{ try{ localStorage.setItem(k,v); }catch{} };

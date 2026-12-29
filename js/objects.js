@@ -135,7 +135,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   // For the slider player: everything it moves is one undo step.
   const markShapes=()=>({ch:cur().ch,v:shapes().map(s=>[s.id,s.value]),j:R.get()});
   function backTo(a){ for(const [id,v] of a.v){ const s=shapes().find(s=>s.id===id); if(s) s.value=v; } R.put(clone(a.j)); }
-  function pushShapes(a){ const c=chars.find(c=>c.id===a.ch); dragged=null; if(!c||cur()?.ch!==a.ch) return; const b=markShapes(); if(JSON.stringify(a.v)===JSON.stringify(b.v)) return;
+  function pushShapes(a){ const c=chars.find(c=>c.id===a.ch); dragged=null; if(!c||cur()?.ch!==a.ch) return; const b=markShapes(); if(JSON.stringify([a.v,a.j])===JSON.stringify([b.v,b.j])) return;
     E.pushUndo({bytes:9000,apply(u){ const t=u?a:b, c=chars.find(c=>c.id===a.ch); if(!c) return; for(const [id,v] of t.v){ const s=c.shapes.find(s=>s.id===id); if(s) s.value=v; } if(cur()?.ch===a.ch) R.put(clone(t.j)); else c.joints=clone(t.j); }}); onChange(); }
   function startShape(id){ const o=cur(), s=shapes().find(s=>s.id===id); if(!o||!s||held) return;
     let was=null; if(s.joint!==undefined){ was=R.get(); const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
@@ -152,8 +152,10 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function addPose(name,face=false){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
     edit(()=>{ const c=chOf(cur()), F=faceJoints(c), J=c.joints.filter(j=>F.has(j.id)===face), o=face?null:J.find(j=>j.parent<0)?.o, split=c.poses?.some(p=>p.face); c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined&&(!split||!!s.face===face)).map(s=>[s.id,s.value])),...(face?{face:true}:{})}]; }); return n; }
   // all: the face and the body together, for Reset pose.
-  function strike(p,all){ edit(()=>{ const c=chOf(cur()), F=faceJoints(c); c.joints.forEach(j=>{ if(!all&&F.has(j.id)!==!!p.face&&!p.q[j.id]) return; j.q=[...p.q[j.id]||[0,0,0,1]]; if(p.face) return; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; else if(s.face&&(all||p.face)) s.value=0; }); }
-  function usePose(name){ const p=poses().find(p=>p.name===name); if(p) strike(p); }
+  function strike(p,all){ edit(()=>{ const c=chOf(cur()), F=faceJoints(c); c.joints.forEach(j=>{ if(!all&&F.has(j.id)&&!p.q[j.id]) return; j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; else if(s.face&&all) s.value=0; }); }
+  function usePose(name){ const p=poses().find(p=>p.name===name); if(p) p.face?wearFace(p):strike(p); }
+  // An expression moves what is there, without building the posed model again, so it can ease in smoothly.
+  function wearFace(p){ const c=chOf(cur()), F=faceJoints(c), was=markShapes(), J=R.get(); for(const j of J) if(F.has(j.id)) j.q=[...p.q[j.id]||[0,0,0,1]]; for(const s of c.shapes) if(s.face||p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]??0; R.put(J); pushShapes(was); }
   // The pose he was built in. Sliders that a pose sets go back to 0 too; one that no pose uses is left alone.
   function restPose(){ if(chOf(cur())) strike({q:{},shapes:Object.fromEntries(poses().flatMap(p=>Object.keys(p.shapes)).map(id=>[id,0]))},true); }
   function changePose(name,to){ edit(()=>{ const c=chOf(cur()); if(to===null) c.poses=c.poses.filter(p=>p.name!==name); else if(!c.poses.some(p=>p.name===to)) c.poses.find(p=>p.name===name).name=to; }); }

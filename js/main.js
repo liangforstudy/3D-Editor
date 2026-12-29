@@ -8,7 +8,7 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
-import {createChange} from './change.js'; import {createAnimate} from './animate.js';
+import {createChange} from './change.js'; import {createAnimate} from './animate.js'; import {createLively} from './lively.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
@@ -320,7 +320,7 @@ $('moFix').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); c
 function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const every=O.shapes(), list=every.filter(s=>s.of===undefined), J=R.joints, sig=JSON.stringify([shapeSel,poseSel,O.poses().map(p=>p.name),O.active,list,list.map(s=>amount(s,J,every))]); if(sig===shapeSig) return; shapeSig=sig;
   const box=$('moList'), at=box.scrollTop; box.replaceChildren(); const faces=O.poses().some(p=>p.face), title=t=>{ const h=document.createElement('h3'); h.textContent=t; box.append(h); };
   // Body poses, then expressions. Each only changes its own half (see objects.js).
-  for(const face of faces?[false,true]:[false]){ const P=O.poses().filter(p=>!!p.face===face), kind=face?'expression':'pose'; if(face) title('Expressions'); const g=document.createElement('div'); g.className='poses'; if(!face) g.append(mk('T-pose',restPose,'T-pose, the same as Reset pose')); for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; O.usePose(p.name); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },(face?'Expression: ':'Pose: ')+p.name); g.append(b); } g.append(mk('+ Save '+kind,()=>savePose(face)));
+  for(const face of faces?[false,true]:[false]){ const P=O.poses().filter(p=>!!p.face===face), kind=face?'expression':'pose'; if(face) title('Expressions'); const g=document.createElement('div'); g.className='poses'; if(!face) g.append(mk('T-pose',restPose,'T-pose, the same as Reset pose')); for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; if(face) Lively.go(()=>O.usePose(p.name)); else O.usePose(p.name); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },(face?'Expression: ':'Pose: ')+p.name); g.append(b); } g.append(mk('+ Save '+kind,()=>savePose(face))); if(face&&Lively.able) g.append(mk('Blinking: '+(Lively.on?'on':'off'),()=>{ Lively.on=!Lively.on; shapeSig=''; ui(); }));
     if(P.some(p=>p.name===poseSel)){ const c=document.createElement('div'); c.className='edit'; c.append(mk('Rename '+poseSel,()=>ask('Name this '+kind,poseSel,v=>{ v=v.trim().slice(0,40); if(!v||v===poseSel) return; if(O.poses().some(p=>p.name===v)) return toast('Another pose or expression has that name.'); O.changePose(poseSel,v); poseSel=v; ui(); })),mk('Delete '+poseSel,()=>{ const n=poseSel; O.changePose(n,null); poseSel=''; toast('Deleted the '+kind+' '+n+'. Tap Undo to bring it back.'); ui(); })); g.append(c); } box.append(g); } if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
   { const n=list.filter(s=>s.joint===undefined&&!s.face).length; if(n){ const b=mk(n>1?'Play all sliders':'Play slider',()=>Change.open()); b.className='playall'; box.append(b); } }
   let part=false; for(const s of [...list.filter(s=>!s.face),...list.filter(s=>s.face)]){ if(s.face&&!part){ part=true; title('Face sliders'); } const on=s.id===shapeSel, r=document.createElement('div'), b=mk('',()=>{ shapeSel=on?0:s.id; ui(); }); r.className='obj shp'+(on?' on':''); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on);
@@ -409,6 +409,7 @@ let heldA=null;
 const Anim=createAnimate({O,R,grid,onChange:()=>ui(),onStart(){ heldA={t:target.clone(),s:sph.clone()}; Anim.label(); fitSkin((innerWidth<760?$('anim').offsetHeight:0)+$('dock').offsetHeight,1.03,.15); },onStop(){ const b=heldA; heldA=null; if(!b) return; target.copy(b.t); sph.copy(b.s); placeCam(); }});
 // Rig > Model poses > Play: the sliders move by themselves (change.js).
 let held0=null;
+const Lively=createLively({O,R,busy:()=>Change.on||Anim.on||!!O.shaping||!['rig','animate'].includes(mode)});
 const Change=createChange({O,onOpen(){ endOp(true); held0={t:target.clone(),s:sph.clone(),orbit:orbitLock,hide:R.st.hide}; openShapes(false); $('toast').style.display='none'; orbitLock=true; R.st.hide=true;
     fitSkin(innerWidth<760?$('change').offsetHeight:0); },
   onClose(){ const b=held0; held0=null; pts.clear(); op=null; target.copy(b.t); sph.copy(b.s); placeCam(); orbitLock=b.orbit; R.st.hide=b.hide; if(mode==='rig') openShapes(true); ui(); }});
@@ -464,7 +465,7 @@ let touched=0; for(const t of ['pointerdown','pointermove','pointerup','wheel'])
 let saving=false; setInterval(async()=>{ if(saving||!Proj.due||op||popping||pts.size||!Proj.late&&performance.now()-touched<600) return; const from=touched, late=Proj.late; saving=true; try{ await Proj.save(false,()=>!late&&touched!==from); }catch{} saving=false; },250);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ Play.pause(); Change.pause(); Anim.pause(); endOp(true); pts.clear(); Proj.leave(); Proj.save(true).catch(()=>{}); } });
 setMode('sculpt');
-renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); if(Change.on) Change.tick(now); Anim.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
+renderer.setAnimationLoop(now=>{ if(Proj.open) return; if(Play.on) return Play.tick(now); if(Change.on) Change.tick(now); Anim.tick(now); Lively.tick(now); step(); R.tick(); wireTick(); O.dressAll(); renderer.render(scene,camera); Chibi.render(); });
 if(TEST){ document.title='3D Editor: '+COPY; document.body.dataset.copy='TEST: '+COPY; $('viewerLink').href='../viewer/'; }
 tryDo(resumeBuild);
-window.__app={Spot,scene,Play,Change,Anim,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};
+window.__app={Lively,Spot,scene,Play,Change,Anim,replay,TEST,Over,Proj,O,Chibi,Refs,wire,grid,E,M,R,IO,setMode,camera,sph,target,placeCam,autosave,get mode(){return mode},get op(){return op}};

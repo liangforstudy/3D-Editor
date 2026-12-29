@@ -7,6 +7,7 @@
 //   - a slider can go in two steps: it has `mid`, and a hidden shape with `of` (its id) holds how
 //     things look there. Up to `mid` the hidden one comes in; after it, one turns into the other
 //   - `face`: a slider for the face. The panel lists these on their own, expressions set them, and they never move his feet
+//   - `blink`: where this slider goes, 0 to 1, for a moment when he blinks (see lively.js)
 //   - `after`: when all sliders play, this one waits until the others are done
 // A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}. With `face` it is an
 // expression: it only sets the face, and body poses leave the face alone (see objects.js).
@@ -20,7 +21,7 @@ const nums=(a,n)=>(Array.isArray(a)||ArrayBuffer.isView(a))&&a.length===n&&Array
 export function cleanShapes(a){ if(!Array.isArray(a)) return []; const ids=new Set(), out=[];
   for(const s of a.slice(0,MAX_SHAPES)){ if(!Number.isInteger(s?.id)||ids.has(s.id)) continue; ids.add(s.id); const r={id:s.id,name:String(s.name||'Shape '+s.id).slice(0,40),value:Number.isFinite(s.value)?Math.min(1,Math.max(0,s.value)):0};
     if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; }
-    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; if(s.face===true) r.face=true; out.push(r); }
+    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; if(s.face===true) r.face=true; if(s.blink>=0&&s.blink<=1&&Number.isFinite(s.blink)) r.blink=s.blink; out.push(r); }
   return out.filter(s=>s.of===undefined||out.some(q=>q.id===s.of&&q.mid)); }
 export const MAX_POSES=64;
 const entries=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^\d+$/.test(k)&&ok(v)));
