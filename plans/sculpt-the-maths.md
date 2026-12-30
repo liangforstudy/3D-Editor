@@ -8,6 +8,12 @@ Written 2026-12-23. Status: steps 1 to 3 built on branch `maths`, with a test pa
 - Approved building steps 1 and 2 on a test page called "maths".
 - Asked for Inflate, Clay, Smooth and the handles, and for glossy and see-through surfaces to work in real time (2026-12-25).
 
+## Rebased on main (2026-12-30, asked for by the user)
+- The branch now holds everything `main` has: the new characters, expressions, blinking, Animate, clothes, printed labels. Its own commits were replayed on top. Two of them were dropped, as `main` had them already (the T-pose button, the dolphin examples).
+- What sits on a shape now also covers what recipes learned since: clothes (`sheets` and where they open to, on the part they are worn on), swinging hair, growing `spots`, lines and pins that move lips, brows and eyelids, parts that grow in, and the two forms of `into`. Done keeps animations. Spots added by hand count as worked on.
+- Known: an Area doesn't push clothes out, so a swollen belly can come through a shirt.
+- To bring it up to date again: `git rebase origin/main` on this branch. Its history is rewritten by that, so others must fetch it anew.
+
 ## As built, step 3 (2026-12-25)
 - Inflate and Smooth work for as long as the finger is down. Clay lays a new shape along the stroke, on the part and joint under it. Strength slider for these three. Invert: thinner, carve, sharper joins.
 - Handles: tap a shape, then dots: white moves a point, teal sizes, gold turns the way it looks from the camera. Dragging the shape itself moves it whole. Numbers opens sliders. Copy, Cut out, Delete shape. A shape on the middle line stays on it.

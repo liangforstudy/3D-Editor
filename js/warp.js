@@ -45,15 +45,17 @@ export const boxAway=(f,q)=>{ let s=0; for(let k=0;k<3;k++){ const d=q[k]<f.lo[k
 export function follower(S,part){ const C=[], soft=extent(S).h*.012, far=soft*4, own=part!==undefined&&S.some(o=>o.part===part&&!o.a.cut); S.forEach((o,i)=>{ if(o.a.cut||own&&o.part!==part) return; C.push([i,1,o.a]); if(o.b) C.push([i,-1,o.b]); });
   return q=>{ let best=1/0; const near=[]; for(const c of C){ const b=boxAway(c[2],q); if(b>best+far) continue; const d=b>0?Math.max(b,c[2].d(q)):c[2].d(q); if(d>best+far) continue; if(d<best) best=d; near.push([c,d]); }
     const top=near.filter(n=>n[1]<=best+far).sort((a,b)=>a[1]-b[1]).slice(0,4).map(([c,d])=>[c[0],c[1],along(S[c[0]].s,c[1]<0?mir(q):q),Math.exp((best-d)/soft)]), sum=top.reduce((n,t)=>n+t[3],0)||1; for(const t of top) t[3]/=sum; return top; }; }
+// The part something sits on: a layer's, or for clothes the one they are worn on, down to a part that has shapes.
+export function wornOn(recipe,i,seen=[]){ const p=recipe.parts[i], n=p.layerOf??(p.sheets&&!p.shapes?.length?p.attach:undefined), k=n===undefined?-1:recipe.parts.findIndex(q=>q.name===n); return k<0||seen.includes(k)?i:wornOn(recipe,k,[...seen,i]); }
 // Everything else in a recipe that has a position. fn gets each [x, y, z] and may change it, and the
 // part it is on if that is known.
-function others(recipe,fn){ const shapes=(l,part)=>{ for(const s of l||[]) for(const p of points(s)) fn(p,part); }, zone=z=>{ if(z) shapes(z.within); };
-  for(const [i,p] of recipe.parts.entries()){ const on=p.layerOf===undefined?i:recipe.parts.findIndex(q=>q.name===p.layerOf); if(p.layerOf!==undefined) shapes(p.shapes,on); for(const l of p.paint||[]) shapes(l.shapes,on); for(const f of p.feathers||[]){ if(f.row) f.row.path.forEach(fn); else fn(f.from); } zone(p.softenNear); }
+function others(recipe,fn){ const each=(l,part)=>{ for(const p of l||[]) fn(p,part); }, shapes=(l,part)=>{ for(const s of l||[]) for(const p of points(s)) fn(p,part); }, zone=z=>{ if(z) shapes(z.within); };
+  for(const [i,p] of recipe.parts.entries()){ const on=wornOn(recipe,i); if(p.layerOf!==undefined) shapes(p.shapes,on); for(const s of p.shapes||[]) shapes(s.except,on); for(const s of p.sheets||[]) for(const r of s.rows) each(r,on); for(const s of p.spots||[]) shapes(s.shapes,on); for(const l of p.paint||[]) shapes(l.shapes,on); for(const f of p.feathers||[]){ if(f.row) each(f.row.path); else fn(f.from); } zone(p.softenNear); }
   // Painted areas (areas.js) stay on the skin they were painted on.
   for(const a of recipe.areas||[]){ const on=a.parts.length>1?undefined:typeof a.parts[0]==='number'?a.parts[0]:recipe.parts.findIndex(q=>q.name===a.parts[0]); for(const s of a.strokes) s.points.forEach(p=>fn(p,on)); }
-  for(const j of recipe.joints||[]) fn(j.at);
+  for(const j of recipe.joints||[]){ fn(j.at); if(j.swing?.tip) fn(j.swing.tip); each(j.round); }
   // `joints` on a pose shape are left alone: they say where the changed body's joints end up, not where they are.
-  for(const s of recipe.shapes||[]){ zone(s.relax); for(const h of Object.values(s.parts||{})) for(const q of Array.isArray(h)?h:[h]){ if(q.at) fn(q.at); shapes(q.within); shapes(q.match); shapes(q.even); } } }
+  for(const s of recipe.shapes||[]){ zone(s.relax); if(s.grow){ each(s.grow.from); each(s.grow.hide); } if(s.into){ each(s.into.limbs); shapes(s.into.shapes); shapes(s.into.ends); zone(s.into); } for(const [n,h] of [...Object.entries(s.parts||{}),...Object.entries(s.halfway||{})]) for(const q of Array.isArray(h)?h:[h]){ if(q.rows){ const i=recipe.parts.findIndex(p=>p.name===n); for(const net of q.rows) for(const r of net||[]) each(r,i<0?undefined:wornOn(recipe,i)); } if(q.at) fn(q.at); each(q.path); if(q.path) each(q.to); for(const [p] of q.pins||[]) fn(p); shapes(q.within); shapes(q.match); shapes(q.even); } } }
 
 // The first solid shape along a ray (dir has length 1): {i, side, p}, or null. cuts: carved-out shapes count too.
 export function pick(S,o,dir,cuts){ const C=[]; S.forEach((q,i)=>{ if(q.skip||q.a.cut&&!cuts) return; C.push([i,1,q.a]); if(q.b) C.push([i,-1,q.b]); }); if(!C.length) return null; const h=extent(S).h, p=[...o]; let t=0;
