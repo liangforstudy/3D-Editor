@@ -16,7 +16,6 @@ input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--acc);touch-
 <div id="panel"><div>
 <div class="row" role="group" aria-label="Which time they merge"><span>Time</span><div class="three"><button id="t0" aria-pressed="true">1st</button><button id="t1" aria-pressed="false">3rd</button><button id="t2" aria-pressed="false">10th</button></div></div>
 <button id="go" disabled>Merge</button>
-<div class="row" role="group" aria-label="How much they bulge where they meet"><span>Bulge</span><div class="three" id="bulges"><button aria-pressed="false">None</button><button aria-pressed="true">Small</button><button aria-pressed="false">Live</button></div></div>
 <div class="row" role="group" aria-label="How fast they merge"><span>Speed</span><div class="three" id="speeds"><button aria-pressed="true">Normal</button><button aria-pressed="false">Half</button><button aria-pressed="false">Slow</button></div></div>
 <div class="row"><label for="mix">Mix</label><input type="range" id="mix" min="-100" max="100" value="0" disabled></div>
 <div class="row"><label for="puff">Puff</label><input type="range" id="puff" min="0" max="100" value="0" disabled></div>
@@ -708,7 +707,7 @@ const BODY=({T,halves})=>{ const list=[], skins=Object.values(halves.W).map(w=>(
 // Every point of the skin also knows where it is on the character standing alone, and his bones there (bind.mjs, in a texture, as a point can only have 16 attributes). ../full/scene.js works out the bones of every moment, and `deform` is its own way to move a point.
 // Two halves are one character: the outer one, which is still there when they have merged, and the inner one, whose arm, leg and side sink in. The inner one's head and tail are the same ones once more, so they are left out, and so is its trunk once it is all inside the other character; until then the skin of its trunk and neck is tucked just under the other's where they overlap.
 // uMix: 0 he moves as in the merge, 1 he is exactly as Mix has him. In between each point goes the last centimetre or so.
-const MERGE=({T,film,bind})=>{ const u={uMix:{value:0},}, soft={k:.4}, code=film.VERT, rename=(()=>{ // all its names get an m_ in front, as the line has some of the same
+const MERGE=({T,film,bind})=>{ const u={uMix:{value:0},}, soft={k:1}, code=film.VERT, rename=(()=>{ // all its names get an m_ in front, as the line has some of the same
   const names=new Set(['FIRST']); for(const l of code.split('\n')){ for(const m of l.matchAll(/(?:uniform|attribute|varying)\s+(?:highp\s+)?\w+\s+([^;]+);/g)) for(const n of m[1].split(/,(?![^[]*\])/)) names.add(n.trim().replace(/\[.*/,'')); const f=l.match(/^(?:vec3|float|void)\s+(\w+)\(/); if(f) names.add(f[1]); } names.delete('color'); return s=>s.replace(/\b[A-Za-z_]\w*\b/g,(w,i)=>names.has(w)&&s[i-1]!=='.'?'m_'+w:w); })();
  // what were attributes now come out of the texture
  const DATA=['position','normal','aN','aM','aD','aA','aJ','aW','aT','aE'];
@@ -722,7 +721,7 @@ void mWork(bool n){ vec4 a=mGet(0),b=mGet(1),c=mGet(2),d=mGet(3); m_aP=a.xyz; m_
 `;
  const fold=film.FOLD;
  return {id:'merge',uniforms,on:()=>u.uMix.value<1,set:x=>{ u.uMix.value=x; }, bulge:x=>{ soft.k=x; },
-  // after the bones of the moment are known: only a small bulge where they meet (the user, 2026-12-30: "the bulge is not that exaggerated")
+  // after the bones of the moment are known: how much they bulge where they meet: as in the live merge (the user, 2026-12-30, who compared none, a small one and this)
   after:()=>{ film.U.uK.value*=soft.k; },
   per:h=>{ const b=bind[h.name+h.side]; if(!b) return {}; const m=film.M[h.name==='Cat'?0:1], o={mData:{value:b.texture},mInner:{value:(h.name==='Cat')===(h.side===1)?1:0},mTail:{value:m.bones.findIndex(b=>b.startsWith('tail '))}}; for(const k in m.u) if(k!=='uPart') o['m_'+k]=m.u[k]; return o; },
   vertex,before:'\n#ifdef DEPTH\nmWork(false);\n#else\nmWork(true); objectNormal=normalize(mix(mN,objectNormal,uMix)+1e-6);\n#endif\n',shape:'transformed=mix(mP,transformed,uMix); if(mInner>.5) vOwn=1.;',
@@ -744,13 +743,13 @@ say('Loading the bones…'); const given=await HEAVY('full',url(P.film+'-full.js
 const film=await fullScene(given,stage,100,100);
 say('Joining them…'); const raw=await (await fetch(new URL('cat-dog-bind.json',location.href))).json(), bind={}; for(const k in raw.halves){ const {n,d}=raw.halves[k], u=Uint8Array.from(atob(d),c=>c.charCodeAt(0)), I=new Int16Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), F=I.length/n/4, S=[16000,30000,30000,16000,16000,16000,1,32000,32000,255], X=[16000,1,1,1,1,1,1,32000,32000,1], W=2048, h=Math.ceil(n*F/W), a=new Float32Array(W*h*4); for(let i=0;i<I.length;i++){ const f=(i>>2)%F; a[i]=I[i]/(i%4===3?X[f]:S[f]); } const t=new T.DataTexture(a,W,h,T.RGBAFormat,T.FloatType); t.needsUpdate=true; bind[k]={texture:t}; }
 const body=BODY({T,halves:half}), merge=body.use(MERGE({T,film,bind})), puff=body.use(PUFF());
-let slow=1; const pick=(id,f)=>{ const l=[...$(id).children]; l.forEach((b,i)=>{ b.onclick=()=>{ l.forEach(x=>x.setAttribute('aria-pressed',x===b)); f(i); dirty=true; }; }); }; pick('bulges',i=>merge.bulge([0,.4,1][i])); pick('speeds',i=>{ slow=[1,.5,.2][i]; });
+let slow=1; const pick=(id,f)=>{ const l=[...$(id).children]; l.forEach((b,i)=>{ b.onclick=()=>{ l.forEach(x=>x.setAttribute('aria-pressed',x===b)); f(i); dirty=true; }; }); };  pick('speeds',i=>{ slow=[1,.5,.2][i]; });
 /* ---------- what happens ----------
    at: 'apart', 'merging', 'mix', 'parting'. t: seconds into it. k: 0 as in the merge, 1 as in Mix */
 const DEF={"s":[{"v":0},{"v":0},{"v":40},{"v":40},{"v":10},{"v":50,"k":[[0.67,9,0],[1.1,32,0]]}],"w":[{"v":0},{"v":0},{"v":0},{"v":0},{"v":0},{"v":9}],"d":[1,1,1,1,-1,-1]}, val=(o,t)=>{ const K=o.k; if(!K) return o.v; let i=K.length-1; while(i>0&&K[i][0]>t) i--; const a=K[i],b=K[i+1]; if(!b||t<=a[0]||a[2]===2) return a[1]; let u=(t-a[0])/(b[0]-a[0]); if(a[2]) u=u*u*(3-2*u); return a[1]+(b[1]-a[1])*u; };
 const start=film.SCENES.reduce((l,s)=>[...l,l.at(-1)+s[0]],[0]), ease=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*x*(x*(6*x-15)+10); }, GLIDE=1; let at='apart', take=0, t=0, k=0, more=0, dirty=true, was=0;
 const view={az:SHOTS.merge.az,el:SHOTS.merge.el,di:SHOTS.merge.di,y:SHOTS.merge.y}, turn={a:0,t:0};
-const draw=()=>{ const c=$('cv'), w=c.clientWidth, h=c.clientHeight; if(!w||!h) return; room.size(w,h,Math.min(2,devicePixelRatio||1)); room.region(null); const n=take*2+(at==='parting'||at==='apart'&&was?1:0), len=film.SCENES[n][0]-.002, now=at==='apart'?(was?len:0):at==='mix'?len:Math.min(t,len);
+const draw=()=>{ const c=$('cv'), w=c.clientWidth, h=c.clientHeight; if(!w||!h) return; room.size(w,h,Math.min(2,devicePixelRatio||1)); room.region(null); const n=take*2+(at==='parting'||at==='apart'&&was?1:0), len=film.SCENES[n][0]-.002, now=at==='apart'?(was?len:0):at==='mix'?len:at==='parting'&&k>0?0:Math.min(t,len); /* on the way out of Mix, t is the time of that way: pulling apart only begins after it */
  merge.set(k); body.dress(); const way={k,up:0,W:w,H:h,to:{x:0,y:0,w,h},light:'light',table:1};
  if(k<1){ film.SQUASH[n]=val(DEF.s[n],now)/100; film.WAVES[n]=val(DEF.w[n],now)/100; film.WAVEDIR[n]=DEF.d[n]||1; film.G.more=more; film.G.shot=k>0?way:null; Object.assign(film.orbit,view); film.frame(start[n]+now); for(const x of Object.values(half.W)) x.m.visible=true; } /* a rough shape throws the shadow, until the third tail is gone and one body is left; then the skin itself does, so that nothing changes when he stands still */ const whole=k>0||film.U.uGl.value>=.999; parts[1].visible=!whole; Object.entries(half.W).forEach(([n,x])=>{ x.m.castShadow=whole&&(k>=1||!n.endsWith('2')); }); if(k>0) half.set(+$('mix').value);
  merge.after(); room.aim(view,way,w/h); const e=room.cam.position, a=turn.a, y=.95, dx=e.x, dz=e.z; e.set(dx*Math.cos(a)+dz*Math.sin(a),e.y+Math.sin(turn.t)*4,-dx*Math.sin(a)+dz*Math.cos(a)); room.cam.lookAt(0,k*.95+(1-k)*view.y,0); room.show(one); room.draw(); };

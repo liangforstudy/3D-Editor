@@ -30,7 +30,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] 2. The user tried it: smooth
 - [x] 2b. Skins that always connect: the hole down the back, the hips while the inner legs turn into the tail, the root of the tail. Found and checked with `holes.mjs` (the inside of a body showing: at worst 0.1 thousandths of the picture, it was 4.7; scanned: the 10th merge and all three pull aparts, front and back)
 - [x] 2c. How they join. **Decided by the user (2026-12-30): like plasticine, not slimy goo. They don't stretch and no volume moves over: what goes into the other one disappears. The bulge where they meet is not exaggerated.** Gooey strings and a drawn-out neck were tried and turned down
-- [ ] 2d. The user picks how much bulge: **None**, **Small** or **Live** on the test page
+- [x] 2d. How much bulge: **as in the live merge** (the user, 2026-12-30, after comparing none, small and live)
+- [x] 2e. After Pull apart he came apart for a moment before the animation began: it was already playing while he left Mix. Fixed, and `check.mjs` looks for it
 - [ ] 3. Two Thins and 1 head, on the test page
 - [ ] 4. The turntables' idles and dizzy on this skin
 - [ ] 5. Sitting as an add-on, so he can also be pulled apart from there. That needs a way to get up: `merge-any-two.md`, "How he sits and gets up"

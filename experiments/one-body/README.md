@@ -2,6 +2,6 @@
 
 https://liangforstudy.github.io/3D-Editor/experiments/one-body/
 
-A test for [Character Merger](../../cat-dog/): one 3D body that stands alone, merges and follows the Mix slider, instead of one model fading into the next. Thin cat and Dalmatian, standing, 2 heads. **Bulge** is how much they swell where they meet. The plan: [`plans/one-body.md`](../../plans/one-body.md).
+A test for [Character Merger](../../cat-dog/): one 3D body that stands alone, merges and follows the Mix slider, instead of one model fading into the next. Thin cat and Dalmatian, standing, 2 heads. The plan: [`plans/one-body.md`](../../plans/one-body.md).
 
 Made from the branch `merging-characters`, `tools/catdog/one/`. Don't edit it here: change it there, run `bind.mjs` and `page.mjs`, and copy `out/one-body/` here. The models are read from `cat-dog/`, so if those files change, run `bind.mjs` again.
