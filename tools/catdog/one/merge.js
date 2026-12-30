@@ -2,7 +2,7 @@
 // Every point of the skin also knows where it is on the character standing alone, and his bones there (bind.mjs, in a texture, as a point can only have 16 attributes). ../full/scene.js works out the bones of every moment, and `deform` is its own way to move a point.
 // Two halves are one character: the outer one, which is still there when they have merged, and the inner one, whose arm, leg and side sink in. The inner one's head and tail are the same ones once more, so they are left out, and so is its trunk once it is all inside the other character; until then the skin of its trunk and neck is tucked just under the other's where they overlap.
 // uMix: 0 he moves as in the merge, 1 he is exactly as Mix has him. In between each point goes the last centimetre or so.
-const MERGE=({T,film,bind})=>{ const u={uMix:{value:0},}, soft={k:.4}, code=film.VERT, rename=(()=>{ // all its names get an m_ in front, as the line has some of the same
+const MERGE=({T,film,bind})=>{ const u={uMix:{value:0},}, soft={k:1}, code=film.VERT, rename=(()=>{ // all its names get an m_ in front, as the line has some of the same
   const names=new Set(['FIRST']); for(const l of code.split('\n')){ for(const m of l.matchAll(/(?:uniform|attribute|varying)\s+(?:highp\s+)?\w+\s+([^;]+);/g)) for(const n of m[1].split(/,(?![^[]*\])/)) names.add(n.trim().replace(/\[.*/,'')); const f=l.match(/^(?:vec3|float|void)\s+(\w+)\(/); if(f) names.add(f[1]); } names.delete('color'); return s=>s.replace(/\b[A-Za-z_]\w*\b/g,(w,i)=>names.has(w)&&s[i-1]!=='.'?'m_'+w:w); })();
  // what were attributes now come out of the texture
  const DATA=['position','normal','aN','aM','aD','aA','aJ','aW','aT','aE'];
@@ -16,7 +16,7 @@ void mWork(bool n){ vec4 a=mGet(0),b=mGet(1),c=mGet(2),d=mGet(3); m_aP=a.xyz; m_
 `;
  const fold=film.FOLD;
  return {id:'merge',uniforms,on:()=>u.uMix.value<1,set:x=>{ u.uMix.value=x; }, bulge:x=>{ soft.k=x; },
-  // after the bones of the moment are known: only a small bulge where they meet (the user, 2026-12-30: "the bulge is not that exaggerated")
+  // after the bones of the moment are known: how much they bulge where they meet: as in the live merge (the user, 2026-12-30, who compared none, a small one and this)
   after:()=>{ film.U.uK.value*=soft.k; },
   per:h=>{ const b=bind[h.name+h.side]; if(!b) return {}; const m=film.M[h.name==='Cat'?0:1], o={mData:{value:b.texture},mInner:{value:(h.name==='Cat')===(h.side===1)?1:0},mTail:{value:m.bones.findIndex(b=>b.startsWith('tail '))}}; for(const k in m.u) if(k!=='uPart') o['m_'+k]=m.u[k]; return o; },
   vertex,before:'\n#ifdef DEPTH\nmWork(false);\n#else\nmWork(true); objectNormal=normalize(mix(mN,objectNormal,uMix)+1e-6);\n#endif\n',shape:'transformed=mix(mP,transformed,uMix); if(mInner>.5) vOwn=1.;',
