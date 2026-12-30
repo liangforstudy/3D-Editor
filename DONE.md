@@ -69,6 +69,12 @@ In the app: **File > Examples > Thin cat > Thin cat, open mouth** (and the bald 
 - [x] Recipes: `pins` move chosen spots of skin exactly, and `turn` rolls an eyeball (MATHS.md)
 - Not changed: the closed-mouth Thin cat, and the one on the Character Merger page
 
+## Character Merger: one room, step 3 (2026-12-30)
+- [x] Mix stands in the same room as the turntables and the merge. The camera glides in and it gets light on the way
+- [x] In Mix, **Moves**, a new row **Room**: **Dark**, **Light** and **Turntable**. What you pick is remembered
+- [x] **Pull apart** first brings him back to standing, seen from the front, then the camera moves away
+- [x] Thin cat + Medium sized cat: the camera glides for them too
+
 ## Character Merger: one room, step 2 (2026-12-30)
 - [x] The turntables and the merge share one room, one camera and one graphics canvas. It looks the same. Mix comes next
 
