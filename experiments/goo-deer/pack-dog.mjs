@@ -2,7 +2,7 @@
 //   node --max-old-space-size=5500 experiments/goo-deer/pack-dog.mjs [coarser 1.8]     (from examples/dalmatian-face.json)
 import fs from 'fs'; import {build} from '../../js/maths.js';
 const here=f=>new URL(f,import.meta.url), R=JSON.parse(fs.readFileSync(here('../../examples/dalmatian-face.json'))), COARSE=+process.argv[2]||1.8;
-const FACE=['Mouth shut','Eye shut L','Eye shut R','Eyes wide','Lids sad','Small pupils','Brow up L','Brow up R','Brows sad','Smile','Frown','Wide mouth','Round lips','Lower lids up'];
+const FACE=['Mouth shut','Eye shut L','Eye shut R','Eyes wide','Lids sad','Small pupils','Brow up L','Brow up R','Brows sad','Smile','Frown','Wide mouth','Round lips','Lower lids up','Tongue out'];
 R.parts=R.parts.filter(p=>p.name!=='Tears'); R.shapes=R.shapes.filter(s=>FACE.includes(s.name)); R.expressions=[]; R.animations=[]; const poses=R.poses; R.poses=[];
 R.detail*=COARSE; for(const p of R.parts){ const k=/Eyes|lids|brows|Nose|Glasses|teeth|Claws|pads/i.test(p.name)?1.35:COARSE; p.detail=(p.detail??R.detail)*k; if(p.fine) p.fine.detail*=1.3; }
 const O=build(R), J=O.joints, id=new Map(J.map((j,i)=>[j.id,i])); let nv=0,ni=0; for(const o of O){ nv+=o.P.length/3; ni+=o.F.length; }

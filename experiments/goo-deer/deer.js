@@ -2,7 +2,7 @@
 // Bones are kept as 12 numbers each: how far the skin goes from where it was built (3 x 4, row by row).
 const rad=Math.PI/180;
 export function unpack(buf){ const n=new DataView(buf).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))), at=4+n, kinds={Int16Array,Uint8Array,Uint16Array,Uint32Array}, A={}; for(const [k,[t,off,len]] of Object.entries(H.dir)) A[k]=new kinds[t](buf,at+off,len);
-  const f=(x,s)=>Float32Array.from(x,v=>v*s/32767), out={...H,...A,pos:f(A.pos,H.scale),dpos:f(A.dpos,H.scale)}, a=new Float32Array(H.verts*3), b=new Float32Array(H.verts*3); A.mi.forEach((v,i)=>{ for(let c=0;c<3;c++){ a[v*3+c]=A.ma[i*3+c]*H.move/32767; b[v*3+c]=A.mb[i*3+c]*H.move/32767; } }); return Object.assign(out,{fed:a,shut:b,fedJoints:H.fed}); }
+  const f=(x,s)=>Float32Array.from(x,v=>v*s/32767), out={...H,...A,pos:f(A.pos,H.scale),dpos:f(A.dpos,H.scale)}, a=new Float32Array(H.verts*3), b=new Float32Array(H.verts*3), w=new Float32Array(H.verts*3), m=new Float32Array(H.verts*3); A.mi.forEach((v,i)=>{ for(let c=0;c<3;c++){ a[v*3+c]=A.ma[i*3+c]*H.move/32767; b[v*3+c]=A.mb[i*3+c]*H.move/32767; w[v*3+c]=A.mc[i*3+c]*H.move/32767; m[v*3+c]=A.md[i*3+c]*H.move/32767; } }); return Object.assign(out,{fed:a,shut:b,wow:w,mad:m,fedJoints:H.fed}); }
 
 const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
 export const turned=([x,y,z])=>{ const s=[x,y,z].map(v=>Math.sin(v*rad/2)), c=[x,y,z].map(v=>Math.cos(v*rad/2)); return mul(mul([0,s[1],0,c[1]],[s[0],0,0,c[0]]),[0,0,s[2],c[2]]); };   // degrees, the same order as the app (YXZ)

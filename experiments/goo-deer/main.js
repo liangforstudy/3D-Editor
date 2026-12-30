@@ -5,11 +5,11 @@ import {unpack} from './deer.js'; import {createGoo} from './goo.js'; import {cr
 const Q=new URLSearchParams(location.search), STILL=Q.has('still'), $=i=>document.getElementById(i), canvas=$('c'), V=(...a)=>new THREE.Vector3(...a), calm=matchMedia('(prefers-reduced-motion:reduce)').matches, STEP=1/60;
 const app=window.app={ready:false}; let hint=0; const say=(t,ms=5000)=>{ clearTimeout(hint); $('say').textContent=t; if(t&&ms) hint=setTimeout(say,ms,''); };
 try{
-  const file=await fetch('deer.bin?v=5'); if(!file.ok) throw Error('deer.bin '+file.status); const D=unpack(await file.arrayBuffer()), goo=createGoo(D), actor=createActor(D), drips=createDrips(D,actor.sk,goo); actor.reset(goo);
+  const file=await fetch('deer.bin?v=6'); if(!file.ok) throw Error('deer.bin '+file.status); const D=unpack(await file.arrayBuffer()), goo=createGoo(D), actor=createActor(D), drips=createDrips(D,actor.sk,goo); actor.reset(goo);
   let art; try{ art=createDrawing(canvas,D,goo,actor.sk,{still:STILL}); }catch(e){ console.error(e); lost("This browser can't draw the deer. Try a newer one."); throw e; } drips.hold(art.hold);
   // ---- the sun: how fast he melts, and how it looks ----
   // ---- the Dalmatian: read once she is on the screen, and he comes when nothing but paint is left ----
-  let dog=null, calling=null; const call=()=>calling||=(async()=>{ const f=await fetch('dog.bin?v=1'); if(!f.ok) throw Error('dog.bin '+f.status); const D2=unpackDog(await f.arrayBuffer()); dog=app.dog=createHelper(D2,goo,actor); art.dog(D2,dog); return dog; })();
+  let dog=null, calling=null; const call=()=>calling||=(async()=>{ const f=await fetch('dog.bin?v=2'); if(!f.ok) throw Error('dog.bin '+f.status); const D2=unpackDog(await f.arrayBuffer()); dog=app.dog=createHelper(D2,goo,actor); art.dog(D2,dog); return dog; })();
   const S={help:true,sun:50,speed:1,paused:false,done:false,rest:0}, strength=()=>.25*2**((S.sun-50)/18), words=v=>v<12?'Mild':v<32?'Warm':v<60?'Hot':v<85?'Very hot':'Scorching';
   let shown=S.sun; const sunny=()=>{ $('how').textContent=words(S.sun); };
   // ---- the view: follows the deer. Once you turn it yourself it keeps your angle and only goes along. At the end it shows the whole mess ----

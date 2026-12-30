@@ -2,10 +2,11 @@
 
 ## The goo deer, step 3: the bucket (2026-12-30)
 The user's script, at the end of the same [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/).
-- [x] He mops every path twice: the first time leaves thin dry streaks in her colours, the second time it is clean
-- [x] A small blue bucket without a brand stands on the grass. He hunches over it and wrings the towel: every colour runs out in a stream of its own, until the last drop, and the towel is clean again
-- [x] He peeks in, and two fed-up eyes look back. He kicks the bucket in alarm
-- [x] She shoots out already whole, like a cat out of a hat, lands on her hooves and is not impressed
+- [x] He comes in licking a vanilla ice cream, without a care, and walks right into the paint. He feels it under his paws, looks down, jumps, and lets go of the ice cream
+- [x] He mops everything once, which leaves thin dry streaks in her colours. He sees it isn't clean and mops everything again. The ice cream goes into the towel too, cone and all
+- [x] A small blue bucket without a brand stands on the grass. He hunches over it and wrings the towel: every colour runs out in a stream of its own, until the last drop, and the cone falls in
+- [x] He peeks in, and she glares back at him from the paint, with her fringe and the cone sticking out. He kicks the bucket in alarm
+- [x] She leaps out like a rabbit, head first and hind legs last, startled (the user's sketch). She lands, turns round, and is not impressed
 - [x] Her nose is missing. She looks for it cross-eyed; he finds it under his foot and gives it back. After that she is an ordinary deer again
 
 ## The goo deer, step 2: the Dalmatian mops her up (2026-12-30)
