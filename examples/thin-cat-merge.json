@@ -368,6 +368,23 @@
    "shine": 0.25,
    "reach": 0.03,
    "soften": 10,
+   "softenNear": {
+    "times": 900,
+    "soft": 0.09,
+    "within": [
+     {
+      "type": "ellipsoid",
+      "at": [0.15, 1.31, 0.12],
+      "size": [0.13, 0.2, 0.16],
+      "mirror": true
+     },
+     {
+      "type": "ellipsoid",
+      "at": [0, 1.68, 0.22],
+      "size": [0.07, 0.06, 0.05]
+     }
+    ]
+   },
    "fine": {
     "detail": 0.0032,
     "smooth": 3,
@@ -2605,7 +2622,6 @@
      "mirror": true,
      "blend": 0.034,
      "joint": [
-      "Chest",
       "Shoulder",
       "Elbow",
       "Wrist"
@@ -2691,10 +2707,7 @@
      "size": [0.0611, 0.0389, 0.0556],
      "mirror": true,
      "blend": 0.045,
-     "joint": [
-      "Chest",
-      "Shoulder"
-     ]
+     "joint": "Shoulder"
     },
     {
      "type": "capsule",
