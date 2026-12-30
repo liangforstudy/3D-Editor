@@ -85,6 +85,19 @@ Everybody stands in one room, with one renderer, camera, floor and big turntable
 - `app.html` by itself and the scripts get rooms of their own from the same file.
 - Checked 2026-12-30: one canvas whatever is loaded, the same memory, no extra stutter while loading, and in Light without the turntable the same picture as before. Test: `node tools/catdog/room-check.mjs`.
 
+## One body (a test, not on the live page): `one/`
+The user, 2026-12-30: "the model still fade from one model to the next", "Can one system does the models instead?". Test page: liangforstudy.github.io/3D-Editor/experiments/one-body/. The plan is `plans/one-body.md` on `main`.
+- **Mix's skin is the body.** Its four halves are two whole characters: the right and the left half of each. `one/bind.mjs` works out where every point is on him standing alone, with which bones, by undoing how Mix's joints and trunk lean apart. That goes into a texture, as a point can only have 16 attributes.
+- `one/merge.js` moves the same skin through the merge, with the movement of `full/scene.js`. `uMix` takes it from there into Mix: each point goes the last centimetre by itself, so nothing is swapped.
+- From the whole bodies only the bones, a rough shape for the shadow and the third tail are still used.
+- **Add-ons:** `one/body.js`. Its first lines say what one can have. `one/puff.js` is the smallest example, and works alone, while they merge and in Mix, without knowing of either.
+```
+node --max-old-space-size=5500 tools/catdog/one/bind.mjs   # -> out/one/, needs out/page/ (10 seconds)
+node tools/catdog/one/page.mjs                             # -> out/one-body/: copy to experiments/one-body/ on main
+node tools/catdog/one/look.mjs a.jpg "f0:3.4,k:.5,m:-60"   # moments side by side; its first lines say how
+node tools/catdog/one/check.mjs [folder]                   # real taps, jumps, and the work compared with the live merge
+```
+
 ## Pictures before and after a change
 `pictures.mjs` takes 75 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, the Room switches, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
 ```
