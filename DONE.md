@@ -7,6 +7,9 @@
 - [x] His five colours stay separate patches with crisp edges, as in the drawing (the user)
 - [x] Drips run, hang, stretch and fall. One that lands on him runs on in its own colour. No ripples: this is paint, not water (the user)
 - [x] **You can steer it** (the user's idea): the round pad, the arrow keys or **Wander**. It walks and leaves drips and footprints of itself, on shorter and shorter legs, then slides along like a slug until nothing is left. It can go anywhere on the pavement and a little onto the grass, not only inside its own puddle
+- [x] Hooves stay put while they are on the ground (the user saw them slide): the leg reaches for the hoof, it turns in a curve or with small steps, and stops at the edge
+- [x] Paint on the ground is a real picture on the ground, so spots stay the same when you zoom (the user saw them disappear). Up close it also draws about five times faster
+- [x] **Paint** button: **Spot size** from Speckled to Calm, live (the user's idea), with the two edge sliders
 - [x] Its eyes stay in sight all the way down (the user: no zombie). They only close to blink, and they follow you round, so you never see only white
 - [x] **Colour blend**: how much two colours fade into each other where they meet. **Edge width**: how wide that fade is. Remembered
 - [x] **Sun** slider, **Start over**, **Pause**, **Slow motion**, **Reset view**. The picture gets less sharp by itself if the device is too slow

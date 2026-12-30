@@ -15,7 +15,7 @@ export function createDrips(D,sk,goo,{seed=3,max=60}={}){
   function along(d,P,s){ let l=0; for(let i=1;i<P.length;i++){ const a=P[i-1],b=P[i], q=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]); if(l+q>=s){ const k=(s-l)/(q||1); return [mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)]; } l+=q; } return P.at(-1).slice(0,3); }
   function step(sun,dt=1/60){ const T=goo.melted, rate=goo.time<3?0:sun*Math.min(1,(goo.time-3)/9)*13*(T>.9?0:1-T*.5); wait-=dt*rate; if(wait<0){ wait+=1; if(list.filter(d=>d.on).length<max) start(); }
     for(const d of list){ d.grow=Math.min(1,d.grow+dt*1.6);
-      if(d.on){ d.P=d.path.map(spot); let l=0; for(let i=1;i<d.P.length;i++) l+=Math.hypot(d.P[i][0]-d.P[i-1][0],d.P[i][1]-d.P[i-1][1],d.P[i][2]-d.P[i-1][2]); d.len=l; if(d.P[0][3]>.6&&d.s<.01){ d.on=false; d.gone=true; continue; }
+      if(d.on){ d.P=d.path.map(spot); let l=0; for(let i=1;i<d.P.length;i++) l+=Math.hypot(d.P[i][0]-d.P[i-1][0],d.P[i][1]-d.P[i-1][1],d.P[i][2]-d.P[i-1][2]); d.len=l; if(d.P[0][3]>.6&&d.s<.01||d.P.some(p=>p[3]>.75)){ d.on=false; d.gone=true; continue; }
         if(d.s<l){ d.s=Math.min(l,d.s+dt*d.pace*d.grow*(.45+.9*Math.abs(Math.sin(d.s*90+d.pace*900)))*(.6+.6*Math.min(sun,1.5))); } else{ if(d.P.at(-1)[3]>.45){ d.gone=true; d.on=false; continue; } d.hang+=dt/d.stay; if(d.hang>1){ d.on=false; const e=d.P.at(-1); d.at=[e[0],e[1]-d.r*3.2,e[2]]; d.from=e.slice(0,3); d.v=0; d.t=0; } } }
       else{ d.v+=5.5*dt; d.at[1]-=d.v*dt; d.t+=dt;
         // landing on himself (his fringe drips on his face): it runs on from there in its own colour

@@ -30,7 +30,7 @@ const GROUPS={
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   restaurant: ['restaurant.mjs',100,'the Table for two experiment: every dog and cat pose, clipped chairs, its buttons on a phone'],
   cup: ['cup.mjs',90,'the Takeaway cup experiment: straw and lid in and out, by button and by hand, its GLB files'],
-  goodeer: ['goodeer.mjs',200,'the Goo deer experiment: it melts all the way, unmixed colours, walking and sliding, its controls on a phone'],
+  goodeer: ['goodeer.mjs',230,'the Goo deer experiment: it melts all the way, unmixed colours, walking without sliding hooves, spots that stay the same size, its controls on a phone'],
   gettingup: ['gettingup.mjs',120,'the getting-up page: Classic and New layouts, switching between them, its tabs'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
