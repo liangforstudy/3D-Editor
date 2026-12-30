@@ -68,7 +68,9 @@ Mix's skin is the body: his right and left half together are all of him. Every p
   - Palm to palm sinks in evenly: hands, forearms, elbows, with both arms at the same height.
   - Pulling apart is the exact reverse; the arms let go where they joined.
   - Built: at the line the middles of the two arms are at most 1.3 cm apart, it was up to 9. Claude's choice, to be judged by the user: the two arms that join get straight on their way in, because cuts through slanted arms don't match
-- [ ] Front to back (**Dog in front**, **Cat in front**): works as a first look, stops at 20 cm because the skins tear closer than that. Heads and arms have no pose for it yet. To ask: also back to back, or face to face?
+- [x] **Front and back, all four ways** (the user, 2026-12-31): Dog in front, Cat in front (both facing the same way), Back to back, Face to face. Each has its own button. They stop at 20 cm, because the skins tear closer than that
+- [x] **Face to face, they disappear with the slider all the way** (the user, 2026-12-31: only there for now, but easy to switch on for the other three): `WAYS` in `tools/catdog/join/page.html`, `false` to `true`
+- [ ] Heads and arms get poses of their own for front and back. Now the arms are straight out
 - [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
 - [x] The cat's new shoulders (no dip with his arms out), and he stands straight as in the user's side view, on this page only (the user, 2026-12-30)
 - [ ] The new heads and the cat's shoulders on Character Merger itself: every pair and the turntables have to be built again together
