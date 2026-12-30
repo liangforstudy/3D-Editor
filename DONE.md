@@ -1,5 +1,12 @@
 # Done
 
+## The goo deer: a camera script (2026-12-30)
+The user's directions for the [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/).
+- [x] Hard cuts, close-ups and a camera that follows him, from "Hm?" to the nose under his foot. At the end it stays on the deer: "Not again!" comes from outside the picture, and you turn round to see who said it
+- [x] He leans over the bucket for a moment before the cut to her eyes, and her nose stays on his sole longer, so both can be seen
+- [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Do dogs even have side pockets?" and "Not again!" said the dog
+- [x] After the first round of mopping he turns to the streaks. He used to look at the grass (found by the user)
+
 ## Undo is quick, and poses glide (2026-12-30)
 - [x] Undoing a pose took seconds on a phone (found by the user, who saw that it was app-wide). Undo built the posed model twice, and every step in the objects list loaded the whole mesh again, even for a pose or a name. Now the mesh is only loaded when it is another one, and the posed model is only built again when something other than the pose changed. The app's work for one Undo, Thin cat with open mouth: 1281 ms before, 9 ms now
 - [x] Poses, **Undo** and **Redo** glide (the user's idea). **Glide** in **Rig > Model poses** says how long it takes, or turns it off
