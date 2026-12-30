@@ -30,6 +30,7 @@ const GROUPS={
   player: ['player.cjs',90,'pop-in player, branching, the test version and its gallery'],
   restaurant: ['restaurant.mjs',100,'the Table for two experiment: every dog and cat pose, clipped chairs, its buttons on a phone'],
   cup: ['cup.mjs',90,'the Takeaway cup experiment: straw and lid in and out, by button and by hand, its GLB files'],
+  goodeer: ['goodeer.mjs',90,'the Goo deer experiment: he melts all the way, unmixed colours, its buttons on a phone'],
   gettingup: ['gettingup.mjs',120,'the getting-up page: Classic and New layouts, switching between them, its tabs'],
   tools: ['tools.mjs',23,'measure, kit, compare, closeup'],
 };
@@ -40,9 +41,10 @@ const ASK='ask', MAP=[
   [/^js\/engine\.js/,['sculpt','model','paint','view','undo','label']], [/^js\/model\.js/,['model','files','undo']], [/^js\/maths\.js/,['building','maths','rig','surface','tools','dog','animate','player']], [/^js\/(building|maths-worker)\.js/,['building','maths','copy','player']], [/^js\/popin\.js/,['maths','surface','player']], [/^js\/(player|grow)\.js/,['player','maths']],
   [/^js\/finish\.js/,['surface','chibi']], [/^js\/io\.js/,['files','objects','maths','gallery','rig','surface','label']], [/^js\/rig\.js/,['bones','objects','rig','surface','dog','animate']], [/^js\/morph\.js/,['rig','undo','dog','animate']], [/^js\/objects\.js/,['objects','files','undo','gallery','rig','surface','dog','label']],
   [/^js\/spot(s|-tool)\.js/,['dog','animate','player','files','chibi']], [/^js\/change\.js/,['dog','animate']],[/^js\/(animate|lively|swing)\.js/,['animate']],[/^js\/floor\.js/,['dog','undo']], [/^(js\/site\.js|tools\/make-copy\.mjs)/,['copy','gallery','player']],
-  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui','restaurant','cup']], [/^js\/fit\.js/,['ui']],
+  [/^js\/projects\.js/,['files','gallery','copy']], [/^js\/refs\.js/,['view','gallery']], [/^js\/chibi\.js/,['chibi','surface']], [/^js\/overlay\.js/,['rig']], [/^js\/haptics\.js/,['ui','restaurant','cup','goodeer']], [/^js\/fit\.js/,['ui']],
   [/^experiments\/restaurant\/.*\.(js|html|glb)$/,['restaurant']], [/^experiments\/restaurant\/.*\.(mjs|jpg|md)$/,[]],
   [/^experiments\/takeout-cup\/(.*\.jpg|[^/]+\.(js|html))$/,['cup']], [/^experiments\/takeout-cup\//,[]], [/^experiments\/index\.html$/,[]],
+  [/^experiments\/goo-deer\/.*\.(js|html|bin)$/,['goodeer']], [/^experiments\/goo-deer\//,[]],
   [/^experiments\/getting-up\/.*\.(js|html|json|xml)$/,['gettingup']], [/^experiments\/getting-up\/.*\.jpg$/,[]],
   [/^examples\/.*-cup\./,['label','cup']], [/^js\/label\.js/,['label','paint','undo','surface','files']], [/^examples\//,['maths','rig','dog']], [/^tools\/examples\//,[]], [/^tools\/.*\.m?js$/,['tools']], [/^tests\/(\w+)\.(cjs|mjs)$/,m=>[m[1]]],
   [/^(recording|dalmatian|viewer|icons|plans|\.claude)\/|\.md$|^(sw\.js|manifest\.webmanifest|LICENSE|\.gitignore|\.nojekyll)$/,[]] ];

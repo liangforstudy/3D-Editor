@@ -1,5 +1,14 @@
 # Done
 
+## The goo deer, step 1: he melts (2026-12-30)
+[Goo deer](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/), under Experiments. From the user's picture of him melting in a puddle.
+- [x] A hot day: he squints at the sun, gets fed up, sits down as his legs give way, and melts all the way, head last
+- [x] Like paint, not like a snowman (the user): his whole coat softens and runs down him in streaks
+- [x] His five colours stay separate patches with crisp edges, as in the drawing (the user)
+- [x] Drips run, hang, stretch and fall. One that lands on him runs on in its own colour. Rings where they hit the puddle
+- [x] **Sun** slider, **Start over**, **Pause**, **Slow motion**, **Reset view**. The picture gets less sharp by itself if the device is too slow
+- [ ] Speed on the user's iPhone and laptop: not measured yet. It is shown in the bottom corner of the picture
+
 ## The deer's hair, ears and tail swing (2026-12-30)
 **File > Examples > Deer**, then **Rig > Model poses** or **Animate**.
 - [x] Every lock gives a little when he moves and springs back. Stiff, so he keeps his spiky shape (the user). Standing still, it is exactly as drawn

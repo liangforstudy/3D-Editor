@@ -13,16 +13,18 @@ The user's idea, 2026-12-30, from his first picture of the deer melting in a pud
 - The characters, or your finger, wipe up the mess with a cloth and squeeze it into a bucket
 - Then the deer pops out of the bucket as if nothing happened, except for a sigh of relief
 - A hot summer day melts him
+- He melts like paint, not like a snowman: his whole coat runs, not only the bottom
+- His colours stay separate, crisp patches. They never mix. It tells his parts apart and matches the drawing
 - The cloth is a terry towel: thick, soft, covered in tiny loops, with fat rounded edges. In the user's photos the fluffy parts are circled, not the flat woven band
 - His colours stick to the undersides of the others' feet when they walk out of the puddle
 
 ## How he is posed while he melts
-Not tried yet: the sketch holds the solid part in one fixed shape. This replaces that.
+Built in step 1 (`experiments/goo-deer/`).
 - **Solid parts follow his skeleton**, the same joints, poses and faces as in the editor. Every drop remembers its place on the body, and while it is cool it is carried there
 - **Each drop has its own warmth.** Warm: it follows loosely, so that part sags and wobbles. Hot: it lets go of the skeleton for good and is goo
 - **The skeleton sinks with him.** The hips drop as the legs under them go, so he ends up sitting in his puddle with his head up. The head goes last, so the fed-up face can be acted nearly to the end
-- **Heat comes from two places.** The hot ground melts him from the hooves up. The sun makes him sweat goo: beads gather where things hang (ear tips, hair spikes, chin, elbows, fingers, tail), stretch and fall
-- **The hard part is the join**, where the crisp model ends and goo begins. The model is cut away where the drops have let go, and a thick rim of goo hangs over the cut to hide it. Test this first
+- **Heat comes from two places.** The hot ground melts him from the hooves up. The sun makes him sweat goo: beads gather where things hang (ear tips, hair spikes, chin, nose, tail), stretch and fall
+- **The hard part is the join**, where the crisp model ends and goo begins. The model is cut away where the drops have let go, and a thick rim of goo hangs over the cut to hide it.
 
 ## Sim or slider? Sim
 Tested with `goo-deer-sketch.mjs`: about 5,700 drops filled into the real deer.
@@ -35,11 +37,11 @@ Tested with `goo-deer-sketch.mjs`: about 5,700 drops filled into the real deer.
 
 ## Steps
 Each is shown to the user before the next.
-1. **He melts.** The page, the room, the deer, the goo drawn on the graphics chip, drips, ripples, the hot day, the fed-up face. Speed checked on the user's iPhone and the GTX 1050 laptop. If the phone can't keep up: fewer drops, and a flat puddle that only stores how deep it is
+1. **He melts.** Built 2026-12-30, waiting for the user's speed check. The page, the room, the deer, the goo drawn on the graphics chip, drips, ripples, the hot day, the fed-up face. Speed checked on the user's iPhone and the GTX 1050 laptop. If the phone can't keep up: fewer drops, and a flat puddle that only stores how deep it is
 2. **Touch.** A finger pokes, stirs and drags. While he is solid he wobbles like jelly
 3. **The cloth.** The restaurant's tablecloth sim, without its table (`experiments/restaurant/cloth-sim.js`). The explorer clothes need the same change (ROADMAP.md, 20, step 3), so do it once and share it. The loops are drawn as a few thin fuzzy layers over the cloth, made in code, not from a photo. Goo it touches soaks in: the cloth takes on the colour and gets heavy
 4. **Bucket and pop.** Squeeze the cloth over the bucket and it runs out. Soaked loops lie flat, dark and shiny. When nearly all of him is in, the last specks come along by themselves, so no ear is ever missing. The bucket wobbles, he pops out whole, shakes himself and sighs
-5. **The others.** The Dalmatian first: he sniffs the puddle, steps in it, walks off with brown, cream, pink and mint stuck under his paws, and leaves prints that get fainter with each step. Then he mops up by himself. The cats after that
+5. **The others.** The Dalmatian first: he sniffs the puddle, steps in it, walks off with purple, pink, coral and mint stuck under his paws, and leaves prints that get fainter with each step. Then he mops up by himself. The cats after that
 
 ## Suggested by Claude, still to ask
 - A pale towel, so his colours show on it
