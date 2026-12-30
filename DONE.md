@@ -1,5 +1,9 @@
 # Done
 
+## Undo is quick, and poses glide (2026-12-30)
+- [x] Undoing a pose took seconds on a phone (found by the user, who saw that it was app-wide). Undo built the posed model twice, and every step in the objects list loaded the whole mesh again, even for a pose or a name. Now the mesh is only loaded when it is another one, and the posed model is only built again when something other than the pose changed. The app's work for one Undo, Thin cat with open mouth: 1281 ms before, 9 ms now
+- [x] Poses, **Undo** and **Redo** glide (the user's idea). **Glide** in **Rig > Model poses** says how long it takes, or turns it off
+
 ## The goo deer, step 3: the bucket (2026-12-30)
 The user's script, at the end of the same [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/).
 - [x] He comes in licking a vanilla ice cream, without a care, and walks right into the paint. He feels it under his paws, looks down, jumps, and lets go of the ice cream

@@ -36,9 +36,10 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   // Pop-ins (see popin.js): a character's `pop` is a number that finds its recipe here, so undo
   // steps copy the number and not a big recipe. Entries last until another project opens.
   const pops=new Map(); let nextPop=1; const keepPop=p=>{ if(!p) return {}; pops.set(nextPop,p); return {pop:nextPop++}; };
-  function stash(){ const o=held?null:cur(); if(o){ o.data=E.snapshot(); o.picked=picked(); chOf(o).joints=R.get(); } }
+  function stash(){ const o=held?null:cur(); if(o){ if(!E.holds(o.data)) o.data=E.snapshot(); o.picked=picked(); chOf(o).joints=R.get(); } }
   const EMPTY={nV:0,nF:0,pos:[],col:[],idx:[],alive:[],pd:[],pk:3,layers:[{name:'Base',visible:true,opacity:1}],activeL:0};
-  function loadActive(){ const o=cur(); E.restore(o?o.data:EMPTY); onSwitch(); sync(); R.set(o?clone(chOf(o).joints):[],o?o.ch:null); onChange(); }
+  // The mesh is only loaded when it is another one: a pose, a name or a slider leaves it alone.
+  function loadActive(){ const o=cur(), d=o?o.data:EMPTY; if(!E.holds(d)) E.restore(d); onSwitch(); sync(); R.set(o?clone(chOf(o).joints):[],o?o.ch:null); onChange(); }
   function activate(id,quiet){ if(id===active||!find(id)) return; stash(); active=id; loadActive(); if(!quiet) toast('Editing '+cur().name); }
   const DIM=0xa3abb1, own=o=>o.ch===cur()?.ch, tint=o=>lit&&own(o)?0xffffff:DIM;
   // Keep display meshes in step with the list. In Rig mode the active character is not dimmed.

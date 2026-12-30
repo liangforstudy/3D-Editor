@@ -8,7 +8,7 @@ import * as IO from './io.js';
 import * as Maths from './maths.js';
 import {buildAside,claim,letGo,note,unfinished} from './building.js';
 import {createPlayer} from './player.js';
-import {createChange} from './change.js'; import {createAnimate} from './animate.js'; import {createLively} from './lively.js'; import {createSwing} from './swing.js';
+import {createChange} from './change.js'; import {createAnimate} from './animate.js'; import {createLively,LONGEST,USUAL} from './lively.js'; import {createSwing} from './swing.js';
 import {COPY,TEST,key as named,asset} from './site.js';
 import {createRefs} from './refs.js';
 import {createChibi} from './chibi.js';
@@ -58,7 +58,7 @@ const Spot=createSpotTool({R,O,E,camera,toast,onChange:()=>changed()}), spotting
 M.show(false); R.show(false); let picking=false, orbitLock=false, sculptTool='clay';
 // Outside Model a selection can't be seen, so its steps go along with the next real one.
 const canUndo=redo=>{ const s=redo?E.redoStack:E.undoStack; return mode==='model'?s.length>0:s.some(e=>!e.pick); };
-function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig'||mode==='animate'){ R.refresh(); Spot.show(); } changed(); }
+function undo(redo){ if(op||E.stroking||!canUndo(redo)) return; let e; Lively.glide(()=>{ do{ e=(redo?E.redoStack:E.undoStack).at(-1); redo?E.redo():E.undo(); }while(e.pick&&mode!=='model'); layerSig=''; if(mode==='rig'||mode==='animate'){ R.refresh(); Spot.show(); } }); changed(); }
 function setMode(m){ if(O.shaping&&m!=='shape') return toast('Tap Done or Cancel to finish this shape first.'); endOp(true); if(m!=='texture'&&layersOpen) openLayers(false); if(m==='shape'&&surfOpen) openSurf(false); const was=mode; if(was==='animate'&&m!==was) Anim.leave(); mode=m; picking=false; E.state.tool=m==='texture'?'paint':sculptTool; M.show(m==='model'); R.show(m==='rig'||m==='animate'); if(m==='animate'){ shut(''); Anim.enter(); } if(m!=='rig'&&shapesOpen) openShapes(false); if(m!=='rig') Spot.leave(); E.ring.visible=false; ui(true); }
 
 /* ---- wireframe ----
@@ -114,7 +114,7 @@ el.addEventListener('pointerdown',e=>{
   if(orbitLock||mode==='animate'){ op='orbit'; return; }
   if(picking){ picking=false; if(E.raycastMesh(p.x,p.y)){ const f=E.hit.face; let b=0,bd=1e9; for(let k=0;k<3;k++){ const v=E.idx[f*3+k], d=new THREE.Vector3().fromArray(E.pos,v*3).distanceTo(E.hit.point); if(d<bd){bd=d;b=v;} } E.state.paint.fromArray(E.col,b*3); } op='none'; ui(true); return; }
   if(mode!=='shape'&&!(mode==='rig'&&R.hits(p.x,p.y))&&O.covering(p.x,p.y,mode==='rig')){ op='orbit'; return; }   // a protected object is in the way
-  E.state.pressure=press(e);
+  E.state.pressure=press(e); if(mode==='rig') Lively.finish();
   op=(brush()?E.strokeBegin(p.x,p.y):H().down(p.x,p.y))?'tool':'orbit';
 });
 el.addEventListener('pointermove',e=>{
@@ -311,7 +311,9 @@ function spotPanel(){ if(!spotting()&&Spot.key) Spot.leave(); const s=spotting()
 let shapesOpen=false, shapeSel=0, shapeSig='', poseSel='';
 const savePose=face=>{ if(O.current) ask(face?'Name this expression':'Name this pose',face?'Cheeky':'Sitting',v=>tryDo(()=>{ poseSel=O.addPose(v,face); toast('Saved '+poseSel+'. Tap its button to come back to it.'); ui(); })); };
 // Reset pose on the toolbar and T-pose in the panel are both this.
-const restPose=()=>{ poseSel=''; O.restPose(); ui(); };
+const restPose=()=>{ poseSel=''; Lively.glide(()=>O.restPose()); ui(); };
+// How long a pose, undo and redo take to get there.
+function glideRow(){ const l=slide('Glide',Lively.secs/LONGEST,v=>{ Lively.secs=Math.round(v*LONGEST*20)/20; say_(); }), o=l.lastChild, n=document.createElement('b'), say_=()=>{ o.textContent=Lively.secs?Lively.secs.toFixed(2).replace(/0$/,'')+' s':'Off'; }; n.textContent='Glide'; l.classList.add('glide'); l.prepend(n); l.title='How long poses, Undo and Redo take to get there. '+USUAL+' seconds to begin with'; say_(); return l; }
 function openShapes(v){ if(v){ if(R.joints.length<2) return toast('Poses go with a skeleton. Add at least two joints first.'); shut('shapes'); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); } shapesOpen=v; shapeSig=''; $('morphs').hidden=!v; ui(); }
 $('moClose').onclick=()=>openShapes(false);
 $('moAdd').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); ask('Name this slider','Smile',v=>tryDo(()=>beginShape(O.addShapeKey(v)))); };
@@ -320,8 +322,8 @@ $('moFix').onclick=()=>{ if(!O.current) return toast('Pick an object first.'); c
 function shapesPanel(){ if(!shapesOpen) return; $('morphs').style.bottom=$('dock').offsetHeight+'px'; const every=O.shapes(), list=every.filter(s=>s.of===undefined), J=R.joints, sig=JSON.stringify([shapeSel,poseSel,O.poses().map(p=>p.name),O.active,list,list.map(s=>amount(s,J,every))]); if(sig===shapeSig) return; shapeSig=sig;
   const box=$('moList'), at=box.scrollTop; box.replaceChildren(); const faces=O.poses().some(p=>p.face), title=t=>{ const h=document.createElement('h3'); h.textContent=t; box.append(h); };
   // Body poses, then expressions. Each only changes its own half (see objects.js).
-  for(const face of faces?[false,true]:[false]){ const P=O.poses().filter(p=>!!p.face===face), kind=face?'expression':'pose'; if(face) title('Expressions'); const g=document.createElement('div'); g.className='poses'; if(!face) g.append(mk('T-pose',restPose,'T-pose, the same as Reset pose')); for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; if(face) Lively.go(()=>O.usePose(p.name)); else O.usePose(p.name); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },(face?'Expression: ':'Pose: ')+p.name); g.append(b); } g.append(mk('+ Save '+kind,()=>savePose(face))); if(!face&&Swing.able) g.append(mk('Swinging: '+(Swing.on?'on':'off'),()=>{ Swing.on=!Swing.on; shapeSig=''; ui(); })); if(face&&Lively.able) g.append(mk('Blinking: '+(Lively.on?'on':'off'),()=>{ Lively.on=!Lively.on; shapeSig=''; ui(); }));
-    if(P.some(p=>p.name===poseSel)){ const c=document.createElement('div'); c.className='edit'; c.append(mk('Rename '+poseSel,()=>ask('Name this '+kind,poseSel,v=>{ v=v.trim().slice(0,40); if(!v||v===poseSel) return; if(O.poses().some(p=>p.name===v)) return toast('Another pose or expression has that name.'); O.changePose(poseSel,v); poseSel=v; ui(); })),mk('Delete '+poseSel,()=>{ const n=poseSel; O.changePose(n,null); poseSel=''; toast('Deleted the '+kind+' '+n+'. Tap Undo to bring it back.'); ui(); })); g.append(c); } box.append(g); } if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
+  for(const face of faces?[false,true]:[false]){ const P=O.poses().filter(p=>!!p.face===face), kind=face?'expression':'pose'; if(face) title('Expressions'); const g=document.createElement('div'); g.className='poses'; if(!face) g.append(mk('T-pose',restPose,'T-pose, the same as Reset pose')); for(const p of P){ const b=mk(p.name,()=>{ poseSel=p.name; if(face) Lively.go(()=>O.usePose(p.name)); else Lively.glide(()=>O.usePose(p.name)); if(!['pose','twist'].includes(R.st.tool)) R.setTool('pose'); ui(); },(face?'Expression: ':'Pose: ')+p.name); g.append(b); } g.append(mk('+ Save '+kind,()=>savePose(face))); if(!face&&Swing.able) g.append(mk('Swinging: '+(Swing.on?'on':'off'),()=>{ Swing.on=!Swing.on; shapeSig=''; ui(); })); if(face&&Lively.able) g.append(mk('Blinking: '+(Lively.on?'on':'off'),()=>{ Lively.on=!Lively.on; shapeSig=''; ui(); }));
+    if(P.some(p=>p.name===poseSel)){ const c=document.createElement('div'); c.className='edit'; c.append(mk('Rename '+poseSel,()=>ask('Name this '+kind,poseSel,v=>{ v=v.trim().slice(0,40); if(!v||v===poseSel) return; if(O.poses().some(p=>p.name===v)) return toast('Another pose or expression has that name.'); O.changePose(poseSel,v); poseSel=v; ui(); })),mk('Delete '+poseSel,()=>{ const n=poseSel; O.changePose(n,null); poseSel=''; toast('Deleted the '+kind+' '+n+'. Tap Undo to bring it back.'); ui(); })); g.append(c); } box.append(g); if(!face&&P.length) box.append(glideRow()); } if(!list.length) box.append(say('A slider is an expression, like a smile or a blink. A pose fix comes in by itself when a joint turns, for spots where bending alone looks wrong.'));
   { const n=list.filter(s=>s.joint===undefined&&!s.face).length; if(n){ const b=mk(n>1?'Play all sliders':'Play slider',()=>Change.open()); b.className='playall'; box.append(b); } }
   let part=false; for(const s of [...list.filter(s=>!s.face),...list.filter(s=>s.face)]){ if(s.face&&!part){ part=true; title('Face sliders'); } const on=s.id===shapeSel, r=document.createElement('div'), b=mk('',()=>{ shapeSel=on?0:s.id; ui(); }); r.className='obj shp'+(on?' on':''); b.className='name'; b.dataset.choice=''; b.setAttribute('aria-pressed',on);
     const n=document.createElement('span'), t=document.createElement('small'), a=amount(s,J,every), auto=s.joint!==undefined; n.textContent=s.name; t.textContent=auto?'auto '+Math.round(a*100)+'%':''; b.append(n,t); r.append(b);

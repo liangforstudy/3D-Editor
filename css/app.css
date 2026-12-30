@@ -85,3 +85,4 @@ button:disabled>.hapOv,[data-choice][aria-pressed=true]>.hapOv,[aria-current=pag
 #morphs .head h2{white-space:nowrap}#morphs .head button{padding:0 10px}
 /* Growing spot panel */
 #spBody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}#spBody .note{margin:8px 2px 2px;font-size:13px;color:var(--dim)}#spBody input[type=color]{width:64px;height:44px;padding:4px;margin-left:auto;background:var(--key);border:1px solid var(--line);border-radius:10px}
+.op.glide{margin:0 0 6px}.op.glide b{font-weight:500;color:var(--ink,inherit)}

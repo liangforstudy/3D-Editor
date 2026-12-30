@@ -7,6 +7,8 @@
 //  - Move: drag a joint's rest position
 //  - Pose: drag a joint and its parent bone swings to follow; drag the root to move all
 //  - Twist: drag across a joint to turn it around its own bone, with everything below it
+//  - a new pose or slider value, also by undo, only moves the bones of the model that is there. It is built again
+//    when something else changed: a mesh, its paint, a joint's place, a slider's shape (see `made`)
 //  - Mirror: all four also happen on the other side (x), around the character's middle
 //  - every visible object of the character follows the pose, by its `follow` setting:
 //    'auto' (weights set by hand, else nearest bones), 'near' (nearest bones), a joint id
@@ -137,8 +139,12 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function preview(j,shapes){ if(!skin) return; j||=joints; joints.forEach((_,i)=>{ const p=j[i].parent>=0?j[j[i].parent].p:[0,0,0], o=j[i].o||[0,0,0]; skin.bones[i].quaternion.fromArray(j[i].q); skin.bones[i].position.set(...[0,1,2].map(a=>j[i].p[a]-p[a]+o[a])); }); blend(skin,j,shapes||host().shapes()); }
   function push(before){ const after=get(); E.pushUndo({bytes:4000,apply(u){ set(copy(u?before:after)); }}); onChange(); }
   function dropSkin(){ if(!skin) return; scene.remove(skin.root); for(const {mesh:m} of skin.parts){ m.geometry.dispose(); m.material.dispose(); m.children.forEach(c=>c.material?.dispose()); } skin.skeleton.dispose(); skin=null; host().veil(null); }
-  let active=false;
-  function refresh(){ dropSkin(); if((active&&posing()||held)&&joints.length){ const parts=host().parts().filter(p=>p.follow!=='none'&&p.id!==held); skin=buildSkinned(parts,joints,true,host().shapes()); scene.add(skin.root); host().veil(new Set(parts.map(p=>p.id))); } draw(); }
+  // What a posed model was made of, apart from the pose and the slider values. The same again: it can stay.
+  // The surface (shine and so on) isn't in it, as that is put on every frame.
+  const made=(parts,shapes)=>[...parts.flatMap(p=>[p.id,p.name,p.m,p.follow,p.skin,p.morph,p.label,p.spots]),JSON.stringify([joints.map(({q,o,...j})=>j),shapes.map(({value,...s})=>s)])];
+  let active=false, of=null;
+  function refresh(){ if((active&&posing()||held)&&joints.length){ const parts=host().parts().filter(p=>p.follow!=='none'&&p.id!==held), shapes=host().shapes(), now=made(parts,shapes);
+      if(skin&&of?.length===now.length&&now.every((x,i)=>x===of[i])) preview(null); else { dropSkin(); skin=buildSkinned(parts,joints,true,shapes); of=now; scene.add(skin.root); } host().veil(new Set(parts.map(p=>p.id))); } else dropSkin(); draw(); }
   function pick(x,y){ if(st.hide||st.tool==='spot') return -1; let b=-1,bd=30; joints.forEach((_,i)=>{ const p=at(i).project(camera), q=Math.hypot((p.x+1)/2*innerWidth-x,(1-p.y)/2*innerHeight-y); if(q<bd){bd=q;b=i;} }); return b; }
   const rc=new THREE.Raycaster(), pl=new THREE.Plane();
   function onPlane(x,y,through){ rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera); pl.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),through); return rc.ray.intersectPlane(pl,new THREE.Vector3())||through; }
@@ -202,7 +208,8 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   // Everything needed to sculpt one part in its pose: where its bones take each vertex of P.
   function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
   // Other growing spots on one part, without building the skin again.
-  function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
+  function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; of=null;   // not what it was made of any more
+    p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
   // Which joint a finger is turning now (a tip turns the bone above it), as its id.
   const held_=()=>{ const j=drag&&joints[drag.i]; return j&&(st.tool==='twist'?j:joints[j.parent])?.id; };
   return {wear,turnedJoint,redraw:draw,get turning(){ return held_(); },poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},

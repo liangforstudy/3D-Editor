@@ -869,6 +869,10 @@ function hover(x,y){ if(raycastMesh(x,y)) placeRing(); else ring3.visible=false;
 function snapshot(){ return {nV,nF,pos:pos.slice(0,nV*3),col:col.slice(0,nV*3),idx:idx.slice(0,nF*3),alive:alive.slice(0,nF),
   pd:pd.slice(0,nV*PK),pk:PK,layers:layers.map(l=>({...l})),activeL}; }
 const layersOk=(ls,pk,n,D)=>Array.isArray(ls)&&ls.length>=1&&ls.length<=MAX_LAYERS&&(strideOf(ls.length)===pk||tailed(pk,ls.length))&&D&&D.length>=n*pk;
+// Whether the engine still holds exactly this snapshot. Comparing takes a few milliseconds; loading a mesh again
+// rebuilds everything and sends it all to the graphics chip, which takes a phone seconds.
+const alike=(a,b,n)=>{ if(!b||b.length<n) return false; for(let i=0;i<n;i++) if(a[i]!==b[i]) return false; return true; };
+function holds(s){ return !!s&&s.nV===nV&&s.nF===nF&&s.pk===PK&&s.activeL===activeL&&JSON.stringify(s.layers)===JSON.stringify(layers)&&alike(alive,s.alive,nF)&&alike(idx,s.idx,nF*3)&&alike(pos,s.pos,nV*3)&&alike(pd,s.pd,nV*PK); }
 function restore(s){
   const oldF=nF; nV=s.nV; nF=s.nF; pos.set(s.pos); col.set(s.col); idx.set(s.idx); alive.set(s.alive);
   if(layersOk(s.layers,s.pk,s.nV,s.pd)){ layers=s.layers.map(l=>({...l})); PK=s.pk; setTail(tailed(PK,layers.length)); activeL=Math.min(s.activeL||0,layers.length-1); needPd(nV); pd.set(s.pd.length>nV*PK?s.pd.subarray(0,nV*PK):s.pd); }
@@ -955,7 +959,7 @@ const L={
 const api={THREE,pos,col,nrm,idx,alive,twin,faceN,mesh,state,hit,ring:ring3,undoStack,redoStack,nxt,
   strokeBegin,strokeMove,strokeEnd,strokeCancel,hover,raycastMesh,rayAll,undo,redo,pushUndo,
   recordBegin,record,recordEnd,cancelRecording,updateLocal,flushGPU,markDirty,fullRebuild,
-  snapshot,restore,commit,getMesh,setMesh,prepare,activeTool,BASE,layers:L,paintVert,composeArray,
+  snapshot,restore,holds,commit,getMesh,setMesh,prepare,activeTool,BASE,layers:L,paintVert,composeArray,
   setRadius(r){ state.radius=Math.min(1,Math.max(0.02,r)); onChange(); },
   get nV(){return nV}, get nF(){return nF}, get tris(){return nF-freeF.length}, get verts(){return nV-freeV.length}, get stroking(){return stroking},
   check(){ let bad=0,live=0,boundary=0;
