@@ -23,7 +23,7 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 | `towel.js` | the towel: cloth of 22 x 15 points that hangs, lies and soaks up paint |
 | `bucket.js` | the bucket: where it stands (`SPOT`), the paint in it, the streams, how it tumbles |
 | `cone.js` | the ice cream: held, flying, lying in the paint, knocked over by the edge of the towel, under it (the towel arches over it, `arch` in `towel.js`) and pressed flat, in the towel. Never in the bucket (the user): it is inside her by then |
-| `draw-bucket.js` | draws the bucket, her real eyes, brows and fringe in it (the Angry face, smaller), the ice cream before that, and the dab of paint for her nose |
+| `draw-bucket.js` | draws the bucket, what looks out of the paint: only her real eyes with lids and brows (the Angry face, smaller) and a tuft of hair (`TUFT`, `SINK`), no head, as the user asked, the ice cream before that, and the dab of paint for her nose |
 | `draw-dog.js` | draws him, the towel's loops (7 thin layers) and the paw prints |
 | `main.js` | the page |
 
