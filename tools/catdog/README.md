@@ -96,6 +96,7 @@ node --max-old-space-size=5500 tools/catdog/one/bind.mjs   # -> out/one/, needs 
 node tools/catdog/one/page.mjs                             # -> out/one-body/: copy to experiments/one-body/ on main
 node tools/catdog/one/look.mjs a.jpg "f0:3.4,k:.5,m:-60"   # moments side by side; its first lines say how
 node tools/catdog/one/check.mjs [folder]                   # real taps, jumps, and the work compared with the live merge
+node tools/catdog/one/holes.mjs a.jpg 10 1,3               # plays every moment and finds where you can see into a skin or through a gap (slow: FROM=180 for the back only)
 ```
 
 ## Pictures before and after a change
