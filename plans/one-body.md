@@ -34,13 +34,34 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] 2e. After Pull apart he came apart for a moment before the animation began: it was already playing while he left Mix. Fixed, and `check.mjs` looks for it
 - [x] 2f. Skin popping in and out at the neck and chest: his inner side showed through his outer one
 - [x] 2g. **The T pose merge and the overlap slider** (the user, 2026-12-30): both in T pose, the turntables slide towards each other, the claws merge first, then the hands, the arms and the bodies. Two whole characters overlap and what is past the middle isn't drawn; the slider **Slide** says how far. Much simpler than the old merge (melting, sinking arms, legs that become a tail), where every fix showed the next flaw. The user asked "are you going in circles?": partly yes
-- [ ] 2h. **To ask:** does this way of merging replace the old one, with the acting of the 1st, 3rd and 10th time on top of it? It would also do for front and back, so for the taur
+- [ ] 2h. **The rule for joining comes first** (the user, 2026-12-30), see below. Nothing after this is started before it is right
 - [ ] 3. Two Thins and 1 head, on the test page
 - [ ] 4. The turntables' idles and dizzy on this skin
 - [ ] 5. Sitting as an add-on, so he can also be pulled apart from there. That needs a way to get up: `merge-any-two.md`, "How he sits and gets up"
 - [ ] 6. Into the live page, in place of the three models, together with step 4 of [one room](one-room.md)
 - [ ] 7. Thin cat + Medium sized cat get their merge, on this body
 - [ ] 8. Taur
+
+## The rule for joining (being agreed with the user, 2026-12-30)
+**Decided by the user:**
+- All animations (1st, 3rd, 10th, T pose) are set aside. They stay as they are, as a reference, and are built again on top of the new way of joining.
+- The model is a Blender add-on that makes two objects look like one: the skins warp over each other, live, while you move them. Probably Merge Master or Fusion (Superhive); to be confirmed.
+- Two ways to join by the arms: **arms out to the side**, and **palm to palm**.
+- The third tail is the user's own idea and stays.
+- Still true: like plasticine, no strings, no drawn-out neck, a bulge as in the live merge.
+
+**Proposed by Claude, not agreed yet:**
+1. Both are always whole characters on their own bones, in any pose. Only where they are counts, not the time.
+2. What is inside the other one is gone.
+3. Where the skins meet, both bend to one smooth surface, at any angle and for any part.
+4. The colour changes right at the join; Divide can soften it.
+5. What would come out on the other side is gone too: along an arm, everything past the join.
+
+**What has to be written anew:** only the join. Today it knows the shape of the two trunks, standing (`gCat`, `gDog`), and cuts the rest at a flat plane in the middle. It has to know the shape of every part where it is now: a small block of distances for each part, moving with its bone. The skins, the bones, Mix and the add-ons stay.
+
+**Not known yet:** whether the iPhone can do that at 60, and how well it works for fingers, which are thin.
+
+**First test:** no acting. Both characters, the two poses, and moving one of them by hand.
 
 ## Taur
 What the hooks can't do yet, and need first:
