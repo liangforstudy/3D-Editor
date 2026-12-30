@@ -8,6 +8,8 @@ export function createTowel(){ const n=NX*NZ, x=new Float32Array(n*3), p=new Flo
   const arch=(X,Z)=>{ const {a,b,high}=T.bump, dx=b[0]-a[0], dz=b[1]-a[1], k=Math.max(0,Math.min(1,((X-a[0])*dx+(Z-a[1])*dz)/(dx*dx+dz*dz||1))), d=Math.hypot(X-a[0]-dx*k,Z-a[1]-dz*k), r=.078-.04*k, q=Math.max(0,Math.min(1,1-(d-r)/.065)); return high*(1-.45*k)*q*q*(3-2*q); };
   const T={x,wet,n,out:false,soaked:0,version:0,id,pins:[],flat:null,sheet:null};
   T.reset=()=>{ dice=5; calm=0; T.out=false; T.pins=[]; T.flat=null; T.sheet=null; T.rope=null; T.bump=null; T.soaked=0; T.version++; T.tucked=null; for(const t of wet) t.fill(0); };
+  // spread on the floor at once (jumping to a scene)
+  T.lay=({x:X,z:Z,a})=>{ T.out=true; T.tucked=null; const s=Math.sin(a), c=Math.cos(a); for(let i=0;i<n;i++){ const u=(i%NX)*GAP-WIDE/2, v=LONG/2-Math.floor(i/NX)*GAP; [X+c*u+s*v,THICK*.5,Z-s*u+c*v].forEach((q,k)=>{ x[i*3+k]=p[i*3+k]=q; }); } };
   // all of it bunched up in one place (his pocket)
   T.tuck=at=>{ T.out=true; T.tucked={at,free:0}; for(let i=0;i<n;i++) for(let c=0;c<3;c++) x[i*3+c]=p[i*3+c]=at[c]+((i*(7+c*5)*.618%1)-.5)*.012; };
   const D0=Float32Array.from({length:n},(_,i)=>Math.hypot(i%NX,Math.floor(i/NX))*GAP); T.far=D0[n-1];

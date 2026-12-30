@@ -6,6 +6,9 @@ The user's directions for the [experiment](https://liangforstudy.github.io/3D-Ed
 - [x] He leans over the bucket for a moment before the cut to her eyes, and the paint on his sole can be seen longer, so both can be seen
 - [x] Her nose no longer comes off. It has a dent in the shape of his paw; he rubs the missing paint off his own pads and pastes it on
 - [x] The ice cream used to vanish when the towel touched it (found by the user). Now the towel knocks it over, slides over it, and he presses it flat
+- [x] When she is all paint, the camera moves back to show the whole artwork before anyone comes
+- [x] The button Dalmatian is now **Cleaner**, with a woman and her broom, so the dog is a surprise. "Call the cleaner?" is only asked while it is off
+- [x] **Dev** menu with **Paint**, **Light**, **Scenes** (jump to any of 19 parts of the story) and **Freecam** (fly round while it plays, and see where all its cameras stand; the mint one is filming)
 - [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Good thing he has a handkerchief.", "Do dogs even have side pockets?" (when he starts to mop) and "Not again!" said the dog
 - [x] After the first round of mopping he turns to the streaks. He used to look at the grass (found by the user)
 
