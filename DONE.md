@@ -14,8 +14,9 @@ The user's script, in the same [experiment](https://liangforstudy.github.io/3D-E
 **File > Examples > Thin cat** (all four versions), then **Rig > Model poses**. From the user's picture of his shoulders sinking in with his arms out.
 - [x] The dip between shoulder and arm is gone: the top of the arm used to stay behind with the chest. Better with the arms forwards, back and up too
 - [x] Checked bald and recoloured for tears (`tools/skincheck.mjs`): skin stretched too far in the T-pose went from 4.07% to 1.24%, the worst spot from 4.4x to 2.4x. What is left is a soft stretch in the armpits, most with his arms right up (3x)
+- [x] His side view follows the outline the user painted: straight back without a hump, not as deep, a slim neck, full from chest to belly. It is a slider, **Upright body**, which only the two upright poses switch on
 - [x] Two new poses: **Standing straight** and **Straight T-pose**. **T-pose** is still how he was built, hunched
-- Not changed: his shape, colours, fur and joints, and the Character Merger, One body and Join test pages, which have their own copies of him
+- Not changed: his hunched shape, colours, fur and joints, and the Character Merger, One body and Join test pages, which have their own copies of him
 
 ## The goo deer, step 1: he melts (2026-12-30)
 [Goo deer](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/), under Experiments. From the user's picture of him melting in a puddle.

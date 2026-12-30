@@ -185,12 +185,18 @@ const swing=k=>({'Tail 1':[0,0,10*k],'Tail 2':[0,0,14*k],'Tail 3':[0,-62*k,10*k]
 // Turning a finger about the line across the palm: + curls it, - opens it. The right hand's turns are the mirror image.
 const about=(ax,deg)=>{ const t=-deg*Math.PI/360; return [...ax.map(v=>v*Math.sin(t)),Math.cos(t)].map(v=>+v.toFixed(5)); }, hands=(k,m,th)=>Object.fromEntries([...FN.map(q=>q[0]),'Thumb'].flatMap(n=>[[n,n==='Thumb'?th:k],[n+' mid',n==='Thumb'?th:m]]).flatMap(([n,g])=>{ const [x,y,z,w]=about(HU,g); return [[n+' L',[x,y,z,w]],[n+' R',[x,-y,-z,w]]]; }));
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:swing(1)},{name:'Tail to his right',joints:swing(-1)},{name:'Hands open',joints:hands(-9,-34,-14)},{name:'Hands hooked',joints:hands(20,34,12)},{name:'Ears up',joints:{'Ear L':[0,12,62],'Ear R':[0,-12,-62]}}];
-// Standing up straight, out of his hunch: arms hanging, and straight out to the sides.
+// Standing up straight, out of his hunch: arms hanging, and straight out to the sides. The bends here and `upright` below are fitted to the outline of the side view the user painted (2026-12-30).
 const both=joints.flatMap(j=>j.mirror?[[' L',1],[' R',-1]].map(([q,k])=>({name:j.name+q,at:[j.at[0]*k,j.at[1],j.at[2]],parent:joints.find(p=>p.name===j.parent).mirror?j.parent+q:j.parent})):[j]);
-const straight=arms=>aim(both,{Spine:{to:[0,1,.02]},Chest:{to:[0,1,.03]},Neck:{to:[0,1,.3]},Head:{turn:[0,0,0]},...Object.fromEntries([[' L',1],[' R',-1]].flatMap(([q,k])=>arms(k).map(([n,v])=>[n+q,v])))}).joints;
+const straight=arms=>aim(both,{Spine:{to:[0,1,.126]},Chest:{to:[0,1,-.053]},Neck:{to:[0,1,.15]},Head:{turn:[0,0,0]},...Object.fromEntries([[' L',1],[' R',-1]].flatMap(([q,k])=>arms(k).map(([n,v])=>[n+q,v])))}).joints;
 poses.splice(1,0,{name:'Standing straight',joints:straight(()=>[['Shoulder',{turn:[0,0,0]}]])},{name:'Straight T-pose',joints:straight(k=>ARMJ.map(n=>[n,{to:[k,0,0]}]))});
 const recipe={name:'Thin cat',poses,detail:.0052,joints,parts,ground:{front:'Wrist',back:'Hock'}};
 const BALD=process.argv.includes('--bald'), low=OPEN?(await import('./thin-cat-mouth.mjs')).openMouth(recipe,{P,X,Y,Z,M,F,on,add,norm,torso,bones,skull,face,holes,shapes,layer,TOR,J,CREAM}):null;
 if(!BALD) (await import('./thin-cat-fur.mjs')).growFur(recipe,{P,X,S,M,add,norm,cross,skull,face,ear,tC,low,EAR,earN}); else recipe.name+=', bald';
 if(OPEN) (await import('./thin-cat-face.mjs')).rigFace(recipe,{P,X,Y,Z,S,M,add,norm,EDGE,EN,EU,EY,ER,eyeP,hf,drop,low});
+// A straight back: no hump, not as deep, and a full belly. A slider that only the upright poses switch on.
+// thin-cat.nape.json: how the skin on the back of his neck moves to get onto that outline. The neck bends back there, which pushes the skin out into a hump.
+const NAPE=JSON.parse(fs.readFileSync(fileURLToPath(new URL('./thin-cat.nape.json',import.meta.url))));
+const upright={name:'Upright body',value:0,joints:{Hips:{at:[0,.9056,-.0694],scale:[1,1,.994]},Spine:{at:[0,1.0861,-.0694],scale:[1,1,.704]},Chest:{at:[0,1.2667,.0082],scale:[1,.775,.775]},Neck:{at:[0,1.5056,.1194],scale:[1,.76,.76]}},parts:{Body:[{at:[0,1.12,.06],r:.17,by:[0,0,.01]},{at:[0,1.02,.09],r:.12,by:[0,0,.008]},{pins:NAPE,r:.09,mirror:true}]}};
+if(!BALD) upright.parts.Fur=upright.parts.Crest=[{pins:NAPE,r:.09,mirror:true}];
+recipe.shapes=[...recipe.shapes||[],upright]; for(const p of recipe.poses) p.shapes={...p.shapes,'Upright body':/traight/.test(p.name)?1:0};
 save(process.argv[2]||'thin-cat.json',recipe);
