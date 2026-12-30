@@ -4,21 +4,28 @@
 //     joint turns that way, and corrects what bones alone get wrong (a shut mouth, an elbow)
 //   - either may also move joints: `joints` [{id, d}], how far each one's rest position goes. That
 //     is what lets a slider make a leg longer and still bend at the knee
-// A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}.
+//   - a slider can go in two steps: it has `mid`, and a hidden shape with `of` (its id) holds how
+//     things look there. Up to `mid` the hidden one comes in; after it, one turns into the other
+//   - `face`: a slider for the face. The panel lists these on their own, expressions set them, and they never move his feet
+//   - `blink`: where this slider goes, 0 to 1, for a moment when he blinks (see lively.js)
+//   - `after`: when all sliders play, this one waits until the others are done
+// A pose is {name, q:{joint id: turn}, o: root offset, shapes:{shape id: value}}. With `face` it is an
+// expression: it only sets the face, and body poses leave the face alone (see objects.js).
 // A character stores the list: [{id,name,value,joint?,q?}]. Each object that a shape changes
 // stores `morph`: {P: a cloud of its points at rest, keys:[{id, i: point numbers, d: their moves}]}.
 // Moves are kept in the rest pose, before the bones act. Meshes look theirs up from the cloud
 // (like hand-set weights), so sculpting the model later never has to touch them.
-export const MAX_SHAPES=24;
+export const MAX_SHAPES=64;
 const nums=(a,n)=>(Array.isArray(a)||ArrayBuffer.isView(a))&&a.length===n&&Array.prototype.every.call(a,Number.isFinite);
 
 export function cleanShapes(a){ if(!Array.isArray(a)) return []; const ids=new Set(), out=[];
   for(const s of a.slice(0,MAX_SHAPES)){ if(!Number.isInteger(s?.id)||ids.has(s.id)) continue; ids.add(s.id); const r={id:s.id,name:String(s.name||'Shape '+s.id).slice(0,40),value:Number.isFinite(s.value)?Math.min(1,Math.max(0,s.value)):0};
-    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; }
-    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } out.push(r); } return out; }
-export const MAX_POSES=24;
+    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; if(s.from>0&&s.from<1) r.from=s.from; }
+    if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; if(s.face===true) r.face=true; if(s.blink>=0&&s.blink<=1&&Number.isFinite(s.blink)) r.blink=s.blink; out.push(r); }
+  return out.filter(s=>s.of===undefined||out.some(q=>q.id===s.of&&q.mid)); }
+export const MAX_POSES=64;
 const entries=(o,ok)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>/^\d+$/.test(k)&&ok(v)));
-export function cleanPoses(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_POSES).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Pose '+(i+1)).slice(0,40),q:entries(p.q,v=>nums(v,4)&&Math.hypot(...v)>.01),...(nums(p.o,3)?{o:[...p.o]}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1)})); }
+export function cleanPoses(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_POSES).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Pose '+(i+1)).slice(0,40),q:entries(p.q,v=>nums(v,4)&&Math.hypot(...v)>.01),...(nums(p.o,3)?{o:[...p.o]}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1),...(p.face===true?{face:true}:{})})); }
 export function cleanMorph(m){ const n=m?.P?.length/3; if(!(n>0)||!Number.isInteger(n)||!nums(m.P,n*3)||!Array.isArray(m.keys)) return null;
   const keys=m.keys.filter(k=>Number.isInteger(k?.id)&&k.i?.length&&nums(k.i,k.i.length)&&nums(k.d,k.i.length*3)&&Array.prototype.every.call(k.i,i=>Number.isInteger(i)&&i>=0&&i<n)).map(k=>({id:k.id,i:Uint32Array.from(k.i),d:Float32Array.from(k.d)}));
   return keys.length?{P:Float32Array.from(m.P),keys}:null; }
@@ -27,13 +34,24 @@ export function cleanMorph(m){ const n=m?.P?.length/3; if(!(n>0)||!Number.isInte
 function turnOf(q){ let [x,y,z,w]=q; if(w<0){ x=-x; y=-y; z=-z; w=-w; } const s=Math.hypot(x,y,z); if(s<1e-6) return [0,0,0]; const a=2*Math.atan2(s,w)/s; return [x*a,y*a,z*a]; }
 export const turned=q=>Math.hypot(...turnOf(q))>.03;
 // How much of a shape shows, 0 to 1.
-export function amount(s,joints){ if(s.joint===undefined) return s.value; const j=joints.find(j=>j.id===s.joint||j.was?.includes(s.joint)); if(!j) return 0;
-  const a=turnOf(s.q), b=turnOf(j.q), l=a[0]**2+a[1]**2+a[2]**2; return l<1e-9?0:Math.min(1,Math.max(0,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l)); }
+// list: all the character's shapes, for sliders in two steps.
+const soft=u=>u*u*(3-2*u);
+export function amount(s,joints,list=[]){ if(s.of!==undefined){ const m=list.find(q=>q.id===s.of); return !m?0:m.value<=m.mid?soft(m.value/m.mid):1-soft((m.value-m.mid)/(1-m.mid)); } if(s.mid) return s.value<=s.mid?0:soft((s.value-s.mid)/(1-s.mid));
+  if(s.joint===undefined) return s.value; const j=joints.find(j=>j.id===s.joint||j.was?.includes(s.joint)); if(!j) return 0;
+  const a=turnOf(s.q), b=turnOf(j.q), l=a[0]**2+a[1]**2+a[2]**2; if(l<1e-9) return 0; const t=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l, f=s.from||0; return Math.min(1,Math.max(0,(t-f)/(1-f))); }   // from: nothing shows until the joint has turned that far
 
 // Where each joint rests once the shapes have moved it. full: the id of a shape to count as all the
 // way on. A joint a shape doesn't know (added later) goes along with the joint above it.
-export function restOf(joints,shapes=[],full){ const R=joints.map(j=>[...j.p]); for(const s of shapes){ if(!s.joints) continue; const a=s.id===full?1:amount(s,joints); if(!a) continue; const by=new Map(s.joints.map(m=>[m.id,m.d]));
+export function restOf(joints,shapes=[],full){ const R=joints.map(j=>[...j.p]); for(const s of shapes){ if(!s.joints) continue; const a=s.id===full?1:amount(s,joints,shapes); if(!a) continue; const by=new Map(s.joints.map(m=>[m.id,m.d]));
     joints.forEach((j,i)=>{ let k=i,d; while(k>=0&&!(d=by.get(joints[k].id))) k=joints[k].parent; if(d) for(let c=0;c<3;c++) R[i][c]+=d[c]*a; }); } return R; }
+
+// Animations: {name, len: seconds, q:{joint id: [turns, evenly spaced]}, o:[root moves]?, shapes:{id: value}, go: how
+// far she travels a second?}. They go round and round. at 0 to 1 gives {q:{id: turn}, o} at any moment.
+export const MAX_ANIMS=24;
+export function cleanAnims(a){ return !Array.isArray(a)?[]:a.slice(0,MAX_ANIMS).filter(p=>p&&typeof p==='object').map((p,i)=>({name:String(p.name||'Animation '+(i+1)).slice(0,40),len:p.len>=.2&&p.len<=60?p.len:2,q:entries(p.q,v=>Array.isArray(v)&&v.length>1&&v.length<=240&&v.every(q=>nums(q,4)&&Math.hypot(...q)>.01)),...(Array.isArray(p.o)&&p.o.length>1&&p.o.length<=240&&p.o.every(o=>nums(o,3))?{o:p.o.map(o=>[...o])}:{}),shapes:entries(p.shapes,v=>Number.isFinite(v)&&v>=0&&v<=1),...(Number.isFinite(p.go)?{go:p.go}:{})})); }
+function smooth(K,at,turn){ const n=K.length, x=((at%1)+1)%1*n, i=Math.floor(x)%n, u=x-Math.floor(x), P=[-1,0,1,2].map(k=>K[(i+k+n)%n]); if(turn) for(let k=1;k<4;k++) if(P[k].reduce((s,v,c)=>s+v*P[k-1][c],0)<0) P[k]=P[k].map(v=>-v);
+  const [a,b,c,d]=P, r=b.map((_,k)=>b[k]+.5*u*(c[k]-a[k]+u*(2*a[k]-5*b[k]+4*c[k]-d[k]+u*(3*(b[k]-c[k])+d[k]-a[k])))); if(!turn) return r; const l=Math.hypot(...r)||1; return r.map(v=>v/l); }
+export function animAt(a,at){ return {q:Object.fromEntries(Object.entries(a.q).map(([k,K])=>[k,smooth(K,at,true)])),o:a.o?smooth(a.o,at):[0,0,0]}; }
 
 // Points sorted into boxes. near(P,v) finds the cloud points around vertex v of P: the closest,
 // and any up to twice as far. Returns how many; read them from .i and their squared distance .d.

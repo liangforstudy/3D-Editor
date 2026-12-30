@@ -16,21 +16,25 @@
 import {cleanPop} from './popin.js';
 import * as THREE from 'three';
 import {dress} from './finish.js';
+import {labelAttribute} from './label.js';
+import {wearSpots} from './spots.js';
 import {cleanGround} from './floor.js';
-import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses} from './morph.js';
+import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses,cleanAnims} from './morph.js';
 export const MAX_JOINTS=64;
 const copy=j=>JSON.parse(JSON.stringify(j)), num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 
+// A joint that swings, and the balls hair stays out of: see swing.js.
+function cleanSwing(w){ if(!w||typeof w!=='object') return null; const n=(x,lo,hi,d)=>Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d; return {hz:n(w.hz,.3,15,4),damp:n(w.damp,0,2,.3),hang:n(w.hang,0,2,.1),limit:n(w.limit,1,120,30),...(num(w.tip,3)?{tip:[...w.tip]}:{})}; }
 // Joints from files and older saves: give ids and names, drop broken values and loops.
 export function cleanJoints(a){ if(!Array.isArray(a)) return []; a=a.slice(0,MAX_JOINTS); if(!a.every(j=>num(j?.p,3))) return [];
   const ids=new Set(), names=new Set(); let next=1+Math.max(0,...a.flatMap(j=>[j.id,...Array.isArray(j.was)?j.was:[]]).filter(Number.isInteger));
   const out=a.map((j,i)=>{ const id=Number.isInteger(j.id)&&!ids.has(j.id)?j.id:next++; ids.add(id); const b=String(j.name||'Joint '+(i+1)).slice(0,40); let name=b,k=2; while(names.has(name)) name=b+' '+k++; names.add(name);
-    const r={id,name,p:[...j.p],parent:Number.isInteger(j.parent)&&j.parent>=0&&j.parent<a.length&&j.parent!==i?j.parent:-1,q:num(j.q,4)&&Math.hypot(...j.q)>.01?[...j.q]:[0,0,0,1]}; if(num(j.o,3)) r.o=[...j.o]; if(Number.isInteger(j.m)) r.m=j.m; if(Array.isArray(j.was)) r.was=j.was.filter(Number.isInteger).slice(0,MAX_JOINTS); return r; });
+    const r={id,name,p:[...j.p],parent:Number.isInteger(j.parent)&&j.parent>=0&&j.parent<a.length&&j.parent!==i?j.parent:-1,q:num(j.q,4)&&Math.hypot(...j.q)>.01?[...j.q]:[0,0,0,1]}; if(num(j.o,3)) r.o=[...j.o]; if(Number.isInteger(j.m)) r.m=j.m; const w=cleanSwing(j.swing); if(w) r.swing=w; const R=Array.isArray(j.round)?j.round.filter(q=>num(q,4)&&q[3]>0).slice(0,12):[]; if(R.length) r.round=R.map(q=>[...q]); if(Array.isArray(j.was)) r.was=j.was.filter(Number.isInteger).slice(0,MAX_JOINTS); return r; });
   out.forEach((j,i)=>{ const seen=new Set([i]); for(let p=j.parent;p>=0;p=out[p].parent){ if(seen.has(p)){ j.parent=-1; break; } seen.add(p); } }); return out; }
 // Saves from before characters kept joints on each object. Each rigged object becomes a
 // character; the rest join the nearest one. With one rig or none, everything is one character.
 export function toCharacters(s){
-  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints), pop=cleanPop(c?.pop); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(ground?{ground}:{}),...(pop?{pop}:{})}; }),
+  if(Array.isArray(s.characters)&&s.characters.length) return {...s,characters:s.characters.map((c,i)=>{ const joints=cleanJoints(c?.joints), ground=cleanGround(c?.ground,joints), pop=cleanPop(c?.pop); return {name:String(c?.name||'Character '+(i+1)).slice(0,40),joints,shapes:cleanShapes(c?.shapes),poses:cleanPoses(c?.poses),...(c?.anims?.length?{anims:cleanAnims(c.anims)}:{}),...(ground?{ground}:{}),...(pop?{pop}:{})}; }),
     objects:s.objects.map(o=>({...o,character:s.characters[o.character]?o.character:0,follow:Number.isInteger(o.follow)||['none','near'].includes(o.follow)?o.follow:'auto'}))};
   const mid=o=>{ const a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9]; for(let i=0;i<o.P.length;i++){ a[i%3]=Math.min(a[i%3],o.P[i]); b[i%3]=Math.max(b[i%3],o.P[i]); } return a.map((x,k)=>(x+b[k])/2); };
   const rigged=s.objects.filter(o=>o.joints?.length), at=rigged.map(mid), near=o=>{ const m=mid(o); let k=0,d=1e9; at.forEach((c,i)=>{ const q=Math.hypot(c[0]-m[0],c[1]-m[1],c[2]-m[2]); if(q<d){ d=q; k=i; } }); return k; };
@@ -81,16 +85,17 @@ function posedNormals(g,joints,s,w){ const pose=poser(w.si,w.sw,bonesAt(joints.m
 // parts: [{id,name,m:{P,C,F},follow,skin,morph}]. All of them share one set of bones.
 // shapes: the character's shapes. They become morph targets, blended before the bones.
 // finish: see finish.js.
+// spots: see spots.js. Sized by the pose, like shapes.
 export function buildSkinned(parts,joints,posed,shapes=[]){
   const root=new THREE.Group();
   const bones=joints.map(j=>{ const b=new THREE.Bone(); b.name=j.name; const p=j.parent>=0?joints[j.parent].p:[0,0,0]; b.position.set(j.p[0]-p[0],j.p[1]-p[1],j.p[2]-p[2]); return b; });
   const out=parts.map(q=>{ const {id,name,m}=q, w=weights(q,joints);
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(Array.from(m.F)); g.computeVertexNormals();
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(Array.from(m.F)); g.computeVertexNormals(); const lb=q.label&&labelAttribute(m); if(lb) g.setAttribute('label',lb);
     g.setAttribute('skinIndex',new THREE.BufferAttribute(w.si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(w.sw,4));
     const D=q.morph?moves(q):null, mine=D?shapes.filter(s=>D.has(s.id)):[];
     if(mine.length){ g.morphTargetsRelative=true; g.morphAttributes.position=[]; g.morphAttributes.normal=[]; const n0=g.attributes.normal.array, t=new THREE.BufferGeometry(); t.setIndex(g.index);
       for(const s of mine){ const d=D.get(s.id); t.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(m.P,(x,i)=>x+d[i]),3)); const N=s.joint===undefined?lit(t):posedNormals(t,joints,s,w); const a=new THREE.BufferAttribute(d,3), b=new THREE.BufferAttribute(N.map((x,i)=>x-n0[i]),3); a.name=b.name=s.name; g.morphAttributes.position.push(a); g.morphAttributes.normal.push(b); } }
-    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); dress(mesh.material,q.finish); mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine}; });
+    const mesh=new THREE.SkinnedMesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,metalness:.05,side:THREE.DoubleSide,flatShading:m.F.length<1200})); dress(mesh.material,q.finish); const spot=q.spots?wearSpots(mesh.material,q.spots):null; mesh.name=name; mesh.frustumCulled=false; if(mine.length) mesh.updateMorphTargets(); root.add(mesh); return {id,mesh,shapes:mine,spot}; });
   joints.forEach((j,i)=>(j.parent>=0?bones[j.parent]:root).add(bones[i])); root.updateMatrixWorld(true);
   const sk=new THREE.Skeleton(bones); for(const p of out) p.mesh.bind(sk,new THREE.Matrix4());
   if(posed) joints.forEach((j,i)=>{ bones[i].quaternion.fromArray(j.q); if(j.o) bones[i].position.add(new THREE.Vector3(...j.o)); });
@@ -102,7 +107,7 @@ function settle({bones,skeleton},joints,shapes,full){ if(!shapes?.some(s=>s.join
   joints.forEach((j,i)=>{ const p=R[j.parent]||[0,0,0], o=j.o||[0,0,0]; bones[i].position.set(R[i][0]-p[0]+o[0],R[i][1]-p[1]+o[1],R[i][2]-p[2]+o[2]); skeleton.boneInverses[i].makeTranslation(-R[i][0],-R[i][1],-R[i][2]); }); }
 
 // Show each part's shapes as far as the pose and sliders say.
-function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(s,joints); }); }
+function blend(skin,joints,shapes){ if(!skin) return; settle(skin,joints,shapes); for(const p of skin.parts) p.shapes.forEach((s,k)=>{ p.mesh.morphTargetInfluences[k]=amount(shapes.find(q=>q.id===s.id)||s,joints,shapes); }); for(const p of skin.parts) p.spot?.(joints); }
 
 // host: the object list. shapes() this character's shapes. parts() visible objects of this character, veil(ids) hides their
 // resting copies, light(on) shows the character undimmed, middle() {x,w} its centre and
@@ -112,7 +117,7 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   const grp=new THREE.Group(); scene.add(grp); const ball=new THREE.SphereGeometry(1,16,12);
   const mats=[0xf3f5f7,0xffa63d].map(c=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}));
   const line=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xf3f5f7,depthTest:false,transparent:true,opacity:.8})); line.renderOrder=8; line.frustumCulled=false; grp.add(line);
-  const balls=[], posing=()=>st.tool==='pose'||st.tool==='twist';
+  const balls=[], posing=()=>st.tool==='pose'||st.tool==='twist'||st.tool==='spot';
   const at=i=>skin?skin.bones[i].getWorldPosition(new THREE.Vector3()):new THREE.Vector3(...joints[i].p);
   function draw(){
     while(balls.length>joints.length) grp.remove(balls.pop());
@@ -122,17 +127,19 @@ export function createRig({E,scene,camera,toast,onChange,host}){
     line.geometry.dispose(); line.geometry=new THREE.BufferGeometry(); line.geometry.setAttribute('position',new THREE.Float32BufferAttribute(L,3));
   }
   // constant on-screen joint size at any zoom
-  function tick(){ line.visible=!st.hide&&!held; for(const b of balls) b.visible=line.visible; for(const b of balls) b.scale.setScalar(camera.position.distanceTo(b.position)*.011); }
+  function tick(){ line.visible=!st.hide&&!held&&st.tool!=='spot'; for(const b of balls) b.visible=line.visible; for(const b of balls) b.scale.setScalar(camera.position.distanceTo(b.position)*.011); }
   const get=()=>copy(joints);
   // who: the character these joints belong to. The selection only survives within one character.
   function set(j,who=owner){ joints=j; if(who!==owner){ owner=who; sel=joints.length-1; } if(sel>=joints.length) sel=joints.length-1; refresh(); }
   // A new pose for the same skeleton, shown without building the skin again.
   function put(j){ joints=j; if(skin) joints.forEach((q,i)=>skin.bones[i].quaternion.fromArray(q.q)); blend(skin,joints,host().shapes()); draw(); }
+  // For animations: shows a pose and slider values without changing the real ones. null goes back.
+  function preview(j,shapes){ if(!skin) return; j||=joints; joints.forEach((_,i)=>{ const p=j[i].parent>=0?j[j[i].parent].p:[0,0,0], o=j[i].o||[0,0,0]; skin.bones[i].quaternion.fromArray(j[i].q); skin.bones[i].position.set(...[0,1,2].map(a=>j[i].p[a]-p[a]+o[a])); }); blend(skin,j,shapes||host().shapes()); }
   function push(before){ const after=get(); E.pushUndo({bytes:4000,apply(u){ set(copy(u?before:after)); }}); onChange(); }
   function dropSkin(){ if(!skin) return; scene.remove(skin.root); for(const {mesh:m} of skin.parts){ m.geometry.dispose(); m.material.dispose(); m.children.forEach(c=>c.material?.dispose()); } skin.skeleton.dispose(); skin=null; host().veil(null); }
   let active=false;
   function refresh(){ dropSkin(); if((active&&posing()||held)&&joints.length){ const parts=host().parts().filter(p=>p.follow!=='none'&&p.id!==held); skin=buildSkinned(parts,joints,true,host().shapes()); scene.add(skin.root); host().veil(new Set(parts.map(p=>p.id))); } draw(); }
-  function pick(x,y){ if(st.hide) return -1; let b=-1,bd=30; joints.forEach((_,i)=>{ const p=at(i).project(camera), q=Math.hypot((p.x+1)/2*innerWidth-x,(1-p.y)/2*innerHeight-y); if(q<bd){bd=q;b=i;} }); return b; }
+  function pick(x,y){ if(st.hide||st.tool==='spot') return -1; let b=-1,bd=30; joints.forEach((_,i)=>{ const p=at(i).project(camera), q=Math.hypot((p.x+1)/2*innerWidth-x,(1-p.y)/2*innerHeight-y); if(q<bd){bd=q;b=i;} }); return b; }
   const rc=new THREE.Raycaster(), pl=new THREE.Plane();
   function onPlane(x,y,through){ rc.setFromCamera(new THREE.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera); pl.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),through); return rc.ray.intersectPlane(pl,new THREE.Vector3())||through; }
 
@@ -158,7 +165,7 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   }
   function turn(i,q){ skin.bones[i].quaternion.copy(q); joints[i].q=q.toArray(); }
   // Rotate joint i by world rotation R, keeping the joints above it still.
-  function rotate(i,R,other){ const b=skin.bones[i], par=b.parent.getWorldQuaternion(new THREE.Quaternion()); turn(i,b.quaternion.clone().premultiply(par).premultiply(R).premultiply(par.invert()).normalize()); if(other>=0&&other!==i) turn(other,new THREE.Quaternion(...flipQ(joints[i].q))); }
+  function rotate(i,R,other){ const b=skin.bones[i], par=b.parent.getWorldQuaternion(new THREE.Quaternion()); turn(i,new THREE.Quaternion(...joints[i].q).premultiply(par).premultiply(R).premultiply(par.invert()).normalize()); if(other>=0&&other!==i) turn(other,new THREE.Quaternion(...flipQ(joints[i].q))); }
   function move(x,y){ if(!drag) return; if(Math.hypot(x-drag.x,y-drag.y)>=8) drag.moved=true; if(!drag.moved||drag.i<0||st.tool==='add') return;
     const i=drag.i,j=joints[i];
     if(st.tool==='move'){ j.p=onPlane(x,y,at(i)).toArray(); if(drag.mid){ if(drag.stay) j.p[0]=drag.mid.x; else if(drag.k>=0) joints[drag.k].p=[2*drag.px-j.p[0],j.p[1],j.p[2]]; } }
@@ -194,7 +201,11 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function turnedJoint(turned){ const j=joints[sel], up=joints[j?.parent]; return j&&turned(j.q)?j:up&&turned(up.q)?up:null; }
   // Everything needed to sculpt one part in its pose: where its bones take each vertex of P.
   function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
-  return {turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
-    setTool(t){ if((t==='pose'||t==='twist')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
+  // Other growing spots on one part, without building the skin again.
+  function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
+  // Which joint a finger is turning now (a tip turns the bone above it), as its id.
+  const held_=()=>{ const j=drag&&joints[drag.i]; return j&&(st.tool==='twist'?j:joints[j.parent])?.id; };
+  return {wear,turnedJoint,redraw:draw,get turning(){ return held_(); },poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
+    setTool(t){ if((t==='pose'||t==='twist'||t==='spot')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
     show(v){ active=v; grp.visible=v; host()?.light(v); refresh(); }};
 }

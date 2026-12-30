@@ -30,7 +30,7 @@ const sizeOf=s=>{ const g=kindOf(s); return g?g.attributes.position.count:(point
 const _a=new THREE.Vector3(), _b=new THREE.Vector3(), _t=new THREE.Vector3(), _u=new THREE.Vector3(), _v=new THREE.Vector3();
 // Writes shape s into P and N from point `at` on; glow(k) is how strongly the brush holds its k-th point.
 function draw(s,P,N,C,at,color,W){ const g=kindOf(s), tint=(v,w)=>{ for(let x=0;x<3;x++) C[v*3+x]=color[x]+(GLOW[x]-color[x])*w*.75; };
-  if(g){ const p=g.attributes.position, m=g.attributes.normal, h=s.type==='sphere'?[s.r,s.r,s.r]:s.size, T=s.turn?Maths.turner(s.turn).out:v=>v, w=W?Math.max(...W[0]):0;
+  if(g){ const p=g.attributes.position, m=g.attributes.normal, h=s.type==='sphere'?[s.r,s.r,s.r]:s.size, T=s.turn?Maths.tilter(s.turn).out:v=>v, w=W?Math.max(...W[0]):0;
     for(let i=0;i<p.count;i++){ const o=T([p.getX(i)*h[0],p.getY(i)*h[1],p.getZ(i)*h[2]]), n=T([m.getX(i)/h[0],m.getY(i)/h[1],m.getZ(i)/h[2]]), l=Math.hypot(...n)||1; for(let x=0;x<3;x++){ P[(at+i)*3+x]=o[x]+s.at[x]; N[(at+i)*3+x]=n[x]/l; } tint(at+i,w); } return; }
   const Q=points(s), R=radii(s), last=Q.length-1; let v=at; _u.set(0,0,0);
   const ring=(k,along,wide)=>{ for(let i=0;i<SIDES;i++){ const a=i/SIDES*Math.PI*2, c=Math.cos(a)*wide, d=Math.sin(a)*wide; for(let x=0;x<3;x++){ const n=_u.getComponent(x)*c+_v.getComponent(x)*d+_t.getComponent(x)*along; N[v*3+x]=n; P[v*3+x]=Q[k][x]+n*R[k]; } tint(v++,W?Math.max(...W[k]):0); } };
@@ -232,7 +232,7 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
   // How long one screen pixel is at p, in the recipe's units.
   const pixel=p=>{ const v=root.localToWorld(V().fromArray(p)), z=v.sub(camera.position).dot(camera.getWorldDirection(V())); return 2*z*Math.tan(camera.fov*Math.PI/360)/innerHeight/m.pop.k; };
   function dotList(){ const e=m.sel, o=e&&m.S[e.i]; if(!o) return []; const s=o.s, P=points(s), put=p=>e.side<0?mir(p):p, l=[], px=pixel(put(P[0]));
-    if(P.length<2){ const z=s.size||[s.r,s.r,s.r], T=s.turn?Maths.turner(s.turn).out:v=>v, face=camera.getWorldDirection(V()).toArray(); let far=0; [[1,0,0],[0,1,0],[0,0,1]].forEach((a,k)=>{ const d=put(T(a)); const c=d[0]*face[0]+d[1]*face[1]+d[2]*face[2]; if(Math.abs(c)>.9) return; const r=Math.max(z[k],px*42/Math.sqrt(1-c*c)); far=Math.max(far,r); l.push({kind:'size',k,p:put(P[0].map((x,i)=>x+T(a)[i]*r)),c:TEAL}); });
+    if(P.length<2){ const z=s.size||[s.r,s.r,s.r], T=s.turn?Maths.tilter(s.turn).out:v=>v, face=camera.getWorldDirection(V()).toArray(); let far=0; [[1,0,0],[0,1,0],[0,0,1]].forEach((a,k)=>{ const d=put(T(a)); const c=d[0]*face[0]+d[1]*face[1]+d[2]*face[2]; if(Math.abs(c)>.9) return; const r=Math.max(z[k],px*42/Math.sqrt(1-c*c)); far=Math.max(far,r); l.push({kind:'size',k,p:put(P[0].map((x,i)=>x+T(a)[i]*r)),c:TEAL}); });
       // The turning dot sits out to the side of the others, as seen from here.
       const c=onScreen(put(P[0])), up=camera.matrixWorld.elements, u=[0,1,2].map(i=>(up[i]+up[4+i])*Math.SQRT1_2); l.push({kind:'turn',p:put(P[0]).map((x,i)=>x+u[i]*(far+px*34)),c:GOLD}); l.unshift({kind:'move',k:0,p:put(P[0]),c:WHITE}); return l; }
     // Every point has its dot, except on built-in tubes with a great many.
@@ -271,9 +271,9 @@ export function createMathsMode({scene,camera,S,O,toast,pushUndo,onChange}){
     // On the middle line and not mirrored: it stays there, or the body would lose its two equal sides.
     const own=g.s, mid=!own.mirror&&g.was.P.every(p=>Math.abs(p[0])<1e-4); if(mid&&dot?.kind!=='size'&&dot?.kind!=='thick') d[0]=0;
     if(!dot||dot.kind==='all') g.move(d); else if(dot.kind==='move') g.move(d,g.was.P.map((_,k)=>k===dot.k?1:k>dot.k&&k<dot.to?(dot.to-k)/(dot.to-dot.k):k<dot.k&&k>dot.from?(k-dot.from)/(dot.k-dot.from):0));
-    else if(dot.kind==='size'){ const a=[0,0,0]; a[dot.k]=1; const ax=g.was.turn?Maths.turner(g.was.turn).out(a):a, f=camera.getWorldDirection(V()).toArray(); if(e.side<0) f[0]*=-1; const c=ax[0]*f[0]+ax[1]*f[1]+ax[2]*f[2], along=(d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2])/Math.max(.15,1-c*c); g.size(g.was.size.map((v,k)=>k===dot.k?v+along:v)); }
+    else if(dot.kind==='size'){ const a=[0,0,0]; a[dot.k]=1; const ax=g.was.turn?Maths.tilter(g.was.turn).out(a):a, f=camera.getWorldDirection(V()).toArray(); if(e.side<0) f[0]*=-1; const c=ax[0]*f[0]+ax[1]*f[1]+ax[2]*f[2], along=(d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2])/Math.max(.15,1-c*c); g.size(g.was.size.map((v,k)=>k===dot.k?v+along:v)); }
     else if(dot.kind==='thick'){ const P=g.was.P[dot.k], o=e.side<0?mir(P):P, q=root.worldToLocal(s.from.clone()).toArray(), u=q.map((v,i)=>v-o[i]), l=Math.hypot(...u)||1, add=(w[0]*u[0]+w[1]*u[1]+w[2]*u[2])/l; g.thick((r,k)=>k===dot.k?r+add:r); }
-    else { const c=onScreen(e.side<0?mir(g.was.P[0]):g.was.P[0]), a=Math.atan2(y-c[1],x-c[0])-Math.atan2(s.y-c[1],s.x-c[0]), n=camera.getWorldDirection(V()), Q=new THREE.Quaternion().setFromAxisAngle(n,a), old=g.was.turn?Maths.turner(g.was.turn).out:v=>v; let out=v=>{ const r=V().fromArray(e.side<0?mir(old(v)):old(v)).applyQuaternion(Q).toArray(); return e.side<0?mir(r):r; }; let t=W.degrees(out); if(mid) t=[t[0],0,0]; g.turn(t); }
+    else { const c=onScreen(e.side<0?mir(g.was.P[0]):g.was.P[0]), a=Math.atan2(y-c[1],x-c[0])-Math.atan2(s.y-c[1],s.x-c[0]), n=camera.getWorldDirection(V()), Q=new THREE.Quaternion().setFromAxisAngle(n,a), old=g.was.turn?Maths.tilter(g.was.turn).out:v=>v; let out=v=>{ const r=V().fromArray(e.side<0?mir(old(v)):old(v)).applyQuaternion(Q).toArray(); return e.side<0?mir(r):r; }; let t=W.degrees(out); if(mid) t=[t[0],0,0]; g.turn(t); }
     shown(s); }
 
   /* ---- one shape by numbers ---- for the Shape panel. Each slider is one undo step, made by done(). */
