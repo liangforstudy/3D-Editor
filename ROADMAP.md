@@ -291,7 +291,7 @@ Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [don
 
 ## 29. More on the deer
 Hair, ears and tail swing (DONE.md).
-- [ ] The goo deer, an experiment of its own: she melts and the Dalmatian mops her up (both built 2026-12-30), then: he squeezes her into a bucket and she pops back out, touch her, the cats. His side pocket (a pouch in his skin) is for another agent: [where it goes](experiments/goo-deer/README.md). [The plan](plans/goo-deer.md)
+- [ ] The goo deer, an experiment of its own: she melts, the Dalmatian mops her up and gets her back out of a bucket (all built 2026-12-30), then: touch her, the cats. His side pocket (a pouch in his skin) is for another agent: [where it goes](experiments/goo-deer/README.md). [The plan](plans/goo-deer.md)
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet

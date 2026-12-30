@@ -2,7 +2,7 @@
 
 https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/
 
-The deer (`examples/deer.json`) melts on a hot day. Then the Dalmatian mops her up. Steps 1 and 2 of [the plan](../../plans/goo-deer.md).
+The deer (`examples/deer.json`) melts on a hot day. Then the Dalmatian mops her up, wrings her into a bucket, and she comes out whole. Steps 1 to 3 of [the plan](../../plans/goo-deer.md).
 
 He is filled with about 3,700 drops. Each has its own warmth: cool ones are carried by his bones, warm ones follow loosely, hot ones let go and are goo for good.
 
@@ -18,8 +18,10 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 | `draw.js` | the picture. The deer and the drops are drawn together, the goo is smoothed into one skin on the graphics chip, then lit |
 | `pack-dog.mjs` | makes `dog.bin` from `examples/dalmatian-face.json`: skin, bones, 14 face sliders, which pad each point of his soles belongs to. Run it again after changing him (his mouth, say), and raise `dog.bin?v=` in `main.js` |
 | `dog.js` | reads `dog.bin`, and mixes his face sliders |
-| `helper.js` | what the Dalmatian does, one `case` per part of the act: enter, notice, jump, ohno, reach, pull, steps, sole, lay, mop, rise, done. Also his feet, hands and where he mops next |
+| `helper.js` | what the Dalmatian does, one `case` per part of the act: enter, notice, jump, ohno, reach, pull, steps, sole, lay, mop, rise, then at the bucket fetch, squat, wring, toss, peek, alarm, kick, stare, miss, check, give, end, leave. Also his feet, hands and where he mops next |
 | `towel.js` | the towel: cloth of 22 x 15 points that hangs, lies and soaks up paint |
+| `bucket.js` | the bucket: where it stands (`SPOT`), the paint in it, the streams, how it tumbles |
+| `draw-bucket.js` | draws the bucket, the eyes in it, and her nose when it is off her face |
 | `draw-dog.js` | draws him, the towel's loops (7 thin layers) and the paw prints |
 | `main.js` | the page |
 
@@ -30,6 +32,8 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 - **The pocket in his side** isn't modelled yet. The user wants it as part of his skin, like a kangaroo's pouch. `POCKET` at the top of `helper.js` says where: his right side, `[-.158, .9, .045]` as he was built, moving with the bone Hips. His right hand goes in from above and the towel comes out there. If the pocket ends up somewhere else, change only that line
 - **How he finds the paint:** `survey` counts the drops in each square of 8 cm. With that he picks where to stand, the best place in the paint for each footstep (`want` in `lift`), and the push that takes along the most paint for its time (`choose`)
 - **Feet and paint:** a foot that lands squeezes the paint outwards, and each of its five pads takes the colour under it. On clean ground the pads leave prints that get fainter. A foot that is down never moves: his hips drop as far as the leg needs
+- **Mopping** goes there and back. The first push leaves dry streaks (`streaks`), in the colours the towel is picking up at that spot, that thin out along the way. Coming back leaves none, so it is clean
+- **After the rescue** she is an ordinary deer (the user: whole at once, not a blob, no wobble) and doesn't melt until **Heat** is moved or **Start over** is pressed. `actor.shoot` throws her out of the bucket: small at first, full size a third of a second later. While he is busy with her (`actor.busy`) she can't be steered
 - **The towel** has a patch for each of her colours, so they stay apart there too. `goo.take(i)` takes a drop out of the sim. Start over puts everything back
 - **Light:** Sunlight changes only the brightness (Heat does the melting), Glow through is light that goes through thin places like her ears, Sun highlights is the sun's reflection on anything shiny. All in `light()` in `draw.js`
 - **Speed slider:** 0.25x to 4x, by doing fewer or more steps of 1/60 s for each picture, so everything goes along. A device that can't keep up goes as fast as it can
