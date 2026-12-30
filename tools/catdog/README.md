@@ -92,6 +92,7 @@ The user, 2026-12-30: "the model still fade from one model to the next", "Can on
 - From the whole bodies only the bones, a rough shape for the shadow and the third tail are still used.
 - **Add-ons:** `one/body.js`. Its first lines say what one can have. `one/puff.js` is the smallest example, and works alone, while they merge and in Mix, without knowing of either.
 - **How they join (the user, 2026-12-30): like plasticine. What goes into the other one disappears, with a bulge where they meet.** No strings of goo and no neck that is drawn out: both were tried and turned down (`goo.js` is in the history, commit "a mockup of gooey strings"). The user compared none, small and as in the live merge, and **chose the live one** (2026-12-30). `merge.bulge(0 to 1)` changes it.
+- **Skin that popped in and out at the neck and chest** (the user, 2026-12-30): his inner side showed through his outer one. What is past the line, or over his own middle (`mOver`: a flap of the inner shoulder), is not drawn; the inner neck lies 14 mm deeper, as both halves have a whole neck; the inner tufts get shorter before that side is left out. To find such places, colour `mInner` and what is past the line in `paint`.
 - **The hips tore** while the inner legs turn into the tail, because the share of a point that goes to the tail (`aT.w`) came from the whole body and its bones from Mix's, so they didn't add up to one. Now it is always counted from the bones it hangs on.
 ```
 node --max-old-space-size=5500 tools/catdog/one/bind.mjs   # -> out/one/, needs out/page/ (10 seconds)
