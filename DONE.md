@@ -5,9 +5,12 @@
 - [x] A hot day: he squints at the sun, gets fed up, sits down as his legs give way, and melts all the way, head last
 - [x] Like paint, not like a snowman (the user): his whole coat softens and runs down him in streaks
 - [x] His five colours stay separate patches with crisp edges, as in the drawing (the user)
-- [x] Drips run, hang, stretch and fall. One that lands on him runs on in its own colour. Rings where they hit the puddle
+- [x] Drips run, hang, stretch and fall. One that lands on him runs on in its own colour. No ripples: this is paint, not water (the user)
+- [x] **You can steer it** (the user's idea): the round pad, the arrow keys or **Wander**. It walks and leaves drips and footprints of itself, on shorter and shorter legs, then slides along like a slug until nothing is left. It can go anywhere on the pavement and a little onto the grass, not only inside its own puddle
+- [x] Its eyes stay in sight all the way down (the user: no zombie). They only close to blink, and they follow you round, so you never see only white
+- [x] **Colour blend**: how much two colours fade into each other where they meet. **Edge width**: how wide that fade is. Remembered
 - [x] **Sun** slider, **Start over**, **Pause**, **Slow motion**, **Reset view**. The picture gets less sharp by itself if the device is too slow
-- [ ] Speed on the user's iPhone and laptop: not measured yet. It is shown in the bottom corner of the picture
+- [x] Speed: about 50 pictures a second (the user, 2026-12-30), before paint that lies still was put to sleep. To measure again
 
 ## The deer's hair, ears and tail swing (2026-12-30)
 **File > Examples > Deer**, then **Rig > Model poses** or **Animate**.

@@ -8,13 +8,14 @@ The user's idea, 2026-12-30, from his first picture of the deer melting in a pud
 - A separate experiment, not a slider in the editor
 - He melts all the way: eyes, nose, ears and hair too
 - Solid and shiny goo, like wet paint
-- Drips fall, his body wobbles like jelly, the puddle ripples
+- Drips fall, his body wobbles like jelly, the puddle ripples (changed after step 1: no ripples, it is paint)
 - Your finger, or other animals, can touch him while he melts, and the puddle afterwards
 - The characters, or your finger, wipe up the mess with a cloth and squeeze it into a bucket
 - Then the deer pops out of the bucket as if nothing happened, except for a sigh of relief
 - A hot summer day melts him
 - He melts like paint, not like a snowman: his whole coat runs, not only the bottom
-- His colours stay separate, crisp patches. They never mix. It tells his parts apart and matches the drawing
+- He can be steered while he melts: walks, leaves a trail of himself, then slides like a slug until nothing is left. Built 2026-12-30
+- His colours stay separate, crisp patches unless the **Colour blend** slider says otherwise. They never mix. It tells his parts apart and matches the drawing
 - The cloth is a terry towel: thick, soft, covered in tiny loops, with fat rounded edges. In the user's photos the fluffy parts are circled, not the flat woven band
 - His colours stick to the undersides of the others' feet when they walk out of the puddle
 
@@ -37,7 +38,7 @@ Tested with `goo-deer-sketch.mjs`: about 5,700 drops filled into the real deer.
 
 ## Steps
 Each is shown to the user before the next.
-1. **He melts.** Built 2026-12-30, waiting for the user's speed check. The page, the room, the deer, the goo drawn on the graphics chip, drips, ripples, the hot day, the fed-up face. Speed checked on the user's iPhone and the GTX 1050 laptop. If the phone can't keep up: fewer drops, and a flat puddle that only stores how deep it is
+1. **He melts.** Built 2026-12-30, about 50 pictures a second for the user. The page, the room, the deer, the goo drawn on the graphics chip, drips, the hot day, the fed-up face. Speed checked on the user's iPhone and the GTX 1050 laptop. If the phone can't keep up: fewer drops, and a flat puddle that only stores how deep it is
 2. **Touch.** A finger pokes, stirs and drags. While he is solid he wobbles like jelly
 3. **The cloth.** The restaurant's tablecloth sim, without its table (`experiments/restaurant/cloth-sim.js`). The explorer clothes need the same change (ROADMAP.md, 20, step 3), so do it once and share it. The loops are drawn as a few thin fuzzy layers over the cloth, made in code, not from a photo. Goo it touches soaks in: the cloth takes on the colour and gets heavy
 4. **Bucket and pop.** Squeeze the cloth over the bucket and it runs out. Soaked loops lie flat, dark and shiny. When nearly all of him is in, the last specks come along by themselves, so no ear is ever missing. The bucket wobbles, he pops out whole, shakes himself and sighs
