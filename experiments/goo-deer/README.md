@@ -18,11 +18,11 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 | `draw.js` | the picture. The deer and the drops are drawn together, the goo is smoothed into one skin on the graphics chip, then lit |
 | `pack-dog.mjs` | makes `dog.bin` from `examples/dalmatian-face.json`: skin, bones, 14 face sliders, which pad each point of his soles belongs to. Run it again after changing him (his mouth, say), and raise `dog.bin?v=` in `main.js` |
 | `dog.js` | reads `dog.bin`, and mixes his face sliders |
-| `helper.js` | what the Dalmatian does, one `case` per part of the act: enter, feel, notice, jump, ohno, reach, pull, steps, lay, mop, look, mop, rise, then at the bucket fetch, squat, wring, toss, peek, alarm, kick, stare, miss, check, give, end, leave. Also his feet, hands and where he mops next |
+| `helper.js` | what the Dalmatian does, one `case` per part of the act: enter, feel, notice, jump, ohno, reach, pull, steps, lay, mop, look, mop, rise, then at the bucket fetch, squat, wring, toss, peek, alarm, kick, stare, miss, check, give, end, tidy, putback, fold, leave. Also his feet, hands and where he mops next |
 | `towel.js` | the towel: cloth of 22 x 15 points that hangs, lies and soaks up paint |
 | `bucket.js` | the bucket: where it stands (`SPOT`), the paint in it, the streams, how it tumbles |
-| `cone.js` | the ice cream: held, flying, lying in the paint, in the towel, in the bucket |
-| `draw-bucket.js` | draws the bucket, her real eyes, brows and fringe in it (the Angry face, smaller), the ice cream, and her nose when it is off her face |
+| `cone.js` | the ice cream: held, flying, lying in the paint, in the towel. Never in the bucket (the user): it is inside her by then |
+| `draw-bucket.js` | draws the bucket, her real eyes, brows and fringe in it (the Angry face, smaller), the ice cream before that, and her nose when it is off her face |
 | `draw-dog.js` | draws him, the towel's loops (7 thin layers) and the paw prints |
 | `main.js` | the page |
 
@@ -34,10 +34,10 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 - **How he finds the paint:** `survey` counts the drops in each square of 8 cm. With that he picks the best place in the paint for each footstep on his way out (`want` in `lift`), and the push that takes along the most paint for its time (`choose`)
 - **Feet and paint:** a foot that lands squeezes the paint outwards, and each of its five pads takes the colour under it. On clean ground the pads leave prints that get fainter. A foot that is down never moves: his hips drop as far as the leg needs
 - **Mopping** is two whole rounds (`A.pass`), as the user asked. The first leaves dry streaks (`streaks`), in the colours the towel is picking up at that spot, that thin out along the way. He looks round, isn't happy, and the second round takes them all away
-- **After the rescue** she is an ordinary deer (the user: whole at once, not a blob, no wobble) and doesn't melt until **Heat** is moved or **Start over** is pressed. `actor.shoot` lets her leap out of the tipped bucket like a rabbit, from the user's sketch: head first, front legs next, hind legs last, startled. She is whole all the time: what is still inside is squeezed through the bucket's mouth in the shader (`pit` in `draw.js`). While he is busy with her (`actor.busy`) she can't be steered
+- **After the rescue** she is an ordinary deer (the user: whole at once, not a blob, no wobble) until he is done with her. Then she melts again as always (`free` in `helper.js`), and the whole story starts over. He puts the bucket back and takes his towel along. `actor.shoot` lets her leap out of the tipped bucket like a rabbit, from the user's sketch: head first and straight out along the way the bucket points, ears folded back, front legs tucked against her chest until her shoulders are through, hind legs last, startled (the user's paintover). She is whole all the time and as thick as the mouth allows: what is still inside is held together by it in the shader (`pit` in `draw.js`). While he is busy with her (`actor.busy`) she can't be steered
 - **The towel** has a patch for each of her colours, so they stay apart there too. `goo.take(i)` takes a drop out of the sim. Start over puts everything back
 - **Light:** Sunlight changes only the brightness (Heat does the melting), Glow through is light that goes through thin places like her ears, Sun highlights is the sun's reflection on anything shiny. All in `light()` in `draw.js`
 - **Speed slider:** 0.25x to 4x, by doing fewer or more steps of 1/60 s for each picture, so everything goes along. A device that can't keep up goes as fast as it can
-- **Speed:** a step of the melting took 2 to 6 ms on a desktop processor. Paint that has lain still for `DOZE` steps sleeps until something moves through it. If drawing is too slow, the page lowers its sharpness
+- **Speed:** a step of the melting took 2 to 6 ms on a desktop processor. Paint that has lain still for `DOZE` steps sleeps until something moves through it. Once she is all paint it sets within about 4 seconds (`set` in `goo.js`); before, 2,000 drops went on trembling and kept each other awake. With everything asleep a step costs nothing, also while he mops, and a towel lying on the grass isn't worked out either. If drawing is too slow, the page lowers its sharpness
 - **Photos:** open with `?still`, then `app.run(seconds)` and `app.photo(width, height, [camera], [target], angle)`
 - **Tests:** `npm run test:some -- goodeer`

@@ -16,8 +16,8 @@ export function createActor(D){ const sk=skeleton(D), hooves=createHooves(D,sk),
     // head and neck turn to what she looks at (lookAt), on top of what they do anyway
     { let a=0,b=0; if(A.lookAt&&!leap){ const dx=A.lookAt[0]-A.x-Math.sin(yaw)*.35, dz=A.lookAt[2]-A.z-Math.cos(yaw)*.35; a=clamp(Math.atan2(Math.sin(Math.atan2(dx,dz)-yaw),Math.cos(Math.atan2(dx,dz)-yaw))*180/Math.PI,-50,50); b=clamp(-Math.atan2(A.lookAt[1]-1.25,Math.hypot(dx,dz))*180/Math.PI,-22,14); } const k=dt?1-Math.exp(-dt*6):1; head[0]+=(a-head[0])*k; head[1]+=(b-head[1])*k; add('Neck 2',head[1]*.3,head[0]*.35); add('Head',head[1]*.7,head[0]*.65); }
     { const w=A.face.wow=(A.face.wow||0)+(A.surprise-(A.face.wow||0))*(dt?1-Math.exp(-dt*(A.surprise?20:5)):1); add('Jaw',17*w); for(const [s,g] of [[' L',1],[' R',-1]]) add('Ear'+s,0,0,g*22*w); }
-    if(leap){ // first long and thin, neck out and front legs along her belly, so that her head leads. Once her shoulders are through, the legs come forward
-      const k=1-ease(.62,.94,leap.t), a=1-ease(.13,.33,leap.t), b=k*(1-a); for(const s of [' L',' R']){ add('Shoulder'+s,62*a-52*b); add('Elbow'+s,-30*a+22*b); add('Hip'+s,46*k); add('Stifle'+s,-14*k); } add('Neck',52*a-14*b); add('Neck 2',16*a); add('Head',-44*a); for(const [s,g] of [[' L',1],[' R',-1]]) add('Ear'+s,-50*a,0,g*(-30*a-24*b)); }
+    if(leap){ // the user's paintover: neck and head straight out along the way the bucket points, ears folded back, front legs tucked against her chest. Once her shoulders are through, the legs shoot forward
+      const k=1-ease(.7,1.02,leap.t), a=1-ease(.23,.44,leap.t), b=k*(1-a); for(const s of [' L',' R']){ add('Shoulder'+s,30*a-52*b); add('Elbow'+s,-88*a+22*b); add('Knee'+s,112*a); add('Fetlock'+s,30*a); add('Hip'+s,46*k); add('Stifle'+s,-14*k); } add('Neck',88*a-14*b); add('Neck 2',24*a); add('Head',-122*a); for(const [s,g] of [[' L',1],[' R',-1]]) add('Ear'+s,-18*a,g*66*a,g*(-34*a-24*b)); }
     // The lids never come further down than this except to blink, so the eyes can always be seen.
     A.face.fed=fed; A.face.shut=Math.max(.2*up,.06*fed+.07*tired,blink>0?Math.sin(Math.min(1,blink/.2)*Math.PI):0);
     // The whole deer is turned and tipped, then moved so that both ends are at their own height.
@@ -36,12 +36,14 @@ export function createActor(D){ const sk=skeleton(D), hooves=createHooves(D,sk),
     A.x=clamp(A.x+Math.sin(yaw)*v*dt,-HOME,HOME); A.z=clamp(A.z+Math.cos(yaw)*v*dt,-HOME,HOME); A.speed=v; }
   // Out of the bucket like a rabbit: head first, straight along the way it points, her legs last (the user's sketch). mouth() gives the middle of the bucket's mouth and the way it points.
   // The part of her that isn't out yet is squeezed together inside (A.funnel; draw.js does it), so she is whole from the start.
-  const OUT=.44, FLY=.5, MID=.8;   // seconds in the bucket's mouth, seconds in the air, how high her middle is when she stands
+  const OUT=.5, FLY=.5, MID=.8;   // seconds in the bucket's mouth, seconds in the air, how high her middle is when she stands
   A.shoot=(goo,mouth,face)=>{ A.reset(goo); t=7; const {n}=mouth(); yaw=Math.atan2(n[0],n[2]); leap={t:0,mouth,face,wow:1}; A.busy=true; A.surprise=1; fly(0); pose(goo,0); goo.reset(place(goo)); };
   function fly(dt){ leap.t+=dt; const {t:T,mouth}=leap; let C, pitch; if(T<OUT){ const {c,n}=mouth(), d=mix(-.86,1.02,T/OUT); C=c.map((v,k)=>v+n[k]*d); pitch=-Math.asin(n[1])*180/Math.PI; leap.C=C; leap.n=n; leap.pitch=pitch; A.funnel={c,n,k:1-ease(OUT*.9,OUT,T)}; }
     else{ A.funnel=null; const u=Math.min(1,(T-OUT)/FLY), s=u*FLY, vy=(MID-leap.C[1]+4*FLY*FLY)/FLY, go=3.4*(s-.55*s*s/FLY); C=[leap.C[0]+leap.n[0]*go,leap.C[1]+vy*s-4*s*s,leap.C[2]+leap.n[2]*go]; pitch=mix(leap.pitch,9,ease(0,.8,u))*(1-ease(.75,1,u)); if(u>=1){ leap=null; A.up=0; A.x=C[0]; A.z=C[2]; hooves.reset(); A.landed=true; return; } }
     const p=pitch*Math.PI/180, b=MID-.5; leap.now=pitch; A.x=C[0]-b*Math.sin(p)*Math.sin(yaw); A.z=C[2]-b*Math.sin(p)*Math.cos(yaw); A.up=C[1]-.5-b*Math.cos(p); }
   A.reset=goo=>{ leap=null; head=[0,0]; Object.assign(A,{up:0,cross:0,nose:1,eyeOn:null,lookAt:null,busy:false,landed:false,funnel:null,surprise:0,turn:null}); A.face.wow=0; front=hind=0; vf=vh=0; t=0; blink=0; wait=2; A.x=A.z=yaw=speed=step=go=inch=0; aim=null; rest=0; rnd=11; A.speed=0; spin=0; hooves.reset(); pose(goo,0); goo.reset(place(goo)); };
-  A.step=(goo,sun,dt=1/60)=>{ t+=dt; if(blink>0) blink-=dt; else if((wait-=dt)<0){ blink=.2; wait=2.5+(t*7.3%1)*3; } if(leap) fly(dt); else move(goo,dt); pose(goo,dt); goo.step(sun,place(goo),1-.55*go*(1-slug())); stand(goo,dt); };
+  A.step=(goo,sun,dt=1/60)=>{ t+=dt; if(goo.melted>=1){ goo.step(sun,null); A.speed=0; return; }   // no body left to move
+    if(blink>0) blink-=dt; else if((wait-=dt)<0){ blink=.2; wait=2.5+(t*7.3%1)*3; } if(leap) fly(dt); else move(goo,dt); pose(goo,dt); goo.step(sun,place(goo),1-.55*go*(1-slug())); if(!leap) stand(goo,dt);   // in the air there is no floor to stand on
+    };
   A.blink=()=>{ blink=.2; }; A.noseAt=()=>sk.spot(sk.id['Head'],[0,1.13,.505]);
   A.info=()=>({flying:!!leap,front,hind,t,pitch:A.pitch,legs:left(),slug:slug(),yaw,hooves:hooves.legs.map(l=>({down:l.down&&!l.gone,at:l.at,end:l.end}))}); return A; }
