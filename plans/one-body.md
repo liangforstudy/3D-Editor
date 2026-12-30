@@ -61,8 +61,14 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 
 **Not known yet:** whether the iPhone can do that at 60, and how well it works for fingers, which are thin.
 
-**First test, built 2026-12-30:** [Join test](https://liangforstudy.github.io/3D-Editor/experiments/join/), code in `tools/catdog/join/`. No acting: both characters, the two poses, and moving them by hand. Joining one behind the other works in it too, as a first look at the taur: only the pose of the heads and arms isn't made for that yet. On the slow test computer a picture takes 13% longer than without the join when they are apart or hold arms, and 40% longer when the bodies are in each other. Rough still: small smudges on the skin close to the line, tufts of fur at it, and elbows of different height in Palm to palm.
+**First test, built 2026-12-30:** [Join test](https://liangforstudy.github.io/3D-Editor/experiments/join/), code in `tools/catdog/join/`. No acting: both characters, the two poses, and moving them by hand. Joining one behind the other works in it too, as a first look at the taur: only the pose of the heads and arms isn't made for that yet. On the slow test computer a picture takes 13% longer than without the join when they are apart or hold arms, and 40% longer when the bodies are in each other. Rough still: small smudges on the skin close to the line and tufts of fur at it.
 - [x] The newest cat and dog (their new heads of 29 December) and zooming and panning with two fingers, on this page only (the user, 2026-12-30)
+- [x] **The arms are connected all the way in** (the user, 2026-12-31: "Make sure the arms are connected when merging"). Decided by the user:
+  - Side by side, nobody is ever in front or behind: they are always in line. In front and behind is a merge of its own, where they join fronts and backs.
+  - Palm to palm sinks in evenly: hands, forearms, elbows, with both arms at the same height.
+  - Pulling apart is the exact reverse; the arms let go where they joined.
+  - Built: at the line the middles of the two arms are at most 1.3 cm apart, it was up to 9. Claude's choice, to be judged by the user: the two arms that join get straight on their way in, because cuts through slanted arms don't match
+- [ ] Front to back (**Dog in front**, **Cat in front**): works as a first look, stops at 20 cm because the skins tear closer than that. Heads and arms have no pose for it yet. To ask: also back to back, or face to face?
 - [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
 - [x] The cat's new shoulders (no dip with his arms out), and he stands straight as in the user's side view, on this page only (the user, 2026-12-30)
 - [ ] The new heads and the cat's shoulders on Character Merger itself: every pair and the turntables have to be built again together
