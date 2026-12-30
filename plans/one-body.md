@@ -33,7 +33,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] 2d. How much bulge: **as in the live merge** (the user, 2026-12-30, after comparing none, small and live)
 - [x] 2e. After Pull apart he came apart for a moment before the animation began: it was already playing while he left Mix. Fixed, and `check.mjs` looks for it
 - [x] 2f. Skin popping in and out at the neck and chest: his inner side showed through his outer one
-- [ ] 2g. **To ask:** "maybe use an overlap system for the slider?" (the user, 2026-12-30). Two whole characters in one place, of which the slider shows one or the other, or the slider moves the two into each other?
+- [x] 2g. **The T pose merge and the overlap slider** (the user, 2026-12-30): both in T pose, the turntables slide towards each other, the claws merge first, then the hands, the arms and the bodies. Two whole characters overlap and what is past the middle isn't drawn; the slider **Slide** says how far. Much simpler than the old merge (melting, sinking arms, legs that become a tail), where every fix showed the next flaw. The user asked "are you going in circles?": partly yes
+- [ ] 2h. **To ask:** does this way of merging replace the old one, with the acting of the 1st, 3rd and 10th time on top of it? It would also do for front and back, so for the taur
 - [ ] 3. Two Thins and 1 head, on the test page
 - [ ] 4. The turntables' idles and dizzy on this skin
 - [ ] 5. Sitting as an add-on, so he can also be pulled apart from there. That needs a way to get up: `merge-any-two.md`, "How he sits and gets up"
