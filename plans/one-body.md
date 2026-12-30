@@ -32,6 +32,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] 2c. How they join. **Decided by the user (2026-12-30): like plasticine, not slimy goo. They don't stretch and no volume moves over: what goes into the other one disappears. The bulge where they meet is not exaggerated.** Gooey strings and a drawn-out neck were tried and turned down
 - [x] 2d. How much bulge: **as in the live merge** (the user, 2026-12-30, after comparing none, small and live)
 - [x] 2e. After Pull apart he came apart for a moment before the animation began: it was already playing while he left Mix. Fixed, and `check.mjs` looks for it
+- [x] 2f. Skin popping in and out at the neck and chest: his inner side showed through his outer one
+- [ ] 2g. **To ask:** "maybe use an overlap system for the slider?" (the user, 2026-12-30). Two whole characters in one place, of which the slider shows one or the other, or the slider moves the two into each other?
 - [ ] 3. Two Thins and 1 head, on the test page
 - [ ] 4. The turntables' idles and dizzy on this skin
 - [ ] 5. Sitting as an add-on, so he can also be pulled apart from there. That needs a way to get up: `merge-any-two.md`, "How he sits and gets up"
