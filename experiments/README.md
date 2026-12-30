@@ -16,6 +16,8 @@ The first three keep their own folders and addresses, and are only linked from h
 
 `one-body/` (**One body**): a test for Character Merger, where one body merges and follows the Mix slider without fading into another model. Not in the list yet. Its [README](one-body/README.md) says where it is made.
 
+`join/` (**Join test**): a test for Character Merger, where the skins of two characters join wherever they touch while you drag them. Not in the list yet. Its [README](join/README.md) says where it is made.
+
 `takeout-cup/` (**Takeaway cup**): the soda and coffee cups, with a lid and a straw that come off and go back on. Also as GLB files for other scenes. Its [README](takeout-cup/README.md) says how to use them.
 
 `goo-deer/` (**Goo deer**): the deer melts on a hot day, as a real simulation of paint. Step 1 of [the plan](../plans/goo-deer.md). Its [README](goo-deer/README.md) says how it is made.

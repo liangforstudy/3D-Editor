@@ -42,7 +42,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [ ] 7. Thin cat + Medium sized cat get their merge, on this body
 - [ ] 8. Taur
 
-## The rule for joining (being agreed with the user, 2026-12-30)
+## The rule for joining (agreed with the user, 2026-12-30: "go, the rule is right")
 **Decided by the user:**
 - All animations (1st, 3rd, 10th, T pose) are set aside. They stay as they are, as a reference, and are built again on top of the new way of joining.
 - The model is a Blender add-on that makes two objects look like one: the skins warp over each other, live, while you move them. Probably Merge Master or Fusion (Superhive); to be confirmed.
@@ -50,18 +50,19 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - The third tail is the user's own idea and stays.
 - Still true: like plasticine, no strings, no drawn-out neck, a bulge as in the live merge.
 
-**Proposed by Claude, not agreed yet:**
+**The rule:**
 1. Both are always whole characters on their own bones, in any pose. Only where they are counts, not the time.
 2. What is inside the other one is gone.
 3. Where the skins meet, both bend to one smooth surface, at any angle and for any part.
 4. The colour changes right at the join; Divide can soften it.
-5. What would come out on the other side is gone too: along an arm, everything past the join.
+5. What would come out on the other side is gone too (the user: "I don't think so, that's not how it works"): along an arm or a tail, everything past the join.
 
 **What has to be written anew:** only the join. Today it knows the shape of the two trunks, standing (`gCat`, `gDog`), and cuts the rest at a flat plane in the middle. It has to know the shape of every part where it is now: a small block of distances for each part, moving with its bone. The skins, the bones, Mix and the add-ons stay.
 
 **Not known yet:** whether the iPhone can do that at 60, and how well it works for fingers, which are thin.
 
-**First test:** no acting. Both characters, the two poses, and moving one of them by hand.
+**First test, built 2026-12-30:** [Join test](https://liangforstudy.github.io/3D-Editor/experiments/join/), code in `tools/catdog/join/`. No acting: both characters, the two poses, and moving them by hand. Joining one behind the other works in it too, as a first look at the taur: only the pose of the heads and arms isn't made for that yet. On the slow test computer a picture takes 13% longer than without the join when they are apart or hold arms, and 40% longer when the bodies are in each other. Rough still: small smudges on the skin close to the line, tufts of fur at it, and elbows of different height in Palm to palm.
+- [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
 
 ## Taur
 What the hooks can't do yet, and need first:
