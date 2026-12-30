@@ -6,8 +6,8 @@ The user's script, at the end of the same [experiment](https://liangforstudy.git
 - [x] He mops everything once, which leaves thin dry streaks in her colours. He sees it isn't clean and mops everything again. The ice cream goes into the towel too, cone and all
 - [x] A small blue bucket without a brand stands on the grass. He hunches over it and wrings the towel: every colour runs out in a stream of its own, until the last drop. The ice cream is not seen again: it is inside her
 - [x] He peeks in, and she glares back at him from the paint, with her fringe sticking out. He kicks the bucket in alarm
-- [x] She leaps out like a rabbit, head first and hind legs last, startled (the user's sketch). She lands, turns round, and is not impressed
-- [x] Her nose is missing. She looks for it cross-eyed; he finds it under his foot and gives it back. He puts the bucket back and picks up his towel, while behind his back she melts again: the story goes round and round
+- [x] She leaps out like a rabbit, head first, her back stretching out of the bucket, and hind legs last, startled (the user's sketch and paintovers). She lands, turns round, and is not impressed
+- [x] Her nose is missing. She looks for it cross-eyed; he finds it under his foot and gives it back. He puts the bucket back and picks up his towel, while behind his back she melts again: he turns round, sees her, and slaps his paw on his forehead. The story goes round and round
 - [x] Mopping no longer slows the page down (33 pictures a second on the user's iPhone): the finished puddle sets, and only what moves is worked out
 
 ## The goo deer, step 2: the Dalmatian mops her up (2026-12-30)

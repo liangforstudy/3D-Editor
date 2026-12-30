@@ -20,7 +20,7 @@ try{
   // ---- picture size: as sharp as the device manages ----
   let sharp=Math.min(2,devicePixelRatio||1); const fit=keep=>{ const w=canvas.clientWidth||1,h=canvas.clientHeight||1; art.size(w*sharp,h*sharp); if(!mine&&!keep) look(true); };   // a turned phone frames him again
   const wet=()=>Math.min(.85,.1+goo.time*.02+goo.melted*1.5);
-  function step(){ const s=dog?.saved&&!dog.free?0:strength(); if(goo.melted<1){ S.done=false; S.rest=0; alone=0; }   // while he gives her nose back she doesn't melt. After that she does, as always
+  function step(){ const s=dog?.saved?(dog.free?strength()*(goo.melted<.08?2.2:1):0):strength(); if(goo.melted<1){ S.done=false; S.rest=0; alone=0; }   // while he gives her nose back she doesn't melt. After that she does, as always. She is still warm, so it starts a little sooner
     actor.step(goo,s); drips.step(s); if(dog?.on){ dog.eye=[cam.position.x,Math.min(1.9,cam.position.y),cam.position.z]; dog.step(STEP); if(dog.line&&dog.line!==told1){ told1=dog.line; say(dog.line,dog.phase==='tidy'?5000:3200); } } else if(S.help&&dog&&!dog.on&&goo.melted>=1&&!drips.list.length&&(alone+=STEP)>2.5){ v.set(1,0,0).applyQuaternion(cam.quaternion); dog.enter([v.x,v.z]); } if(dog&&!dog.on) dog.step(STEP); }
   let clock=0, k=1, alone=0, told1=''; const draw=()=>{ art.load(dog?.bucket.streams.length?drips.beads().concat(dog.bucket.beads()):drips.beads(),k,actor); art.render(calm?0:clock,shown/100,wet(),actor.face,actor); };
   function restart(){ actor.reset(goo); dog?.reset(); alone=0; told1=''; was=[0,0]; drips.reset(); S.done=false; S.rest=0; left=0; k=1; if(!mine) look(); pausing(false); say(''); } let left=0, was=[0,0];
