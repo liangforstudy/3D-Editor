@@ -2,8 +2,10 @@
 
 ## The goo deer: a camera script (2026-12-30)
 The user's directions for the [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/).
-- [x] Hard cuts, close-ups and a camera that follows him, from "Hm?" to the nose under his foot. At the end it stays on the deer: "Not again!" comes from outside the picture, and you turn round to see who said it
-- [x] He leans over the bucket for a moment before the cut to her eyes, and her nose stays on his sole longer, so both can be seen
+- [x] Hard cuts, close-ups and a camera that follows him, from "Hm?" to the paint under his foot. At the end it stays on the deer: "Not again!" comes from outside the picture, and you turn round to see who said it
+- [x] He leans over the bucket for a moment before the cut to her eyes, and the paint on his sole can be seen longer, so both can be seen
+- [x] Her nose no longer comes off. It has a dent in the shape of his paw; he rubs the missing paint off his own pads and pastes it on
+- [x] The ice cream used to vanish when the towel touched it (found by the user). Now the towel knocks it over, slides over it, and he presses it flat
 - [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Do dogs even have side pockets?" and "Not again!" said the dog
 - [x] After the first round of mopping he turns to the streaks. He used to look at the grass (found by the user)
 

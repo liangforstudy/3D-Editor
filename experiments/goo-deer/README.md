@@ -22,8 +22,8 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 | `shots.js` | the camera script of the rescue: what each shot shows, from where, and whether it cuts or glides |
 | `towel.js` | the towel: cloth of 22 x 15 points that hangs, lies and soaks up paint |
 | `bucket.js` | the bucket: where it stands (`SPOT`), the paint in it, the streams, how it tumbles |
-| `cone.js` | the ice cream: held, flying, lying in the paint, in the towel. Never in the bucket (the user): it is inside her by then |
-| `draw-bucket.js` | draws the bucket, her real eyes, brows and fringe in it (the Angry face, smaller), the ice cream before that, and her nose when it is off her face |
+| `cone.js` | the ice cream: held, flying, lying in the paint, knocked over by the edge of the towel, under it (the towel arches over it, `arch` in `towel.js`) and pressed flat, in the towel. Never in the bucket (the user): it is inside her by then |
+| `draw-bucket.js` | draws the bucket, her real eyes, brows and fringe in it (the Angry face, smaller), the ice cream before that, and the dab of paint for her nose |
 | `draw-dog.js` | draws him, the towel's loops (7 thin layers) and the paw prints |
 | `main.js` | the page |
 
@@ -41,7 +41,8 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 - **Speed slider:** 0.25x to 4x, by doing fewer or more steps of 1/60 s for each picture, so everything goes along. A device that can't keep up goes as fast as it can
 - **Speed:** a step of the melting took 2 to 6 ms on a desktop processor. Paint that has lain still for `DOZE` steps sleeps until something moves through it. Once she is all paint it sets within about 4 seconds (`set` in `goo.js`); before, 2,000 drops went on trembling and kept each other awake. With everything asleep a step costs nothing, also while he mops, and a towel lying on the grass isn't worked out either. If drawing is too slow, the page lowers its sharpness
 - **No flicker:** a new canvas size wipes the picture, also when the page lowers its own sharpness, so `fit` draws again at once. And a drop is drawn as a ball until the ground picture really has it (`ground.has`)
-- **The camera tells the story** (the user's script, `shots.js`): a hard cut to right in front of him at "Hm?", and back when he jumps. It follows him to the bucket, faces him while he wrings, waits while he leans over (`LEAN`), cuts to her eyes, then fast cuts: his face, the kick, she leaps out. Her face without a nose, the nose under his foot (it stays there `PEEL` seconds longer), and at "But it is still a hot day." it glides to her and stays there: "Not again!" is said outside the picture, and the player may turn round to see who that was. Turn the view during a shot and it is yours until he comes again. If the view was turned before, it goes back there afterwards
+- **The camera tells the story** (the user's script, `shots.js`): a hard cut to right in front of him at "Hm?", and back when he jumps. It follows him to the bucket, faces him while he wrings, waits while he leans over (`LEAN`), cuts to her eyes, then fast cuts: his face, the kick, she leaps out. Her face with the print of his paw in the nose, the paint for it on his own pads (you see it `PEEL` seconds longer), close by while he pastes it on, and at "But it is still a hot day." it glides to her and stays there: "Not again!" is said outside the picture, and the player may turn round to see who that was. Turn the view during a shot and it is yours until he comes again. If the view was turned before, it goes back there afterwards
+- **The print in her nose** (the user, instead of a nose that comes off): `actor.nose` 0 is a fresh print, 1 is filled. `PAW` in `draw.js` presses it in and shows her purple there. He rubs paint off his pads and pastes it on, round and round
 - **After the first round** he turns towards the streaks (`facing` in `helper.js`): he used to end at the edge, looking at the grass
 - **Photos:** open with `?still`, then `app.run(seconds)` and `app.photo(width, height, [camera], [target], angle)`
 - **Tests:** `npm run test:some -- goodeer`

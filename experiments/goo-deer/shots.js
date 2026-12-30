@@ -2,7 +2,7 @@
 // way: 'cut' a hard cut, 'glide' a soft move. rate: how fast it follows what is in the box. eye:false: she goes on looking where the camera was before
 // Nothing given back: the normal view. After 'hm' the way back is a hard cut, else a glide
 import {SPOT} from './bucket.js';
-export const LEAN=1.7, FOOT=.55, PEEL=.8;   // LEAN: how long he leans over the bucket before the cut into it. FOOT: when the camera goes to his foot. PEEL: how much longer the nose stays on his sole than it takes him
+export const LEAN=1.7, FOOT=.55, PEEL=.8;   // LEAN: how long he leans over the bucket before the cut into it. FOOT: when the camera goes to his foot. PEEL: how much longer you see the paint on his pads before he rubs it off
 const box=(x,z,r,low,high)=>[[x-r,low,z-r],[x+r,high,z+r]];
 export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=dog.info(), {x,z,yaw}=dog, s=Math.sin(yaw), c=Math.cos(yaw), [bx,bz]=SPOT;
   const cut=(key,b,dir,more)=>({key,box:b,dir,way:'cut',rate:8,...more}), him=(key,low,r=.42)=>cut(key,box(x,z,r,low,1.9),[s*.95,.1,c*.95+.35],{eye:false});
@@ -16,10 +16,10 @@ export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=do
     case 'alarm': return cut('alarm',box(x,z,.4,1,1.95),[-1,.08,.3]);
     case 'kick': if(t<.4) return cut('kick',[[bx-.35,0,bz-.15],[x+.2,.75,bz+.15]],[-.35,.25,1]);
     case 'stare': if(p==='kick'||t<.95) return cut('leap',box(deer.x,deer.z,.8,0,1.9),[-.25,.12,1],{rate:14}); return t<2.5?her('her',.4,.75,1.75):him('him',.8);
-    // no nose. Where is it? There, under his foot
-    case 'miss': return t<1.85?her('noseless',.2,.98,1.5):him('shrug',.5,.5);
+    // the print of a paw in her nose. Whose? There, on his own pads
+    case 'miss': return t<1.85?her('dented',.17,.98,1.42):him('shrug',.5,.5);
     case 'check': if(t<FOOT) return him('shrug',.5,.5); if(t<2.05+PEEL){ const f=dog.footUp(); return cut('foot',box(f[0],f[2],.13,f[1]-.13,f[1]+.13),[s*.6-c*.65,.5,c*.6+s*.65],{eye:false}); } return cut('found',box(x+s*.36,z+c*.36,.27,1,1.72),[s*.8,.05,c*.8+.6],{eye:false});
-    case 'give': case 'end': { const near=dog.reach!==undefined, low=near?.75:0; return cut('two',[[Math.max(Math.min(x-.25,deer.x-.35),x-1.6),low,Math.min(z,deer.z)-.2],[Math.max(x+.3,deer.x+.35),1.9,Math.max(z,deer.z)+.2]],[-.05,.12,1],{rate:3}); }
+    case 'give': case 'end': { if(p==='give'&&dog.touch!==undefined){ const n=deer.noseAt(), a=Math.atan2(x-n[0],z-n[2])-.85; return cut('paste',box(n[0],n[2],.2,.98,1.42),[Math.sin(a),.15,Math.cos(a)],{eye:false}); } const near=dog.reach!==undefined, low=near?.75:0; return cut('two',[[Math.max(Math.min(x-.25,deer.x-.35),x-1.6),low,Math.min(z,deer.z)-.2],[Math.max(x+.3,deer.x+.35),1.9,Math.max(z,deer.z)+.2]],[-.05,.12,1],{rate:3}); }
     // he tidies up, and the camera goes to look at her instead. It stays there to the end: "Not again!" comes from outside the picture, and it is up to the player to turn round and see who said that (the user)
     case 'tidy': case 'putback': case 'fold': case 'proud': case 'palm': case 'leave': return {key:'hot',box:box(deer.x,deer.z,.5,0,1.8),dir:[.1,.25,1],way:'glide',rate:1.6}; }
   return null; }
