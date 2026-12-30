@@ -29,6 +29,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] 1. Test page: stand, merge, Mix, pull apart
 - [x] 2. The user tried it: smooth
 - [ ] 2b. Skins that always connect. Fixed: a hole down the back at the start of pulling apart. Still open for a moment: the root of the cat's tail seen from behind, and the hips while the two inner legs turn into the tail (10th time, at 0.9 s). `holes.mjs` finds them. How they are closed depends on how the bodies should melt
+- [ ] 2c. **Gooey strings, a mockup** for the user to judge, on the test page: buttons **Goo** (Off, Strings, Thick) and **Speed**. `one/goo.js` on the branch. The skin itself is drawn out, a thin tube joins the two cones, long ones snap and shrink back
+- [ ] 2d. **The sewn seam** (offered to the user, who hasn't said yes to it yet): rings of points at the joining places, sewn together, so that nothing can slip open. The side first, which closes what is left of 2b
 - [ ] 3. Two Thins and 1 head, on the test page
 - [ ] 4. The turntables' idles and dizzy on this skin
 - [ ] 5. Sitting as an add-on, so he can also be pulled apart from there. That needs a way to get up: `merge-any-two.md`, "How he sits and gets up"
@@ -43,6 +45,13 @@ What the hooks can't do yet, and need first:
 - **The line** has to run through the new parts too, so that Mix works.
 
 **The user (2026-12-30): both.** Two normal characters start the taur, one in front and one behind; they can connect front and back. The finished taur can merge with somebody again, and repeated many times that gives a train. So a body can't count on one partner: it needs places where another one can be joined on, and what comes out has such places too.
+
+**How two make a taur (the user, 2026-12-30):**
+- The head and arms of the one behind sink into the front one's back. His body and legs become the back half.
+- The front one keeps his head and arms, and his legs become the front legs.
+- **A train** grows with the same merge animation: the new one's front half, head and arms sink into the back of the animal in front of him, and that one's tail sinks into the new one.
+
+So the joining places are a side, a back (behind the hips, round the tail) and a front (the chest). Each has a ring of skin that is sewn to the other's ring, and says what inside it sinks in.
 
 There is a Cat centaur in Examples (`examples/cat-centaur-v3.json`) and a Snow leopard taur in the roadmap.
 
