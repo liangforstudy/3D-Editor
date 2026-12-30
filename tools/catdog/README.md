@@ -103,6 +103,19 @@ node tools/catdog/one/check.mjs [folder]                   # real taps, jumps, a
 node tools/catdog/one/holes.mjs a.jpg 10 1,3               # plays every moment and finds where you can see into a skin or through a gap (slow: FROM=180 for the back only)
 ```
 
+## The join (a test, not on the live page): `join/`
+The user, 2026-12-30: all animations are set aside until the way two bodies join is right, "since the animations depends on it". Test page: liangforstudy.github.io/3D-Editor/experiments/join/. No acting: two poses (**Arms out**, **Palm to palm**), and both can be dragged over the floor.
+- **The rule (agreed):** both are always whole; what is inside the other one is gone; where the skins meet, both bend to one smooth surface; the colour changes at the join; what has gone in doesn't come out on the other side.
+- `blocks.mjs`: the shape of each of the 18 parts of a body as a block of distances. `join.js`, an add-on for `one/body.js`: every point asks those blocks how far the other one's skin is. It only knows where the bones are now, so any animation can use it.
+- Two ways of meeting. **At a plane** halfway between the two: trunks, necks, legs, and arms that have met there. Cut exactly on the plane; near it both skins go to the middle between them, so their outlines are the same there. **Anywhere else**, at any angle: the smooth smallest of both distances.
+- `stand.js`: the two poses. The head's and neck's bones must not have `uHip` in them, the shader adds it.
+```
+node --max-old-space-size=5000 tools/catdog/join/blocks.mjs   # -> out/join/blocks.json, after one/page.mjs (half a minute)
+node tools/catdog/join/page.mjs                               # -> out/join/: copy to experiments/join/ on main
+node tools/catdog/join/look.mjs a.jpg "a:1.2,p:.8,a:.1/.3@60" # moments side by side; its first lines say how
+node tools/catdog/join/check.mjs [folder]                     # real drags, jumps, and the work
+```
+
 ## Pictures before and after a change
 `pictures.mjs` takes 75 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, the Room switches, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
 ```

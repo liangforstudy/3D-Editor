@@ -11,8 +11,9 @@ const TSHOW=({T,film,room,set,bind})=>{ const {U,M}=film, V=(x=0,y=0,z=0)=>new T
   for(const [k,x] of Object.entries({uC0:D,uL:L,uSlim:slim,uK:0,uGl:0,uDone:0,uOwn:0,uEdge:0,uJoin:1,uSq:0,uFx:0,uTail:0,uCut:0})) U[k].value=x; U.uQ.value.set(1,1,1); U.uFade.value.set(0,0);
   M.forEach((m,ci)=>{ const sg=m.sgn, more=sg*(REACH[ci]+GAP-FAR)*(1-s), B=m.u.uB.value, I=m.I, J=m.J, by=(x,y=0,z=0)=>new T.Matrix4().makeTranslation(x,y,z); m.put.set(0,0,0); m.u.uBend.value.set(0,0); m.u.uHip.value.set(more,0,0); m.u.uHd.value.set(0,0,0); m.u.uShut.value=END.shut[ci]; m.u.uFace.value.copy(END.face[ci]); m.u.uAll.value=0; m.u.uLegT.value=0;
    for(const b of m.bones){ const y=J[b]?J[b].y:1; if(/^(hip|thigh|knee|hock|toes|tail)/.test(b)) B[I[b]].copy(by(sg*off(.8)+more)); }
+   // (without `more`: ../full/scene.js moves the head along with the trunk by itself)
    // the heads stay side by side: they lean apart when the bodies get nearer than that
-   for(const {b,q,s:sc,at,to} of END.who[ci]){ const r=new T.Quaternion().slerp(q,e), p=at.clone().add(V(sg*off(at.y)+more)).lerp(to,e), z=V(1,1,1).lerp(sc,e); B[I[b]].compose(p,r,z).multiply(by(-at.x,-at.y,-at.z)); }
+   for(const {b,q,s:sc,at,to} of END.who[ci]){ const r=new T.Quaternion().slerp(q,e), p=at.clone().add(V(sg*off(at.y))).lerp(to,e), z=V(1,1,1).lerp(sc,e); B[I[b]].compose(p,r,z).multiply(by(-at.x,-at.y,-at.z)); }
    for(const [b,on] of END.rest[ci]) B[I[b]].multiplyMatrices(B[I.head],on);
    for(const n of ['L','R']){ const sd=n==='L'?1:-1, up=1-down, S=J['shoulder '+n], E=J['elbow '+n], W=J['wrist '+n], base=V(sg*off(1.35)+more), hand=m.bones.find(b=>b.endsWith(' '+n)&&/^(knuckles|middle)/.test(b)), K=J[hand]||W.clone().add(W.clone().sub(E).normalize().multiplyScalar(.1));
     // straight out, both at one height, so that the claws meet

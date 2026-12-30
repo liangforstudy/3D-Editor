@@ -58,6 +58,6 @@ let last=0, n=0, T0=0; const loop=now=>{ requestAnimationFrame(loop); const dt=M
 new ResizeObserver(()=>draw()).observe($('cv'));
 // every program once before the first tap, so that nothing stops in the middle
 say('Getting ready…'); for(const [kk,pp] of [[1,0],[1,.01],[0,.01],[0,0]]){ k=kk; v=kk*2;  puff.set(pp); merge.set(k); body.dress(); await room.rd.compileAsync(one,room.cam,room.sc).catch(()=>{}); draw(); await new Promise(r=>setTimeout(r,30)); }
-globalThis.ONE={DEF,val,view,film,half,body,merge,puff,room,parts,draw,turn,step,state:()=>({at,t,k,take,v}),go:s=>{ if('v' in s) v=s.v; if('at' in s) at=s.at; if('t' in s) t=s.t; if('k' in s) k=s.k; if('take' in s) take=s.take; if('more' in s) more=s.more; if('was' in s) was=s.was; words(); draw(); }}; say(''); v=0; take=3; dirty=true; words(); $('puff').disabled=false; requestAnimationFrame(loop);
+globalThis.ONE={bind,DEF,val,view,film,half,body,merge,puff,room,parts,draw,turn,step,state:()=>({at,t,k,take,v}),go:s=>{ if('v' in s) v=s.v; if('at' in s) at=s.at; if('t' in s) t=s.t; if('k' in s) k=s.k; if('take' in s) take=s.take; if('more' in s) more=s.more; if('was' in s) was=s.was; words(); draw(); }}; say(''); v=0; take=3; dirty=true; words(); $('puff').disabled=false; requestAnimationFrame(loop);
 }catch(e){ console.error(e); say(/download/.test(e?.message)?"The models couldn't be downloaded.\nCheck the connection, then reload the page.":'This browser could not show it.\n'+(e?.message||'')); }
 </script></body></html>
