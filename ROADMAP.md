@@ -291,7 +291,7 @@ Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [don
 
 ## 29. More on the deer
 Hair, ears and tail swing (DONE.md).
-- [ ] His goo form, melting into a puddle, from the user's first picture of him (proposed)
+- [ ] The goo deer, an experiment of its own: he melts, gets mopped up, is squeezed into a bucket and pops back out. [The plan](plans/goo-deer.md)
 
 ## Fixes
 - [ ] iPhone check: two-finger zoom, long SnakeHook strokes, export share sheet
