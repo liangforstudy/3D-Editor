@@ -39,4 +39,4 @@ export function createGround(R,goo){ if(!R.extensions.has('EXT_color_buffer_floa
     s.far.value=look.edge; s.high.value=.5; s.a.value=F.textures[1]; s.b.value=F.textures[2]; s.way.value.set(1,0); pass(soft,A,x0-k-e,y0-k-e,x1+k+e,y1+k+e); s.a.value=A.textures[0]; s.b.value=A.textures[1]; s.way.value.set(0,1); pass(soft,B,x0-k-e,y0-k-e,x1+k+e,y1+k+e); R.autoClear=auto; }
   // spot: 0 speckled to 1 calm. width: 0 to 1.
   const set=(spot,blend,width)=>{ look.spot=(.55+2.75*spot)*CM; look.edge=(.8+7*width)*CM; look.blend=blend; all1=true; };
-  return {update,set,look,uniforms:{gH:{value:H.texture},gA:{value:F.textures[0]},gS:{value:B.textures[0]},gSP:{value:B.textures[1]}},get drops(){ return on; },get reach(){ return reach; }}; }
+  return {update,set,look,has:i=>px[i]<90,/* is this drop in the picture yet */ uniforms:{gH:{value:H.texture},gA:{value:F.textures[0]},gS:{value:B.textures[0]},gSP:{value:B.textures[1]}},get drops(){ return on; },get reach(){ return reach; }}; }
