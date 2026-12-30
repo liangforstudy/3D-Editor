@@ -1,0 +1,25 @@
+// towel: a fluffy bath towel, as a net of points. No drawing in here. It hangs, swings, lies down and soaks up paint.
+import {TONES} from './goo.js';
+export const NX=22, NZ=15, GAP=.0315, WIDE=(NX-1)*GAP, LONG=(NZ-1)*GAP, THICK=.011;
+export function createTowel(){ const n=NX*NZ, x=new Float32Array(n*3), p=new Float32Array(n*3), w=new Float32Array(n).fill(1), wet=TONES.map(()=>new Float32Array(n)), tmp=new Float32Array(n), C=[];
+  const id=(a,b)=>b*NX+a, link=(i,j,d,k)=>C.push([i,j,d*GAP,k]); for(let b=0;b<NZ;b++) for(let a=0;a<NX;a++){ if(a+1<NX) link(id(a,b),id(a+1,b),1,1); if(b+1<NZ) link(id(a,b),id(a,b+1),1,1); if(a+1<NX&&b+1<NZ){ link(id(a,b),id(a+1,b+1),Math.SQRT2,.35); link(id(a+1,b),id(a,b+1),Math.SQRT2,.35); } if(a+2<NX) link(id(a,b),id(a+2,b),2,.16); if(b+2<NZ) link(id(a,b),id(a,b+2),2,.16); }
+  const T={x,wet,n,out:false,soaked:0,version:0,id,pins:[],flat:null,sheet:null};
+  T.reset=()=>{ dice=5; T.out=false; T.pins=[]; T.flat=null; T.sheet=null; T.soaked=0; T.version++; T.tucked=null; for(const t of wet) t.fill(0); };
+  // all of it bunched up in one place (his pocket)
+  T.tuck=at=>{ T.out=true; T.tucked={at,free:0}; for(let i=0;i<n;i++) for(let c=0;c<3;c++) x[i*3+c]=p[i*3+c]=at[c]+((i*(7+c*5)*.618%1)-.5)*.012; };
+  const D0=Float32Array.from({length:n},(_,i)=>Math.hypot(i%NX,Math.floor(i/NX))*GAP); T.far=D0[n-1];
+  // pins: [{i,at}] points that hands hold. balls: [x,y,z,r] of him that it can't go through. flat: {x,z,a,k}: spread on the floor under his hands
+  T.step=(dt,balls=[])=>{ const SUB=3, h=dt/SUB; w.fill(1); if(T.tucked) for(let i=0;i<n;i++) if(D0[i]>T.tucked.free) w[i]=0; for(const q of T.pins) w[q.i]=0; const from=T.pins.map(q=>[x[q.i*3],x[q.i*3+1],x[q.i*3+2]]);
+    for(let s=1;s<=SUB;s++){ for(let i=0;i<n;i++){ const k=i*3; if(!w[i]){ if(T.tucked&&D0[i]>T.tucked.free) for(let c=0;c<3;c++) x[k+c]=p[k+c]=T.tucked.at[c]+((i*(7+c*5)*.618%1)-.5)*.012; continue; } for(let c=0;c<3;c++){ const v=(x[k+c]-p[k+c])*(1-1.6*h); p[k+c]=x[k+c]; x[k+c]+=Math.max(-.05,Math.min(.05,v))-(c===1?7.5*h*h:0); } }
+      T.pins.forEach((q,j)=>{ for(let c=0;c<3;c++){ p[q.i*3+c]=x[q.i*3+c]; x[q.i*3+c]=from[j][c]+(q.at[c]-from[j][c])*s/SUB; } });
+      if(T.flat){ const {x:fx,z:fz,a,k}=T.flat, sn=Math.sin(a), cs=Math.cos(a); for(let i=0;i<n;i++){ const u=(i%NX)*GAP-WIDE/2, v=LONG/2-Math.floor(i/NX)*GAP, near=Math.exp(-((Math.abs(u)-.14)**2+(v+.02)**2)*60), q=k*(.12+.6*near), y=THICK*.5+(1-near)*.011*Math.max(0,Math.sin(u*19+v*31+Math.sin(v*17)*1.3)); x[i*3]+=(fx+cs*u+sn*v-x[i*3])*q; x[i*3+1]+=(y-x[i*3+1])*q*.8; x[i*3+2]+=(fz-sn*u+cs*v-x[i*3+2])*q; } }
+      // held by two corners: it unrolls and hangs like a sheet
+      if(T.sheet){ const [a,b,k]=T.sheet; for(let i=NX;i<n;i++){ const u=(i%NX)/(NX-1), d=Math.floor(i/NX)*GAP; for(let c=0;c<3;c++) x[i*3+c]+=(a[c]+(b[c]-a[c])*u-(c===1?d:0)-x[i*3+c])*k; } }
+      for(let r=0;r<5;r++) for(const [i,j,d,k] of C){ const wi=w[i],wj=w[j],W=wi+wj; if(!W) continue; const a=i*3,b=j*3, dx=x[a]-x[b],dy=x[a+1]-x[b+1],dz=x[a+2]-x[b+2], l=Math.hypot(dx,dy,dz)||1e-6, g=(l-d)/l*k/W; x[a]-=dx*g*wi; x[a+1]-=dy*g*wi; x[a+2]-=dz*g*wi; x[b]+=dx*g*wj; x[b+1]+=dy*g*wj; x[b+2]+=dz*g*wj; }
+      for(let i=0;i<n;i++){ if(!w[i]) continue; const k=i*3; for(const [a,b,c,r] of balls){ const dx=x[k]-a,dy=x[k+1]-b,dz=x[k+2]-c, q=dx*dx+dy*dy+dz*dz, R=r+THICK*.6; if(q<R*R&&q>1e-9){ const l=Math.sqrt(q), g=(R-l)/l; x[k]+=dx*g; x[k+1]+=dy*g; x[k+2]+=dz*g; p[k]+=(x[k]-p[k])*.2; p[k+2]+=(x[k+2]-p[k+2])*.2; } } if(x[k+1]<THICK*.5){ x[k+1]=THICK*.5; p[k+1]=x[k+1]; p[k]+=(x[k]-p[k])*.35; p[k+2]+=(x[k+2]-p[k+2])*.35; } } } };
+  // Her colours stay in patches of their own here too: every part of the towel takes one of them. A drop goes into a patch of its colour near where it was picked up.
+  const SEEDS=[0,2,1,0,3,2,0,4,1,0,2,0,1,3,0,2,4,0,1,2,0,3,1,0,2,4], spotsAt=SEEDS.map((t,i)=>[t,((i*.7548777+.13)%1)*NX,((i*.5698403+.41)%1)*NZ]), part=Uint8Array.from({length:n},(_,i)=>{ let b=0,bd=1e9; const a=i%NX,c=Math.floor(i/NX); for(const [t,u,v] of spotsAt){ const d=(u-a+Math.sin(c*1.3)*.6)**2+(v-c+Math.sin(a*1.1)*.6)**2; if(d<bd){ bd=d; b=t; } } return b; }), cells=TONES.map((_,t)=>[...part.keys()].filter(i=>part[i]===t)); let dice=5; const rand=()=>(dice=(dice*1103515245+12345)&0x7fffffff)/0x7fffffff;
+  // a drop of paint goes in at a place on the towel (metres from its middle)
+  T.soak=(u,v,tone,much=1)=>{ const a=Math.round((u+WIDE/2)/GAP), b=Math.round((LONG/2-v)/GAP); if(a<0||b<0||a>=NX||b>=NZ) return; const own=cells[tone]; let best=own[0],bd=1e9; for(let k=0;k<9;k++){ const i=own[rand()*own.length|0], d=((i%NX-a)**2+(Math.floor(i/NX)-b)**2)*(.3+rand())+wet[tone][i]*3; if(d<bd){ bd=d; best=i; } } wet[tone][best]+=much; T.soaked+=much; T.version++; };
+  T.spread=()=>{ if(!T.soaked) return; for(const t of wet){ for(let b=0;b<NZ;b++) for(let a=0;a<NX;a++){ const i=id(a,b), l=t[id(a?a-1:a,b)],r=t[id(a+1<NX?a+1:a,b)],u=t[id(a,b?b-1:b)],d=t[id(a,b+1<NZ?b+1:b)]; tmp[i]=t[i]+(l+r+u+d-4*t[i])*.002; } t.set(tmp); } T.version++; };
+  return T; }

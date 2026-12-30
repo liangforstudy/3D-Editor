@@ -20,7 +20,7 @@ The first three keep their own folders and addresses, and are only linked from h
 
 `takeout-cup/` (**Takeaway cup**): the soda and coffee cups, with a lid and a straw that come off and go back on. Also as GLB files for other scenes. Its [README](takeout-cup/README.md) says how to use them.
 
-`goo-deer/` (**Goo deer**): the deer melts on a hot day, as a real simulation of paint. Step 1 of [the plan](../plans/goo-deer.md). Its [README](goo-deer/README.md) says how it is made.
+`goo-deer/` (**Goo deer**): the deer melts on a hot day, as a real simulation of paint, and the Dalmatian mops her up. Steps 1 and 2 of [the plan](../plans/goo-deer.md). Its [README](goo-deer/README.md) says how it is made.
 
 `catdog/` (**Catdog tuner**): sliders for Catdog's arm lengths on four hands and on two, and for his heads sinking in or stretching out. It measures how far the upside down head is off the floor, and warns when an ear or his face goes into an arm. **Copy for Claude** copies the numbers of both tabs. `pose.js` works out how he stands, `pack.mjs` makes `model.json` from `examples/catdog.json`: run it again after changing Catdog. The default on four hands is the user's: 160% arms with the elbows bent 52%, so his body is as low as with 142% arms. On two hands the upside down head is sunk in 17%. **Hands point inwards** turns his bottom hands one at a time: a paw on the floor never slides, both dogs lean over the hand that stays, and the head sinks in while he dips (`walk` in `page.js`, `onTwo` in `pose.js`).
 

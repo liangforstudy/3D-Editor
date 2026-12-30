@@ -1,5 +1,15 @@
 # Done
 
+## The goo deer, step 2: the Dalmatian mops her up (2026-12-30)
+The user's script, in the same [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/). What comes after (the bucket) is in the roadmap.
+- [x] He walks in once she has melted completely, lowers his head, sees the mess, jumps, and puts his hands on his head
+- [x] He pulls a fluffy towel out of his side. The pocket itself is still to be modelled
+- [x] He steps in the paint on purpose: he knows where it lies and picks each step. He looks at his sole, and leaves paw prints that fade
+- [x] He mops on hands and feet, each push where the most paint is, until nothing is left. The towel keeps her colours in patches
+- [x] Button Dalmatian: off keeps him away, so a drawing made with her trail stays
+- [x] Sliders Speed (melting and her walk together), Sunlight, Glow through, Sun highlights. Speed replaces Slow motion
+- [x] Her neck no longer tears open under the chin, and drips no longer leave long sticks on her face
+
 ## Thin cat: T-pose standing up straight (2026-12-30)
 **File > Examples > Thin cat** (all four versions), then **Rig > Model poses**. From the user's picture of his shoulders sinking in with his arms out.
 - [x] The dip between shoulder and arm is gone: the top of the arm used to stay behind with the chest. Better with the arms forwards, back and up too
