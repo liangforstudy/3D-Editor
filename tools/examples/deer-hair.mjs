@@ -1,8 +1,8 @@
 // The deer's hair: a fringe of six locks and a mane of six, put on top of the finished bald deer (deer.mjs --hair).
 // Intended behaviour:
 //  - nothing on the bald deer changes. Hair is two parts of its own, Fringe and Mane, so each can be hidden, restyled or swapped
-//  - ready for physics: every lock is a chain of two bones, "Fringe 1" then "Fringe 1 end". A simulation only has to turn those; the roots stay with
-//    the head or neck. LOCKS is the one list a simulation needs: which bones, what they hang from, and where the tip is
+//  - every lock is a chain of two bones, "Fringe 1" then "Fringe 1 end", that swing by themselves (js/swing.js). The roots stay with the head or neck.
+//    They are stiff: he keeps his spikes. STIFF below is the one number to change
 //  - 12 locks x 2 bones is the most that fits: a character can have 64 joints, and the deer himself has 38
 // Points were read off the front, side and back views, x from the front and z from the side.
 import {tube,curve,ell} from '../kit.mjs';
@@ -22,6 +22,7 @@ export const LOCKS=[
   ['Mane 4','Neck 2',.029,[[.012,1.18,.112],[.02,1.14,.094],[.026,1.108,.087],[.036,1.062,.083]],[.5,.1,-.85]],
   ['Mane 5','Neck 2',.026,[[-.01,1.115,.122],[-.018,1.075,.111],[-.024,1.045,.107],[-.032,1.0,.104]],[-.5,.1,-.85]],
   ['Mane 6','Neck 2',.031,[[0,1.13,.125],[0,1.075,.129],[0,1.03,.132],[0,.968,.13]],[0,.1,-1]]];
+const STIFF=6;   // springs back this many times a second, for a lock .2 long. Lower is softer
 export function addHair(R){
   // A lock: three tubes side by side that run together at the tip, so it is broad and flat like the drawn ones.
   const lock=([name,up,w,P,face])=>{ const C=curve(P,6), n=C.length-1, L=[-1,0,1].map(s=>{ const pts=[], r=[]; C.forEach((c,i)=>{ const t=i/n, d=norm(add(C[Math.min(n,i+1)],C[Math.max(0,i-1)],-1)), W=norm(cross(d,face)), wide=w*(t<.35?.72+.28*Math.sin(Math.PI/2*t/.35):Math.pow(1-((t-.35)/.65)**1.35,.95)); pts.push(P4(add(c,W,s*wide*.62))); r.push(r4(Math.max(.0016,wide*(s?.38:.43)))); }); return tube(pts,r,{joint:[up,name,name+' end'],blend:s?.006:.011}); }); return {C,L,W:t=>{ const i=Math.min(n-1,Math.round(t*n)); return norm(cross(norm(add(C[i+1],C[Math.max(0,i-1)],-1)),face)); },w,face:norm(face),n}; };
@@ -36,6 +37,10 @@ export function addHair(R){
       {color:LIGHT,soft:.003,shapes:[along('Fringe 1',.16,.6,.18,.46,.007,.001),along('Fringe 2',.2,.66,.1,.46,.0065,.001),along('Fringe 6',.2,.6,.3,.46,.0045,.001),along('Fringe 1',.3,.72,.62,.46,.004,.001)]}]},
     {name:'Mane',...look,shapes:[...band,...pick('Mane')],paint:[{color:SHADE,soft:.006,shapes:['Mane 1','Mane 2','Mane 3','Mane 4','Mane 5'].map((n,i)=>along(n,.15,.95,i%2?.9:-.9,0,.011,.003)).concat([along('Mane 6',.2,.95,.8,0,.008,.003),along('Mane 6',.2,.95,-.8,0,.008,.003)])},
       {color:LIGHT,soft:.003,shapes:[along('Mane 1',.25,.7,0,.46,.004,.001),along('Mane 2',.25,.7,0,.46,.004,.001),along('Mane 3',.25,.7,0,.46,.0035,.001)]}]});
-  for(const [name,up,,P] of LOCKS){ const C=curve(P,6), at=t=>P4(C[Math.round(t*(C.length-1))]); R.joints.push({name,at:at(.2),parent:up,bend:.05},{name:name+' end',at:at(.58),parent:name,bend:.05}); }
+  for(const [name,up,,P] of LOCKS){ const C=curve(P,6), at=t=>P4(C[Math.round(t*(C.length-1))]); // Stiff (the user, 2026-12-30): a lock keeps its spike, gives a little and springs back. Short locks are quicker than long ones.
+    const long=P.slice(1).reduce((n,q,i)=>n+Math.hypot(...q.map((v,a)=>v-P[i][a])),0), hz=STIFF*Math.sqrt(.2/long);
+    R.joints.push({name,at:at(.2),parent:up,bend:.05,swing:{hz:r4(hz),damp:.36,hang:.1,limit:20}},{name:name+' end',at:at(.58),parent:name,bend:.05,swing:{hz:r4(hz*1.15),damp:.33,hang:.12,limit:22,tip:P4(P.at(-1))}}); }
+  // What the tips stay out of: skull, forehead and neck.
+  for(const [n,l] of [['Head',[[0,1.247,.232,.12],[0,1.25,.325,.088]]],['Neck 2',[[0,1.08,.235,.088]]]]) R.joints.find(j=>j.name===n).round=l;
   R.about+=' With a fringe and a mane; every lock has bones of its own.';
 }

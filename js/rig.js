@@ -23,11 +23,13 @@ import {cleanShapes,pointCloud,movesFor,amount,poser,restOf,cleanPoses,cleanAnim
 export const MAX_JOINTS=64;
 const copy=j=>JSON.parse(JSON.stringify(j)), num=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite);
 
+// A joint that swings, and the balls hair stays out of: see swing.js.
+function cleanSwing(w){ if(!w||typeof w!=='object') return null; const n=(x,lo,hi,d)=>Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d; return {hz:n(w.hz,.3,15,4),damp:n(w.damp,0,2,.3),hang:n(w.hang,0,2,.1),limit:n(w.limit,1,120,30),...(num(w.tip,3)?{tip:[...w.tip]}:{})}; }
 // Joints from files and older saves: give ids and names, drop broken values and loops.
 export function cleanJoints(a){ if(!Array.isArray(a)) return []; a=a.slice(0,MAX_JOINTS); if(!a.every(j=>num(j?.p,3))) return [];
   const ids=new Set(), names=new Set(); let next=1+Math.max(0,...a.flatMap(j=>[j.id,...Array.isArray(j.was)?j.was:[]]).filter(Number.isInteger));
   const out=a.map((j,i)=>{ const id=Number.isInteger(j.id)&&!ids.has(j.id)?j.id:next++; ids.add(id); const b=String(j.name||'Joint '+(i+1)).slice(0,40); let name=b,k=2; while(names.has(name)) name=b+' '+k++; names.add(name);
-    const r={id,name,p:[...j.p],parent:Number.isInteger(j.parent)&&j.parent>=0&&j.parent<a.length&&j.parent!==i?j.parent:-1,q:num(j.q,4)&&Math.hypot(...j.q)>.01?[...j.q]:[0,0,0,1]}; if(num(j.o,3)) r.o=[...j.o]; if(Number.isInteger(j.m)) r.m=j.m; if(Array.isArray(j.was)) r.was=j.was.filter(Number.isInteger).slice(0,MAX_JOINTS); return r; });
+    const r={id,name,p:[...j.p],parent:Number.isInteger(j.parent)&&j.parent>=0&&j.parent<a.length&&j.parent!==i?j.parent:-1,q:num(j.q,4)&&Math.hypot(...j.q)>.01?[...j.q]:[0,0,0,1]}; if(num(j.o,3)) r.o=[...j.o]; if(Number.isInteger(j.m)) r.m=j.m; const w=cleanSwing(j.swing); if(w) r.swing=w; const R=Array.isArray(j.round)?j.round.filter(q=>num(q,4)&&q[3]>0).slice(0,12):[]; if(R.length) r.round=R.map(q=>[...q]); if(Array.isArray(j.was)) r.was=j.was.filter(Number.isInteger).slice(0,MAX_JOINTS); return r; });
   out.forEach((j,i)=>{ const seen=new Set([i]); for(let p=j.parent;p>=0;p=out[p].parent){ if(seen.has(p)){ j.parent=-1; break; } seen.add(p); } }); return out; }
 // Saves from before characters kept joints on each object. Each rigged object becomes a
 // character; the rest join the nearest one. With one rig or none, everything is one character.
@@ -163,7 +165,7 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   }
   function turn(i,q){ skin.bones[i].quaternion.copy(q); joints[i].q=q.toArray(); }
   // Rotate joint i by world rotation R, keeping the joints above it still.
-  function rotate(i,R,other){ const b=skin.bones[i], par=b.parent.getWorldQuaternion(new THREE.Quaternion()); turn(i,b.quaternion.clone().premultiply(par).premultiply(R).premultiply(par.invert()).normalize()); if(other>=0&&other!==i) turn(other,new THREE.Quaternion(...flipQ(joints[i].q))); }
+  function rotate(i,R,other){ const b=skin.bones[i], par=b.parent.getWorldQuaternion(new THREE.Quaternion()); turn(i,new THREE.Quaternion(...joints[i].q).premultiply(par).premultiply(R).premultiply(par.invert()).normalize()); if(other>=0&&other!==i) turn(other,new THREE.Quaternion(...flipQ(joints[i].q))); }
   function move(x,y){ if(!drag) return; if(Math.hypot(x-drag.x,y-drag.y)>=8) drag.moved=true; if(!drag.moved||drag.i<0||st.tool==='add') return;
     const i=drag.i,j=joints[i];
     if(st.tool==='move'){ j.p=onPlane(x,y,at(i)).toArray(); if(drag.mid){ if(drag.stay) j.p[0]=drag.mid.x; else if(drag.k>=0) joints[drag.k].p=[2*drag.px-j.p[0],j.p[1],j.p[2]]; } }
@@ -201,7 +203,9 @@ export function createRig({E,scene,camera,toast,onChange,host}){
   function poseFor(q,P,full){ const w=weightsFor(P,joints,q.follow,q.skin); return poser(w.si,w.sw,bonesAt(joints,host().shapes(),full)); }
   // Other growing spots on one part, without building the skin again.
   function wear(id,list,sel){ const p=skin?.parts.find(p=>p.id===id); if(!p||!p.spot&&!list.length) return; p.spot||=wearSpots(p.mesh.material,list); p.spot.list(list,sel); p.spot(joints); }
-  return {wear,turnedJoint,poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
+  // Which joint a finger is turning now (a tip turns the bone above it), as its id.
+  const held_=()=>{ const j=drag&&joints[drag.i]; return j&&(st.tool==='twist'?j:joints[j.parent])?.id; };
+  return {wear,turnedJoint,redraw:draw,get turning(){ return held_(); },poseFor,hold(id){ held=id; refresh(); },blend(){ blend(skin,joints,host().shapes()); draw(); },st,get,set,put,preview,down,move,up,cancel,del,refresh,tick,rename,copyAcross,hits:(x,y)=>pick(x,y)>=0,get joints(){return joints},get sel(){return sel},get selected(){return joints[sel]||null},get skin(){return skin},
     setTool(t){ if((t==='pose'||t==='twist'||t==='spot')&&joints.length<2) return toast('Add at least two joints first.'); st.tool=t; refresh(); },
     show(v){ active=v; grp.visible=v; host()?.light(v); refresh(); }};
 }

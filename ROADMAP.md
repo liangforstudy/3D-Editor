@@ -289,11 +289,9 @@ Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [don
 
 - [ ] Laptop: check the side panel with the user
 
-## 29. The deer's hair moves
-The user's idea, 2026-12-30: hair reacts to physics, and can be simulated.
-- [ ] The locks swing and settle when he moves, turns his head or walks. Every lock already has a chain of two bones, listed in `LOCKS` in `tools/examples/deer-hair.mjs`
-- [ ] Hair hangs down when he looks down, and doesn't go through his head, ears or neck
-- [ ] Ears and tail can use the same thing (proposed)
+## 29. More on the deer
+Hair physics is done (DONE.md).
+- [ ] Ears and tail swing the same way as the hair (proposed)
 - [ ] His goo form, melting into a puddle, from the user's first picture of him (proposed)
 
 ## Fixes

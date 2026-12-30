@@ -109,6 +109,9 @@ Add `"layer": "Stripes"` to put an entry on a named paint layer instead of the p
 - `mirror` makes "Shoulder L" (+x, the character's left) and "Shoulder R". Name it without the L or R.
 - `bend` is how long the soft part of the bend is (default 0.12).
 
+- `swing` on a joint makes it a spring, for hair, tassels or a floppy ear: `"swing": {"hz": 6, "damp": 0.35, "hang": 0.1, "limit": 20, "tip": [x,y,z]}`. It leans back when the character moves and returns to the pose. `hz` is how fast it springs back (6 is stiff, 2 is floppy), `damp` how soon it stops (0 swings on, 1 never overshoots), `hang` how far it droops when what it sits on lies on its side, as a share of its length, `limit` the furthest it leans in degrees, and `tip` where the last joint of a chain ends. Standing still, it is exactly where the pose has it.
+- `round` on a joint, `[[x, y, z, r], ...]`, lists balls that swinging joints stay out of, such as the skull.
+
 Then say what follows what, with `joint` on a part or on single shapes and feathers:
 - `"joint": "Jaw"` on a part: the whole part follows that joint and never bends (teeth, tongue, glasses).
 - `"joint": ["Shoulder", "Elbow", "Wrist"]` on a shape: a chain. Each next joint takes over where it sits.

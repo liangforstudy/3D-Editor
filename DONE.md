@@ -1,5 +1,12 @@
 # Done
 
+## The deer's hair swings (2026-12-30)
+**File > Examples > Deer**, then **Rig > Model poses** or **Animate**.
+- [x] Every lock gives a little when he moves and springs back. Stiff, so he keeps his spiky shape (the user). Standing still, it is exactly as drawn
+- [x] It follows tapped poses, joints dragged by hand, Walk and Idle, droops slightly when his head tips, and the tips stay out of his head and neck
+- [x] Switch: **Hair swings: on / off**, remembered
+- [x] Any character can have it: `swing` and `round` on a joint in a recipe (MATHS.md). Code: `js/swing.js`
+
 ## The Dalmatian's explorer clothes, step 2 (2026-12-30)
 **File > Examples > Dalmatian > Dalmatian, explorer clothes**, then **Rig > Model poses**.
 - [x] The cloth gives way (the user's idea): where a thigh comes up into the vest or shirt, it shrinks upwards, and slides back when he stands. Pockets and buttons ride along whole. No overlap left sitting, squatting or with one leg up; on all fours over 80% less

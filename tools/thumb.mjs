@@ -33,7 +33,7 @@ const BIG={'snow-leopard-arms':1.15}, UP={'snow-leopard-arms':.4};   // UP: his 
 const [,,name,out,size,front]=process.argv, cam=CAMS[name]&&{...CAMS[name]}; if(!cam) throw Error('No saved camera for '+name+'. Saved: '+Object.keys(CAMS).join(', '));
 if(front){ const k=BIG[name]||1; Object.assign(cam,{centre:true,stand:true,radius:5.26,fov:2*Math.atan(Math.tan(22.4887*Math.PI/360)/k)*180/Math.PI,shift:0,tall:2.09/k,up:UP[name]}); }
 const W=+size||320, a=await open({width:W,height:W}), p=a.page;
-try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>{ __app.Lively.on=false; __app.O.clear(); });
+try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>{ __app.Lively.on=__app.Swing.on=false; __app.O.clear(); });
   await p.setInputFiles(name.endsWith('-cup')?'#fImport':'#fMaths',path.join(ROOT,'examples',name+(name.endsWith('-cup')?'.glb':'.json'))); await p.waitForFunction(()=>__app.O.list.length>1&&!__app.Play.on,null,{timeout:200000});
   if(cam.even){ await p.evaluate(()=>__app.setMode('rig')); await p.locator('button',{hasText:/^Pose$/}).first().click(); await p.locator('button',{hasText:/Hide joints/}).first().click(); }
   if(cam.pose) await p.evaluate(n=>{ __app.setMode('rig'); __app.R.setTool('pose'); __app.O.usePose(n); __app.R.st.hide=true; },cam.pose);

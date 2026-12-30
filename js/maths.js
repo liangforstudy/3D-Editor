@@ -174,11 +174,14 @@ function wornBy(o,cell=.03){ const {P,j,w}=o.skin, by=new Map(), key=(x,y,z)=>x+
    character's left) and "Name R". Shapes name the joints they follow: one name, or a chain in
    which each next joint takes over at its own position, easing over its `bend`. */
 const MAX_JOINTS=64;
+// Joints that swing by themselves, like hair (swing.js), and the balls [x, y, z, r] on a joint that hair stays out of.
+function swingOf(s,flip,w){ const o={hz:num(s.hz,w+' swing hz',4),damp:num(s.damp,w+' swing damp',.3),hang:num(s.hang,w+' swing hang',.1),limit:num(s.limit,w+' swing limit',30)}; if(!(o.hz>0)) throw Error(w+': swing hz must be above 0'); if(s.tip) o.tip=flip(vec(s.tip,w+' swing tip')); return o; }
+function roundOf(l,flip,w){ if(!Array.isArray(l)) throw Error(w+': round must be a list of [x, y, z, r]'); return l.map(q=>{ if(!Array.isArray(q)||q.length!==4) throw Error(w+': round needs [x, y, z, r]'); return [...flip(vec(q.slice(0,3),w+' round')),num(q[3],w+' round r')]; }); }
 function skeleton(list){ if(!Array.isArray(list)) throw Error('joints must be a list'); const out=[], by=new Map();
   list.forEach((j,i)=>{ const w=`Joint ${i+1} (${j.name||'unnamed'})`, name=String(j.name||'').trim().slice(0,36); if(!name) throw Error(w+' needs a name'); const at=vec(j.at,w+' at'), bend=num(j.bend,w+' bend',.12);
     for(const side of j.mirror?['L','R']:['']){ const full=side?name+' '+side:name; if(by.has(full)) throw Error(w+': that name is used twice'); let parent=-1;
       if(j.parent!==undefined){ parent=by.get(side&&by.has(j.parent+' '+side)?j.parent+' '+side:j.parent); if(parent===undefined) throw Error(`${w}: parent "${j.parent}" must come before it`); } else if(out.length) throw Error(w+' needs a parent: only the first joint has none');
-      by.set(full,out.length); out.push({id:out.length+1,name:full,p:side==='R'?mirrorX(at):[...at],parent,q:[0,0,0,1],bend}); }
+      by.set(full,out.length); const flip=side==='R'?mirrorX:q=>[...q]; out.push({id:out.length+1,name:full,p:flip(at),parent,q:[0,0,0,1],bend,...(j.swing?{swing:swingOf(j.swing,flip,w)}:{}),...(j.round?{round:roundOf(j.round,flip,w)}:{})}); }
     if(j.mirror){ const n=out.length; out[n-1].m=n-1; out[n-2].m=n; } });
   if(out.length>MAX_JOINTS) throw Error('Up to '+MAX_JOINTS+' joints.');
   // Joint numbers of a shape's chain, on its own side.
