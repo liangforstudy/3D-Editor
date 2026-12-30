@@ -9831,7 +9831,15 @@
  "joints": [
   {
    "name": "Hips",
-   "at": [0, 0.79, -0.235]
+   "at": [0, 0.79, -0.235],
+   "round": [
+    [
+     0,
+     0.74,
+     -0.245,
+     0.2
+    ]
+   ]
   },
   {
    "name": "Spine",
@@ -9879,14 +9887,26 @@
    "at": [0.1138, 1.3073, 0.1802],
    "parent": "Head",
    "bend": 0.05,
-   "mirror": true
+   "mirror": true,
+   "swing": {
+    "hz": 3.4,
+    "damp": 0.44,
+    "hang": 0.05,
+    "limit": 13
+   }
   },
   {
    "name": "Ear mid",
    "at": [0.232, 1.3729, 0.0852],
    "parent": "Ear",
    "bend": 0.1,
-   "mirror": true
+   "mirror": true,
+   "swing": {
+    "hz": 3.2,
+    "damp": 0.38,
+    "hang": 0.08,
+    "limit": 18
+   }
   },
   {
    "name": "Ear tip",
@@ -9966,13 +9986,25 @@
    "name": "Tail",
    "at": [0, 0.862, -0.3],
    "parent": "Hips",
-   "bend": 0.05
+   "bend": 0.05,
+   "swing": {
+    "hz": 4.2,
+    "damp": 0.4,
+    "hang": 0.05,
+    "limit": 15
+   }
   },
   {
    "name": "Tail 2",
    "at": [0, 0.965, -0.383],
    "parent": "Tail",
-   "bend": 0.09
+   "bend": 0.09,
+   "swing": {
+    "hz": 4,
+    "damp": 0.36,
+    "hang": 0.08,
+    "limit": 18
+   }
   },
   {
    "name": "Tail tip",

@@ -115,11 +115,13 @@ const roof={name:'Mouth',color:C.mouth,shine:.4,detail:.0032,blend:.002,smooth:2
 
 /* ---- bones ---- */
 const J=(name,at,parent,bend,m)=>({name,at:P4(at),...(parent?{parent}:{}),...(bend?{bend}:{}),...(m?M:{})});
-export const joints=[J('Hips',[0,.79,-.235]),J('Spine',[0,.8,-.06],'Hips',.16),J('Chest',[0,.79,.1],'Spine',.16),J('Neck',[0,.9,.225],'Chest',.13),J('Neck 2',[0,1.02,.238],'Neck',.17),J('Head',[0,1.14,.225],'Neck 2',.12),J('Jaw',[0,1.125,.292],'Head',.08),J('Jaw tip',[0,1.068,.49],'Jaw'),
-  J('Ear',ear(.06,0),'Head',.05,1),J('Ear mid',ear(.52,0),'Ear',.1,1),J('Ear tip',ear(1,0),'Ear mid',0,1),
+// Ears and tail swing (js/swing.js): floppier than the hair, which springs back 6 times a second. hz, damp, hang, limit
+const sw=(j,hz,damp,hang,limit)=>({...j,swing:{hz,damp,hang,limit}});
+export const joints=[{...J('Hips',[0,.79,-.235]),round:[[0,.74,-.245,.2]]},J('Spine',[0,.8,-.06],'Hips',.16),J('Chest',[0,.79,.1],'Spine',.16),J('Neck',[0,.9,.225],'Chest',.13),J('Neck 2',[0,1.02,.238],'Neck',.17),J('Head',[0,1.14,.225],'Neck 2',.12),J('Jaw',[0,1.125,.292],'Head',.08),J('Jaw tip',[0,1.068,.49],'Jaw'),
+  sw(J('Ear',ear(.06,0),'Head',.05,1),3.4,.44,.05,13),sw(J('Ear mid',ear(.52,0),'Ear',.1,1),3.2,.38,.08,18),J('Ear tip',ear(1,0),'Ear mid',0,1),
   J('Shoulder',[.1,.7,.205],'Chest',.12,1),J('Elbow',[.094,.555,.165],'Shoulder',.1,1),J('Knee',[.07,.365,.172],'Elbow',.075,1),J('Fetlock',[.081,.115,.18],'Knee',.05,1),J('Hoof',[.1,.012,.25],'Fetlock',0,1),
   J('Hip',[.105,.735,-.245],'Hips',.18,1),J('Stifle',[.13,.575,-.2],'Hip',.17,1),J('Hock',[.112,.432,-.325],'Stifle',.1,1),J('Hind fetlock',[.136,.115,-.332],'Hock',.05,1),J('Hind hoof',[.163,.012,-.263],'Hind fetlock',0,1),
-  J('Tail',[0,.862,-.3],'Hips',.05),J('Tail 2',[0,.965,-.383],'Tail',.09),J('Tail tip',[0,1.078,-.375],'Tail 2')];
+  sw(J('Tail',[0,.862,-.3],'Hips',.05),4.2,.4,.05,15),sw(J('Tail 2',[0,.965,-.383],'Tail',.09),4,.36,.08,18),J('Tail tip',[0,1.078,-.375],'Tail 2')];
 
 const R={name:HAIR?'Deer':'Deer, bald',about:'A purple fawn with a spotted saddle.',detail:.0056,parts:[body,tail,hooves,inEar,eyes,upper,lower,brows,nose,roof,tongue],joints,ground:{front:'Hoof',back:'Hind hoof'}};
 

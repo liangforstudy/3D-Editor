@@ -290,8 +290,7 @@ Agreed 2026-12-29. The switch, the four tabs, Moves and Drop are built (see [don
 - [ ] Laptop: check the side panel with the user
 
 ## 29. More on the deer
-Hair physics is done (DONE.md).
-- [ ] Ears and tail swing the same way as the hair (proposed)
+Hair, ears and tail swing (DONE.md).
 - [ ] His goo form, melting into a puddle, from the user's first picture of him (proposed)
 
 ## Fixes
