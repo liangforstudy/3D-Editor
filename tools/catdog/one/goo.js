@@ -1,0 +1,48 @@
+// A mockup (the user, 2026-12-30: "Maybe make a mockup for gooey strings?"): skin that sticks to the other one and is drawn out into strings, while they touch and while they let go.
+// Each string holds on to one point of the cat's inner side and one of the dog's. Where those are, `merge` works out on the graphics chip; so first both points are drawn into a tiny picture (`spots`: a column for each string; rows: his place, the way his skin faces, and the same of the other), which is read by
+//   - the add-on for the body: his own skin round the point is pulled out into a cone, along the string
+//   - the string itself, a thin tube between the two cones.
+// Everything follows from how far the two points are apart, not from time: a string gets thinner as it is pulled, snaps at a length of its own, and both ends shrink back. Coming together it runs the other way: both reach out and meet. So it can be stopped or run backwards.
+const GOO=({T,rd,film,bind,merge,halves})=>{ const MOST=40, RINGS=22, AROUND=10, F=10; let some=0, here=false, seed=11; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+ // ---- which points: on the trunk and the thighs, facing the other one, spread out; each with the nearest one on the other's skin when both stand
+ const armOf=(name,tex,o)=>{ let arm=0; for(let k=0;k<4;k++){ const b=film.M[name==='Cat'?0:1].bones[Math.round(tex[o+24+k])]||''; if(/arm|hand|finger|thumb|shoulder|tail|head|neck/i.test(b)) arm+=tex[o+28+k]; } return arm; }, inner=name=>name==='Cat'?1:0, skin=(name,side)=>Object.values(halves.W).find(w=>w.name===name&&w.side===side).m.geometry.attributes;
+ const sideOf=(name,s)=>{ const tex=bind[name+inner(name)].texture.image.data, col=skin(name,inner(name)).color, l=[]; for(let i=0;i<col.count;i++){ const o=i*F*4, x=tex[o],y=tex[o+1],z=tex[o+2]; if(y<.5||y>1.38||x*s<.05||tex[o+4]*s<.6||armOf(name,tex,o)>.05) continue; l.push({i,x,y,z,c:[col.getX(i),col.getY(i),col.getZ(i)]}); } return l; };
+ const cat=sideOf('Cat',1), dog=sideOf('Dog',-1), pairs=[], far=(p,q)=>Math.hypot(p.y-q.y,p.z-q.z); for(let r=.13;r>.045&&pairs.length<MOST;r*=.88) for(let n=0;n<400&&pairs.length<MOST;n++){ const a=cat[Math.floor(rnd()*cat.length)]; if(pairs.some(([p])=>far(p,a)<r)) continue; let b=null, d=1; for(const q of dog){ const e=far(q,a); if(e<d){ d=e; b=q; } } if(d<.03&&!pairs.some(([,q])=>far(q,b)<r*.8)) pairs.push([a,b]); }
+ const N=pairs.length; // the first ones are the furthest from each other, so the first few of them are spread out too
+ const own=pairs.map(()=>[rnd(),rnd(),rnd(),rnd()]); // how thick, where it snaps, how it hangs, how it sways
+ // ---- both points of every string, into the tiny picture
+ const spots=new T.WebGLRenderTarget(N,4,{type:rd.extensions.has('EXT_color_buffer_float')?T.FloatType:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,generateMipmaps:false}), look=new T.Scene(), eye=new T.Camera();
+ ['Cat','Dog'].forEach((name,s)=>{ const id=[], at=[]; pairs.forEach((p,i)=>{ for(const r of [0,1]){ id.push(p[s].i,own[i][s*2+r]); at.push((i+.5)/N*2-1,(s*2+r+.5)/2-1,r); } }); const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(at,3)); g.setAttribute('aId',new T.Float32BufferAttribute(id,2));
+  const m=new T.ShaderMaterial({uniforms:{...merge.uniforms,...merge.per({name,side:inner(name)}),SGN:{value:1}},vertexShader:'attribute vec2 aId; uniform float SGN; varying vec4 vSpot;\n'+merge.vertex.replace(/gl_VertexID/g,'int(aId.x+.5)')+'void main(){ mWork(true); vSpot=vec4(position.z<.5?mP:mN,aId.y); gl_Position=vec4(position.xy,0.,1.); gl_PointSize=1.; }',fragmentShader:'varying vec4 vSpot; void main(){ gl_FragColor=vSpot; }',depthTest:false,depthWrite:false,blending:T.NoBlending,toneMapped:false}); const p=new T.Points(g,m); p.frustumCulled=false; look.add(p); });
+ const u={gSpots:{value:spots.texture},gFat:{value:1},gFar:{value:1},gT:{value:0},gMany:{value:0}};
+ // ---- one string: what both the skin and the tube need to know of it. gAt(0 to 1): a place along it, from the cat to the dog
+ const STRING=`uniform highp sampler2D gSpots; uniform float gFat,gFar,gT,gMany; vec3 gA,gB,gMA,gMB,gHang; float gL,gSnap,gLeft,gOn,gR0; bool gBroke;
+float gSoft(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
+vec3 gAt(float q){ float o=1.-q; return gA*(1.+2.*q)*o*o+gMA*q*o*o+gB*q*q*(3.-2.*q)-gMB*q*q*o+gHang*4.*q*o; }
+void gString(int i){ vec4 a=texelFetch(gSpots,ivec2(i,0),0),b=texelFetch(gSpots,ivec2(i,1),0),c=texelFetch(gSpots,ivec2(i,2),0),d=texelFetch(gSpots,ivec2(i,3),0); gA=a.xyz; gB=c.xyz; vec3 w=gB-gA, e=normalize(w+1e-6); gL=length(w); float fat=a.w*a.w; gR0=gFat*mix(.005,.016,fat); gSnap=gFar*mix(.16,.62,.5*b.w*b.w+.5*fat); gBroke=gL>gSnap; gLeft=1.-clamp((gL-gSnap)/(.14+.1*b.w),0.,1.); gLeft*=gLeft;
+ gOn=gSoft((w.x-.004)/.04)*step(float(i)+.5,gMany); /* not while they still lie in each other */
+ gMA=normalize(b.xyz*.6+e)*gL; gMB=normalize(e-d.xyz*.6)*gL; gHang=vec3(0.,-gL*(.06+.22*c.w)*(1.-.8*min(1.,gL/gSnap)),.03*gL*sin(gT*3.+d.w*6.3)); }
+// how far his skin is drawn out at its highest
+float gHigh(){ return min(gL*.5,.05*(.6+.4*gFat)+gL*.12)*gOn*(gBroke?gLeft:1.); }
+`;
+ // ---- the skin round each point. For every point of every half: which string, and how near (1 at it, 0 where the pull ends)
+ const reach=[0,1].map(s=>pairs.map((p,i)=>Math.min(.062,.56*Math.min(...pairs.map((q,j)=>i===j?1:Math.hypot(p[s].x-q[s].x,p[s].y-q[s].y,p[s].z-q[s].z)))))), near={};
+ for(const [name,s] of [['Cat',0],['Dog',1]]) for(const side of [0,1]){ const tex=bind[name+side].texture.image.data, n=skin(name,side).color.count, W=2048, h=Math.ceil(n/W), a=new Float32Array(W*h*2).fill(-1); for(let i=0;i<n;i++){ const o=i*F*4, x=tex[o],y=tex[o+1],z=tex[o+2]; if(y<.42||y>1.46||(s?-x:x)<-.02) continue; let best=0, at=-1; pairs.forEach((p,j)=>{ const q=1-Math.hypot(x-p[s].x,y-p[s].y,z-p[s].z)/reach[s][j]; if(q>best){ best=q; at=j; } }); if(at>=0){ a[i*2]=at; a[i*2+1]=best*Math.max(0,1-armOf(name,tex,o)*2); } } const t=new T.DataTexture(a,W,h,T.RGFormat,T.FloatType); t.needsUpdate=true; near[name+side]=t; }
+ const addon={id:'goo',uniforms:u,on:()=>here&&some>0,per:h=>({gNear:{value:near[h.name+h.side]},gDog:{value:h.name==='Dog'?1:0}}),vertex:'uniform highp sampler2D gNear; uniform float gDog; vec3 gMove;\n'+STRING,
+  before:`gMove=vec3(0.); vec2 k=texelFetch(gNear,ivec2(gl_VertexID&2047,gl_VertexID>>11),0).xy; if(k.x>=0.&&k.x<gMany){ gString(int(k.x+.5)); float H=gHigh(); if(H>0.){ float f=pow(k.y,2.3), t=min(.5,H*f/max(gL,1e-4)); vec3 from=gDog>.5?gB:gA, m=gAt(gDog>.5?1.-t:t)-from; m.x*=SGN; gMove=m;
+ #ifndef DEPTH
+ vec3 c=from; c.x*=SGN; vec3 out_=mP-c, dir=normalize(m+objectNormal*1e-4); out_-=dir*dot(out_,dir); float steep=H*2.3*pow(k.y,1.3)/.05; objectNormal=normalize(objectNormal+normalize(out_+1e-6)*steep);
+ #endif
+ } }`,shape:'transformed+=gMove;',fragment:'',paint:''};
+ // ---- the tubes: two halves each, so that they can part
+ const pos=[], idx=[]; for(const h of [0,1]) for(let r=0;r<RINGS;r++) for(let a=0;a<AROUND;a++){ pos.push(r/(RINGS-1),a/AROUND*Math.PI*2,h); if(r){ const o=(h*RINGS+r)*AROUND, b=(a+1)%AROUND, q=[o-AROUND+a,o+a,o-AROUND+b,o-AROUND+b,o+a,o+b]; idx.push(...(h===0?q:[q[0],q[2],q[1],q[3],q[5],q[4]])); } }
+ const g=new T.InstancedBufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.setAttribute('gId',new T.InstancedBufferAttribute(Float32Array.from(pairs,(_,i)=>i),1)); for(const s of [0,1]) g.setAttribute('gC'+s,new T.InstancedBufferAttribute(Float32Array.from(pairs.flatMap(p=>p[s].c)),3)); g.instanceCount=0;
+ const m=new T.MeshStandardMaterial({roughness:.6,side:T.DoubleSide}); m.customProgramCacheKey=()=>'goo'; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u); s.vertexShader=`attribute float gId; attribute vec3 gC0,gC1; varying vec3 gCol; vec3 gP,gN;\n${STRING}
+void goo(){ gString(int(gId+.5)); gCol=position.z<.5?gC0:gC1; if(gOn<=0.||gLeft<=.002){ gP=vec3(0.,-9.,0.); gN=vec3(0.,1.,0.); return; } float x=position.x, end=.5*(gBroke?gLeft:1.), t=position.z<.5?x*end:1.-x*end, s=position.z<.5?1.:-1., e=.01; vec3 c=gAt(t), T=normalize(gAt(t+e)-gAt(t-e)+1e-6), S=normalize(cross(T,vec3(.1,.3,1.))), U=cross(S,T);
+ // twice as long is thinner. A drop hangs in the middle of a long one, and at each end that has snapped
+ float thin=gR0*pow(.05/max(gL,.05),.5), away=(1.-x)*end*gL, bead=gBroke?1.1*exp(-pow(away/(thin*2.4),2.)):.8*gSoft(gL/gSnap*1.6-.6)*exp(-pow((t-.5)*gL/(thin*3.2),2.)), foot=gR0*1.1*exp(-x*end*gL/max(.012,gHigh()*.6)), r=(thin*(1.+bead)+foot)*gOn; if(gBroke) r*=sqrt(max(0.,1.-pow(clamp(1.-away/(thin*2.),0.,1.),2.)))*min(1.,gLeft*6.);
+ gN=S*cos(position.y)+U*sin(position.y); gP=c+gN*r; gN=normalize(gN+T*s*(gBroke?1.4*pow(x,14.):0.)+T*s*.5*foot/gR0); }
+`+s.vertexShader.replace('#include <beginnormal_vertex>','goo(); vec3 objectNormal=gN;').replace('#include <begin_vertex>','vec3 transformed=gP;'); s.fragmentShader='varying vec3 gCol;\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gCol;'); };
+ const mesh=new T.Mesh(g,m); mesh.frustumCulled=false; mesh.receiveShadow=true;
+ // set: how many of them there are, 0 to 1, how thick, how far they stretch. here: could there be any at this moment? Call `work` once the bones of the moment are known, before the picture is drawn
+ return {addon,mesh,N,pairs,spots,here:x=>{ here=x; mesh.visible=x&&some>0; },set:(n,fat=1,far=1)=>{ some=n; u.gFat.value=fat; u.gFar.value=far; u.gMany.value=g.instanceCount=Math.round(N*n); },tick:dt=>{ u.gT.value+=dt; },work:()=>{ if(!mesh.visible) return; const was=rd.getRenderTarget(); rd.setRenderTarget(spots); rd.render(look,eye); rd.setRenderTarget(was); }}; };

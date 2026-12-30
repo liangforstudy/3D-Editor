@@ -5,7 +5,7 @@
 //    uniforms: {uName:{value}}, its numbers; textures too
 //    per: half=>({uName:{value}}), the same, but different for each half. half: {name:'Cat' or 'Dog', side: 0 right, 1 left}
 //    vertex: 'glsl',          its uniforms and functions
-//    before: 'glsl',          once for each point, before the normal is used. May change objectNormal
+//    before: 'glsl',          once for each point, before the normal is used. May change objectNormal; who needs it as it was before the add-ons after him keeps a copy here (puff.js)
 //    shape: 'glsl',           moves the point: changes `transformed`. bodyAt: where the point is on him standing, in metres.
 //                             bodyPart: how much of it is head, arm and leg (x, y, z; what is left is trunk)
 //    fragment, paint: 'glsl', its functions, and what changes diffuseColor
