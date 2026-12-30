@@ -6,10 +6,10 @@ const POINTS=s=>s.points||(s.from&&s.to?[s.from,s.to]:[s.at||s.from]), setPoints
 // As in merge.mjs, but nothing goes outwards: that is for two heads on one body, and comes with the merge.
 const CATFIT={Hips:[0,-.05,.06],Spine:[0,-.05,.075],Chest:[0,-.05,-.03],Neck:[0,-.05,-.1],Head:[0,.03,-.186],Shoulder:[0,-.05,-.1],Hip:[0,-.045,.055],Thigh:[0,-.04,.0435],Knee:[0,-.03,.02],Hock:[0,-.01,0],Toes:[0,0,0],'Tail 1':[0,-.05,.06],'Tail 3':[0,-.03,.05],'Tail tip':[0,-.01,.05]};
 const DOGFIT={Hips:[0,.036,0],Neck:[0,.036,0],Head:[0,.036,0],Shoulder:[0,.036,0],Elbow:[.065,.036,0],Wrist:[.125,.036,.02],Hip:[0,.036,0],Thigh:[0,.0307,0],Knee:[0,.02,0],Hock:[0,.006,0],Toes:[0,0,0],'Tail 1':[0,.036,0],'Tail tip':[0,.036,0]};
-const CAT=name=>half(thigh(load('thin-cat-open')),{name,side:'R',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
-const DOG=name=>half(thigh(flop(grip(load('dalmatian-open')))),{name,side:'L',both:true,spots:'Spots',stiff:1.7,heavy:{Body:1,fine:1,rest:1},scale:1.05,down:true,fit:DOGFIT});
+const CAT=name=>half(thigh(load('thin-cat-merge')),{name,side:'R',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
+const DOG=name=>half(thigh(flop(grip(load('dalmatian-merge')))),{name,side:'L',both:true,spots:'Spots',stiff:1.7,heavy:{Body:1,fine:1,rest:1},scale:1.05,down:true,fit:DOGFIT});
 // The second Thin of two: his own marks on head and body (the user, 2026-12-26: no copies), on the other side of the line. He keeps the name Dog, as the code calls whoever stands on the viewer's right.
-const THIN2=name=>half(thigh(secondThin(ownSides(load('thin-cat-open')))),{name,side:'L',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
+const THIN2=name=>half(thigh(secondThin(ownSides(load('thin-cat-merge')))),{name,side:'L',both:true,belly:'Belly',slim:[1.02,1.56,.8],heavy:{Body:1,fine:1,rest:1},fit:CATFIT});
 const TIPS=/ (index|middle|ring|pinky|thumb|toe|jaw) tips?( [LR])?$| head top$/;
 const tidy=o=>Array.isArray(o)?o.map(tidy):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined).map(([k,v])=>[k,tidy(v)])):typeof o==='number'?r4(o):o;
 function recipe(h){ const T=h.trunk.map((j,i)=>({name:j.name,at:[0,j.at[1],j.at[2]],...(i?{parent:h.trunk[i-1].name,bend:.2}:{})})), B=h.parts.find(p=>p.name===h.name+' body');

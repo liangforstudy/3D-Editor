@@ -13,8 +13,10 @@
 import * as THREE from 'three';
 import {toCharacters,cleanSkin,cleanJoints} from './rig.js';
 import {cleanGround,createFloor} from './floor.js';
-import {cleanMorph,cleanShapes,movesFor,packMorph,amount,MAX_SHAPES,MAX_POSES,cleanPoses} from './morph.js';
+import {cleanSpots,moveSpots} from './spots.js';
+import {cleanMorph,cleanShapes,movesFor,packMorph,amount,MAX_SHAPES,MAX_POSES,cleanPoses,cleanAnims} from './morph.js';
 import {cleanFinish,dress,seeThrough} from './finish.js';
+import {cleanLabel,labelAttribute,tailed,wearLabel} from './label.js';
 export const SCENE_LIMIT=480000;
 
 // Live vertices only, as plain arrays. Cached, because snapshots never change.
@@ -22,7 +24,7 @@ const packed=new WeakMap();
 // C is the colour as seen. Paint layers come too (D bundles + layer list) when there is more
 // than a plain Base layer, so saving and duplicating keep them.
 export function compact(d){ let m=packed.get(d); if(m) return m;
-  const lay=d.layers&&d.pd&&(d.layers.length>1||!d.layers[0].visible), pk=d.pk||3, map=new Int32Array(d.nV).fill(-1),P=[],C=[],F=[],D=[]; let n=0;
+  const lay=d.layers&&d.pd&&(d.layers.length>1||!d.layers[0].visible||tailed(d.pk,d.layers.length)), pk=d.pk||3, map=new Int32Array(d.nV).fill(-1),P=[],C=[],F=[],D=[]; let n=0;
   for(let f=0;f<d.nF;f++){ if(!d.alive[f]) continue; for(let k=0;k<3;k++){ const v=d.idx[f*3+k]; if(map[v]<0){ map[v]=n++; for(let a=0;a<3;a++){ P.push(d.pos[v*3+a]); C.push(d.col[v*3+a]); } if(lay) for(let a=0;a<pk;a++) D.push(d.pd[v*pk+a]); } F.push(map[v]); } }
   m=lay?{P,C,F,D,layers:d.layers.map(l=>({...l})),activeLayer:d.activeL}:{P,C,F}; packed.set(d,m); return m; }
 
@@ -43,8 +45,9 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function sync(){
     for(const [id,s] of shown){ const o=find(id); if(!o||id===active||!o.visible||s.data!==o.data){ grp.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); shown.delete(id); } }
     for(const o of list){ if(o.id===active||!o.visible||shown.has(o.id)) continue; const m=compact(o.data), g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals();
-      const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,color:DIM,roughness:.8,side:THREE.DoubleSide,flatShading:m.F.length<1200,wireframe:look===2})); mesh.userData.id=o.id; grp.add(mesh); shown.set(o.id,{mesh,data:o.data}); }
+      g.setAttribute('position',new THREE.Float32BufferAttribute(m.P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(m.C,3)); g.setIndex(m.F); g.computeVertexNormals(); const lb=o.label&&labelAttribute(m); if(lb) g.setAttribute('label',lb);
+      const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,color:DIM,roughness:.8,side:THREE.DoubleSide,flatShading:m.F.length<1200,wireframe:look===2,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));   // the active mesh is pushed back as much, for its edges (main.js): else a thin wall behind it shows through
+       mesh.userData.id=o.id; grp.add(mesh); shown.set(o.id,{mesh,data:o.data}); }
     for(const [id,s] of shown){ s.mesh.material.color.setHex(tint(find(id))); s.mesh.visible=!veiled?.has(id); }
   }
   // Nearest inactive object under a screen point, or null.
@@ -68,21 +71,21 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     const c={id:1+Math.max(0,...chars.map(c=>c.id)),name:n,joints:[],shapes:[],poses:[]}; chars.push(c); return c.id; }
   // parts: [{name,P,C,F}]. Returns usable parts as objects; throws if none fit.
   function make(parts,replace){ const out=[]; let n=replace?0:total();
-    for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),finish:cleanFinish(p.finish),at:p.character||0}); }
+    for(const p of parts){ const d=E.prepare(p); if(typeof d==='string'){ if(parts.length===1) throw Error(d); continue; } n+=d.nF; out.push({id:nextId++,name:p.name,visible:p.visible!==false,data:d,ch:0,follow:p.follow??'auto',skin:cleanSkin(p.skin),morph:cleanMorph(p.morph),finish:cleanFinish(p.finish),label:cleanLabel(p.label),spots:cleanSpots(p.spots),at:p.character||0}); }
     if(!out.length) throw Error('Nothing in there can be edited.'); if(n>SCENE_LIMIT) throw Error(`Too big: that makes ${n.toLocaleString()} triangles (limit ${SCENE_LIMIT.toLocaleString()} for the whole scene).`); return out; }
   // Imports and maths builds are a new character, called `as`. Shapes join the active one.
-  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
+  function insert(parts,as,pop){ const o=make(parts); edit(()=>{ const ch=as===undefined&&cur()?.ch||newChar(as); if(parts.joints) Object.assign(chars.find(c=>c.id===ch),{joints:cleanJoints(parts.joints),shapes:cleanShapes(parts.shapes),poses:cleanPoses(parts.poses),...(parts.anims?{anims:cleanAnims(parts.anims)}:{}),...(parts.ground?{ground:cleanGround(parts.ground,parts.joints)||undefined}:{})}); if(pop) Object.assign(chars.find(c=>c.id===ch),keepPop(pop)); for(const x of o){ x.name=unique(x.name); x.ch=ch; list.push(x); } active=o[0].id; }); return o.length; }
   function bounds(){ const b=new THREE.Box3(),v=new THREE.Vector3(); stash(); for(const o of list){ const P=compact(o.data).P; for(let i=0;i<P.length;i+=3) b.expandByPoint(v.fromArray(P,i)); } return b; }
   // New shapes land half size to the right of everything, so they are never hidden inside.
   function addShape(m,name){ if(list.length){ const x=bounds().max.x; let mn=1e9; for(let i=0;i<m.P.length;i+=3) mn=Math.min(mn,m.P[i]*.5); m={...m,P:m.P.map((v,i)=>v*.5+(i%3?0:x-mn+.1))}; } insert([{...m,name}]); }
   function duplicate(){ const o=cur(); if(!o) return; if(total()+trisOf(o)>SCENE_LIMIT) throw Error('Not enough room: the scene limit is '+SCENE_LIMIT.toLocaleString()+' triangles.');
     stash(); const d=o.data, b=new THREE.Box3().setFromArray(compact(d).P), w=b.max.x-b.min.x+.1, pos=d.pos.slice(); for(let i=0;i<pos.length;i+=3) pos[i]+=w;   // paint layers are shared: snapshots never change
-    edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},picked:null,skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)}}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
+    edit(()=>{ const c={...o,id:nextId++,name:unique(o.name),data:{...d,pos},picked:null,skin:o.skin&&{...o.skin,P:o.skin.P.map((x,i)=>i%3?x:x+w)},morph:o.morph&&{...o.morph,P:o.morph.P.map((x,i)=>i%3?x:x+w)},spots:o.spots&&moveSpots(o.spots,p=>[p[0]+w,p[1],p[2]])}; list.splice(list.indexOf(cur())+1,0,c); active=c.id; }); }
   function remove(){ const i=list.findIndex(o=>o.id===active); if(i<0) return; edit(()=>{ list.splice(i,1); active=list.length?list[Math.min(i,list.length-1)].id:null; }); }
   function rename(name){ const o=cur(); if(!o||!name.trim()||name.trim()===o.name) return; edit(()=>{ o.name=''; o.name=unique(name); }); }
-  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes),poses:clone(c.poses||[]),...(c.ground?{ground:clone(c.ground)}:{}),...(pops.has(c.pop)?{pop:pops.get(c.pop)}:{})}))}; };
+  const saveList=()=>{ stash(); return {active:list.findIndex(o=>o.id===active),objects:list.map(o=>({name:o.name,visible:o.visible,...(compact(o.data)),character:chars.findIndex(c=>c.id===o.ch),follow:o.follow,...(o.skin?{skin:o.skin}:{}),...(o.morph?{morph:o.morph}:{}),...(o.finish?{finish:o.finish}:{}),...(o.label?{label:o.label}:{}),...(o.spots?{spots:o.spots}:{})})),characters:chars.map(c=>({name:c.name,joints:clone(c.joints),shapes:clone(c.shapes),poses:clone(c.poses||[]),...(c.anims?.length?{anims:clone(c.anims)}:{}),...(c.ground?{ground:clone(c.ground)}:{}),...(pops.has(c.pop)?{pop:pops.get(c.pop)}:{})}))}; };
   // Opening a project: a clean slate with no undo. Throws before touching anything if it can't be used.
-  function boot(s){ held=null; s=toCharacters(s); const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; pops.clear(); chars=s.characters.map((c,i)=>({id:nextId+i,name:c.name,joints:clone(c.joints),shapes:clone(c.shapes||[]),poses:clone(c.poses||[]),...(c.ground?{ground:clone(c.ground)}:{}),...keepPop(c.pop)})); nextId+=chars.length; for(const o of l) o.ch=chars[o.at].id; chars=chars.filter(c=>l.some(o=>o.ch===c.id)); active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
+  function boot(s){ held=null; s=toCharacters(s); const l=s.objects.length?make(s.objects,true):[]; E.undoStack.length=E.redoStack.length=0; list=l; pops.clear(); chars=s.characters.map((c,i)=>({id:nextId+i,name:c.name,joints:clone(c.joints),shapes:clone(c.shapes||[]),poses:clone(c.poses||[]),...(c.anims?.length?{anims:clone(c.anims)}:{}),...(c.ground?{ground:clone(c.ground)}:{}),...keepPop(c.pop)})); nextId+=chars.length; for(const o of l) o.ch=chars[o.at].id; chars=chars.filter(c=>l.some(o=>o.ch===c.id)); active=list.length?list[Math.min(Math.max(s.active||0,0),list.length-1)].id:null; loadActive(); }
   /* ---- characters ---- */
   // ch: a character's id, or 0 for a new one.
   function setCharacter(ch){ const o=cur(); if(!o||o.ch===ch) return; edit(()=>{ o.ch=ch||newChar(o.name); o.follow='auto'; }); }
@@ -92,17 +95,19 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   const mates=()=>list.filter(o=>o.visible&&own(o));
   // The active mesh is only copied again after it changed: every change bumps a GPU buffer's version.
   let live={}; function mesh(){ const g=E.mesh.geometry, v=[active,g.index.version,g.attributes.position.version,g.attributes.color.version].join(); if(live.v!==v) live={v,m:E.getMesh()}; return live.m; }
-  function parts(){ return mates().map(o=>({id:o.id,name:o.name,follow:o.follow,skin:o.skin,morph:o.morph,finish:o.finish,m:o.id===active?mesh():compact(o.data)})); }
+  function parts(){ return mates().map(o=>({id:o.id,name:o.name,follow:o.follow,skin:o.skin,morph:o.morph,finish:o.finish,label:o.label,spots:o.spots,m:o.id===active?mesh():compact(o.data)})); }
   function veil(ids){ veiled=ids; E.mesh.visible=!ids?.has(active); for(const [id,s] of shown) s.mesh.visible=!ids?.has(id); }
   function light(on){ lit=on; for(const [id,s] of shown) s.mesh.material.color.setHex(tint(find(id))); }
   /* ---- surface ---- see finish.js. Read every frame, so every way a mesh can be rebuilt ends
      up in the right finish. real: ignore the Solid glass switch (pictures of the model). */
   const worn=new WeakMap();
-  function dressAll(real){ const s=solid&&!real, put=(m,o,rough)=>{ const w=worn.get(m), f=o?.finish||null; if(w&&w.f===f&&w.s===s) return; worn.set(m,{f,s}); dress(m,f,{rough,solid:s}); };
+  function dressAll(real){ const s=solid&&!real, put=(m,o,rough)=>{ const w=worn.get(m), f=o?.finish||null, l=o?.label||null; if(w&&w.f===f&&w.s===s&&w.l===l) return; worn.set(m,{f,s,l}); wearLabel(m,l); dress(m,f,{rough,solid:s}); };
     put(E.mesh.material,cur(),.65); for(const [id,q] of shown) put(q.mesh.material,find(id),.8); for(const k of R.skin?.parts||[]) put(k.mesh.material,find(k.id),.65); }
   // A slider being dragged: no undo step until pushFinish.
   function setFinish(f){ const o=cur(); if(o) o.finish=cleanFinish(f); }
   function pushFinish(from){ const id=active, to=cur()?.finish||null; from=from||null; if(!cur()||JSON.stringify(from)===JSON.stringify(to)) return; const put=f=>{ const o=find(id); if(o) o.finish=f; }; E.pushUndo({bytes:200,apply(u){ put(u?from:to); }}); onChange(); }
+  // A character's meshes as shown at rest, with their paint, for the pop-in.
+  const painted=ch=>list.filter(o=>o.ch===ch&&o.visible).map(o=>{ if(o.id===active) return {mesh:E.mesh,d:E.snapshot()}; const m=compact(o.data), mesh=shown.get(o.id)?.mesh; return {mesh,d:m.D?{pos:m.P,nV:m.P.length/3,pd:m.D,pk:m.D.length/(m.P.length/3),layers:m.layers}:null}; }).filter(o=>o.mesh);
   function middle(){ let a=1e9,b=-1e9; for(const {m} of parts()) for(let i=0;i<m.P.length;i+=3){ a=Math.min(a,m.P[i]); b=Math.max(b,m.P[i]); } return b>a?{x:(a+b)/2,w:b-a}:{x:0,w:1}; }
   // Mid-way through the thickest part at a screen point, so a joint tapped through feathers
   // lands in the arm. Parts well behind the nearest one don't count.
@@ -118,28 +123,43 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
   function addShapeKey(name,auto){ const c=chOf(cur()); if(c.shapes.length>=MAX_SHAPES) throw Error('Up to '+MAX_SHAPES+' shapes for each character.'); const id=1+Math.max(0,...c.shapes.map(s=>s.id)); let n=String(name||'').trim().slice(0,40)||'Shape '+id, k=2; const b=n; while(c.shapes.some(s=>s.name===n)) n=b+' '+k++;
     edit(()=>{ chOf(cur()).shapes.push({id,name:n,value:0,...auto}); }); return id; }
   function changeShape(id,fn){ edit(()=>{ fn(shapes().find(s=>s.id===id)); }); }
-  function removeShape(id){ edit(()=>{ const c=chOf(cur()); c.shapes=c.shapes.filter(s=>s.id!==id); for(const o of list) if(o.ch===c.id&&o.morph){ const keys=o.morph.keys.filter(k=>k.id!==id); o.morph=keys.length?{...o.morph,keys}:null; } }); }
+  function removeShape(id){ edit(()=>{ const c=chOf(cur()); const gone=c.shapes.filter(s=>s.id===id||s.of===id).map(s=>s.id); c.shapes=c.shapes.filter(s=>!gone.includes(s.id)); for(const o of list) if(o.ch===c.id&&o.morph){ const keys=o.morph.keys.filter(k=>!gone.includes(k.id)); o.morph=keys.length?{...o.morph,keys}:null; } }); }
   // A slider being dragged: no undo step until it is let go.
   // Whatever he stands on stays on the floor (floor.js). The starting pose is kept for as long as
   // nothing else moves him, so a slider dragged there and back again ends exactly where it began.
   let stand=null, dragged=null; const stance=()=>JSON.stringify([R.joints.map(j=>[j.q,j.o]),shapes().map(s=>s.value)]);
   function setShape(id,v){ const c=chOf(cur()), s=shapes().find(s=>s.id===id); if(!s) return R.blend(); if(dragged?.id!==id||dragged.ch!==c.id) dragged={id,ch:c.id,joints:R.get()};
-    if(!c.ground||!R.skin||!shapes().some(s=>s.joints)){ s.value=v; return R.blend(); }
+    if(s.face||!c.ground||!R.skin||!shapes().some(s=>s.joints)){ s.value=v; return R.blend(); }
     if(stand?.skin!==R.skin||stand.now!==stance()) stand={skin:R.skin,floor:createFloor(R.skin,R.get(),clone(shapes()),c.ground)};
     s.value=v; if(stand.floor) R.put(stand.floor.pose(shapes())); else R.blend(); stand.now=stance(); }
   function pushShape(id,from){ const ch=cur().ch, to=shapes().find(s=>s.id===id).value, was=dragged?.id===id&&dragged.ch===ch?dragged.joints:R.get(), now=R.get(); dragged=null; if(to===from) return;
     const put=(v,j)=>{ const c=chars.find(c=>c.id===ch), s=c?.shapes.find(s=>s.id===id); if(s) s.value=v; if(cur()?.ch===ch) R.put(clone(j)); else if(c) c.joints=clone(j); }; E.pushUndo({bytes:9000,apply(u){ put(u?from:to,u?was:now); }}); onChange(); }
+  // For the slider player: everything it moves is one undo step.
+  const markShapes=()=>({ch:cur().ch,v:shapes().map(s=>[s.id,s.value]),j:R.get()});
+  function backTo(a){ for(const [id,v] of a.v){ const s=shapes().find(s=>s.id===id); if(s) s.value=v; } R.put(clone(a.j)); }
+  function pushShapes(a){ const c=chars.find(c=>c.id===a.ch); dragged=null; if(!c||cur()?.ch!==a.ch) return; const b=markShapes(); if(JSON.stringify([a.v,a.j])===JSON.stringify([b.v,b.j])) return;
+    E.pushUndo({bytes:9000,apply(u){ const t=u?a:b, c=chars.find(c=>c.id===a.ch); if(!c) return; for(const [id,v] of t.v){ const s=c.shapes.find(s=>s.id===id); if(s) s.value=v; } if(cur()?.ch===a.ch) R.put(clone(t.j)); else c.joints=clone(t.j); }}); onChange(); }
   function startShape(id){ const o=cur(), s=shapes().find(s=>s.id===id); if(!o||!s||held) return;
     let was=null; if(s.joint!==undefined){ was=R.get(); const j=R.get(), k=j.find(q=>q.id===s.joint||q.was?.includes(s.joint)); if(!k) throw Error('The joint this shape follows is gone. Delete the shape, or make it a slider.'); k.q=[...s.q]; R.set(j); }
     stash(); const d=o.data, P=d.pos, pose=R.poseFor(o,P,id), M=movesFor(P,o.morph), old=M.get(id)||new Float32Array(P.length), J=R.joints, at=P.slice(), out=[0,0,0];
-    for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
+    for(const q of shapes()){ const m=M.get(q.id), a=q.id===id?1:amount(q,J,shapes()); if(m&&a) for(let i=0;i<at.length;i++) at[i]+=m[i]*a; }
     const pos=new Float32Array(P.length); for(let v=0;v<d.nV;v++){ pose.point(at,v,out); pos.set(out,v*3); }
     held={id,o:o.id,was,fix:R.get(),d,start:pos,pose,M,old,undo:[...E.undoStack],redo:[...E.redoStack]}; E.undoStack.length=E.redoStack.length=0; E.restore({...d,pos}); onSwitch(); R.hold(o.id); onChange(); }
-  /* ---- saved poses ---- a pose sets every joint and slider of its character, as one undo step */
-  const poses=()=>chOf(cur())?.poses||[];
-  function addPose(name){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
-    edit(()=>{ const c=chOf(cur()), J=c.joints, o=J.find(j=>j.parent<0)?.o; c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined).map(s=>[s.id,s.value]))}]; }); return n; }
-  function usePose(name){ const p=poses().find(p=>p.name===name); if(!p) return; edit(()=>{ const c=chOf(cur()); c.joints.forEach(j=>{ j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; }); }
+  /* ---- saved poses ---- a pose sets every joint and slider of its character, as one undo step.
+     An expression (`face`) is a pose for the face only. A character that has some keeps the two apart: an
+     expression never moves the body, and a body pose leaves the face as it is, so any face goes with any pose.
+     The face is every `face` slider and every joint that one of the expressions turns. */
+  const poses=()=>chOf(cur())?.poses||[], anims=()=>chOf(cur())?.anims||[];
+  const faceJoints=c=>new Set((c?.poses||[]).filter(p=>p.face).flatMap(p=>Object.keys(p.q).map(Number)));
+  function addPose(name,face=false){ if(poses().length>=MAX_POSES) throw Error('Up to '+MAX_POSES+' poses for each character.'); let n=String(name||'').trim().slice(0,40)||'Pose', k=2; const b=n; while(poses().some(p=>p.name===n)) n=b+' '+k++;
+    edit(()=>{ const c=chOf(cur()), F=faceJoints(c), J=c.joints.filter(j=>F.has(j.id)===face), o=face?null:J.find(j=>j.parent<0)?.o, split=c.poses?.some(p=>p.face); c.poses=[...c.poses||[],{name:n,q:Object.fromEntries(J.filter(j=>Math.abs(j.q[3])<1-1e-9).map(j=>[j.id,[...j.q]])),...(o?{o:[...o]}:{}),shapes:Object.fromEntries(c.shapes.filter(s=>s.joint===undefined&&(!split||!!s.face===face)).map(s=>[s.id,s.value])),...(face?{face:true}:{})}]; }); return n; }
+  // all: the face and the body together, for Reset pose.
+  function strike(p,all){ edit(()=>{ const c=chOf(cur()), F=faceJoints(c); c.joints.forEach(j=>{ if(!all&&F.has(j.id)&&!p.q[j.id]) return; j.q=[...p.q[j.id]||[0,0,0,1]]; delete j.o; if(j.parent<0&&p.o) j.o=[...p.o]; }); for(const s of c.shapes) if(s.joint===undefined&&p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]; else if(s.face&&all) s.value=0; }); }
+  function usePose(name){ const p=poses().find(p=>p.name===name); if(p) p.face?wearFace(p):strike(p); }
+  // An expression moves what is there, without building the posed model again, so it can ease in smoothly.
+  function wearFace(p){ const c=chOf(cur()), F=faceJoints(c), was=markShapes(), J=R.get(); for(const j of J) if(F.has(j.id)) j.q=[...p.q[j.id]||[0,0,0,1]]; for(const s of c.shapes) if(s.face||p.shapes[s.id]!==undefined) s.value=p.shapes[s.id]??0; R.put(J); pushShapes(was); }
+  // The pose he was built in. Sliders that a pose sets go back to 0 too; one that no pose uses is left alone.
+  function restPose(){ if(chOf(cur())) strike({q:{},shapes:Object.fromEntries(poses().flatMap(p=>Object.keys(p.shapes)).map(id=>[id,0]))},true); }
   function changePose(name,to){ edit(()=>{ const c=chOf(cur()); if(to===null) c.poses=c.poses.filter(p=>p.name!==name); else if(!c.poses.some(p=>p.name===to)) c.poses.find(p=>p.name===name).name=to; }); }
   // The object's shapes with what has been sculpted so far.
   function sculpted(){ const {d,start,pose,M,old,id}=held, n=E.snapshot(); if(n.nV!==d.nV||n.nF!==d.nF) throw Error('The mesh itself changed, so this shape can\'t be kept.');
@@ -150,7 +170,7 @@ export function createObjects({E,R,scene,camera,toast,onChange,onSwitch,picked=(
     if(keep) edit(()=>{ if(h.was) chOf(cur()).joints=h.fix; find(h.o).morph=morph; const s=shapes().find(s=>s.id===h.id); if(s.joint===undefined) s.value=1; }); else onChange(); }
   // Saving halfway through keeps the work.
   function saveNow(){ const s=saveList(); if(held) try{ s.objects[s.active].morph=sculpted(); if(!s.objects[s.active].morph) delete s.objects[s.active].morph; }catch{} return s; }
-  return {dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,addPose,usePose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
+  return {painted,dressAll,setFinish,pushFinish,get solid(){return solid},set solid(v){ solid=v; },get glassy(){return list.some(o=>seeThrough(o.finish))},shapes,poses,anims,addPose,usePose,restPose,changePose,addShapeKey,changeShape,removeShape,setShape,pushShape,markShapes,backTo,pushShapes,startShape,endShape,saveNow,get shaping(){return held&&shapes().find(s=>s.id===held.id)},setCharacter,setFollow,renameCharacter,parts,veil,light,middle,through,get characters(){return chars},get character(){return chOf(cur())||null},
     popOf:c=>pops.get(c?.pop)||null, setPopStart(c,v){ const p=pops.get(c?.pop); if(p) p.start=v; },
     bounds,activate,pick,covering,insert,addShape,duplicate,remove,rename,saveList,boot,total,trisOf,clear:()=>edit(()=>{ list=[]; active=null; }),
     beforeUndo(e){ if(e.obj!=='scene') activate(e.obj); }, setLook(n){ look=n; for(const s of shown.values()) s.mesh.material.wireframe=n===2; },
