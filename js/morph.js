@@ -20,7 +20,7 @@ const nums=(a,n)=>(Array.isArray(a)||ArrayBuffer.isView(a))&&a.length===n&&Array
 
 export function cleanShapes(a){ if(!Array.isArray(a)) return []; const ids=new Set(), out=[];
   for(const s of a.slice(0,MAX_SHAPES)){ if(!Number.isInteger(s?.id)||ids.has(s.id)) continue; ids.add(s.id); const r={id:s.id,name:String(s.name||'Shape '+s.id).slice(0,40),value:Number.isFinite(s.value)?Math.min(1,Math.max(0,s.value)):0};
-    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; }
+    if(Number.isInteger(s.joint)&&nums(s.q,4)){ r.joint=s.joint; r.q=[...s.q]; if(s.from>0&&s.from<1) r.from=s.from; }
     if(Array.isArray(s.joints)){ const m=s.joints.filter(j=>Number.isInteger(j?.id)&&nums(j.d,3)).map(j=>({id:j.id,d:[...j.d]})); if(m.length) r.joints=m; } if(Number.isInteger(s.of)) r.of=s.of; if(s.mid>0&&s.mid<1) r.mid=s.mid; if(s.after===true) r.after=true; if(s.face===true) r.face=true; if(s.blink>=0&&s.blink<=1&&Number.isFinite(s.blink)) r.blink=s.blink; out.push(r); }
   return out.filter(s=>s.of===undefined||out.some(q=>q.id===s.of&&q.mid)); }
 export const MAX_POSES=64;
@@ -38,7 +38,7 @@ export const turned=q=>Math.hypot(...turnOf(q))>.03;
 const soft=u=>u*u*(3-2*u);
 export function amount(s,joints,list=[]){ if(s.of!==undefined){ const m=list.find(q=>q.id===s.of); return !m?0:m.value<=m.mid?soft(m.value/m.mid):1-soft((m.value-m.mid)/(1-m.mid)); } if(s.mid) return s.value<=s.mid?0:soft((s.value-s.mid)/(1-s.mid));
   if(s.joint===undefined) return s.value; const j=joints.find(j=>j.id===s.joint||j.was?.includes(s.joint)); if(!j) return 0;
-  const a=turnOf(s.q), b=turnOf(j.q), l=a[0]**2+a[1]**2+a[2]**2; return l<1e-9?0:Math.min(1,Math.max(0,(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l)); }
+  const a=turnOf(s.q), b=turnOf(j.q), l=a[0]**2+a[1]**2+a[2]**2; if(l<1e-9) return 0; const t=(a[0]*b[0]+a[1]*b[1]+a[2]*b[2])/l, f=s.from||0; return Math.min(1,Math.max(0,(t-f)/(1-f))); }   // from: nothing shows until the joint has turned that far
 
 // Where each joint rests once the shapes have moved it. full: the id of a shape to count as all the
 // way on. A joint a shape doesn't know (added later) goes along with the joint above it.

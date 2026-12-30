@@ -154,4 +154,25 @@ R.parts.push({name:'Vest zip',color:'#8a5a34',shine:.55,metal:.6,attach:'Vest',b
 /* ---- the vest opens ---- each front swings round its side seam; nothing at the seam and shoulder, all the way at the zip */
 const swing={half:true,...M,within:[{type:'box',at:[0,.98,.40],size:[.6,.34,.36]}],soft:.14,at:[.19,1,0],turn:[0,66,0]};
 R.shapes.push({name:'Vest open',value:0,arc:true,parts:Object.fromEntries(['Vest','Vest trim','Vest pockets','Vest zip','Vest buttons'].map(n=>[n,[swing]]))});
+
+/* ---- ears ---- the brim is in the way of raised ears: they go up as far as they can under it (Curious, Hissing, Laughing) */
+{ const UNDER={Hissing:.6,Curious:.45,Laughing:.6}; for(const e of R.expressions) for(const S of ['L','R']){ const q=e.joints['Ear '+S], f=UNDER[e.name]; if(!f||!q) continue; const l=hypot(q[0],q[1],q[2]); if(l<1e-6) continue; const a=Math.atan2(l,q[3])*f; e.joints['Ear '+S]=[...[0,1,2].map(i=>r4(q[i]/l*sin(a))),r4(cos(a))]; } }
+
+/* ---- cloth gives way ---- (the user's idea) where a thigh comes up into the vest and shirt, the cloth there quietly shrinks upwards, and comes
+   back down when the leg does. The second step is for a leg folded right up. Pockets, buttons and snaps ride along whole. The shirt gives right to the middle, as its fronts may be open. tools/cloth-check.mjs measures it. */
+const CLOTH=['Shirt','Vest','Vest trim','Vest zip'], WHOLE=['Shirt buttons','Vest pockets','Vest buttons'];
+const give=(s,A,k,wide,mid=.035)=>({at:[0,A,0],scale:[wide,k,wide],within:[{type:'box',at:[s*(mid+.5)/2,(A+.47)/2,.24],size:[(.5-mid)/2,(A-.53)/2,.33]}],soft:.15});
+for(const [S,s] of [['L',1],['R',-1]]) for(const [name,from,A,k,wide] of [['Cloth gives way',0,1.06,.6,1.05],['Cloth gives way more',.68,1.12,.68,1.10]])
+  R.shapes.push({name:name+' '+S,joint:'Hip '+S,turn:[-135,0,0],...(from?{from}:{}),parts:Object.fromEntries([...CLOTH,...WHOLE].map(n=>[n,[{...give(s,A,k,wide,/^Shirt/.test(n)?0:.035),...(WHOLE.includes(n)?{rigid:true}:{})}]]))});
+
+/* ---- the shirt opens ---- the buttons undo from the top down. Half-way it is open to his belly, then all the way. The two fronts slide back round
+   his sides, close to him, so it works under the shut vest too. */
+// Up by his arms only the edge moves: the cloth nearer the armhole goes with the arm.
+const slideBy=(y,all)=>(all?1:ease((y-1.0)/.17))*mix(.88,.30,ease((y-.90)/.28))*(1-ease((y-1.27)/.09));
+const slide=(p,all,off)=>{ const yy=min(p[1],1.33), th=p[2]<.02?PI/2:sign(p[0]||1)*thetaAt(yy,q=>q[0]>=min(abs(p[0]),.176),0,PI/2), t2=th+slideBy(p[1],all)*max(0,1-(th+.08)/mix(1.62,.56,ease((p[1]-1.04)/.12)))**1.25, a=form(th,yy,-.0125), b=form(t2,yy,-.0125); let q=clear(add(p,sub(b,a)),off); const k=ease((t2-th)/.15); for(let i=0;i<4;i++){ const d=skin(q)-off; if(d>0) q=add(q,grad(skin,q),-d*k*.9); }   // it lies against him, so it never pushes the vest out
+  return {p:q,turn:(t2-th)*180/PI}; };
+{ const shirt=part('Shirt'), sh=shirt.sheets, own=(G,s,all,off)=>tidy(G.map(r=>r.map(p=>{ const q=slide([p[0]*s,p[1],p[2]],all,off).p; return [q[0]*s,q[1],q[2]]; })));
+  const nets=all=>({rows:sh.map((q,i)=>i===1?own(q.rows,1,all,SOFF+.0025):i===2?own(q.rows,-1,all,SOFF):i===3?own(q.rows,1,all,SOFF+.0062):null)});
+  const dots=all=>part('Shirt buttons').shapes.map(b=>{ const c=b.from.map((x,i)=>(x+b.to[i])/2), {p,turn}=slide(c,all,SOFF+.0086); return {within:[ball(c,.0125)],soft:.002,at:c.map(r4),turn:[0,r4(turn),0],by:sub(p,c).map(r4)}; }).filter(h=>hypot(...h.by)>1e-4);
+  R.shapes.push({name:'Shirt open',value:0,parts:{Shirt:nets(true),'Shirt buttons':dots(true)},halfway:{Shirt:nets(false),'Shirt buttons':dots(false)}}); }
 const {format,version,...rest}=R; save(OUT,rest);

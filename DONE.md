@@ -1,5 +1,13 @@
 # Done
 
+## The Dalmatian's explorer clothes, step 2 (2026-12-30)
+**File > Examples > Dalmatian > Dalmatian, explorer clothes**, then **Rig > Model poses**.
+- [x] The cloth gives way (the user's idea): where a thigh comes up into the vest or shirt, it shrinks upwards, and slides back when he stands. Pockets and buttons ride along whole. No overlap left sitting, squatting or with one leg up; on all fours over 80% less
+- [x] **Shirt open** slider: his buttons undo from the top down (the user's idea). It works under the shut vest too
+- [x] Raised ears stay under the hat's brim (Curious, Hissing, Laughing)
+- [x] `tools/cloth-check.mjs` measures cloth inside skin in ten poses
+- [x] Recipes: `rows` and `halfway` for cloth that goes elsewhere, `rigid`, and `from` (MATHS.md)
+
 ## The Dalmatian's explorer clothes, step 1 (2026-12-30)
 From the user's turnaround sheet. **File > Examples > Dalmatian > Dalmatian, explorer clothes**. Made by `tools/examples/dalmatian-explorer.mjs`.
 - [x] Hat with a band and bow, shirt with a collar and rolled sleeves, vest with five pockets, zip, snaps, ring, straps and buckles
