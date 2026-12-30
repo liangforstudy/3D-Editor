@@ -3,7 +3,7 @@
 //   node tools/catdog/pictures.mjs take after
 //   node tools/catdog/pictures.mjs compare before after                   -> says which differ, and draws them side by side in out/pictures/after/changed.jpg
 //   node tools/catdog/pictures.mjs list
-// ONLY=first,mix takes only those stories. WIDE=1: a wide window. SHARP=2: a screen with twice as many dots, like a phone's. Take "before" and "after" on the same computer: another one draws slightly different pixels.
+// ONLY=first,mix takes only those stories. WIDE=1: a wide window. SHARP=2: a screen with twice as many dots, like a phone's. ROOM='{"light":"light","table":false}': what was picked for Mix's room. Take "before" and "after" on the same computer: another one draws slightly different pixels.
 //
 // The page runs on a clock of its own (CLOCK), so every picture is one exact moment, however slow this computer is, and chance is always the same.
 // The stories press the page's real buttons. What reaches inside the page is all in HOOKS: when a step of the plan moves things, change it there, not the moments.
@@ -41,7 +41,9 @@ const HOOKS=()=>{ window.H={
   app:()=>[...document.querySelectorAll('iframe.app')].find(f=>f.classList.contains('on')||f.style.visibility!=='hidden')?.contentWindow, // the window with Mix and the merges in it
   loaded:async()=>{ await OPEN.ready(); await Promise.all(Object.values(OPEN.model)); }, // the merged pair and all characters
   still:()=>{ OPEN.side.forEach(s=>Object.assign(s,{touched:true,yaw:0,v:0})); OPEN.act.forEach((a,i)=>Object.assign(a,{T:i*7.3,on:1,clip:null,t:0,v:0,was:0,turned:0,calm:0,woozy:null,next:1e9})); }, // both face us, and no idle starts by itself
+  ready:()=>{ const S=OPEN.stage_; if(!S?.ghost) return; const g=S.ghost; S.ghost=()=>{ const d=TIME.dry; TIME.dry=false; try{ return g(); }finally{ TIME.dry=d; } }; }, // a copy of the picture needs a picture, also in a frame that isn't looked at
   idle:(i,name)=>{ OPEN.start(i,OPEN.clips.find(c=>c.id===name)); OPEN.act[i].next=1e9; }, spin:(i,v)=>{ OPEN.side[i].v=v; }, idles:()=>OPEN.clips.map(c=>c.id),
+  room:x=>H.app().document.querySelector(x==='table'?'#s-table':`#s-room [data-l=${x}]`).click(),
   redraw:()=>{ const w=H.app(); w?.__twin?.draw(); /* not redrawSlide: that puts the line back where the slider is, also while one absorbs the other */ w?.__tabs?.FULL.redraw?.(); },
   press:id=>{ const e=document.getElementById(id)||H.app().document.getElementById(id); if(e.disabled) throw Error(id+' is greyed out'); e.click(); }, tab:t=>H.app().document.querySelector(`#tabs [data-v=${t}]`).click(),
   line:v=>{ const m=H.app().document.getElementById('mix'); m.value=v; m.dispatchEvent(new (H.app().Event)('input')); },
@@ -62,9 +64,10 @@ const STORIES={
   third:{had:{[KEY]:'1'},play:async s=>{ await merge(s); await s.shot(1.5,'1.5 s'); await s.shot(1.5,'3 s'); await end(s); await s.shot(.1,'arrived'); }},
   tenth:{had:{[KEY]:'9'},play:async s=>{ await merge(s); await s.shot(1,'1 s'); await s.shot(1,'2 s'); }},
   swapped:{pick:[[0,1],[1,-1]],play:async s=>{ await s.shot(.5,'choosing'); await s.do('press','merge'); await s.shot(.8,'walking round'); await s.until(MERGING); await s.shot(1.5,'1.5 s'); }},
+  room:{had:{[KEY]:'9'},play:async s=>{ await merge(s); await end(s); await s.do('room','dark'); await s.shot(.3,'getting dark'); await s.shot(1,'dark'); await s.do('room','table'); await s.shot(.2,'turntable sinks'); await s.shot(1,'dark without'); await s.do('press','s-p1'); await s.shot(.3,'dark sitting'); await s.do('press','apart'); await s.until(CHOOSING); await s.do('press','merge'); await s.until(MERGING); await s.until(MENUS); await s.shot(.5,'remembered'); }},
   tune:{had:{[KEY]:'9'},play:async s=>{ await merge(s); await end(s); await s.do('tab','tune'); await s.shot(1,'merging'); await s.do('press','f-p1'); await s.shot(1.3,'pull apart'); await s.do('press','v-solo'); await s.shot(1,'on their own'); await s.do('press','v-both'); await s.shot(.5,'merging again'); await s.do('tab','moves'); await s.shot(.1,'half gone'); await s.shot(1,'the pair'); await s.do('tab','tune'); await s.shot(.5,'tune again'); await s.do('press','apart'); await s.shot(.2,'apart from here'); await s.shot(.5,'on the way'); await s.until(CHOOSING); await s.shot(.5,'back'); }},
   mirror:{pick:[[1,-1]],play:async s=>{ await s.shot(.5,'two Thins'); await merge(s); await s.shot(1.5,'1.5 s'); await s.shot(2,'3.5 s'); await s.shot(2.5,'6 s'); await end(s,true); await s.shot(.1,'arrived'); }},
-  cats:{pick:[[1,1]],play:async s=>{ await s.shot(.5,'Thin and Medium'); await merge(s); await s.wait(1); await mix(s); await sit(s); }},
+  cats:{pick:[[1,1]],play:async s=>{ await s.shot(.5,'Thin and Medium'); await merge(s); await s.wait(2.5); await mix(s); await sit(s); }},
   'cat-wins':absorb(.1,'the cat'), 'dog-wins':absorb(.9,'the dog') };
 
 /* ---------- taking them ---------- */
@@ -72,11 +75,11 @@ const clean=s=>s.replace(/[^\w.-]+/g,'-'), here=u=>path.isAbsolute(u)?u:path.res
 async function take(name,from=path.join(ROOT,'out/page')){ const dir=path.join(OUT,name), src=here(from), only=process.env.ONLY?.split(','), t0=Date.now(); if(!fs.existsSync(path.join(src,'index.html'))) throw Error('no page in '+src); for(const k of only||[]) if(!STORIES[k]) throw Error('no story '+k); fs.mkdirSync(dir,{recursive:true});
   for(const [key,S] of Object.entries(STORIES)){ if(only&&!only.includes(key)) continue; for(const f of fs.readdirSync(dir)) if(f.startsWith(key+'_')) fs.rmSync(path.join(dir,f)); const t=Date.now(), b=await open(SIZE,SHARP), p=b.page; let n=0;
     try{ await p.route('**/pictured/**',r=>{ const f=path.join(src,decodeURI(new URL(r.request().url()).pathname.split('/pictured/')[1])||'index.html'); return fs.existsSync(f)?r.fulfill({path:f,contentType:f.endsWith('.json')?'application/json':'text/html'}):r.fulfill({status:404,body:''}); });
-      await p.addInitScript(CLOCK); await p.addInitScript(had=>{ if(window===top) for(const k in had) localStorage.setItem(k,had[k]); },S.had||{}); await p.goto(b.url+'pictured/'); await p.evaluate(HOOKS);
+      await p.addInitScript(CLOCK); await p.addInitScript(had=>{ if(window===top) for(const k in had) localStorage.setItem(k,had[k]); },{...(process.env.ROOM?{'cat-and-dog-room':process.env.ROOM}:{}),...S.had}); await p.goto(b.url+'pictured/'); await p.evaluate(HOOKS);
       const truth=async(f,most=300)=>{ for(const e=Date.now()+most*1000;Date.now()<e;){ if(await p.evaluate(f)) return; await new Promise(r=>setTimeout(r,100)); } throw Error('waited too long: '+f); };
       await truth(()=>globalThis.OPEN?.state()==='choose'); for(const [s,d] of S.pick||[]){ await p.click(`[data-s="${s}"][data-d="${d}"]`); await truth(()=>OPEN.side.every(s=>!s.busy)); }
       if(!await p.isDisabled('#merge')) await truth(()=>OPEN.ready()!==null&&Object.keys(OPEN.frames).length>0); await p.evaluate(()=>H.loaded()); await truth(()=>document.getElementById('splash').getAnimations().length===0); await new Promise(r=>setTimeout(r,1500));
-      await p.evaluate(()=>{ TIME.hold(); TIME.seed(7); H.still(); });
+      await p.evaluate(()=>{ TIME.hold(); TIME.seed(7); H.still(); H.ready(); });
       const s={wait:x=>p.evaluate(x=>TIME.step(x),x), until:([w,what])=>p.evaluate(([w,what])=>TIME.until(()=>w==='app'?H.app():window,what),[w,what]), do:(f,...a)=>p.evaluate(([f,a])=>{ H[f](...a); },[f,a]), luck:x=>p.evaluate(x=>{ TIME.luck=x; },x),
         shot:async(sec,what)=>{ await p.evaluate(async sec=>{ await TIME.step(sec); await TIME.settle(); H.redraw(); await TIME.frame(true); TIME.landed(); await TIME.settle(); },sec); await p.screenshot({path:path.join(dir,`${key}_${String(n++).padStart(2,'0')}-${clean(what)}.png`),animations:'allow',caret:'initial'}); } };
       await S.play(s); }catch(e){ console.log('FAIL',key,'after',n,'pictures:',e.message.slice(0,400)); process.exitCode=1; }

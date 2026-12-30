@@ -21,7 +21,7 @@ The third tab of the cat and dog page. The Bust tab stays as it was (the user, 2
 
 **1 head (the user's idea, 2026-12-29), cat and dog only:** one absorbs the other, in three pieces (the user: "use the mix slider to absorb cleanly"; before that the winner's skin crept over the other one here).
 1. Here: they become one body and have a tug of war (`tug` in `absorb.js`; 6 the cat wins, 8 the dog; 7 and 9 the same backwards and faster).
-2. In Slide (`single` in `page.html`): the line runs to the winner's end, and while it slides down the arm the two matching heads slide together (`TOG` in the shader).
+2. In Mix's scene (`single` in `../stage/bodies/halves.js`): the line runs to the winner's end, and while it slides down the arm the two matching heads slide together (`TOG` in the shader).
 3. Here again: the winner by himself looks down, feels his body and looks at us (`alone`; 10 the cat, 11 the dog).
 `absorb` and `release` in `page.html` put them together and take them apart. The glasses are a piece of their own on the way from one face to the other (`specs` in Slide, `uGlass` here, `FIT` in both: keep them the same): they never fly and don't sink in (the user). `prep.mjs` marks them in `K`; files made before that don't work with it.
 

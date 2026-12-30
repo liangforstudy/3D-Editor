@@ -30,7 +30,7 @@ Then copy everything in `out/page/` to `cat-dog/` on `main`. The page downloads 
 - `fold/move.mjs` is the move; its first lines say what happens when. Times are in `CLOCK`, seconds. The file has four: fold and unfold with the left hand down, then with the right. `TELL=1` prints how far each bone turns in one frame; above about 30 degrees it looks like a snap. If the file's layout changes, raise `?v=` in `unzip` in `page.html`, or phones mix a new page with an old file.
 - The other hand goes from the thigh to the ankle and in with it. The dog's arms are short: that hand slides down the shin and takes the ankle once it is near.
 - The dog's inner ear is lifted over the cat's head (`EAR`), or it goes through it.
-- The page plays it on real bones (`the fold` in `page.html`), as a straight way between the two poses would shrink the legs. Its models come in a file of their own after the page is ready. Once it is there, sitting still also uses the bones.
+- The page plays it on real bones (`the fold` in `stage/bodies/halves.js`), as a straight way between the two poses would shrink the legs. Its models come in a file of their own after the page is ready. Once it is there, sitting still also uses the bones.
 - 15 of the 16 attributes a phone allows are in use in that shader.
 - Look at it: `fold/stills.mjs` (moments side by side, `PARTS=1` colours the body parts), `fold/film.mjs` (a video), `fold/strain.mjs` (how badly the hip's skin is squeezed). Test it: `fold/check.mjs`.
 - Standing to sitting still just changes.
@@ -75,21 +75,24 @@ One list for the opening, the merged page and the scripts that build them (2026-
 - How bodies are built and fitted isn't in it: `pairs.mjs`, `full/whole.mjs` and `merge.mjs` do that. `full/scene.js` reads from its model file whether someone is a cat or a dog.
 
 ## The room: `stage/stage.js`
-The turntables and the whole bodies stand in one room, with one renderer, camera, floor and big turntable (2026-12-30, step 2 of `plans/one-room.md` on `main`). Mix still has its own canvas in `page.html`, until step 3.
-- `LIGHTS` are the two lighting profiles, `SHOTS` where the camera stands. `light(a,b,k)` goes from one profile to the other, `aim` moves the camera on the way to Mix.
-- **A set is what stands in it:** `add(group)`, then `show(group)` and `draw()`. One set is shown at a time: `spin` in `open.html` (the turntables), or `root` in `full/scene.js`. `warm` hands one to the graphics card in small steps while another is on show, `free` lets go of it for good.
-- **The whole bodies are loaded and drawn by the opening** (`bodies` in `open.html`), as three.js can't draw models that were made in another page. The merged page says what to play, and is see-through while they are on (`room` on its `<html>`). When it turns into Mix, Mix fades in or out in front of them (`over`, `blend`).
-- They are only drawn while it is their turn: `state` is `app` and Tune doesn't show the turntables. Otherwise two of them would fight over the camera.
-- `app.html` by itself and the scripts in `full/` get a room of their own from the same file.
-- Checked 2026-12-30: one graphics canvas less, the same memory after going back and forth between pairs, no extra stutter while loading.
+Everybody stands in one room, with one renderer, camera, floor and big turntable: the characters on the turntables, the whole bodies that merge, and the merged body of Mix (2026-12-30, steps 2 and 3 of `plans/one-room.md` on `main`).
+- **Light:** `LIGHTS` are the profiles. It is dark while they are chosen and merge, and **switches to light on the way into Mix (the user, 2026-12-30)**. In Mix, Moves, **Room** picks Dark or Light and shows or hides the turntable; remembered, for Mix only. One more entry in `LIGHTS` is one more button.
+- **Camera:** `SHOTS`, and `aim` for the way between the merge and Mix. `table(k)` sinks the turntable while the floor comes up to the feet.
+- **A set is what stands in the room:** `add(group)`, then `show(group)` and `draw()`. One set is shown at a time: `spin` in `open.html`, `root` in `full/scene.js`, `root` in `stage/bodies/halves.js`. `warm` hands one to the graphics card in small steps while another is on show, `free` lets go of it for good.
+- **The opening loads and draws them all** (`bodies` and `halves` in `open.html`), as three.js can't draw models that were made in another page. The merged page has the menus and says what to do, and is see-through. They are only drawn while it is their turn (`turn`: `state` is `app`, that page is the one shown, and Tune doesn't show the turntables).
+- **Hand-overs:** the whole bodies and the merged body are two models that meet standing, with the line where it starts. Tails and breath differ a little, so `become` lets the old picture fade over the new one for a moment (`dissolve` in `open.html`), before or after the camera moves, not during. `home` first brings Mix back to standing, seen from the front. Sitting, Tune, another pair and pairs without a film have no way that joins, so they fade too.
+- Pairs share the room's shader programs: if a pair's code differs (the divide), its `customProgramCacheKey` must too.
+- `app.html` by itself and the scripts get rooms of their own from the same file.
+- Checked 2026-12-30: one canvas whatever is loaded, the same memory, no extra stutter while loading, and in Light without the turntable the same picture as before. Test: `node tools/catdog/room-check.mjs`.
 
 ## Pictures before and after a change
-`pictures.mjs` takes 69 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
+`pictures.mjs` takes 75 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, the Room switches, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
 ```
 node tools/catdog/pictures.mjs take before ../3d-editor/cat-dog   # the live page, from a checkout of main (or leave it out: out/page)
 node tools/catdog/pictures.mjs take after                         # out/page, after your change and page.mjs
 node tools/catdog/pictures.mjs compare before after               # names what differs; out/pictures/after/changed.jpg shows it side by side
 ```
+- On a phone-sized window the picture's height isn't a whole number of dots, so a change of how it is placed shows as thin outlines. `WIDE=1` tells whether it is only that.
 - `WIDE=1` takes them in a wide window, `SHARP=2` with twice as many dots, like a phone.
 - `ONLY=first,cats` takes or compares only those stories; `list` names them. `all.jpg` in each folder has all pictures of it.
 - An unchanged page gives the same pictures every time (checked 2026-12-29, three runs), so **every difference is real**. A turntable 1 cm to the side is found. Take before and after on the same computer.
@@ -117,7 +120,7 @@ Please add to a tab instead of adding a row above them. All tabs have the same h
 - **Fur at the middle:** no lock crosses the line on a first half, as beside it is someone else. Next to himself that left a parting down the back (seen by the user, 2026-12-26), so a second half's fur runs `SEAM` past the line, above the hips (`close` in `sideBySide`).
 - **Thin cat's left side has marks of his own (the user, 2026-12-26: "not symmetrical, for comparability")**: `tools/examples/thin-cat-sides.mjs`, from the shoulders down. Used only when his left half is built, so the merged pairs and his own entries in Examples don't have them.
 - **Morph, not wipe:** `match.mjs` lays eyes, nose, ears, claws and the outline of the head on each other, so every point has a partner, about 3 mm off on average. `way.x` is the place along the sweep, the same for both. Near the line each point moves over to its partner, so at the line both are one shape, and each is drawn on its own side. Down an arm, a leg, a tail or an ear the line runs as a ring, root to tip.
-- **Arms:** the two hold them differently, so the whole arm swings on shoulder, elbow, wrist and knuckles (`swing` in `page.html`), both characters' arms always in the same pose. Before, points went straight across and the arm was sheared near the line. Sitting, the cat and the dog hold the leg from different sides, so on the way the hand lifts over it: `lift` in `models` in `stage/cast.js`, metres for each pose. Too much of it puts Medium's hand into his belly.
+- **Arms:** the two hold them differently, so the whole arm swings on shoulder, elbow, wrist and knuckles (`swing` in `stage/bodies/halves.js`), both characters' arms always in the same pose. Before, points went straight across and the arm was sheared near the line. Sitting, the cat and the dog hold the leg from different sides, so on the way the hand lifts over it: `lift` in `models` in `stage/cast.js`, metres for each pose. Too much of it puts Medium's hand into his belly.
 - **Forearm and hand** share one wrist (`fitted`): each piece is laid exactly on both its joints, or the hand looks like a loose cuff. Each arm turns by its own numbers (`limb`).
 - **Legs** (the user, 2026-12-26): in every pose the line runs from the hip down to the toe paws, after the body's line has crossed the hip, and **the toe paws and the fingertips are reached at the same moment** (the user; `HIP`, `TOES` in `slide.mjs`). They swing on hip, thigh, knee and ankle like the arms (`step`, `leg`). `when` in `models` in `stage/cast.js` sets when the arm and leg swing (start, length, and above 1 later in between), one for each pose, so that the hand holds the leg that is there. Look from underneath too: the short piece at the hip goes with the thigh, or the inside of the thigh crumples in "Sit, knees out".
 - **Eyes and nose** also mix their colours. **Whiskers, fur, claws and glasses** sink into the skin and grow out of it.

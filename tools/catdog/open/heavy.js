@@ -41,13 +41,14 @@ const fold=async(url,MOST)=>{ const raw=await read(url), H=[]; for(const [h,geo]
  KEPT=null; return {H,frames:raw.frames,long:raw.long,down:raw.down}; };
 const full=async url=>prepareFull(await read(url),T);
 return {table,halves,fold,full}; };
-const HEAVY=(()=>{ const LIB='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js', wait=new Map(); let n=0, me=null, here=null, rest=0;
+// HEAVIER() makes one more like HEAVY, with a background of its own: each pair needs one for `halves` and then `fold`. stop() ends it
+const HEAVIER=()=>{ const LIB='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js', wait=new Map(); let n=0, me=null, here=null, rest=0;
  const onSpot=async(job,a)=>(await (here||=import(LIB).then(heavy)))[job](...a);
  const start=()=>new Promise(ok=>{ try{ const src=`const tools=import('${LIB}').then(${heavy}); tools.then(()=>postMessage({up:1}),()=>postMessage({up:0}));
   const all=(x,s=new Set())=>{ if(ArrayBuffer.isView(x)) s.add(x.buffer); else if(x&&typeof x==='object') for(const k in x) all(x[k],s); return s; };
   let line=Promise.resolve(); onmessage=({data:{id,job,a,tell}})=>{ line=line.then(async()=>{ try{ /* one job after the other, for the memory */ const r=await (await tools)[job](...a,...(tell?[got=>postMessage({id,got})]:[])); postMessage({id,r},[...all(r)]); }catch(e){ postMessage({id,no:e?.message||'error'}); } }); };`, url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})), w=new Worker(url);
   w.onerror=()=>ok(null); w.onmessage=({data:d})=>{ if('up' in d) URL.revokeObjectURL(url); if('up' in d) return ok(d.up?w:null); const q=wait.get(d.id); if('got' in d) return q.tell(d.got); wait.delete(d.id); if(!wait.size&&q.job!=='halves') /* its memory is only given back when it stops; `fold` still needs what `halves` left there */ rest=setTimeout(()=>{ w.terminate(); me=null; },2000); if('no' in d) q.no(Error(d.no)); else q.ok(d.r); }; }catch{ ok(null); } });
- return async(job,...a)=>{ clearTimeout(rest); const tell=typeof a.at(-1)==='function'?a.pop():null, w=await (me||=start()); if(!w) return onSpot(job,tell?[...a,tell]:a); return new Promise((ok,no)=>{ clearTimeout(rest); wait.set(++n,{ok,no,tell,job}); w.postMessage({id:n,job,a,tell:!!tell}); }); }; })();
+ const run=async(job,...a)=>{ clearTimeout(rest); const tell=typeof a.at(-1)==='function'?a.pop():null, w=await (me||=start()); if(!w) return onSpot(job,tell?[...a,tell]:a); return new Promise((ok,no)=>{ clearTimeout(rest); wait.set(++n,{ok,no,tell,job}); w.postMessage({id:n,job,a,tell:!!tell}); }); }; run.stop=()=>{ clearTimeout(rest); me?.then(w=>w?.terminate()); me=here=null; }; return run; }, HEAVY=HEAVIER();
 // Lets go of a scene for good: its models here and on the graphics card. Without this a pair that was swapped for another stayed in memory, some 150 MB each time (found 2026-12-28, after the user asked about browsers with 512 to 750 MB).
 const LETGO=(rd,sc)=>{ sc.traverse(o=>{ const g=o.geometry; if(!g) return; for(const a of [g.index,...Object.values(g.attributes)]) if(a) a.array=new a.array.constructor(0); }); rd.setAnimationLoop(null); rd.dispose(); rd.forceContextLoss(); };
 // The graphics card's share, in small steps: first its programs, in the background, then one mesh after the other, a frame in between.
