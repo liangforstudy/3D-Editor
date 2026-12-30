@@ -6,7 +6,7 @@ The user's directions for the [experiment](https://liangforstudy.github.io/3D-Ed
 - [x] He leans over the bucket for a moment before the cut to her eyes, and the paint on his sole can be seen longer, so both can be seen
 - [x] Her nose no longer comes off. It has a dent in the shape of his paw; he rubs the missing paint off his own pads and pastes it on
 - [x] The ice cream used to vanish when the towel touched it (found by the user). Now the towel knocks it over, slides over it, and he presses it flat
-- [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Do dogs even have side pockets?" and "Not again!" said the dog
+- [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Good thing he has a handkerchief.", "Do dogs even have side pockets?" (when he starts to mop) and "Not again!" said the dog
 - [x] After the first round of mopping he turns to the streaks. He used to look at the grass (found by the user)
 
 ## Undo is quick, and poses glide (2026-12-30)
