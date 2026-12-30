@@ -2,7 +2,7 @@
 
 The user, 2026-12-29: "can you make the character select / merge scene and the slider / mixer scene share the same room and use one interconnected system? So that we can add on more stuff on top of them? Let's plan first, I'll let the next agent do this task."
 
-**Status: steps 0 to 3 done (2026-12-30), next is step 4. Step 2 is fine on the user's GTX 1050. Still to hear: step 3 on it, and both on the iPhone.** Page: [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). Source: branch `merging-characters`, `tools/catdog/`. Read `AGENTS.md`, then `tools/catdog/README.md` and `tools/catdog/full/README.md` on that branch. What the page should do next is in [merge any two](merge-any-two.md); this plan is only about what it stands on.
+**Status: steps 0 to 3 done (2026-12-30), step 4 waits: first comes [one body](one-body.md), which takes away the models that step 4 would have to direct. The user has tried step 3 and noticed the fade between the models; that is what one body is for.** Page: [Character Merger](https://liangforstudy.github.io/3D-Editor/cat-dog/). Source: branch `merging-characters`, `tools/catdog/`. Read `AGENTS.md`, then `tools/catdog/README.md` and `tools/catdog/full/README.md` on that branch. What the page should do next is in [merge any two](merge-any-two.md); this plan is only about what it stands on.
 
 ## The goal
 One place that the camera moves around in, from the first turntable to the last slider. Choosing, merging, absorbing, mixing and pulling apart happen in the same room, on the same floor, in the same light, with nothing swapped behind a fade. A new character, animation, room, button or effect is one entry in one list.
