@@ -91,7 +91,8 @@ The user, 2026-12-30: "the model still fade from one model to the next", "Can on
 - `one/merge.js` moves the same skin through the merge, with the movement of `full/scene.js`. `uMix` takes it from there into Mix: each point goes the last centimetre by itself, so nothing is swapped.
 - From the whole bodies only the bones, a rough shape for the shadow and the third tail are still used.
 - **Add-ons:** `one/body.js`. Its first lines say what one can have. `one/puff.js` is the smallest example, and works alone, while they merge and in Mix, without knowing of either.
-- **Gooey strings, a mockup** (the user, 2026-12-30): `one/goo.js`, buttons Goo and Speed. 40 pairs of points, one on each of them. Where they are now is drawn into a tiny picture first (`spots`), so the skin and the strings can both read where the *other* character's points are; the sewn seam can use the same way. The skin itself is drawn out into a cone, a thin tube joins the two cones. All of it follows from the distance, not from time, so it also works backwards.
+- **How they join (the user, 2026-12-30): like plasticine. What goes into the other one disappears, with a small bulge where they meet.** No strings of goo and no neck that is drawn out: both were tried and turned down (`goo.js` is in the history, commit "a mockup of gooey strings"). `merge.bulge(0 to 1)`: 1 is as much as in the live merge, .4 is what the page starts with; buttons Bulge.
+- **The hips tore** while the inner legs turn into the tail, because the share of a point that goes to the tail (`aT.w`) came from the whole body and its bones from Mix's, so they didn't add up to one. Now it is always counted from the bones it hangs on.
 ```
 node --max-old-space-size=5500 tools/catdog/one/bind.mjs   # -> out/one/, needs out/page/ (10 seconds)
 node tools/catdog/one/page.mjs                             # -> out/one-body/: copy to experiments/one-body/ on main
