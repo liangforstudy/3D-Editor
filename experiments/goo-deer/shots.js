@@ -8,7 +8,8 @@ export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=do
   const cut=(key,b,dir,more)=>({key,box:b,dir,way:'cut',rate:8,...more}), him=(key,low,r=.42)=>cut(key,box(x,z,r,low,1.9),[s*.95,.1,c*.95+.35],{eye:false});
   const her=(key,r,low,high)=>{ const a=Math.atan2(x-deer.x,z-deer.z)-1.05, n=deer.noseAt(); return cut(key,box(n[0]-Math.sin(a)*.12,n[2]-Math.cos(a)*.12,r,low,high),[Math.sin(a),.1,Math.cos(a)]); };
   switch(p){
-    case 'feel': case 'notice': return cut('hm',box(x,z,.3,0,1.85),[s,.1,c]);
+    // it stays in front of him through the jump and "Oh no! What a mess!", and only cuts back when the handkerchief comes out (the user)
+    case 'feel': case 'notice': case 'jump': case 'ohno': case 'reach': return cut('hm',box(x,z,.3,0,/feel|notice/.test(p)?1.85:2.05),[s,.1,c]);
     case 'fetch': case 'squat': return {key:'follow',box:box(x,z,.4,0,1.85),dir:[-.3,.3,.95],way:'glide',rate:5};
     case 'wring': return cut('front',[[bx-.14,0,bz-.38],[x+.1,1.35,bz+.38]],[-1,.3,.3]);
     case 'toss': case 'peek': if(p==='toss'||t<LEAN) return cut('front',[[bx-.14,0,bz-.4],[x+.1,1.75,bz+.4]],[-1,.3,.3],{rate:4}); return cut('bucket',box(bx,bz,.12,.14,.32),[.68,.75,.73]);
@@ -23,6 +24,9 @@ export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=do
     // he tidies up, and the camera goes to look at her instead. It stays there to the end: "Not again!" comes from outside the picture, and it is up to the player to turn round and see who said that (the user). On a wide screen he peeks in at the edge: that is meant to be, the user likes it
     case 'tidy': case 'putback': case 'fold': case 'proud': case 'palm': case 'leave': return {key:'hot',box:box(deer.x,deer.z,.5,0,1.8),dir:[.1,.25,1],way:'glide',rate:1.6}; }
   return null; }
+
+// While he mops the camera walks round him to stay in front (the user: it ended up behind his back). It follows where he faces on the whole, not every turn, and never faster than PAN. Gives the side it looks from, as an angle
+const PAN=1.2; export function createFront(){ let s=0,c=0,a=null; return {reset(){ a=null; },step(dog,from,dt){ if(a===null){ a=from; s=Math.sin(dog.yaw); c=Math.cos(dog.yaw); } const k=1-Math.exp(-dt/.5); s+=(Math.sin(dog.yaw)-s)*k; c+=(Math.cos(dog.yaw)-c)*k; const d=Math.atan2(Math.sin(Math.atan2(s,c)-a),Math.cos(Math.atan2(s,c)-a)), off=Math.sign(d)*Math.max(0,Math.abs(d)-.2); a+=Math.max(-PAN*dt,Math.min(PAN*dt,off*3*dt)); return a; }}; }
 
 // ---- for the Dev menu ----
 // The scenes one can jump to: name, the part of the act where it starts, and whether the mopping can be skipped on the way there

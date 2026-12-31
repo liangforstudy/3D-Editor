@@ -18,12 +18,15 @@ export function createGoo(D,{seed=7}={}){
   function density(){ rho.fill(0); close.fill(0); for(let k=0;k<pairs;k++){ const g=G[k],i=I[k],j=K[k],a=g*g,b=a*g; rho[i]+=a; rho[j]+=a; close[i]+=b; close[j]+=b; } for(let i=0;i<n;i++) if(state[i]===2){ if(rho[i]<kept[i]) rho[i]=kept[i]; if(close[i]<kept2[i]) close[i]=kept2[i]; } }
   for(let i=0;i<n0;i++) tone[i]=toneOf(D.dcol[i*4],D.dcol[i*4+1],D.dcol[i*4+2]);
   const rests=D.dpos, headish=new Float32Array(N);
-  function reset(place){ n=n0; rnd=seed; place(aim); x.fill(0); x.set(aim.subarray(0,n0*3)); p.set(x); wasAim.set(aim); v.fill(0); m.fill(0); near.fill(0); free.fill(0); taken.fill(0); goo.taken=0; size.fill(1); calm.fill(0); state.fill(0); for(let i=0;i<n0;i++){ const y=rests[i*3+1]; headish[i]=smooth(rests[i*3+2]>.02?.84:.98,1.14,y);   // down the front of the neck it changes slowly, or it would tear off under the chin
+  function reset(place){ n=n0; rnd=seed; for(let i=0;i<n0;i++) tone[i]=toneOf(D.dcol[i*4],D.dcol[i*4+1],D.dcol[i*4+2]); place(aim); x.fill(0); x.set(aim.subarray(0,n0*3)); p.set(x); wasAim.set(aim); v.fill(0); m.fill(0); near.fill(0); free.fill(0); taken.fill(0); goo.taken=0; size.fill(1); calm.fill(0); state.fill(0); for(let i=0;i<n0;i++){ const y=rests[i*3+1]; headish[i]=smooth(rests[i*3+2]>.02?.84:.98,1.14,y);   // down the front of the neck it changes slowly, or it would tear off under the chin
       { const a=rests[i*3]*16,b=y*13,c=rests[i*3+2]*15; quick[i]=1+.34*Math.sin(a+Math.sin(b*.7)*2)*Math.sin(c+Math.sin(a*.6+1)*2)*Math.sin(b+1.7)*2+.1*(rand()-.5); } quick[i]*=(rests[i*3+2]<-.05&&y<.8?2.1:rests[i*3+2]>.05&&y<.7?.75:1); } goo.time=0; goo.melted=0; if(!full){ loose.fill(1); findPairs(true); density(); full=[...rho.subarray(0,n0)].sort((a,b)=>a-b)[n0*.72|0]; } }
   // a small drop from outside: a drip that has let go
   function add(at,speed,c,r){ if(n>=N) return -1; const i=n++; for(let k=0;k<3;k++){ x[i*3+k]=p[i*3+k]=aim[i*3+k]=at[k]; v[i*3+k]=speed[k]; } tone[i]=c; m[i]=1; free[i]=1; size[i]=r; quick[i]=1; near[i]=1; calm[i]=0; headish[i]=0; return i; }
   // a drop that something has soaked up or carried off. It waits far above, where nothing meets it
   function take(i){ if(taken[i]) return; taken[i]=1; goo.taken++; size[i]=0; calm[i]=DOZE; free[i]=1; const k=i*3; x[k]=p[k]=0; x[k+1]=p[k+1]=50; x[k+2]=p[k+2]=0; v[k]=v[k+1]=v[k+2]=0; }
+  // All melted: the paint as it lies now, and laying it down again
+  const keep=()=>({n,x:x.slice(0,n*3),size:size.slice(0,n),tone:tone.slice(0,n)});
+  function lay(s){ n=Math.min(N,s.n); x.set(s.x.subarray(0,n*3)); p.set(x); v.fill(0); size.set(s.size.subarray(0,n)); tone.set(s.tone.subarray(0,n)); taken.fill(0); goo.taken=0; for(let i=0;i<n;i++){ m[i]=near[i]=free[i]=1; calm[i]=0; kept[i]=kept2[i]=0; } goo.melted=1; since=3; }
   const wake=i=>{ if(!taken[i]) calm[i]=0; };
   const wave=(a,b)=>Math.sin(a*7.1+Math.sin(b*4.3)*1.7)*Math.sin(b*6.3+1.3+Math.sin(a*5.1)*1.4);   // some of the floor is stickier, so the puddle gets an uneven edge
   const fast=k=>Math.abs(v[k])+Math.abs(v[k+2])>.09||Math.abs(v[k+1])>.2;   // fast enough to wake paint that sleeps
@@ -47,4 +50,4 @@ export function createGoo(D,{seed=7}={}){
       // goo that barely got anywhere in DOZE steps goes to sleep
       if(free[i]){ if(!calm[i]){ spotX[i]=x[i3]; spotZ[i]=x[i3+2]; } if(x[i3+1]>.13) calm[i]=0; else if((calm[i]+=all?3:1)>=DOZE){ if(Math.abs(x[i3]-spotX[i])+Math.abs(x[i3+2]-spotZ[i])>(all?.007:.005)) calm[i]=0; else{ kept[i]=rho[i]; kept2[i]=close[i]; } } }
       } }
-  const goo={x,p,m,near,size,tone,free,isTaken:taken,taken:0,take,wake,state,aim,S,n0,time:0,melted:0,get n(){ return n; },get pairs(){ return pairs; },get awake(){ return awake; },crowd(i){ return Math.min(1,rho[i]/(full*.62)); },reset,add,step,LOW,smooth}; return goo; }
+  const goo={x,p,m,near,size,tone,free,isTaken:taken,taken:0,take,wake,state,aim,S,n0,time:0,melted:0,get n(){ return n; },get pairs(){ return pairs; },get awake(){ return awake; },crowd(i){ return Math.min(1,rho[i]/(full*.62)); },reset,add,keep,lay,step,LOW,smooth}; return goo; }

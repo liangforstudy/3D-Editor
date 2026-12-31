@@ -46,7 +46,7 @@ export function createActor(D){ const sk=skeleton(D), hooves=createHooves(D,sk),
     // Her front flies ahead and her back stretches a little, as thick as the mouth (the user's second paintover). Then her hind legs catch up
     { const {c,n}=mouth(), d=C.reduce((s,v,k)=>s+(v-c[k])*n[k],0), go=ease(OUT-.05,OUT+.1,T); A.funnel=T<OUT+.14?{c,n,d,stretch:1+.6*ease(.1,.5,d)*(1-go),k:1-ease(OUT+.05,OUT+.14,T)}:null; }
     const p=pitch*Math.PI/180, b=MID-.5; leap.now=pitch; A.x=C[0]-b*Math.sin(p)*Math.sin(yaw); A.z=C[2]-b*Math.sin(p)*Math.cos(yaw); A.up=C[1]-.5-b*Math.cos(p); }
-  A.reset=goo=>{ leap=null; run=0; head=[0,0]; Object.assign(A,{up:0,cross:0,nose:1,eyeOn:null,lookAt:null,busy:false,landed:false,funnel:null,surprise:0,turn:null}); A.face.wow=0; front=hind=0; vf=vh=0; t=0; blink=0; wait=2; A.x=A.z=yaw=speed=step=go=inch=0; aim=null; rest=0; rnd=11; A.speed=0; spin=0; hooves.reset(); pose(goo,0); goo.reset(place(goo)); };
+  A.reset=(goo,from)=>{ leap=null; run=0; head=[0,0]; Object.assign(A,{up:0,cross:0,nose:1,eyeOn:null,lookAt:null,busy:false,landed:false,funnel:null,surprise:0,turn:null}); A.face.wow=0; front=hind=0; vf=vh=0; t=0; blink=0; wait=2; A.x=A.z=yaw=speed=step=go=inch=0; if(from) [A.x,A.z,yaw]=from; aim=null; rest=0; rnd=11; A.speed=0; spin=0; hooves.reset(); pose(goo,0); goo.reset(place(goo)); };
   A.step=(goo,sun,dt=1/60)=>{ t+=dt; if(goo.melted>=1){ goo.step(sun,null); A.speed=0; return; }   // no body left to move
     if(blink>0) blink-=dt; else if((wait-=dt)<0){ blink=.2; wait=2.5+(t*7.3%1)*3; } if(leap) fly(dt); else move(goo,dt); pose(goo,dt); goo.step(sun,place(goo),1-.55*go*(1-slug())); if(!leap) stand(goo,dt);   // in the air there is no floor to stand on
     };
