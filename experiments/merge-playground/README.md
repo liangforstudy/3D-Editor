@@ -4,11 +4,11 @@ https://liangforstudy.github.io/3D-Editor/experiments/merge-playground/
 
 An empty room and a wooden drawer. Pull the drawer open, drag characters into the room, and merge up to three of them from any side or from above. There are no words on the page; add `?debug` or `/debug` to the address for names, sliders and pictures a second, or `/fps` for only pictures a second.
 
-- **The drawer** is on the right: pull or tap its front. Drag a character out, back in, or to another place in it; that is remembered on the device. Several of the same pile up in it; closed and opened again there is one of each, and none of whoever is still out. Whoever comes out is put beside the others, not into them. The round button puts everybody back.
+- **The drawer** is on the right: pull or tap its front. It stays where you let go, comes out further if you keep pulling, and scrolls with a swipe on the wood. It closes when somebody is put out and opens when you hold somebody over its handle. Drag a character out, back in, or to another place in it; that is remembered on the device. Several of the same pile up in it; closed and opened again there is one of each, and none of whoever is still out. Whoever comes out is put beside the others, not into them. The round button puts everybody back.
 - **A body:** drag to move him. Dashed lines show when he is in line with somebody, and he snaps to them. Near somebody he merges, by the side he came from. Push on right through and one of them takes over. Near somebody he turns and snaps to the nearest way in which they can be merged.
 - **Two of the same:** the third button splits a character in two. Merged again they are one; for two heads press the button with two heads first. Twelve characters at most.
 - **Above somebody:** let go and he falls onto him and merges. Pull him up by his upper half to take him out.
-- **Buttons:** tap somebody who stands alone, then turn him upside down, put him on all fours or split him. They are on the left, or under his turntable together with his sliders: add `?buttons=left` or `?buttons=under` to the address, it is remembered.
+- **Buttons:** tap somebody who stands alone, then turn him upside down, put him on all fours or split him. They are on the left, or under his turntable together with his sliders: the button in the top left corner goes from one layout to the other.
 - **Heads:** the fourth button is a list: one, two or three heads for the character you tapped.
 - **On all fours:** bring him up behind somebody and they become a taur. One more behind that and it is a train.
 - **Upside down:** also with a second finger while you hold somebody. Drop him like that on another one and they are joined at the waist.
