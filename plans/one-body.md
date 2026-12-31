@@ -123,6 +123,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] Turning and snapping, split and one again, the four marks (2026-12-31)
 - [x] One to three heads for one character, wide sliders (2026-12-31). A thin crease down the chest with three heads is for the skin step
 - [x] The headstand, the bigger drawer, a button for the two layouts (2026-12-31)
+- [x] Bugs that broke the rules (the user, 2026-12-31): splitting undid other merges and moved him, upside down while merged, the second slider alone, a fourth one inside three, landing in somebody after a flick, two heads lost, a pair that vanished. Found and checked with a random player, `tools/catdog/any/play.mjs`
 - [ ] More characters for the drawer: there is room now
 - [ ] The user chooses where the buttons go ("later"): on the left or under the turntable (`?buttons=left`, `?buttons=under`)
 - [x] The five points above, and only working out and drawing what has changed, with a switch in `?debug` to compare (2026-12-31)
