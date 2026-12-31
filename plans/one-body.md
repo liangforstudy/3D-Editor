@@ -97,16 +97,26 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - Buttons for how many heads.
 - The drawer is on the right, without sections (those are for debugging). Everybody lies loose, can be moved about in it, and that is remembered on the device, with a reset button. The hint is one big jump and then two smaller ones. From the drawer into the world and back without a seam, inspired by Superliminal; in the drawer they push each other, also the one in the hand, with his shadow.
 
+- **Merged is one character** (half and half or further, like the cat-dog): the body moves him, the turntable turns him, the legs pull him apart, a flick of the upper half does it at once. Half way there or back they are still two.
+- **Can't be:** a character who faces the side of another one merging with that side.
+- Turntables with clear inscriptions that show they turn.
+- **More than one of the same:** a character is split into two by his legs. All can be split unless a rule says no; then a copy is in the drawer the next time it is opened.
+- **Upside down** before he is dropped: two dogs joined at the waist, as on the getting-up page.
+- The drawer has its own gravity, separate from the 3D scene. No pose snaps on the way between them.
+- **Taur:** who merges from behind has to stand on all fours first, or he can't become one (not built yet: there is no pose on all fours here).
+- **Trains have no limit, and a merged character can later be part of one.** The test page's limits (five characters, three in one) are only of this version.
+
+- [x] The five points above, and only working out and drawing what has changed, with a switch in `?debug` to compare (2026-12-31)
 - [x] All of that (2026-12-31), and: a body goes in and out by its own side, the shadow is there while he is held, the view turns round who you look at
 - [x] One character = one file; any direction; from above; three at once; tables; reveal; the drawer
 - [x] Seamless out of the drawer and back; the Dalmatian smooth and his spots sharp close up; faster (the iPhone dropped pictures with the Medium cat and the dog) (2026-12-31)
 - [ ] Still in step 1: how it feels in the hand, and pictures a second with the Medium cat on the iPhone (the user)
-- [ ] Step 2, the data: who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there
+- [ ] Step 2, the data: who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there. **For trains (the user, 2026-12-31):** whoever is merged counts as one carriage, whatever he is made of, and has places in front and behind for the next one. Each only asks his own neighbours, not everybody as now, so a train can be as long as the phone can draw
 - [ ] Step 3, the skin. Known: the cats' stripes smear close up, as the dog's spots did; the cats are hollow where they are cut open (the dog is filled), a bit of the dog's mouth can show, smudges at the line, arms cut at the waist from above
 - [ ] The reactions
 - [ ] The hug (face to face)
 - [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. **Decided (the user, 2026-12-31): all parts are alive, and any part fits anywhere (mix and match).** The parts roam freely in the drawer too
-- [ ] More than one of the same, more than three
+- [ ] More than five, and more than three in one (with step 2)
 - [ ] Into Character Merger
 
 ## Taur
