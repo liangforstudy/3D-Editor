@@ -140,7 +140,7 @@ The user, 2026-12-31: any direction, three characters, a slider for each join an
 ```
 ANY=1 node --max-old-space-size=5500 tools/catdog/open/bake.mjs   # -> out/any/raw-*.json. Needs out/page/cat-dog-full.json with the newest heads
 node --max-old-space-size=5000 tools/catdog/any/shape.mjs         # -> out/any/<who>.json
-node tools/catdog/any/page.mjs                                    # -> out/playground/: copy to experiments/merge-playground/ on main
+node tools/catdog/any/page.mjs                                    # -> out/playground/: copy to experiments/merge-playground/ on main (with debug/, which opens ?debug)
 node tools/catdog/any/look.mjs a.jpg "x0=-.6,x1=.6,s1=50"         # moments side by side; its first lines say how
 node tools/catdog/any/check.mjs [folder]                          # real drags: the drawer, tables, sliders, from above, back again
 ```
