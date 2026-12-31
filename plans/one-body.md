@@ -78,25 +78,24 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] The cat's new shoulders (no dip with his arms out), and he stands straight as in the user's side view, on this page only (the user, 2026-12-30)
 - [ ] The new heads and the cat's shoulders on Character Merger itself: every pair and the turntables have to be built again together
 
-## Rewrite: any direction, any number (asked by the user 2026-12-31, to be agreed)
-**The user:** "make it so that I can decide the direction by turning and repositioning them using tables? And with multi character support?" and "Or need a rewrite first".
+## Rewrite: the Merge playground (agreed with the user, 2026-12-31: "it's a merge playground!")
+**Built 2026-12-31:** [Merge playground](https://liangforstudy.github.io/3D-Editor/experiments/merge-playground/), code in `tools/catdog/any/`, notes in `tools/catdog/README.md`, "The Merge playground", both on `merging-characters`. The Join test stays as it is, to compare with.
 
-**Why a rewrite.** The join itself (`join.js`) only asks where the other one's parts are, and could do any angle. What stands in the way is the skin: it was made for Mix, as one fixed pair, cat on the left and dog on the right, each in two halves that share numbers for "how far merged". So there can't be a third one, two cats, or a pair that isn't built beforehand, and one who turns is a trick at the end.
+**Decided by the user:**
+- Three characters: Thin cat, Dalmatian, Medium cat. One slider for each join, and one that moves them all.
+- Tables turn them, and how they stand decides the direction. Also **from above**: at half and half the top half is one, the bottom half the other.
+- Merged, a slider or a swipe up and down **reveals** one side. The line follows how they merged.
+- **A real 3D wooden drawer** on the left that works like a menu: characters are dragged out into the world and back in. The scene starts empty and asks to open the drawer. **No labels, those are for debugging only.** The toys react to the drawer being pulled.
+- They should seem alive and react to how they are merged. All four, **once the system is right**: watching who comes closer; how fast you go; which side touches; after the merge (looking at their new half, dizzy from wild scrubbing).
 
-**Kept:** the rule for joining, the blocks (`blocks.mjs`), the poses, the shared arm paths, the slider, the checks.
-
-**New:**
-1. **One character = one file:** his whole skin, bones and blocks, made on his own. No pairs.
-2. **A place and an angle for each,** from his turntable. Drag the table to move him, turn its rim to turn him.
-3. **The direction comes from how they stand:** each side facing the other (front, back, left, right) decides pose and way of joining. The six buttons become shortcuts that put the tables in place. In between, the nearest one, or no pose at all: to be tried.
-4. **Joins as a list:** each join is between two characters and has its own plane and slider. One character can be in several joins, which a train needs, and the taur after it.
-5. **Mix's look at half and half** has to come out the same as now, side by side. That is the hard part, as Mix's halves are where it comes from now.
-
-**Order, each on a test page of its own:** a. one character alone, looking the same as now. b. two, with today's six ways, checked against today's pictures. c. turntables that turn and move. d. three characters. The Join test stays as it is until b is as good.
-
-**Not known:** pictures a second with three or more on the iPhone. Every point asks every character he touches, so each one more costs more.
-
-**To ask the user:** three at once, or first two and then a third onto the result? One slider for all, or one for each join?
+- [x] One character = one file; any direction; from above; three at once; tables; reveal; the drawer
+- [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
+- [ ] Rough: feet can come loose at half and half front to back; the third one cuts the middle one's leg when all three stand in a row; when cut open, a bit of the dog's mouth can show
+- [ ] The reactions
+- [ ] The hug (face to face)
+- [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. To ask: does any part fit any socket (an arm where a head goes), and do assembled ones come alive?
+- [ ] More than one of the same, more than three
+- [ ] Into Character Merger
 
 ## Taur
 What the hooks can't do yet, and need first:

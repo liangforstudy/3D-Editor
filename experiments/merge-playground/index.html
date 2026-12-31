@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Merge playground</title>
+<meta name="description" content="Take characters out of the drawer, stand them where you like and merge them from any side.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--acc:#d6e24a}*{box-sizing:border-box;min-width:0;touch-action:manipulation}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}body{background:#3a4249;color:#fff;font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
+#stage{position:fixed;inset:0;height:100svh}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:pre-line}#bar{width:160px;height:6px;border-radius:3px;background:#0005;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#sliders{position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));width:min(480px,calc(100% - 84px));display:grid;gap:4px;transition:opacity .25s,transform .25s}#sliders.away{opacity:0;transform:translateY(20px);pointer-events:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pair.all{margin-top:4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;touch-action:none;cursor:pointer}
+input::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:var(--t);box-shadow:inset 0 1px 3px #0008,0 1px 0 #fff2}input::-moz-range-track{height:12px;border-radius:6px;background:var(--t);box-shadow:inset 0 1px 3px #0008}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9ad,#c79a45 45%,#7d5a1f);box-shadow:0 2px 6px #0009}input::-moz-range-thumb{width:30px;height:30px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9ad,#c79a45 45%,#7d5a1f);box-shadow:0 2px 6px #0009}
+.all input::-webkit-slider-runnable-track{height:18px;border-radius:9px}.all input::-webkit-slider-thumb{width:36px;height:36px}.all input::-moz-range-track{height:18px;border-radius:9px}
+input:disabled{opacity:.3}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#debug{position:absolute;right:10px;top:10px;background:#1d2226cc;border-radius:10px;padding:6px 12px;font-size:13px;white-space:pre-line;font-variant-numeric:tabular-nums;pointer-events:none}
+</style></head><body>
+<div id="stage"><canvas id="cv" tabindex="0" role="img" aria-label="An empty room with a wooden drawer on the left. Pull it open, drag a character out and drop it in the room. Drag a body to move it, its turntable to turn it."></canvas>
+<div id="msg" role="status" aria-label="Loading"><div id="bar"><i></i></div></div><div id="sliders" class="away"></div><div id="debug" hidden></div></div>
+<script type="module">
+// The room: the only renderer, scene, camera, lights, floor and big turntable of the page (step 2 of plans/one-room.md on main). It knows nothing about cats.
+// Who stands in it is a `set`: a group of models that somebody else moves. One set is shown at a time: the characters on the turntables (open/open.html), the whole bodies that merge (full/scene.js) or the merged body of Mix (bodies/halves.js).
+// To draw: set the light, the turntable, the camera and the models, then `show(set)` and `draw()`.
+
+// A lighting profile (the user, 2026-12-29: one room with two of them). One more entry is one more button in Mix. Colours, and
+// sun: colour, strength, the height it shines at. at: where it stands when the camera has gone round by `a` and tilted by `t`. rim: strength, the light from behind. sky: from above, from below, strength. fog: where it begins and ends. wide: the size of the floor.
+// shadow: how high and low they reach, two numbers against stripes on the skin, and how soft their edge is
+const round=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,-x*Math.sin(a)+z*Math.cos(a)], LIGHTS={
+ dark:{name:'Dark',bg:0x3a4249,floor:0x4a545c,sun:[0xfff4e6,2.7,.85],at:a=>round([-2.6,3.6,3],a-.1),rim:.7,sky:[0xeaf2ff,0x5a5049,1.05],fog:[11,22],wide:1,shadow:{top:1.6,bottom:-1.4,bias:-.0006,normalBias:.01,radius:4}},
+ light:{name:'Light',bg:0x59636b,floor:0x7a848c,sun:[0xffffff,2.2,.8],at:(a,t)=>round([-1.5,3.2+2*Math.sin(t),2*Math.cos(t)],a),rim:0,sky:[0xffffff,0x8a8580,1.3],fog:[60,120],wide:.25,shadow:{top:1.8,bottom:-1.2,bias:0,normalBias:.012,radius:1}}};
+// Where the camera is: az and el turn and tilt it round a point `y` up, `di` away
+const SHOTS={choose:{az:.1,el:.06,di:5.9,y:.92},merge:{az:.1,el:.06,di:5.9,y:.92},mix:{az:0,el:.12,di:4.8,y:.95}};
+
+// `keep`: the picture can still be read later, for scripts that copy it
+const STAGE=(T,canvas,{w=1,h=1,ratio=1,keep=false}={})=>{
+ const V=(x,y,z)=>new T.Vector3(x,y,z), mix=(a,b,t)=>a+(b-a)*t, FOV=26, C=c=>new T.Color(c);
+ const rd=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:keep}), sc=new T.Scene(), cam=new T.PerspectiveCamera(FOV,w/h,.1,40); rd.shadowMap.enabled=true; rd.shadowMap.type=T.PCFShadowMap; sc.background=C(0); sc.fog=new T.Fog(0,1,2);
+ const sun=new T.DirectionalLight(), rim=new T.DirectionalLight(0xbcd4ff), sky=new T.HemisphereLight(); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{near:.5,far:10}); sc.add(sun,sun.target,rim,sky);
+ const wood=new T.MeshStandardMaterial({color:0x6b4a33,roughness:.75}), disc=r=>{ const m=new T.Mesh(new T.CylinderGeometry(r,r+.03,.05,96),wood); m.position.y=-.025; m.receiveShadow=true; return m; };
+ const floor=new T.Mesh(new T.CircleGeometry(16,64),new T.MeshStandardMaterial({roughness:1})), board=disc(1.2); floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; board.visible=false; sc.add(floor,board);
+
+/* ---------- light: profile `a`, or `k` of the way from it to `b`. az, el: where the camera is, as the lights go round with it. reach: how far to each side shadows fall ---------- */
+ const inks=Object.fromEntries(Object.entries(LIGHTS).map(([k,l])=>[k,{bg:C(l.bg),floor:C(l.floor),sun:C(l.sun[0]),sky:C(l.sky[0]),low:C(l.sky[1])}]));
+ const light=(a,b=a,k=0,{az=.1,el=.06,reach=1.7}={})=>{ const A=LIGHTS[a], B=LIGHTS[b], tint=(t,n)=>t.lerpColors(inks[a][n],inks[b][n],k), by=f=>mix(f(A),f(B),k); tint(sun.color,'sun'); tint(sky.color,'sky'); tint(sky.groundColor,'low'); tint(sc.background,'bg'); tint(sc.fog.color,'bg'); tint(floor.material.color,'floor');
+  sun.position.copy(V(...A.at(az,el)).lerp(V(...B.at(az,el)),k)); sun.target.position.set(0,by(l=>l.sun[2]),0); rim.position.set(...round([2.4,2.6,-3.4],az-.1)); sun.intensity=by(l=>l.sun[1]); rim.intensity=by(l=>l.rim); sky.intensity=by(l=>l.sky[2]); sc.fog.near=by(l=>l.fog[0]); sc.fog.far=by(l=>l.fog[1]); floor.scale.setScalar(by(l=>l.wide));
+  const s=sun.shadow, c=s.camera, top=by(l=>l.shadow.top), bottom=by(l=>l.shadow.bottom); for(const n of ['bias','normalBias','radius']) s[n]=by(l=>l.shadow[n]); if(c.right!==reach||c.top!==top||c.bottom!==bottom){ Object.assign(c,{left:-reach,right:reach,top,bottom}); c.updateProjectionMatrix(); } };
+ // The big turntable, 1 there, 0 gone: it sinks as the floor comes up to the top of it, where the feet are. seen: the camera is above the floor
+ const table=(k,seen=true)=>{ floor.position.y=mix(0,-.052,k); board.position.y=-.025-.02*(1-k); board.scale.set(1,1,1); floor.visible=seen; board.visible=seen&&k>0; };
+
+ /* ---------- the camera ----------
+    A window that is taller than wide shows as much from side to side as a square one. */
+ const fov=aspect=>2*Math.atan(Math.tan(FOV/2*Math.PI/180)*Math.max(1,1.05/aspect))*180/Math.PI;
+ const stand=(az,el,di,y,x=0)=>{ const c=Math.cos(el)*di; cam.position.set(Math.sin(az)*c+x,y+Math.sin(el)*di,Math.cos(az)*c); cam.lookAt(x,y,0); };
+ // The room as it is during a merge, seen from `orbit`. way: on the way to Mix, whose picture is another one: {k: 0 here, 1 there; W,H: the window; to:{x,y,w,h}: where that picture is in it; up, small: how far this one is moved up and its size, to make room for words; light, table: the room there, a profile and 1 or 0}, in CSS pixels.
+ const aim=(orbit,way,aspect,x=0)=>{ const Q=way, k=Q?Q.k:0, M=SHOTS.mix, z=Q?.to, near=Math.atan2(Math.sin(orbit.az),Math.cos(orbit.az)), az=mix(near,M.az,k), el=mix(orbit.el,M.el,k), di=mix(orbit.di,z?M.di*Math.max(1,.98*z.h/z.w):orbit.di,k), y=mix(orbit.y,M.y,k); cam.clearViewOffset();
+  if(Q){ const f0=Q.H/2/Math.tan(fov(aspect)*Math.PI/360)*(Q.small||1), f1=z.h/2/Math.tan(FOV/2*Math.PI/180), f=Math.exp(mix(Math.log(f0),Math.log(f1),k)); cam.aspect=Q.W/Q.H; cam.fov=2*Math.atan(Q.H/2/f)*180/Math.PI; cam.setViewOffset(Q.W,Q.H,Q.W/2-mix(Q.W/2,z.x+z.w/2,k),Q.H/2-mix(Q.H/2-Q.up,z.y+z.h/2,k),Q.W,Q.H); } else { cam.aspect=aspect; cam.fov=fov(aspect); cam.updateProjectionMatrix(); }
+  light('dark',Q?.light||'dark',k,{az,el,reach:1.5}); table(1-k*(1-(Q?.table??1)),el>-.02); stand(az,el,di,y,x); };
+
+ /* ---------- the picture: how big, and which part of the window it is in (none: all of it) ---------- */
+ let W=0, H=0, R=0, part=null; const size=(w,h,r=1)=>{ if(w===W&&h===H&&r===R) return; W=w; H=h; R=r; rd.setPixelRatio(r+1e-7); rd.setSize(w,h,false); }; size(w,h,ratio);
+ const sets=new Set(), show=set=>{ for(const s of sets) s.visible=s===set; };
+ const stage={T,rd,sc,cam,sun,floor,board,disc,light,table,fov,stand,aim,size,show,again:null, // again: draws the last picture once more
+  add:set=>{ sets.add(set); set.visible=false; sc.add(set); return set; }, region:p=>{ part=p; },
+  draw:()=>{ if(part) rd.setViewport(part.x,H-part.y-part.h,part.w,part.h); else rd.setViewport(0,0,W,H); rd.render(sc,cam); },
+  // A copy of the last picture, to lie over the next one and fade: only for what can't be joined in one move
+  ghost:()=>{ stage.again?.(); const c=document.createElement('canvas'); c.width=rd.domElement.width; c.height=rd.domElement.height; c.getContext('2d').drawImage(rd.domElement,0,0); return c; },
+  // Hands a set to the graphics card while another one is on show, in small steps so that it doesn't stutter (GTX 1050): first its programs, in the background, then one mesh a frame, drawn into a corner. After each the real picture is drawn over it at once, so nobody sees it.
+  warm:async set=>{ const pause=()=>new Promise(r=>{ const t=setTimeout(r,120); requestAnimationFrame(()=>setTimeout(()=>{ clearTimeout(t); r(); })); }), M=[]; set.traverse(o=>{ if(o.isMesh&&o.visible) M.push(o); });
+   await rd.compileAsync(set,cam,sc).catch(()=>{}); await pause();
+   const own=M.filter(m=>m.castShadow&&m.customDepthMaterial); if(own.length){ const S=new T.Scene(), to=new T.WebGLRenderTarget(4,4); for(const l of [sun,rim,sky]) S.add(l.clone()); for(const m of own) S.add(new T.Mesh(m.geometry,m.customDepthMaterial)); rd.setRenderTarget(to); const done=rd.compileAsync(S,cam).catch(()=>{}); rd.setRenderTarget(null); await done; to.dispose(); await pause(); }
+   for(const m of M){ if(!sets.has(set)) return; const was=[...sets].map(s=>[s,s.visible]), seen=M.map(x=>x.visible); show(set); for(const x of M) x.visible=x===m; rd.setViewport(0,0,4,4); rd.render(sc,cam); M.forEach((x,i)=>{ x.visible=seen[i]; }); for(const [s,v] of was) s.visible=v; stage.again?.(); await pause(); } },
+  // Lets go of a set for good, here and on the graphics card. The room stays
+  free:set=>{ sets.delete(set); sc.remove(set); set.traverse(o=>{ const g=o.geometry; if(!g) return; g.dispose(); for(const a of [g.index,...Object.values(g.attributes)]) if(a) a.array=new a.array.constructor(0); for(const m of [o.material,o.customDepthMaterial]) m?.dispose(); if(o.isInstancedMesh) o.dispose(); }); }};
+ light('dark'); return stage; };
+
+// How the characters on the turntables move: breathing, the idles for a character selection screen, and getting dizzy (the user, 2026-12-29).
+// No three.js in here. A character is his joints J (from bake.mjs), a pose is a list of numbers (SLOT), and `solve` turns it into one matrix per bone. The pose `rest` gives matrices that change nothing: he stands exactly as in the first moment of the merge.
+// x: his left, y: up, z: forwards. Angles in degrees: [pitch: bends forwards, yaw: turns to his left, roll: leans to his right].
+// A NEW ANIMATION: one more entry in CLIPS. `f` gets the breathing pose p and changes it; easing in and out is done outside. The buttons in the Tune tab follow by themselves.
+const BONES=['hips','spine','chest','neck','head','eyeL','eyeR','earL','earR','tipL','tipR','armL','armR','foreL','foreR','handL','handR','curlL','curlR','legL','legR','shinL','shinR','hockL','hockR','toesL','toesR','tail1','tail2','tail3','tail4','tail5','tail6','capL','capR','delL','delR','uppL','uppR'];
+const MOVES=(()=>{
+const AT=Object.fromEntries(BONES.map((b,i)=>[b,i])), RAD=Math.PI/180, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), sm=x=>{ x=clamp(x); return x*x*(3-2*x); }, mix=(a,b,t)=>a+(b-a)*t;
+// a value over time: [second, value], eased between them
+const K=(t,...k)=>{ if(t<=k[0][0]) return k[0][1]; for(let i=1;i<k.length;i++) if(t<k[i][0]) return mix(k[i-1][1],k[i][1],sm((t-k[i-1][0])/(k[i][0]-k[i-1][0]))); return k[k.length-1][1]; }, bump=(t,a,b)=>t<=a||t>=b?0:Math.sin((t-a)/(b-a)*Math.PI);
+
+/* ---------- small maths: a vector is [x,y,z], a turn nine numbers in rows, a movement {r,t} ---------- */
+const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k], sub=(a,b)=>add(a,b,-1), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len=a=>Math.hypot(a[0],a[1],a[2]), unit=a=>{ const l=len(a)||1; return [a[0]/l,a[1]/l,a[2]/l]; }, cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const ID=[1,0,0,0,1,0,0,0,1], mul=(a,b)=>{ const r=[]; for(let i=0;i<3;i++) for(let j=0;j<3;j++) r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]); return r; }, turnV=(r,v)=>[r[0]*v[0]+r[1]*v[1]+r[2]*v[2],r[3]*v[0]+r[4]*v[1]+r[5]*v[2],r[6]*v[0]+r[7]*v[1]+r[8]*v[2]], flip=r=>[r[0],r[3],r[6],r[1],r[4],r[7],r[2],r[5],r[8]];
+const axis=(u,a)=>{ const c=Math.cos(a), s=Math.sin(a), k=1-c, [x,y,z]=u; return [c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k]; };
+const euler=(p,y,r)=>mul(axis([0,1,0],y*RAD),mul(axis([1,0,0],p*RAD),axis([0,0,1],r*RAD))), on=(m,v)=>add(turnV(m.r,v),m.t), then=(a,b)=>({r:mul(a.r,b.r),t:on(a,b.t)}), about=(j,r)=>({r,t:sub(j,turnV(r,j))}), from=(a,b,r)=>({r,t:sub(b,turnV(r,a))}); // from: point a goes to b, turned by r
+const basis=(y,z)=>{ y=unit(y); z=add(z,y,-dot(z,y)); if(len(z)<1e-4) z=cross(y,[1,0,.2]); z=unit(z); const x=cross(y,z); return [x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]]; }, swing=(y0,z0,y1,z1)=>mul(basis(y1,z1),flip(basis(y0,z0)));
+// part of a turn, k 0 nothing, 1 all of it; and the shortest turn from one direction to another
+const part=(r,k)=>{ const w0=1+r[0]+r[4]+r[8]; let q; if(w0>.2) q=[w0,r[7]-r[5],r[2]-r[6],r[3]-r[1]]; else if(r[0]>r[4]&&r[0]>r[8]) q=[r[7]-r[5],1+r[0]-r[4]-r[8],r[1]+r[3],r[2]+r[6]]; else if(r[4]>r[8]) q=[r[2]-r[6],r[1]+r[3],1-r[0]+r[4]-r[8],r[5]+r[7]]; else q=[r[3]-r[1],r[2]+r[6],r[5]+r[7],1-r[0]-r[4]+r[8]]; const f=q[0]<0?-1:1, v=[q[1]*f,q[2]*f,q[3]*f], l=len(v); return l<1e-9?ID:axis([v[0]/l,v[1]/l,v[2]/l],2*Math.atan2(l,q[0]*f)*k); }, turnTo=(a,b)=>{ const c=cross(a,b), l=len(c); return l<1e-9?ID:axis([c[0]/l,c[1]/l,c[2]/l],Math.atan2(l,dot(a,b))); };
+const reach=(S,E,l1,l2,pole)=>{ let d=sub(E,S); const n=clamp(len(d),Math.abs(l1-l2)+.02,(l1+l2)*.9995); d=unit(d); const x=(l1*l1-l2*l2+n*n)/2/n, side=unit(add(pole,d,-dot(pole,d))); return [add(add(S,d,x),side,Math.sqrt(Math.max(0,l1*l1-x*x))),add(S,d,n)]; };
+
+// Which way the elbow points, d: where the hand is. When the two nearly line up the answer used to flip from one side to the other in a single frame, and the whole arm with it. There it now swings round underneath instead.
+const elbow=(d,pole)=>{ const p=add(pole,d,-dot(pole,d)), k=1-sm(len(p)/.6); return k>0?add(p,unit(cross([0,.35,-1],d)),.45*k):p; };
+
+/* ---------- a pose ----------
+   hip: moved x y z (metres), then turned. arm: where the wrist is from the shoulder in arm lengths [outwards, up, forwards], where the elbow points, where the fingers point, where the palm faces, how curled the fingers are.
+   foot: moved x y z, heel up (degrees), turned outwards. ear: back, down, left then right. eye: how open, left and right. tail: lift, curl, to his left, and a wave (its sine and cosine, so that two poses can be mixed). */
+const SLOT={hip:6,spine:3,chest:3,neck:3,head:3,ear:4,eye:2,tail:5,breath:1,armL:13,armR:13,footL:5,footR:5}, SIZE=Object.values(SLOT).reduce((a,b)=>a+b), SIDES=[['L',1],['R',-1]];
+const pose=()=>{ const all=new Float64Array(SIZE), p={all}; let i=0; for(const k in SLOT){ p[k]=all.subarray(i,i+SLOT[k]); i+=SLOT[k]; } return p; }, blend=(p,q,w)=>{ if(w>0) for(let i=0;i<SIZE;i++) p.all[i]+=(q.all[i]-p.all[i])*w; return p; };
+// everything about one character that never changes
+const character=J=>{ const C={J,arm:{},leg:{},rest:pose(),tails:BONES.filter(b=>/^tail/.test(b)&&J[b])}; C.rest.eye.fill(1);
+ for(const [q,s] of SIDES){ const S=J['arm'+q], E=J['fore'+q], W=J['hand'+q], l1=len(sub(E,S)), l2=len(sub(W,E)), L=l1+l2, line=unit(sub(W,S)), pole=unit(add(sub(E,S),line,-dot(sub(E,S),line))), d=unit(sub(J['curl'+q],W)), n0=[-s,0,0], n=unit(add(n0,d,-dot(n0,d))); C.arm[q]={S,E,W,l1,l2,L,pole,d,n,hinge:cross(line,pole)}; const h=sub(W,S).map(x=>x/L), m=v=>[v[0]*s,v[1],v[2]]; C.rest['arm'+q].set([...m(h),...m(pole),...m(d),...m(n),0]);
+  const H=J['leg'+q], N=J['shin'+q], A=J['hock'+q], u=unit(sub(A,H)); C.leg[q]={H,N,A,T:J['toes'+q],l1:len(sub(N,H)),l2:len(sub(A,N)),pole:unit(add(sub(N,H),u,-dot(sub(N,H),u)))}; }
+ // a place on him, as he stands at rest, for a wrist
+ C.to=(q,p)=>{ const s=q==='L'?1:-1, a=C.arm[q]; return [(p[0]-a.S[0])*s/a.L,(p[1]-a.S[1])/a.L,(p[2]-a.S[2])/a.L]; }; C.top=Math.max(J.earL[1],J.tipL[1]); return C; };
+const still={r:ID,t:[0,0,0]};
+const solve=(C,p,out)=>{ const J=C.J, D={}, turn=(k,parent,r)=>D[k]=then(D[parent]||still,about(J[k],r)), e=a=>euler(a[0],a[1],a[2]);
+ D.hips=then({r:ID,t:[p.hip[0],p.hip[1],p.hip[2]]},about(J.hips,euler(p.hip[3],p.hip[4],p.hip[5]))); turn('spine','hips',e(p.spine)); turn('chest','spine',e(p.chest)); turn('neck','chest',e(p.neck)); turn('head','neck',e(p.head));
+ SIDES.forEach(([q,s],i)=>{ const o=p.eye[i], c=J['eye'+q]; D['eye'+q]=then(D.head,{r:[1,0,0,0,o,0,0,0,1],t:[0,c[1]*(1-o),0]}); const back=p.ear[i*2], down=p.ear[i*2+1]; turn('ear'+q,'head',euler(-back,0,-s*down)); D['tip'+q]=then(D['ear'+q],about(J['tip'+q],euler(-back*.6,0,-s*down*.6)));
+  // the arm, inside the chest
+  const a=C.arm[q], P=p['arm'+q], m=k=>[P[k]*s,P[k+1],P[k+2]], aim=unit(m(0)), pole=elbow(aim,m(3)), high=sm((aim[1]+.15)/1.05), S=add(a.S,[-s*.03*high,.1*high,0],a.L), /* a raised arm takes the shoulder up and in with it */ [E,W]=reach(S,add(S,m(0),a.L),a.l1,a.l2,pole), hinge=cross(aim,pole), up=swing(sub(a.E,a.S),a.hinge,sub(E,S),hinge); let low=swing(sub(a.W,a.E),a.hinge,sub(W,E),hinge); const hand=swing(a.d,a.n,m(6),m(9));
+  { // half of the hand's twist is taken by the forearm, or the wrist looks wrung out
+   const u=unit(sub(W,E)), R=mul(hand,flip(low)), x=basis(u,[.3,.2,1]), z=[x[2],x[5],x[8]], y=turnV(R,z), f=add(y,u,-dot(y,u)); if(len(f)>.05){ const w=Math.atan2(dot(cross(z,f),u),dot(z,f)); low=mul(axis(u,.5*w*(1-sm((Math.abs(w)-1.9)/1.2))),low); } /* none of it at half a circle, where left and right change places */ }
+  D['arm'+q]=then(D.chest,from(a.S,S,up)); // the shoulder's skin gets there in four small turns, so it stays round: half-way is the arm held out sideways, without the arm's own twist
+  { const e=unit(sub(E,S)), l0=unit(sub(a.E,a.S)), side=turnTo(l0,unit(add(add(l0,e),[s,0,.25],1-dot(l0,e)))), at=(k,R)=>then(D.chest,from(a.S,add(a.S,sub(S,a.S),k),R)); D['cap'+q]=at(.3,part(side,.5)); D['del'+q]=at(.6,side); D['upp'+q]=at(.85,mul(part(mul(up,flip(side)),.5),side)); } D['fore'+q]=then(D.chest,from(a.E,E,low)); D['hand'+q]=then(D.chest,from(a.W,W,hand)); D['curl'+q]=then(D['hand'+q],about(J['curl'+q],axis(unit(cross(a.d,a.n)),P[12]*1.5)));
+  // the leg: the foot stays where it is told, the knee follows
+  const l=C.leg[q], F=p['foot'+q], out=axis([0,1,0],F[4]*s*RAD), toes=from(l.T,add(l.T,[F[0],F[1],F[2]]),out), hock=then(toes,about(l.T,axis([1,0,0],F[3]*RAD))), H=on(D.hips,l.H), A=on(hock,l.A), way=turnV(axis([0,1,0],(F[4]*s+p.hip[4]*.5)*RAD),l.pole), [N,A1]=reach(H,A,l.l1,l.l2,way);
+  D['leg'+q]=from(l.H,H,swing(sub(l.N,l.H),l.pole,sub(N,H),way)); D['shin'+q]=from(l.N,N,swing(sub(l.A,l.N),l.pole,sub(A1,N),way)); D['hock'+q]=hock; D['toes'+q]=toes; });
+ // the tail: every bone turns on the one before it, sideways across its own direction
+ C.tails.forEach((k,i)=>{ const n=C.tails.length, next=J[C.tails[i+1]], d=unit(next?sub(next,J[k]):sub(J[k],J[C.tails[i-1]])), T=p.tail, side=T[2]/n*1.6+(T[3]*Math.cos(i*.75)-T[4]*Math.sin(i*.75))*(.35+i*.17), r=mul(axis(unit(cross(d,[1,0,0])),side*RAD),axis([1,0,0],((i?0:T[0]*.55)+(i===1?T[0]*.45:0)+T[1]*(i?1:.2)/n)*RAD)); D[k]=then(i?D[C.tails[i-1]]:D.hips,about(J[k],r)); });
+ const b=1+p.breath[0], c=J.chest; const wide=then(D.chest,{r:[b,0,0,0,1,0,0,0,1+p.breath[0]*2],t:[0,0,-c[2]*p.breath[0]*2]});
+ BONES.forEach((k,i)=>{ const m=k==='chest'?wide:D[k], o=i*16; if(!m){ out.set([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],o); return; } const r=m.r; out[o]=r[0]; out[o+1]=r[3]; out[o+2]=r[6]; out[o+3]=0; out[o+4]=r[1]; out[o+5]=r[4]; out[o+6]=r[7]; out[o+7]=0; out[o+8]=r[2]; out[o+9]=r[5]; out[o+10]=r[8]; out[o+11]=0; out[o+12]=m.t[0]; out[o+13]=m.t[1]; out[o+14]=m.t[2]; out[o+15]=1; });
+ return on(D.head,[0,C.top,J.head[2]]); }; // the top of his head, for the stars
+
+/* ---------- arms ---------- */
+const arm=(p,q,{h,e=[.35,0,-1],d,n,c=0},w=1)=>{ if(w<=0) return; const a=p['arm'+q], v=[...h,...unit(e),...unit(d),...unit(n),c]; for(let i=0;i<13;i++) a[i]+=(v[i]-a[i])*w; }, both=(p,f,w)=>SIDES.forEach(([q,s])=>arm(p,q,f(q,s),w)), nod=(a,...v)=>v.forEach((x,i)=>a[i]+=x);
+const wag=(p,size,at)=>{ p.tail[3]=size*Math.sin(at); p.tail[4]=size*Math.cos(at); }, lids=(p,o)=>{ p.eye[0]=Math.min(p.eye[0],o); p.eye[1]=Math.min(p.eye[1],o); };
+const HIPS=C=>(q,s)=>({h:C.to(q,[s*(Math.abs(C.J.legL[0])+.095),C.J.hips[1]+.1,C.J.hips[2]+.035]),e:[1,.05,-.55],d:[-.75,-.45,.5],n:[-.75,.1,-.6],c:.15});
+
+/* ---------- always: he breathes, looks about, blinks, shifts his weight, and his tail and ears are never quite still ---------- */
+const breathe=(C,T,p=pose())=>{ p.all.set(C.rest.all); const b=Math.sin(T*1.9), w=Math.sin(T*.47)+.35*Math.sin(T*1.13+1), look=Math.sin(T*.31+.6)+.6*Math.sin(T*.73), blink=T%3.7, twice=(T+1.4)%9.1, flick=(T+2)%5.3, f2=(T+.5)%7.7;
+ nod(p.hip,.011*w,-.004+.0035*b,0,0,0,-.9*w); nod(p.spine,0,0,.6*w); nod(p.chest,-.9*b,1.2*look,.5*w); p.breath[0]=.011*(1+b); nod(p.neck,.5*b,3*look,0); nod(p.head,.8*Math.sin(T*.9),6*look,1.6*Math.sin(T*.53));
+ lids(p,1-.93*Math.max(bump(blink,0,.17),bump(twice,.28,.44))); p.ear[0]+=16*bump(flick,0,.16)+11*bump(flick,.18,.32); p.ear[2]+=16*bump(f2,0,.16); wag(p,7+3*Math.sin(T*.4),T*1.7);
+ for(const [q,s] of SIDES){ p['arm'+q][0]+=.012*(1+b); p['arm'+q][2]+=.012*Math.sin(T*1.1+s); } return p; };
+
+/* ---------- while the turntable spins fast, and after ---------- */
+const spinning=(C,p,v)=>{ const w=sm((Math.abs(v)-1.8)/5), s0=Math.sign(v); if(w<=0) return p; both(p,(q,s)=>({h:[.84,-.02,.12+s*s0*.3],e:[.1,-.6,-.9],d:[.9,.12,s*s0*.4],n:[0,-1,.15],c:0}),w); nod(p.hip,0,-.035*w,0,4*w,0,0); nod(p.head,-9*w,-s0*14*w,0); p.eye[0]+=.1*w; p.eye[1]+=.1*w; for(const i of [1,3]) p.ear[i]+=-18*w; nod(p.tail,38*w,10*w,s0*30*w); for(const [q,s] of SIDES) nod(p['foot'+q],s*.035*w,0,0,0,8*w); return p; };
+// A foot that follows a drifting body in steps: [second he steps, where to]
+const step=(p,q,t,l)=>{ let x=0,y=0,lift=0; for(const [at,to,z=0] of l){ const u=(t-at)/.26; if(u<=0) break; const k=sm(u); x=mix(x,to,k); y=mix(y,z,k); if(u<1) lift=Math.sin(u*Math.PI); } nod(p['foot'+q],x,.05*lift,y,16*lift,0); };
+// A: how dizzy, 0 to 1. L: how long it lasts. He circles, staggers and flails, then shakes it off.
+const dizzy=(C,p,t,A,L)=>{ if(t<=0||t>=L) return p; const shake=L-1.05, e=sm(t/.25)*(1-sm((t-shake+.15)/.4)), g=A*e, f=1-.35*sm(t/shake), a=t*4.3, s=Math.sin(a), c=Math.cos(a), k=shake/3.4, D=.085*A*K(t,[0,0],[.45*k,1],[1.25*k,-1.05],[2.1*k,.75],[2.8*k,-.3],[shake,0]);
+ nod(p.hip,D+.03*g*s,-.05*g-.012*g*Math.abs(c),.032*g*c,5*g*c,9*g*Math.sin(a*.5),-6*g*s); nod(p.spine,7*g*c*f,0,5*g*s); nod(p.chest,8*g*Math.cos(a-.5)*f,6*g*s,8*g*Math.sin(a-.5)); nod(p.neck,9*g*Math.cos(a-.9),0,10*g*Math.sin(a-.9)); nod(p.head,(5+13*Math.cos(a-1.3))*g,8*g*Math.sin(a*.5),15*g*Math.sin(a-1.3));
+ both(p,(q,i)=>({h:[.72+.1*Math.sin(a*1.3+i),-.32+.22*Math.sin(a+i*1.4),.24+.18*Math.cos(a+i)],e:[.2,-.5,-1],d:[.8,.1+.45*Math.cos(a+i*1.4),.35],n:[0,-1,.25],c:.05}),g*.92);
+ step(p,'L',t,[[.1*k,.09*A,.02],[.95*k,-.03*A,.06*A],[1.75*k,.08*A,-.02],[2.65*k,-.01*A],[shake-.35,0]]); step(p,'R',t,[[.5*k,.035*A,-.03*A],[1.35*k,-.1*A,.02],[2.2*k,.02*A,.05*A],[2.95*k,-.03*A],[shake-.05,0]]);
+ const lid=.62+.22*Math.sin(t*2.7); p.eye[0]=mix(p.eye[0],Math.min(p.eye[0],lid),g); p.eye[1]=mix(p.eye[1],Math.min(p.eye[1],1.25-lid),g); nod(p.ear,14*g*c,22*g+8*g*s,14*g*s,22*g-8*g*s); p.tail[3]+=16*g*s; p.tail[4]+=16*g*c;
+ // he shakes his head clear
+ const h=bump(t,shake-.05,L-.1), v=Math.sin((t-shake)*24)*h*(.5+.5*A); nod(p.head,6*h,24*v,0); nod(p.neck,4*h,8*v,0); nod(p.chest,0,-5*v,0); nod(p.hip,0,-.02*h,0,0,0,0); nod(p.ear,0,-26*v,0,26*v); lids(p,1-.93*sm(h*2.2)); return p; };
+// how big the stars round his head are
+const stars=(t,A,L)=>t<=0||t>=L?0:sm(t/.35)*(1-sm((t-L+1.15)/.4))*sm(A*2.2);
+
+/* ---------- the animations: d is how long, in seconds ---------- */
+const SPUN=2.5, WOOZY=4.7, yawOf=t=>Math.PI*6*sm(t/SPUN); // three times round
+const CLIPS=[
+ {id:'dizzy',name:'Dizzy',d:SPUN+WOOZY-.3,ease:.01,yaw:yawOf,f:(p,t,C)=>{ spinning(C,p,(yawOf(t+.02)-yawOf(t-.02))/.04*sm((SPUN+.05-t)/.3)); dizzy(C,p,t-SPUN+.3,1,WOOZY); },stars:t=>stars(t-SPUN+.3,1,WOOZY)},
+ // on his toes with his fists up, two quick punches in the middle
+ {id:'ready',name:'Ready to fight',d:4.4,f:(p,t,C)=>{ const a=t*Math.PI*2*2.05, b=Math.abs(Math.sin(a/2)), j1=bump(t,1.75,2.1), j2=bump(t,2.1,2.55); nod(p.hip,.015*Math.sin(a/2),-.075+.035*b,0,6,-24+16*j2,0); nod(p.spine,5,4*j1,0); nod(p.chest,6,-6-14*j1+30*j2,0); nod(p.neck,-6,12+8*j1-20*j2,0); nod(p.head,-5,14,0); nod(p.footL,.03,.012*b,.1,10*b,4); nod(p.footR,-.035,.012*b,-.1,22+8*b,16); p.tail[0]+=30; wag(p,14,t*7); nod(p.ear,8,0,8,0);
+  arm(p,'L',{h:[mix(.06,.5,j1),mix(-.1,.1,j1),mix(.5,.84,j1)],e:[.45,-1,-.1],d:[mix(-.05,.55,j1),mix(.95,.1,j1),mix(.35,.85,j1)],n:[-1,mix(0,-.8,j1),.1],c:1}); arm(p,'R',{h:[mix(.02,.26,j2),mix(-.1,.1,j2),mix(.42,.95,j2)],e:[.45,-1,-.1],d:[mix(-.1,.25,j2),mix(.95,.1,j2),mix(.35,1,j2)],n:[-1,mix(0,-.8,j2),.1],c:1}); }},
+ // hands on his hips, chest out, tapping one foot; he looks to one side, then nods at you
+ {id:'proud',name:'Hands on hips',d:4.8,f:(p,t,C)=>{ both(p,HIPS(C)); const u=K(t,[.6,0],[1.1,1],[2.3,1],[2.8,0]), n=bump(t,3.05,3.45); nod(p.hip,.022,0,0,-2,0,-3); nod(p.spine,-4,0,3); nod(p.chest,-6,0,1); nod(p.neck,-2,10*u,0); nod(p.head,-5+15*n,22*u,-4*u); nod(p.footR,-.03,0,.05,0,14); if(t>.8&&t<3.4) p.footR[3]+=9*Math.max(0,Math.sin(t*9)); p.tail[0]+=24; p.tail[1]+=20; wag(p,16,t*2.6); }},
+ // up on his toes, arms up and a long yawn, then everything drops
+ {id:'stretch',name:'Big stretch',d:5,f:(p,t,C)=>{ const u=K(t,[.1,0],[1.3,1],[2.9,1],[3.4,0]), q=K(t,[1.2,0],[2,1],[2.9,1],[3.2,0]), drop=bump(t,3.05,4.5), hum=Math.sin(t*34)*.25*q; both(p,(k,s)=>({h:[mix(.6,.42,u),.82+.004*hum,mix(.2,.06,u)],e:[.45,0,-1],d:[-.45,1,-.12],n:[-.2,.2,1],c:.12}),u); nod(p.hip,0,.028*u-.035*drop,.018*q,-4*q+4*drop,0,3*q); nod(p.spine,-7*q+8*drop,0,-6*q); nod(p.chest,-9*q+9*drop+hum,0,-5*q); nod(p.neck,-7*q+6*drop,0,0); nod(p.head,-12*q+9*drop,0,5*q+hum); for(const k of 'LR') p['foot'+k][3]+=17*u; lids(p,1-.93*Math.max(q,K(t,[.6,0],[1.2,1],[3.3,1],[3.6,0]))); nod(p.ear,24*q,14*drop,24*q,14*drop); p.tail[0]+=55*u; p.tail[1]+=25*q; }},
+ // waves at you, up on one foot
+ {id:'wave',name:'Wave hello',d:3.4,f:(p,t,C)=>{ const v=Math.sin(t*12.5), h=.022*Math.abs(Math.sin(t*6.25)); nod(p.hip,-.02,-.012+h*.5,0,0,0,3); nod(p.spine,0,0,3); nod(p.chest,-2,0,4); nod(p.neck,0,0,-6); nod(p.head,-3,0,-9+2*v); arm(p,'L',{h:[.48+.06*v,.5,.3],e:[.8,-1,0],d:[.12+.55*v,1,.12],n:[0,-.1,1]}); arm(p,'R',{h:[.2,-.86,.2],e:[.5,0,-1],d:[.25,-1,.25],n:[-1,0,.2],c:.2}); nod(p.footL,.02,.004,.0,20,6); p.tail[0]+=35; wag(p,24,t*9); nod(p.ear,-4,-6,-4,-6); }},
+ // looks at his claws, turns the paw over, then looks up at you with one eye half shut
+ {id:'claws',name:'Claws',d:5.2,f:(p,t,C)=>{ const o=K(t,[1.9,0],[2.4,1]), up=K(t,[3.3,0],[3.7,1]), f=.3+.25*Math.sin(t*5)*(1-up); nod(p.hip,-.022,0,0,0,6,3); nod(p.spine,0,0,3); nod(p.chest,1,4,2); nod(p.neck,mix(7,0,up),mix(12,0,up),0); nod(p.head,mix(13,-3,up),mix(16,-2,up),mix(-5,7,up)); arm(p,'L',{h:[.1,mix(-.13,-.2,up),.55],e:[.8,-1,-.1],d:[-.3,1,mix(.25,.1,o)],n:[mix(-.3,-.1,o),mix(.2,-.1,o),mix(-1,1,o)],c:f}); arm(p,'R',HIPS(C)('R',-1)); p.eye[1]=mix(p.eye[1],Math.min(p.eye[1],.45),up); p.eye[0]=mix(p.eye[0],Math.min(p.eye[0],.8),up); nod(p.footL,.03,0,.04,0,10); p.tail[0]+=20; p.tail[1]+=30; wag(p,12,t*2.2); }},
+ // a jump with one fist up, for the one who is picked
+ {id:'picked',name:'Picked!',d:3,f:(p,t,C)=>{ const c=K(t,[.1,0],[.42,1],[.58,0]), a=clamp((t-.55)/.52), air=a>0&&a<1?4*a*(1-a):0, land=bump(t,1.05,1.5), up=K(t,[.36,0],[.78,1],[2.7,1],[3,.8]), pump=bump(t,1.55,1.85)+bump(t,1.95,2.25); nod(p.hip,0,-.13*c+.2*air-.09*land-.012,-.02*c-.012*land,14*c+9*land,0,0); nod(p.spine,9*c-4*up+5*land,0,0); nod(p.chest,8*c-7*up,-6*up,2*up); nod(p.neck,-10*c-4*up,0,0); nod(p.head,-9*c-7*up+8*land,0,5*up);
+  arm(p,'L',{h:[mix(.35,.24,up),mix(-.75,.87-.2*pump,up),mix(-.4,.2,up)],e:[1,mix(0,-.3,up),-1],d:[0,mix(-1,1,up),.1],n:[mix(-1,-.6,up),0,mix(0,.8,up)],c:1},Math.max(c,up)); arm(p,'R',{h:[.35,-.7,-.35],e:[1,0,-1],d:[.2,-1,-.3],n:[-1,0,0],c:.6},c); if(up) arm(p,'R',{h:[.16,-.42,.34],e:[.7,-.4,-1],d:[-.3,.3,1],n:[-1,.2,0],c:1},up); for(const [k,s] of SIDES){ nod(p['foot'+k],s*.03*Math.max(land,up*.6),.2*air+(k==='R'?.07*air:0),k==='R'?-.05*air:0,38*air,6*up); } nod(p.ear,22*air,-10*land,22*air,-10*land); p.tail[0]+=45*up; wag(p,20*up,t*8); }}];
+const byId=Object.fromEntries(CLIPS.map(c=>[c.id,c]));
+// breathing at time T with a clip, t seconds in, over it
+const clip=(C,T,c,t,p=breathe(C,T))=>{ if(!c||t<0||t>c.d) return p; const e=c.ease||.38, w=Math.min(sm(t/e),sm((c.d-t)/e)); const q=pose(); q.all.set(p.all); c.f(q,t,C); return blend(p,q,w); };
+return {CLIPS,byId,character,pose,blend,solve,breathe,clip,spinning,dizzy,stars,sm,clamp}; })();
+
+// The parts of a body, for joining: what moves together. The bones are those of ../open/moves.js.
+const PARTS=['hips','chest','neck','head','armL','foreL','handL','legL','shinL','hockL','toesL','armR','foreR','handR','legR','shinR','hockR','toesR','tail1','tail2'];
+const partOf=b=>{ if(/^(hips|spine)$/.test(b)) return 'hips'; if(/^(chest|cap)/.test(b)) return 'chest'; if(b==='neck') return b; if(/^(head|eye|ear|tip)/.test(b)) return 'head'; const t=b.match(/^tail(\d)/); if(t) return +t[1]<4?'tail1':'tail2'; return b.replace(/^(del|upp)/,'arm').replace(/^curl/,'hand'); };
+
+// The Merge playground's engine: any characters, any direction, any number of joins (the user, 2026-12-31). Notes: ../README.md, "The Merge playground".
+// Every character is whole and on his own (shape.mjs), has a place, an angle and a pose, and knows nothing of the others.
+// A join is between two sides, each one character or an earlier join. It has a direction, a distance and a plane; everybody is drawn on his own side of it only. The slider is the distance: the plane does the rest.
+// The rule is that of ../join/join.js: what is inside the other one is gone, near the plane both skins go to one surface, the colour changes there.
+// All numbers of a picture (bones, parts, planes) go to the graphics card in one small texture (`state`), a row for each character, so more characters need no other program.
+const ANY=({T,models,MOVES,PARTS,partOf,BONES,MAX=3})=>{
+ const NP=PARTS.length, NB=BONES.length, NX=32,NY=48,NZ=32, AX=5, AZ=Math.ceil(NP/AX), BASE=NB*3, STEP=8, WIDE=BASE+NP*STEP, JMAX=MAX-1, HC=.95, part=BONES.map(b=>PARTS.indexOf(partOf(b))), clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), sm=x=>{ x=clamp(x); return x*x*(3-2*x); }, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), P=n=>PARTS.indexOf(n);
+ const ROUND=PARTS.map(p=>/^(hips|chest)$/.test(p)?.11:/^(neck|leg)/.test(p)?.07:/^arm/.test(p)?.05:/^(fore|shin|head)/.test(p)?.035:.018), THICK=PARTS.map(p=>/^(hips|chest)$/.test(p)?.16:p==='neck'?.07:/^(leg|head)/.test(p)?.075:/^(arm|shin)/.test(p)?.045:/^fore/.test(p)?.035:.025);
+ const state=new Float32Array(WIDE*(MAX+1)*4), tex=new T.DataTexture(state,WIDE,MAX+1,T.RGBAFormat,T.FloatType); tex.needsUpdate=true;
+ const f=x=>x.toFixed(6), empty=(()=>{ const t=new T.Data3DTexture(new Uint16Array(1),1,1,1); t.format=T.RedFormat; t.type=T.HalfFloatType; t.needsUpdate=true; return t; })(), blocks=Array.from({length:MAX},()=>({value:empty}));
+ const GLSL=`uniform highp sampler2D aS; uniform highp sampler3D ${blocks.map((_,i)=>'aB'+i).join(',')}; uniform int aMe,aN; attribute vec4 skinIndex,skinWeight; attribute float kind; varying float aOver,aLine,aShiny; const int PB[${NB}]=int[${NB}](${part.join(',')});
+vec4 at(int c,int x){ return texelFetch(aS,ivec2(x,c),0); }
+vec4 pt(int c,int i,int k){ return at(c,${BASE}+i*${STEP}+k); }
+// join k: its plane (points from the first side to the second), and on which side everybody is: 1, -1, or 0 not in it
+vec4 plane(int k){ return at(${MAX},k*2); } float sideOf(int k,int c){ return at(${MAX},k*2+1)[c]; }
+float past(int k,int c,vec3 p){ vec4 g=plane(k); return (dot(g.xyz,p)-g.w)*sideOf(k,c); }
+float cell(int c,vec3 g){ ${blocks.map((_,i)=>`if(c==${i}) return texture(aB${i},g).r;`).join(' ')} return 1.; }
+// how much of part i of character c is gone at p, for all joins but \`not\`, which counts only if whole is false
+float less(int c,int i,vec3 p,int but){ vec4 x=pt(c,i,5); float r=0.; for(int k=0;k<${JMAX};k++) if(k!=but&&sideOf(k,c)!=0.){ float d=past(k,c,p); r=max(r,2.5*max(x[k]*max(0.,d),max(0.,d-x[k+2]))); } return r; }
+// how far the skin of the other side of join k is from p. s: of the nearest part: joined at the plane or not, how round a join is
+float his(int k,vec3 p,bool whole,out vec2 s){ float best=.3, mine=sideOf(k,aMe); s=vec2(0.,.03); for(int c=0;c<aN;c++){ if(c==aMe||sideOf(k,c)*mine>=0.) continue; for(int i=0;i<${NP};i++){ vec4 b=pt(c,i,6); if(distance(b.xyz,p)>b.w+.13) continue; vec4 v=vec4(p,1.); vec3 q=vec3(dot(pt(c,i,0),v),dot(pt(c,i,1),v),dot(pt(c,i,2),v)), lo=pt(c,i,3).xyz, hi=pt(c,i,4).xyz, e=clamp(q,lo,hi); float o=length(q-e); if(o>.13) continue; e=(e-lo)/(hi-lo); int ax=i%${AX}, az=i/${AX}; float d=cell(c,vec3((float(ax*${NX})+.5+e.x*${f(NX-1)})/${f(NX*AX)},(.5+e.y*${f(NY-1)})/${f(NY)},(float(az*${NZ})+.5+e.z*${f(NZ-1)})/${f(NZ*AZ)}))+o+less(c,i,p,whole?k:-1), h=clamp(.5+.5*(best-d)/.012,0.,1.); s=mix(s,vec2(pt(c,i,5)[k],pt(c,i,3).w),h); best=mix(best,d,h)-.012*h*(1.-h); } } return best; }
+vec3 up(int k,vec3 p,bool whole,float r){ const vec2 e=vec2(1.,-1.); vec2 x; return (e.xyy*his(k,p+e.xyy*r,whole,x)+e.yyx*his(k,p+e.yyx*r,whole,x)+e.yxy*his(k,p+e.yxy*r,whole,x)+e.xxx*his(k,p+e.xxx*r,whole,x))/(4.*r); }
+void anyWork(inout vec3 p,inout vec3 n){ vec4 v=vec4(p,1.); vec3 P=vec3(0.),N=vec3(0.); for(int t=0;t<4;t++){ float w=skinWeight[t]; if(w<=0.) continue; int b=int(skinIndex[t]+.5)*3; vec4 r0=at(aMe,b),r1=at(aMe,b+1),r2=at(aMe,b+2); P+=w*vec3(dot(r0,v),dot(r1,v),dot(r2,v)); N+=w*vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n)); }
+ p=P; n=normalize(N+1e-9); aOver=-1.; aLine=-1.; aShiny=mod(kind,2.);
+ for(int k=0;k<${JMAX};k++){ float mySide=sideOf(k,aMe); if(mySide==0.) continue; float mine=0.,kA=0.,thick=0.,off=0.; for(int t=0;t<4;t++){ float w=skinWeight[t]; if(w<=0.) continue; int i=PB[int(skinIndex[t]+.5)]; vec4 x=pt(aMe,i,5); mine+=w*x[k]; off+=w*x[k+2]; kA+=w*pt(aMe,i,3).w; thick+=w*pt(aMe,i,4).w; }
+  vec3 g0=plane(k).xyz; float d0=past(k,aMe,p); aLine=max(aLine,max(mix(-.05,d0,mine),d0-off)); if(aLine>.12) return; if(plane(k).w>90.) continue;
+  #ifdef DEPTH
+  if(mine>.5&&d0>0.) p-=g0*mySide*d0; continue;
+  #else
+  float wide=.02+.9*kA; vec2 s; vec3 m=vec3(0.);
+  if(mine>.5&&d0>-wide&&d0<.06){ float b=his(k,p,true,s); if(b<.12){ vec3 gB=up(k,p,true,.004+.14*kA); float c=dot(n,normalize(gB+1e-6)), near=1.-smoothstep(0.,1.,-d0/wide), r=min(kA,s.y)*max(0.,1.-c*c), same=smoothstep(0.,1.,(c+.1)/.6)*(1.-smoothstep(0.,1.,(abs(b)-.4*wide)/(.6*wide))), e=exp(-b*b/(r*r+1e-6)), h=.5*b*same-.25*r*e; vec3 g=.5*(n+gB); m=-g*h/max(.2,dot(g,g)); m-=g0*dot(g0,m); float l=length(m), most=.012+.5*kA; if(l>most) m*=most/l; m*=near; n=normalize(mix(n,g,near*max(same,e))+1e-6); } }
+  else { float b=his(k,p,false,s); if(b<.12){ vec3 gB=up(k,p,false,.004+.1*kA); float c=dot(n,normalize(gB+1e-6)), on=1.-mine*s.x, r=max(.004,min(kA,s.y)*max(1.-c*c,c>0.?.2:0.))*on, h=clamp(.5+.5*b/max(r,.002),0.,1.), q=b*(1.-h)-r*h*(1.-h); vec3 g=n*h+gB*(1.-h); m=-g*q/max(.25,dot(g,g)); float l=length(m), most=.02+.4*r; if(l>most) m*=most/l; m*=on; n=normalize(mix(n,g,smoothstep(0.,.35,1.-h)*on)+1e-6); aOver=max(aOver,mix(-b,-1.,mine*s.x)); } }
+  p+=m; aLine=max(aLine,mix(-.05,past(k,aMe,p),mine));
+  #endif
+ } }
+`;
+ const chars=models.map((m,ci)=>{ const g=new T.BufferGeometry(); g.setIndex(new T.BufferAttribute(m.F,1)); g.setAttribute('position',new T.BufferAttribute(m.P,3)); g.setAttribute('normal',new T.BufferAttribute(m.N,3,true)); g.setAttribute('color',new T.BufferAttribute(m.C,3,true)); g.setAttribute('kind',new T.BufferAttribute(m.S,1)); g.setAttribute('skinIndex',new T.BufferAttribute(m.J,4)); g.setAttribute('skinWeight',new T.BufferAttribute(m.W,4,true));
+  const half=T.DataUtils.toHalfFloat, W=NX*AX, D=NZ*AZ, a=new Uint16Array(W*NY*D); for(let p=0;p<NP;p++) for(let z=0;z<NZ;z++) for(let y=0;y<NY;y++) for(let x=0;x<NX;x++) a[(p%AX)*NX+x+W*(y+NY*((p/AX|0)*NZ+z))]=half(m.D[p*NX*NY*NZ+x+NX*(y+NY*z)]/20000); const t=new T.Data3DTexture(a,W,NY,D); t.format=T.RedFormat; t.type=T.HalfFloatType; t.minFilter=t.magFilter=T.LinearFilter; t.unpackAlignment=1; t.needsUpdate=true; blocks[ci].value=t;
+  const own={aMe:{value:ci}}, all={aS:{value:tex},aN:{value:models.length},...Object.fromEntries(blocks.map((b,i)=>['aB'+i,b]))}, hook=(mat,depth)=>{ mat.customProgramCacheKey=()=>'any '+depth; mat.onBeforeCompile=s=>{ Object.assign(s.uniforms,all,own); s.vertexShader=(depth?'#define DEPTH\n':'')+s.vertexShader.replace('#include <common>','#include <common>\n'+GLSL).replace('#include <beginnormal_vertex>',depth?'':'vec3 aP=position,objectNormal=normal; anyWork(aP,objectNormal);').replace('#include <begin_vertex>',depth?'vec3 aP=position,aNo=vec3(0.,1.,0.); anyWork(aP,aNo); vec3 transformed=aP;':'vec3 transformed=aP;');
+   s.fragmentShader='varying float aOver,aLine,aShiny;\n'+s.fragmentShader.replace('void main() {','void main() { if(aOver>.0035||aLine>'+(depth?'.03':'.0006')+') discard;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.35,aShiny);'); }; return mat; };
+  // lift: a matrix instead of his place and angle, while he is in the drawer or in the air
+  const mesh=new T.Mesh(g,hook(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),false)); mesh.customDepthMaterial=hook(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide}),true); mesh.castShadow=mesh.receiveShadow=true; mesh.frustumCulled=false;
+  // at: where he stands (the middle of his body, HC above his feet), yaw: how far he has turned
+  return {ci,who:m.who,name:m.name,mesh,at:V(0,HC,0),yaw:0,face:0,sway:0,on:false,lift:null,C:MOVES.character(m.j),J:m.j,box:m.box,far:m.far,mats:new Float32Array(NB*16),world:BONES.map(()=>new T.Matrix4()),T:ci*7.3,arms:{L:0,R:0}}; });
+
+ /* ---------- joins: a tree. {a,b: a character's number, or {j: number of an earlier join}, n: from a to b, c: the middle, d: how far apart, reveal: -1 all of a ... 1 all of b} ---------- */
+ const joins=[], members=x=>typeof x==='number'?[x]:[...members(joins[x.j].a),...members(joins[x.j].b)], centre=(x,out=V())=>typeof x==='number'?out.copy(chars[x].at):joins[x.j].above?out.copy(joins[x.j].c).setY(HC):out.copy(joins[x.j].c), /* of two above each other: of the lower one, who stands on the floor */ put=(x,p)=>{ if(typeof x==='number'){ chars[x].at.copy(p); return; } const j=joins[x.j]; j.c.copy(p); if(j.above) j.c.y+=Math.max(0,dist(j))/2; place(j); };
+ // half and half: how far apart the two then are. From above they are in one place, cut at the waist. Reveal brings them together, so that one line can run through both
+ // row: three in one line. The third stays a little further off, or there is nothing left of the one in the middle
+ const row=j=>Math.max(0,...[j.a,j.b].filter(x=>typeof x==='object').map(x=>{ const i=joins[x.j]; return i.above?0:sm((Math.abs(i.n.dot(j.n))-.6)/.3)*sm((.5-Math.abs(i.d))/.3); }));
+ // (side by side closer than front and back: there the inner legs have to be gone, here the feet have to stay whole)
+ const mid=j=>(1-Math.abs(j.n.y))*(.12-.04*(j.live.beside??1)+.16*row(j)), dist=j=>j.d<mid(j)+.001&&j.d>=0?j.d*(1-Math.abs(j.reveal)):j.d;
+ const place=j=>{ const d=dist(j)/2; put(j.a,j.c.clone().addScaledVector(j.n,-d)); put(j.b,j.c.clone().addScaledVector(j.n,d)); };
+ // where they stand now decides the direction
+ const aim=j=>{ const a=centre(j.a), b=centre(j.b), n=b.sub(a), d=n.length(); if(d>1e-3) j.n.copy(n.divideScalar(d)); j.d=d; j.c.copy(a).addScaledVector(j.n,d/2); };
+ const join=(a,b)=>{ const j={a,b,n:V(1),c:V(),d:2,reveal:0,on:true,live:{}}; joins.push(j); aim(j); return j; };
+ const local=(c,n)=>{ const s=Math.sin(-c.face), k=Math.cos(-c.face); return V(n.x*k+n.z*s,n.y,-n.x*s+n.z*k); };
+ // how far he reaches in direction n from his middle. which: which parts count
+ const q=V(), reach=(c,n,which)=>{ let m=-9; c.far.forEach((l,p)=>{ if(!which(PARTS[p])) return; for(const [b,x,y,z] of l) m=Math.max(m,q.set(x,y,z).applyMatrix4(c.world[b]).sub(c.at).dot(n)); }); return m; };
+
+ /* ---------- one picture ---------- */
+ const pose=(c,still)=>{ const p=still?(()=>{ const r=MOVES.pose(); r.all.set(c.C.rest.all); return r; })():MOVES.breathe(c.C,c.T); if(c.sway){ const k=c.sway; p.head[2]-=26*k; p.neck[2]-=14*k; p.chest[2]-=5*k; p.tail[2]+=60*k; for(const [q,s] of [['L',1],['R',-1]]){ p['arm'+q][0]+=.55*k*s; p['ear'][q==='L'?1:3]+=30*k*s; } } /* sway: loose in the drawer, -1 to 1 */ return p; };
+ const hold=(c,p,k,to,flat,w,n0)=>{ // n0: towards the other one. However close they are he never points backwards: what is past the line is gone anyway
+  // the arm on side k points at `to`, all the way out; its hand is flat against the other's, fingers up (flat 1), or in line with the arm
+  if(w<=0) return; const s=k==='L'?1:-1, A=c.C.arm[k], t=to.clone().sub(c.at).add(q.set(0,HC,0)), l=local(c,t), m=local(c,n0), raw=V(l.x-A.S[0],l.y-A.S[1],l.z-A.S[2]), go=raw.dot(m), dir=raw.addScaledVector(m,-go).multiplyScalar(clamp(go/.25)).addScaledVector(m,Math.max(go,.25)), far=dir.length(); dir.divideScalar(far); const out=clamp(far/A.L-.04,.72,.995), n=dir.clone(), up=V(0,1,0).addScaledVector(n,-n.y).normalize(), fing=dir.clone().lerp(up,flat).normalize(), palm=V(0,-1,0).lerp(n,flat).addScaledVector(fing,0).normalize(), v=[dir.x*s*out,dir.y*out,dir.z*out, .15,-1,-.35, fing.x*s,fing.y,fing.z, palm.x*s,palm.y,palm.z, 0], a=p['arm'+k]; for(let i=0;i<13;i++) a[i]+=(v[i]-a[i])*w; };
+ const update=(dt=0,{still=false}={})=>{ for(const c of chars) if(!still) c.T+=dt; const act=joins.filter(j=>j.on); for(const j of act) if(!members(j.a).length) continue;
+  // the last join places its two sides, and they place theirs
+  const inner=new Set(joins.flatMap(j=>[j.a,j.b]).filter(x=>typeof x==='object').map(x=>x.j)); joins.forEach((j,i)=>{ if(!inner.has(i)) place(j); });
+  // As they come together each turns to the nearest of his four sides (face: yaw and that turn), so that the cut runs along him or across him and leaves no slice of a leg
+  for(const c of chars) c.face=c.yaw; const done=new Set(); for(const j of joins){ const w=sm((.95-dist(j))/.55)*(1-Math.abs(j.n.y)); for(const [g,s] of [[j.a,1],[j.b,-1]]) for(const i of members(g)) if(!done.has(i)){ const c=chars[i]; if(w>0){ const a=Math.atan2(j.n.x*s,j.n.z*s)-c.yaw, off=a-Math.round(a/(Math.PI/2))*Math.PI/2; c.face=c.yaw+off*w; } if(typeof g==='number'&&joins.length) done.add(i); } }
+  // breathing goes together for those who are one
+  const poses=chars.map(c=>pose(c,still)), solve=c=>{ MOVES.solve(c.C,poses[c.ci],c.mats); const w=c.lift||new T.Matrix4().makeRotationY(c.face).setPosition(c.at.x,c.at.y-HC,c.at.z); for(let b=0;b<NB;b++) c.world[b].fromArray(c.mats,b*16).premultiply(w); };
+  for(const c of chars) c.hold=[]; const noArms=p=>!/^(arm|fore|hand|tail)/.test(p);
+  joins.forEach((j,ji)=>{ const A=members(j.a).map(i=>chars[i]), B=members(j.b).map(i=>chars[i]), n=j.n, back=n.clone().negate(), L=j.live, flat=1-Math.abs(n.y), d=dist(j); L.pairs=[]; L.d=d; L.beside=Math.min(...[...A,...B].map(c=>sm((Math.abs(local(c,n).x)-.4)/.4)));
+   const lean=c=>{ const l=local(c,A.includes(c)?n:back); return {l,front:l.z,side:l.x}; };
+   // standing side by side they lean apart a little once they are one, so that there is room for two heads
+   for(const c of [...A,...B]){ const {side}=lean(c), w=sm((.55-Math.abs(d))/.35)*(1-Math.abs(j.reveal))*flat*sm((Math.abs(side)-.5)/.4)*(d<0?sm(1+d/.3):1), s=Math.sign(side), p=poses[c.ci], r=4.2*w*s; p.spine[2]+=r; p.chest[2]+=r; p.neck[2]+=r; p.head[2]-=r*2.4; c.lean=w; }
+   // arms: whoever has the other one at his side or in front holds out that arm, if there is one to meet
+   if(flat>.6){ const arms=g=>g.flatMap(c=>{ const {l}=lean(c), y=c.face, S=k=>{ const s=c.C.arm[k].S; return V(s[0]*Math.cos(y)+s[2]*Math.sin(y),s[1]-HC,-s[0]*Math.sin(y)+s[2]*Math.cos(y)).add(c.at); }; return ['L','R'].filter(k=>l.z>.55||(k==='L'?1:-1)*l.x>.5).map(k=>({c,k,S:S(k)})); }), a=arms(A), b=arms(B), all=[]; for(const x of a) for(const y of b){ const g=y.S.clone().sub(x.S); g.addScaledVector(n,-g.dot(n)); all.push([g.length(),x,y]); } all.sort((x,y)=>x[0]-y[0]); const used=new Set(); for(const [g,x,y] of all) if(g<.4&&!used.has(x.c.ci+x.k)&&!used.has(y.c.ci+y.k)){ used.add(x.c.ci+x.k); used.add(y.c.ci+y.k); L.pairs.push([x,y]); } } });
+  chars.forEach(solve);
+  joins.forEach((j,ji)=>{ const A=members(j.a).map(i=>chars[i]), B=members(j.b).map(i=>chars[i]), n=j.n, back=n.clone().negate(), L=j.live, d=L.d, side=(g,m,which)=>Math.max(...g.map(c=>reach(c,m,which)+c.at.clone().sub(j.c).dot(m)+d/2)), bA=side(A,n,noArms), bB=side(B,back,noArms), sum=bA+bB;
+   let rA=bA, rB=bB, w=0; if(L.pairs.length){ const len=(x,m)=>{ const c=x.c.C.arm[x.k]; return x.S.clone().sub(j.c).dot(m)+d/2+c.L+.05; }, hA=Math.max(...L.pairs.map(p=>len(p[0],n))), hB=Math.max(...L.pairs.map(p=>len(p[1],back))), all=hA+hB; if(all>sum+.1){ const early=sm((d-sum)/.2); rA+=(hA-bA)*early; rB+=(hB-bB)*early; } w=sm((all+.45-d)/.35)*sm((d+.35)/.3); L.hands=all; }
+   const total=rA+rB; let s=(rA-rB)/2*clamp(d/Math.max(.05,total-(L.pairs.length?.12*sm((d-sum)/.2):0))); L.sum=sum; L.total=total;
+   // the line: in the middle, or as far to one side as it takes to show all of one of them
+   if(j.reveal){ const R=Math.max(side(A,n,()=>true),side(B,back,()=>true),side(A,back,()=>true),side(B,n,()=>true))+.06; s+=j.reveal*-R; }
+   L.w=j.c.dot(n)+s; L.gone=-2*Math.max(side(A,back,()=>true),side(B,n,()=>true))-.08;
+   for(const [x,y] of L.pairs){ const Q=x.S.clone().add(y.S).multiplyScalar(.5); Q.addScaledVector(n,L.w-Q.dot(n)); const f=sm((d-L.hands+.24)/.12); hold(x.c,poses[x.c.ci],x.k,Q,f,w,n); hold(y.c,poses[y.c.ci],y.k,Q,f,w,back); } });
+  chars.forEach(solve);
+  // to the graphics card
+  state.fill(0,MAX*WIDE*4); const inv=new T.Matrix4(), mid3=V(), box=V(); for(const c of chars){ const row=c.ci*WIDE*4; for(let b=0;b<NB;b++){ const e=c.world[b].elements; for(let r=0;r<3;r++) state.set([e[r],e[4+r],e[8+r],e[12+r]],row+(b*3+r)*4); }
+   PARTS.forEach((name,i)=>{ const o=row+(BASE+i*STEP)*4, b=c.box[i], main=c.main??=PARTS.map(p=>BONES.indexOf(p==='tail2'?'tail4':p)), m=c.world[main[i]]; inv.copy(m).invert(); const e=inv.elements; for(let r=0;r<3;r++) state.set([e[r],e[4+r],e[8+r],e[12+r]],o+r*4); state.set([b[0],b[1],b[2],ROUND[i]],o+12); state.set([b[3],b[4],b[5],THICK[i]],o+16); mid3.set((b[0]+b[3])/2,(b[1]+b[4])/2,(b[2]+b[5])/2).applyMatrix4(m); state.set([mid3.x,mid3.y,mid3.z,box.set(b[3]-b[0],b[4]-b[1],b[5]-b[2]).length()/2],o+24); }); }
+  joins.forEach((j,k)=>{ const A=members(j.a), B=members(j.b), L=j.live, d=L.d, o=MAX*WIDE*4+k*8, far=d>L.total+.12&&!j.reveal, up=Math.abs(j.n.y)>.5; state.set([j.n.x,j.n.y,j.n.z,far?99:L.w],o); for(let c=0;c<4;c++) state[o+4+c]=far?0:A.includes(c)?1:B.includes(c)?-1:0;
+   for(const ci of [...A,...B]){ const c=chars[ci], mine=A.includes(ci), l=local(c,mine?j.n:j.n.clone().negate()), facing=l.z>.7, sideways=Math.abs(l.x)>.7, all=up||j.reveal?1:sideways?sm((.24-d)/.12):sm((.36-d)/.14), pair=L.pairs.flat().filter(x=>x.c===c).map(x=>x.k), others=(mine?B:A).map(i=>chars[i]), end=Math.max(...others.map(x=>(x.at.dot(j.n)-L.w)*(mine?1:-1)));
+    PARTS.forEach((p,i)=>{ const arm=/^(arm|fore|hand)([LR])/.exec(p), x=arm?Math.max(+pair.includes(arm[2]),all):p==='head'?Math.max(+(facing&&d<=L.sum),all):/^tail/.test(p)?all:1, t=ci*WIDE*4+(BASE+i*STEP+5)*4; state[t+k]=x; state[t+2+k]=x>.99?0:Math.max(0,end)*(1-x)+.001; }); } });
+  tex.needsUpdate=true; };
+ return {chars,joins,join,aim,place,members,centre,mid,dist,update,state,HC,local}; };
+
+// The wooden drawer on the left (the user, 2026-12-31: "a realistic wooden drawer, from the left side of the screen, drag from it ... then you drop it into the 3D world, no labels"; "you can put characters back into this drawer").
+// It is a real 3D drawer with a room of its own, seen from straight above and drawn over the world. The characters in it are the characters themselves, lying on their backs, a third of the drawer each.
+const DRAWER=({T,room,n})=>{ const sc=new T.Scene(), cam=new T.PerspectiveCamera(20,1,.5,80), box=new T.Group(), SLOT=2.12, WIDE=1.42, DEEP=.62, FRONT=.2; sc.add(box); sc.fog=new T.Fog(0,900,1000); /* no haze in here, but the same kind of program */
+ const sun=new T.DirectionalLight(0xfff1dc,2.5), fill=new T.DirectionalLight(0xbcd4ff,.35), sky=new T.HemisphereLight(0xfff6ea,0x5a4030,1.1); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.bias=-.0006; sun.shadow.normalBias=.012; sun.shadow.radius=4; Object.assign(sun.shadow.camera,{near:.5,far:14,left:-4,right:4,top:4,bottom:-4}); sun.position.set(-2.6,3.4,6); fill.position.set(3,-1,4); sky.position.set(0,.3,1); sc.add(sun,sun.target,fill,sky);
+ // ---- wood, painted here: long wavy grain lines, darker rings round a knot or two, fine pores
+ const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(4711), wood=(w,h,base,dark,knots,lines)=>{ const c=Object.assign(document.createElement('canvas'),{width:w,height:h}), g=c.getContext('2d'); g.fillStyle=base; g.fillRect(0,0,w,h); const K=Array.from({length:knots},()=>[rnd()*w,rnd()*h,14+rnd()*16]), bend=(x,y)=>{ let o=Math.sin(y*.006+x*.02)*5+Math.sin(y*.017+x*.05)*2; for(const [kx,ky,r] of K){ const d=(x-kx), e=(y-ky)/2.6; o+=Math.sign(d||1)*r*1.6*Math.exp(-(d*d+e*e)/(r*r*3)); } return x+o; };
+  for(let i=0;i<lines;i++){ const x=rnd()*w*1.1-w*.05; g.globalAlpha=.05+rnd()*.22; g.strokeStyle=rnd()<.8?dark:'#fff0d0'; g.lineWidth=.5+rnd()*rnd()*4; g.beginPath(); for(let y=-10;y<=h+10;y+=8) g[y<0?'moveTo':'lineTo'](bend(x,y),y); g.stroke(); }
+  for(const [x,y,r] of K){ for(let q=r*.8;q>1;q-=2.2){ g.globalAlpha=.25; g.strokeStyle=dark; g.lineWidth=1.3; g.beginPath(); g.ellipse(x,y,q*.75,q*1.3,0,0,7); g.stroke(); } g.globalAlpha=.55; g.fillStyle=dark; g.beginPath(); g.ellipse(x,y,r*.22,r*.4,0,0,7); g.fill(); }
+  g.fillStyle=dark; for(let i=0;i<w*h/220;i++){ g.globalAlpha=.1+rnd()*.25; g.fillRect(rnd()*w,rnd()*h,1,3+rnd()*12); } g.globalAlpha=1; return c; };
+ const tex=(c,color)=>{ const t=new T.CanvasTexture(c); if(color) t.colorSpace=T.SRGBColorSpace; t.wrapS=t.wrapT=T.RepeatWrapping; t.anisotropy=8; return t; }, stuff=(base,dark,knots,rough)=>{ const c=wood(512,1024,base,dark,knots,150); return new T.MeshStandardMaterial({map:tex(c,true),bumpMap:tex(c),bumpScale:1.2,roughness:rough}); };
+ const pine=stuff('#b98a57','#5d3a1c',2,.72), oak=stuff('#8a5a30','#3c2110',1,.48), brass=new T.MeshStandardMaterial({color:0xc79a45,metalness:.55,roughness:.3});
+ // a board; its grain runs along `along`
+ const board=(w,h,d,x,y,z,m,along='y')=>{ const g=new T.BoxGeometry(w,h,d), uv=g.attributes.uv, p=g.attributes.position, nn=g.attributes.normal, off=rnd(); for(let i=0;i<uv.count;i++){ const P=[p.getX(i),p.getY(i),p.getZ(i)], N=[Math.abs(nn.getX(i)),Math.abs(nn.getY(i)),Math.abs(nn.getZ(i))], a='xyz'.indexOf(along), k=N.indexOf(1), rest=[0,1,2].filter(q=>q!==k), v=rest.includes(a)?a:rest[1], u=rest.find(q=>q!==v); uv.setXY(i,P[u]/1.4+off,P[v]/2.8+off*2); } const b=new T.Mesh(g,m); b.position.set(x,y,z); b.castShadow=b.receiveShadow=true; box.add(b); return b; };
+ const L=SLOT*n; // x 0 is the back of the drawer, WIDE its front board; z 0 the upper edge
+ for(let i=-1;i<4;i++) board(WIDE/4+.4-.012,L,.05,WIDE*.125+i*WIDE/4,0,-DEEP,pine); /* the bottom, in planks */ for(const s of [1,-1]) board(WIDE+3,.5,DEEP+.05,WIDE/2-1.5,s*(L/2+.17),-DEEP/2,oak,'x'); for(let i=1;i<n;i++) board(WIDE,.045,DEEP*.62,WIDE/2,L/2-i*SLOT,-DEEP*.7,pine,'x');
+ board(.09,L+.9,DEEP+.02,WIDE+.045,0,-DEEP/2,pine); board(FRONT,L+1.2,DEEP+.1,WIDE+.09+FRONT/2,0,-DEEP/2+.03,oak); const lip=board(.05,L+1.2,.05,WIDE+.09+FRONT+.012,0,.02,oak); lip.rotation.y=Math.PI/4;
+ const knob=new T.Group(), lathe=new T.Mesh(new T.LatheGeometry([[0,0],[.15,0],[.155,.02],[.07,.045],[.06,.12],[.1,.16],[.155,.22],[.15,.28],[.09,.325],[0,.335]].map(([x,y])=>new T.Vector2(x,y)),40),brass); lathe.rotation.z=-Math.PI/2; lathe.castShadow=true; knob.add(lathe); knob.position.set(WIDE+.09+FRONT,0,-.12); box.add(knob);
+ /* ---------- how far it is open, and where that is on the screen ---------- */
+ // The toys lie loose: pull the drawer and they stay behind, slide, and knock against its ends; head, arms and tail swing after them (the user, 2026-12-31)
+ const toys=Array.from({length:n},()=>({x:0,v:0,a:0,w:0,s:0,sv:0})), LIM=.24; let was=null, vel=0;
+ const D={sc,cam,toys,open:0,to:0,nudge:0,px:100,wide:0,W:1,H:1,SLOT,WIDE,DEEP,knob};
+ const EDGE=WIDE+.09+FRONT; // where the front board ends
+ // px: pixels for one unit at the upper edge. shut: only the front board and the knob are there
+ D.size=(W,H)=>{ D.W=W; D.H=H; D.px=Math.min((H-14)/(L+.12),W*.52/EDGE); D.wide=EDGE*D.px; const di=H/D.px/2/Math.tan(cam.fov*Math.PI/360); cam.aspect=W/H; cam.position.set(0,0,di); cam.far=di+6; cam.near=Math.max(.3,di-3); cam.updateProjectionMatrix(); };
+ D.left=()=>-D.W/2/D.px-(1-D.open)*(EDGE-.17)+D.nudge; // where the back of it is
+ D.edge=()=>(D.left()+EDGE)*D.px+D.W/2; // the right end of the front board, in pixels
+ D.slot=i=>({x:D.left()+WIDE/2+toys[i].x,a:toys[i].a,y:L/2-(i+.5)*SLOT,z:-DEEP+.33}); D.pixel=(x,y)=>[(x*D.px)+D.W/2,D.H/2-y*D.px];
+ D.at=(x,y)=>{ const u=(x-D.W/2)/D.px-D.left(), v=(D.H/2-y)/D.px; if(Math.abs(v)<.34&&u>EDGE-.1&&u<EDGE+.52) return 'knob'; if(u<0||u>EDGE+.06||Math.abs(v)>L/2+.45) return u<EDGE&&u>0?'wood':null; if(u>WIDE||D.open<.3) return 'knob'; const i=Math.floor((L/2-v)/SLOT); return i>=0&&i<n?i:'wood'; };
+ D.tick=dt=>{ const k=1-Math.exp(-dt*11); D.open+=(D.to-D.open)*k; if(Math.abs(D.to-D.open)<.001) D.open=D.to; const now=D.left(); if(was!==null&&dt>0){ const N=Math.max(1,Math.ceil(dt/.008)), h=dt/N, u1=Math.max(-14,Math.min(14,(now-was)/dt)); for(let k=0;k<N;k++){ const u=vel+(u1-vel)*(k+1)/N; toys.forEach((t,i)=>{ const v0=t.v, grip=(4.5+i*.7)*h; t.v+=Math.max(-grip,Math.min(grip,u-t.v)); t.x+=(t.v-u)*h; let bump=0; if(Math.abs(t.x)>LIM&&(t.v-u)*t.x>0){ t.x=Math.sign(t.x)*LIM; bump=(t.v-u)*1.35; t.v-=bump; } const push=(t.v-v0)/h; t.w+=((t.v-u)*(i%2?-5:5)*.6-bump*(i%2?-1:1)*.9-t.a*26-t.w*4)*h; t.a=Math.max(-.16,Math.min(.16,t.a+t.w*h)); t.sv+=(-push*2.6-t.s*150-t.sv*7)*h; t.s=Math.max(-1,Math.min(1,t.s+t.sv*h)); }); } vel=u1; } was=now; box.position.x=now; const x=D.left()+WIDE/2; sun.target.position.set(x,0,-DEEP); sun.position.set(x-2.6,3.4,6); };
+ D.draw=()=>{ const {rd}=room; rd.autoClear=false; rd.clearDepth(); rd.render(sc,cam); rd.autoClear=true; }; return D; };
+
+// The Merge playground (the user, 2026-12-31). Notes: tools/catdog/README.md on the branch merging-characters. No words on it (the user); add ?debug to the address for labels and pictures a second.
+const $=i=>document.getElementById(i), clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), sm=x=>{ x=clamp(x); return x*x*(3-2*x); }, DEBUG=new URLSearchParams(location.search).has('debug'); try{
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'), room=STAGE(T,$('cv')), world=room.add(new T.Group()), still=matchMedia('(prefers-reduced-motion: reduce)').matches, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+// skin: the colours of his side on a slider
+const WHO=[['thin','Thin cat','#d9a02f'],['dalmatian','Dalmatian','radial-gradient(circle at 30% 40%,#222 0 3px,#0000 4px) 0 0/22px 12px,radial-gradient(circle,#222 0 2px,#0000 3px) 7px 4px/17px 12px,#f1eee8'],['medium','Medium cat','repeating-linear-gradient(100deg,#c9781c 0 9px,#8d5a28 9px 14px)']], bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)), gunzip=async s=>new Response(new Blob([bytes(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+let got=0; const models=await Promise.all(WHO.map(async([who,name])=>{ const r=await fetch(new URL(`models/${who}.json`,location.href)); if(!r.ok) throw Error('download'); const m=await r.json(), B=await gunzip(m.z), n=m.n; let at=0; const cut=(C,c)=>{ const a=new C(B,at,c); at+=a.byteLength; return a; }, F=cut(Uint32Array,m.f), P=Float32Array.from(cut(Int16Array,n*3),x=>x/16000), N=cut(Int8Array,n*3), C=cut(Uint8Array,n*3), S=Float32Array.from(cut(Uint8Array,n)), J=cut(Uint8Array,n*4), W=cut(Uint8Array,n*4), D=new Int16Array(await gunzip(m.d)); $('bar').firstChild.style.width=++got/WHO.length*90+'%'; return {who,name,F,P,N,C,S,J,W,D,j:m.j,box:m.box,far:m.far}; }));
+const any=ANY({T,models,MOVES,PARTS,partOf,BONES}), {chars,joins,HC}=any, drawer=DRAWER({T,room,n:chars.length}), tables=chars.map(()=>{ const t=room.disc(.55); t.visible=false; world.add(t); return t; });
+// the air: who is on his way between the drawer and the world is drawn over both
+const air=new T.Scene(), airSun=room.sun.clone(); airSun.castShadow=true; airSun.shadow.mapSize.set(4,4); air.add(airSun,airSun.target); room.sc.traverse(o=>{ if(o.isLight&&o!==room.sun) air.add(o.clone()); }); air.fog=room.sc.fog;
+const view={az:.25,el:.24,di:7.4,x:0,y:.95,z:0}; let dirty=true;
+/* ---------- who is where. place: 'drawer', 'air' or 'world' ---------- */
+const FAR=1.6, NEARBY=.5, HIGH=2.15, put=(c,place)=>{ c.place=place; c.on=place==='world'; (place==='drawer'?drawer.sc:place==='air'?air:world).add(c.mesh); }; for(const c of chars){ put(c,'drawer'); c.go=null; c.grow=0; }
+const here=()=>chars.filter(c=>c.on), M4=()=>new T.Matrix4(), lying=c=>{ const s=drawer.slot(c.ci); return M4().makeTranslation(s.x,s.y,s.z).multiply(M4().makeRotationZ(s.a)).multiply(M4().makeTranslation(0,-HC,0)); };
+/* ---------- joins: made again whenever somebody comes, goes or is moved, from who stands nearest to whom. What has already closed stays ---------- */
+const closed=j=>j&&(j.above?j.s>0:j.s>0&&j.d<=(j.live.sum??0)+.02);
+const link=(a,b,above)=>{ const j=any.join(a,b); j.far=Math.max(FAR,j.d); j.s=0; j.above=false; if(above) hover(j); return j; };
+const hover=j=>{ const a=any.centre(j.a); j.above=true; j.n.set(0,1,0); j.far=HIGH; j.s=0; j.d=HIGH; j.reveal=0; j.c.set(a.x,HC+HIGH/2,a.z); };
+const relink=()=>{ const l=here(), keep=joins[0]&&closed(joins[0])&&any.members(joins[0].a).concat(any.members(joins[0].b)).every(i=>chars[i].on)?joins[0]:null, up=l.find(c=>c.over!=null&&chars[c.over].on); const last=joins[1]; joins.length=0; if(l.length<2) return sliders();
+ if(keep){ joins.push(keep); const c=l.find(c=>!any.members({j:0}).includes(c.ci)); if(c){ const same=last&&last.b===c.ci&&closed(last); if(same) joins.push(last); else link({j:0},c.ci,c.over!=null); } }
+ else { let a,b; if(up){ a=chars[up.over]; b=up; } else { let best=9e9; for(const p of l) for(const q of l) if(p.ci<q.ci){ const d=p.at.distanceTo(q.at); if(d<best){ best=d; a=p; b=q; } } } link(a.ci,b.ci,!!up); const c=l.find(x=>x!==a&&x!==b); if(c) link({j:0},c.ci,c.over!=null&&!up); }
+ sliders(); };
+// slider <-> distance. The middle of the slider is half and half
+const toD=(j,s)=>{ const m=any.mid(j); return s<=50?j.far-(j.far-m)*s/50:m+((j.live.gone??-1.5)-m)*(s-50)/50; };
+const slide=(j,s)=>{ if(Math.abs(s-50)<3) s=50; if(s<1e-6&&j.s===0) return; j.s=s; j.d=toD(j,s); if(j.above) j.c.y=HC+Math.max(0,j.d)/2; if(s<40) j.reveal=0; dirty=true; };
+const reveal=(j,r)=>{ if(j.s<47) return; if(j.s!==50) slide(j,50); j.reveal=Math.abs(r)<.04?0:clamp(r,-1,1); dirty=true; };
+/* ---------- the sliders: a row for each join, and one for all of them ---------- */
+const box=$('sliders'); let rows=[]; const skin=x=>WHO[any.members(x)[0]][2], names=x=>any.members(x).map(i=>WHO[i][1]).join(' and ');
+const sliders=()=>{ const key=joins.map(j=>any.members(j.a)+'|'+any.members(j.b)+j.above).join(';'); box.classList.toggle('away',!joins.length||drawer.to>0&&W()<700); if(box.dataset.key!==key){ box.dataset.key=key; box.textContent=''; rows=[]; const make=(l,all)=>{ const d=document.createElement('div'); d.className='pair'+(all?' all':''); const mk=(min,max,t,name)=>{ const i=Object.assign(document.createElement('input'),{type:'range',min,max,step:.1}); i.style.setProperty('--t',t); i.setAttribute('aria-label',name); d.append(i); return i; }, [a,b]=[l[0].a,l[0].b];
+   const near=mk(0,100,'linear-gradient(90deg,#8d6a45 49.4%,#f3dc9a 49.4% 50.6%,#5d4128 50.6%)',all?'Merge everybody':`Merge ${names(a)} with ${names(b)}`), show=mk(-100,100,'#8d6a45',all?'Reveal, for everybody':`Reveal ${names(a)} or ${names(b)}`); if(!all){ show.style.setProperty('--t','none'); show.style.background=`${''}`; const p=document.createElement('span'); p.className='skins'; const w=document.createElement('div'); w.style.cssText='position:relative;height:44px'; p.style.cssText='position:absolute;left:0;right:0;top:16px;height:12px;border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 1px 3px #0008'; for(const x of [a,b]){ const h=document.createElement('i'); h.style.background=skin(x); p.append(h); } show.replaceWith(w); w.append(p,show); show.style.position='relative'; }
+   const row={all,near,show,i:rows.length}; near.oninput=()=>{ for(const j of row.l) slide(j,+near.value); sliders(); }; show.oninput=()=>{ for(const j of row.l) reveal(j,show.value/100); sliders(); }; if(DEBUG) for(const [i,x] of [[near,'merge'],[show,'reveal']]) i.title=x; rows.push(row); box.append(d); }; for(const j of joins) make([j]); if(joins.length>1) make([...joins],true); }
+ for(const r of rows) r.l=r.all?joins:[joins[r.i]]; /* the joins are often made anew */
+ for(const r of rows){ const j=r.l[r.l.length-1]; if(document.activeElement!==r.near||!r.near.matches(':active')) r.near.value=r.l.length>1?Math.max(...r.l.map(x=>x.s)):j.s; if(!r.show.matches(':active')) r.show.value=j.reveal*100; r.show.disabled=!r.l.some(x=>x.s>=47&&x.s<=53); } };
+/* ---------- the picture ---------- */
+const eye=()=>{ const c=Math.cos(view.el)*view.di; return V(view.x+Math.sin(view.az)*c,view.y+Math.sin(view.el)*view.di,view.z+Math.cos(view.az)*c); };
+const spot=c=>{ if(c.home) return c.home; const p=c.at.clone(); for(const j of joins){ if(j.above||j.d>=0) continue; const s=any.members(j.a).includes(c.ci)?1:any.members(j.b).includes(c.ci)?-1:0; p.addScaledVector(j.n,s*j.d/2); } return p; };
+const standing=c=>M4().makeRotationY(c.yaw).setPosition(c.at.x,c.at.y-HC,c.at.z);
+// a place in the drawer, as seen by the camera of the world: he looks the same in both, so nobody sees him change over
+const asLying=(c,px)=>{ const [x,y]=px, cam=room.cam, dir=new T.Vector3(x/W()*2-1,1-y/H()*2,.5).unproject(cam).sub(cam.position).normalize(), fwd=V(0,0,-1).applyQuaternion(cam.quaternion), di=3.2, o=cam.position.clone().addScaledVector(dir,di/dir.dot(fwd)), per=2*di*Math.tan(cam.fov*Math.PI/360)/H(), k=drawer.px*.965*per, R=M4().makeRotationFromQuaternion(cam.quaternion); return M4().makeTranslation(o.x,o.y,o.z).multiply(R).multiply(M4().makeScale(k,k,k)).multiply(M4().makeTranslation(0,-HC,0)); };
+const blend=(A,B,k)=>{ const p=V(),q=new T.Quaternion(),s=V(),p2=V(),q2=new T.Quaternion(),s2=V(); A.decompose(p,q,s); B.decompose(p2,q2,s2); return M4().compose(p.lerp(p2,k),q.slerp(q2,k),s.lerp(s2,k)); };
+const W=()=>$('cv').clientWidth, H=()=>$('cv').clientHeight; let held=null, hint=0;
+const aim=()=>{ const w=W(), h=H(); room.aim({az:view.az,el:view.el,di:view.di,y:view.y},null,w/h); room.light('dark','dark',0,{az:view.az*.3,el:.06,reach:3.7}); const s=room.sun.shadow.camera; if(s.top!==3.2){ s.top=3.2; s.updateProjectionMatrix(); } room.board.visible=false; room.cam.position.copy(eye()); room.cam.near=Math.min(.1,view.di*.04); /* the world moves over to the free part of the picture */ const over=Math.max(0,drawer.edge()-20)*.5*(w<900?1:.4); if(over>1) room.cam.setViewOffset(w,h,-over,0,w,h); else room.cam.clearViewOffset(); room.cam.updateProjectionMatrix(); room.cam.lookAt(view.x,view.y,view.z); room.cam.updateMatrixWorld(); };
+const draw=(dt=0)=>{ const w=W(), h=H(); if(!w||!h) return; room.size(w,h,Math.min(2,devicePixelRatio||1)); room.region(null); drawer.size(w,h); aim();
+ // an empty room asks for the drawer: it nudges itself open and slides back, until it has been opened once
+ if(hint>=0&&!still){ hint+=dt; const t=hint%2.6; drawer.nudge=drawer.to?0:.42*Math.max(0,Math.sin(clamp((t-.9)/.9)*Math.PI))**2; } else drawer.nudge*=Math.exp(-dt*12); drawer.tick(dt);
+ for(const c of chars){ c.sway=c.place==='drawer'?drawer.toys[c.ci].s:c.sway*Math.exp(-dt*6); if(Math.abs(c.sway)<.002) c.sway=0; if(c.place==='drawer') c.lift=lying(c); else if(c.place==='air'){ if(c.go){ /* let go: he glides to his place in the drawer, or lands */ c.go.t=Math.min(1,c.go.t+dt/.32); const k=sm(c.go.t), end=c.go.to==='drawer'?asLying(c,drawer.pixel(drawer.slot(c.ci).x,drawer.slot(c.ci).y)):standing(c); c.lift=blend(c.go.from,end,k); if(c.go.t>=1){ put(c,c.go.to); c.go=null; if(c.on){ c.lift=null; relink(); } else c.lift=lying(c); } } else if(held?.c===c) c.lift=held.pose(); } else c.lift=null; }
+ any.update(dt,{still}); tables.forEach((t,i)=>{ const c=chars[i], want=c.on||c.place==='air'&&(c.go?.to==='world'||held?.c===c&&held.k>.6); c.grow+=((want?1:0)-c.grow)*(1-Math.exp(-dt*12)); if(dt===0) c.grow=want?1:0; const p=spot(c); t.visible=c.grow>.02&&!c.above; t.scale.set(c.grow,1,c.grow); t.position.set(p.x,-.025-i*.0008,p.z); });
+ room.show(world); room.draw(); drawer.draw(); if(air.children.some(o=>o.isMesh)){ const {rd}=room; airSun.position.copy(room.sun.position); rd.autoClear=false; rd.clearDepth(); rd.render(air,room.cam); rd.autoClear=true; } };
+/* ---------- fingers ----------
+   the drawer: pull or tap its front. A character in it: pull him out. A body: moves him, over the drawer he goes back in, over somebody's head he waits above him. A table: turns whoever stands on it. Merged: up and down reveals, sideways moves. Beside them: the view. Two fingers: zoom and pan */
+{ const cv=$('cv'), down=new Map(), ray=new T.Raycaster(), at=(x,y)=>new T.Vector2(x/W()*2-1,1-y/H()*2), floor=(x,y,h=0)=>{ ray.setFromCamera(at(x,y),room.cam); const o=ray.ray.origin, d=ray.ray.direction; if(d.y>-1e-3) return null; const p=o.clone().addScaledVector(d,(h-o.y)/d.y); return p.distanceTo(o)>16?null:p; };
+ const hit=(x,y)=>{ ray.setFromCamera(at(x,y),room.cam); const o=ray.ray.origin, d=ray.ray.direction; let best=null; for(const k of here()){ const a=k.at.clone(), n=V(-d.x,0,-d.z).normalize(), t=(a.clone().sub(o).dot(n))/d.dot(n); if(t<0) continue; const p=o.clone().addScaledVector(d,t).sub(a); if(Math.hypot(p.x,p.z)<.3&&Math.abs(p.y)<1.02&&(!best||t<best.t)) best={k,t,body:true}; } if(best) return best; const f=floor(x,y); if(f) for(const k of here()){ const p=spot(k); if(Math.hypot(f.x-p.x,f.z-p.z)<.62) return {k,body:false}; } return null; };
+ const unit=k=>{ let u=k.ci; joins.forEach((j,i)=>{ if(any.members({j:i}).includes(k.ci)&&closed(j)) u={j:i}; }); return u; }, walk=(x,f)=>{ if(typeof x==='object'){ f(joins[x.j]); walk(joins[x.j].a,f); walk(joins[x.j].b,f); } };
+ const shift=(u,dx,dz)=>{ for(const i of any.members(u)){ chars[i].at.x+=dx; chars[i].at.z+=dz; } walk(u,j=>{ j.c.x+=dx; j.c.z+=dz; }); }, turn=(u,a)=>{ const m=any.members(u), o=any.centre(u), R=M4().makeRotationY(a), spin=p=>p.sub(o).applyMatrix4(R).add(o); for(const i of m){ chars[i].yaw+=a; if(m.length>1) spin(chars[i].at); } walk(u,j=>{ spin(j.c); j.n.applyMatrix4(R).normalize(); }); };
+ // where he would stand under the finger: on the floor, not closer to anybody than touching; or right above somebody
+ const settle=(c,x,y)=>{ c.over=null; let to=null; ray.setFromCamera(at(x,y),room.cam); const o=ray.ray.origin, d=ray.ray.direction; let best=9e9; for(const k of here()) if(k!==c&&k.over==null){ const t=k.at.clone().sub(o).dot(V(d.x,0,d.z).normalize())/Math.hypot(d.x,d.z), q=o.clone().addScaledVector(d,t); if(Math.hypot(q.x-k.at.x,q.z-k.at.z)<.42&&q.y>1.75&&q.y<4.3&&t<best){ best=t; c.over=k.ci; to=V(k.at.x,HC+HIGH,k.at.z); } } if(!to){ /* above the horizon there is no floor: he stays where he was last */ const p=floor(x,y,HC)||floor(x,y); if(!p) return; to=V(clamp(p.x,-2,2),HC,clamp(p.z,-2,2)); }
+  if(c.over==null) for(const k of here()) if(k!==c){ const e=to.clone().sub(k.at); e.y=0; const l=e.length(); if(l<NEARBY) to.addScaledVector(l>1e-3?e.divideScalar(l):V(1),NEARBY-l); } c.at.copy(to); };
+ const grab=(c,x,y,from)=>{ const [px,py]=drawer.pixel(drawer.slot(c.ci).x,drawer.slot(c.ci).y); let ox=0, oy=0, k=from==='drawer'?0:1; if(from==='drawer'){ ox=px-x; oy=py-y; c.yaw=view.az; } else { const s=c.at.clone().project(room.cam); ox=(s.x+1)/2*W()-x; oy=(1-s.y)/2*H()-y; } if(c.over!=null) c.over=null;
+  held={c,x,y,k,pose:()=>{ const X=held.x+ox, Y=held.y+oy, e=drawer.wide; held.want=drawer.to?sm((held.x-e*.62)/(e*.42)):1; held.k+=(held.want-held.k)*.35; settle(c,X,Y); const a=held.k<.999?asLying(c,[X,Y]):null, b=standing(c); return a?blend(a,b,held.k):b; }}; const was=c.place; put(c,'air'); if(was==='world') relink(); };
+ const letGo=()=>{ const c=held.c, back=held.k<.5; c.go={from:c.lift.clone(),to:back?'drawer':'world',t:0}; if(back){ c.over=null; Object.assign(drawer.toys[c.ci],{x:0,a:0,w:0,sv:0}); } held=null; };
+ const zoom=f=>{ view.di=clamp(view.di/f,1.2,14); }, pan=(dx,dy)=>{ const k=2*view.di*Math.tan(room.cam.fov*Math.PI/360)/H(); view.x=clamp(view.x-dx*k*Math.cos(view.az),-2.5,2.5); view.z=clamp(view.z+dx*k*Math.sin(view.az),-2.5,2.5); view.y=clamp(view.y+dy*k,.05,2.6); };
+ let g=null, x=0, y=0, gap=0, mouse=false; const two=()=>{ const [a,b]=[...down.values()]; return [(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]; };
+ const first=()=>{ const [p]=down.values(); x=p.x; y=p.y; const d=mouse?null:drawer.at(x,y); if(d==='knob') return g={drawer:true,x,open:drawer.open,moved:0}; if(typeof d==='number'){ const c=chars[d]; g=c.place==='drawer'?{take:c,x,y}:{wood:true}; return; } if(d) return g={wood:true}; g=mouse?null:hit(x,y); if(g){ g.u=unit(g.k); g.x=x; g.y=y; g.way=''; } };
+ cv.onpointerdown=e=>{ if(down.size>1||held) return; down.set(e.pointerId,{x:e.clientX,y:e.clientY}); mouse=e.pointerType==='mouse'&&(e.button||e.shiftKey); cv.setPointerCapture(e.pointerId); if(down.size===1) first(); else { g=null; [x,y,gap]=two(); } };
+ cv.onpointermove=e=>{ const p=down.get(e.pointerId); if(!p) return; p.x=e.clientX; p.y=e.clientY; dirty=true; if(down.size===2){ if(held) return; const [a,b,d]=two(); pan(a-x,b-y); if(gap>10&&d>10) zoom(d/gap); x=a; y=b; gap=d; return; }
+  const dx=p.x-x, dy=p.y-y; if(held){ held.x=p.x; held.y=p.y; if(p.x<70) drawer.to=1; } else if(mouse) pan(dx,dy); else if(!g){ view.az-=dx*.009; view.el=clamp(view.el+dy*.006,-.02,1.35); }
+  else if(g.drawer){ g.moved+=Math.abs(dx); if(g.moved>5){ hint=-1; drawer.open=drawer.to=clamp(g.open+(p.x-g.x)/drawer.wide); } } else if(g.take){ if(Math.hypot(p.x-g.x,p.y-g.y)>6){ grab(g.take,g.x,g.y,'drawer'); held.x=p.x; held.y=p.y; } } else if(g.wood){} else if(!g.body) turn(g.u,dx*.012);
+  else if(typeof g.u!=='object'){ if(Math.hypot(p.x-g.x,p.y-g.y)>5){ grab(g.k,g.x,g.y,'world'); held.x=p.x; held.y=p.y; } }
+  else { if(!g.way){ if(Math.hypot(p.x-g.x,p.y-g.y)<8) return; g.way=Math.abs(p.y-g.y)>Math.abs(p.x-g.x)?'reveal':'move'; } const j=joins[g.u.j]; if(g.way==='reveal'){ if(j.s>=40&&j.s<47) slide(j,50); reveal(j,(g.r??=j.reveal)+(p.y-g.y)/170); } else { const a=floor(x,y,HC), b=floor(p.x,p.y,HC); if(a&&b&&a.distanceTo(b)<1.2){ const lim=v=>clamp(v,-2,2), o=any.centre(g.u); shift(g.u,lim(o.x+b.x-a.x)-o.x,lim(o.z+b.z-a.z)-o.z); } if(p.x<70) drawer.to=1; } sliders(); }
+  x=p.x; y=p.y; };
+ cv.onpointerup=cv.onpointercancel=e=>{ if(!down.delete(e.pointerId)) return; dirty=true; if(held&&!down.size) letGo(); else if(g?.drawer){ if(g.moved<=5){ hint=-1; drawer.to=drawer.to>.5?0:1; } else drawer.to=drawer.open>(g.open>.5?.75:.25)?1:0; }
+  else if(g?.way==='move'&&drawer.to&&x<drawer.wide*.7){ /* those who are one go back in together */ for(const i of any.members(g.u)){ const c=chars[i]; c.over=null; c.home=null; const from=standing(c); put(c,'air'); c.go={from,to:'drawer',t:0}; } joins.length=0; relink(); } else if(g?.way==='move'||g&&!g.body&&!g.wood&&!g.take) relink();
+  if(down.size===1){ const [p]=down.values(); x=p.x; y=p.y; } g=null; sliders(); }; cv.oncontextmenu=e=>e.preventDefault(); cv.addEventListener('wheel',e=>{ e.preventDefault(); zoom(Math.exp(-e.deltaY*.0015)); dirty=true; },{passive:false});
+ cv.onkeydown=e=>{ const d={ArrowLeft:-.12,ArrowRight:.12}[e.key]; if(d){ view.az+=d; dirty=true; e.preventDefault(); } if(e.key==='Enter'||e.key===' '){ hint=-1; drawer.to=drawer.to?0:1; dirty=true; sliders(); e.preventDefault(); } }; }
+let was=0, n=0, T0=0, hush=false; const loop=now=>{ requestAnimationFrame(loop); if(hush) return; const dt=Math.min(.1,(now-was)/1000||0); was=now; draw(dt); n++; if(DEBUG&&now-T0>500){ $('debug').hidden=false; $('debug').textContent=`${Math.round(n/(now-T0)*1000)} pictures a second\n`+chars.map(c=>`${c.name}: ${c.place}${c.over!=null?' above '+chars[c.over].name:''}`).join('\n')+joins.map((j,i)=>`\njoin ${i+1}: ${names(j.a)} | ${names(j.b)}, ${Math.round(j.s)}, reveal ${j.reveal.toFixed(2)}`).join(''); n=0; T0=now; } };
+new ResizeObserver(()=>draw()).observe($('cv')); drawer.size(W(),H()); drawer.tick(0); aim(); { const all=[[world,room.sc],[drawer.sc,drawer.sc],[air,air]]; for(const [g,sc] of all){ for(const c of chars) g.add(c.mesh); await room.rd.compileAsync(g,room.cam,sc).catch(()=>{}); } for(const c of chars) put(c,'drawer'); } draw(); $('bar').firstChild.style.width='100%';
+// for tests: puts somebody straight into the world
+globalThis.PLAY={any,room,drawer,draw,slide,reveal,relink,sliders,chars,joins,view,hint:x=>{ hint=x; },hush:x=>{ hush=x; },held:()=>held,stand:l=>{ for(const c of chars){ const s=l[c.ci]; c.over=s?.over??null; if(s){ c.at.set(s.x,s.over!=null?HC+HIGH:HC,s.z); c.yaw=(s.yaw||0)*Math.PI/180; if(s.over!=null){ c.at.x=chars[s.over].at.x; c.at.z=chars[s.over].at.z; } put(c,'world'); c.lift=null; } else { put(c,'drawer'); c.lift=lying(c); } } joins.length=0; relink(); any.update(0); }}; $('msg').hidden=true; requestAnimationFrame(loop);
+}catch(e){ console.error(e); const m=$('msg'); m.hidden=false; m.textContent=/download/.test(e?.message)?"The characters couldn't be downloaded.\nCheck the connection, then reload the page.":'This browser could not show it.\n'+(e?.message||''); }
+</script></body></html>
