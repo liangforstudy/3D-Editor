@@ -69,11 +69,34 @@ Mix's skin is the body: his right and left half together are all of him. Every p
   - Pulling apart is the exact reverse; the arms let go where they joined.
   - Built: at the line the middles of the two arms are at most 1.3 cm apart, it was up to 9. Claude's choice, to be judged by the user: the two arms that join get straight on their way in, because cuts through slanted arms don't match
 - [x] **Front and back, all four ways** (the user, 2026-12-31): Dog in front, Cat in front (both facing the same way), Back to back, Face to face. Each has its own button. They stop at 20 cm, because the skins tear closer than that
-- [x] **Face to face, they disappear with the slider all the way** (the user, 2026-12-31: only there for now, but easy to switch on for the other three): `WAYS` in `tools/catdog/join/page.html`, `false` to `true`
-- [ ] Heads and arms get poses of their own for front and back. Now the arms are straight out
+- [x] **They disappear with the slider all the way, in every way** (the user, 2026-12-31, first only face to face). In the middle of the slider they are half cat, half dog, and it snaps there
+- [x] **Face to face: palm to palm in front** (the user, 2026-12-31). Hands, forearms, then noses
+- [ ] **Face to face: a hug** (the user, 2026-12-31: "once that is smooth we can hug each other")
+- [ ] The arms in Dog in front, Cat in front and Back to back are still straight out
+- [ ] **Turntables that decide the direction, and more than two characters**: needs a rewrite first, see below
 - [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
 - [x] The cat's new shoulders (no dip with his arms out), and he stands straight as in the user's side view, on this page only (the user, 2026-12-30)
 - [ ] The new heads and the cat's shoulders on Character Merger itself: every pair and the turntables have to be built again together
+
+## Rewrite: any direction, any number (asked by the user 2026-12-31, to be agreed)
+**The user:** "make it so that I can decide the direction by turning and repositioning them using tables? And with multi character support?" and "Or need a rewrite first".
+
+**Why a rewrite.** The join itself (`join.js`) only asks where the other one's parts are, and could do any angle. What stands in the way is the skin: it was made for Mix, as one fixed pair, cat on the left and dog on the right, each in two halves that share numbers for "how far merged". So there can't be a third one, two cats, or a pair that isn't built beforehand, and one who turns is a trick at the end.
+
+**Kept:** the rule for joining, the blocks (`blocks.mjs`), the poses, the shared arm paths, the slider, the checks.
+
+**New:**
+1. **One character = one file:** his whole skin, bones and blocks, made on his own. No pairs.
+2. **A place and an angle for each,** from his turntable. Drag the table to move him, turn its rim to turn him.
+3. **The direction comes from how they stand:** each side facing the other (front, back, left, right) decides pose and way of joining. The six buttons become shortcuts that put the tables in place. In between, the nearest one, or no pose at all: to be tried.
+4. **Joins as a list:** each join is between two characters and has its own plane and slider. One character can be in several joins, which a train needs, and the taur after it.
+5. **Mix's look at half and half** has to come out the same as now, side by side. That is the hard part, as Mix's halves are where it comes from now.
+
+**Order, each on a test page of its own:** a. one character alone, looking the same as now. b. two, with today's six ways, checked against today's pictures. c. turntables that turn and move. d. three characters. The Join test stays as it is until b is as good.
+
+**Not known:** pictures a second with three or more on the iPhone. Every point asks every character he touches, so each one more costs more.
+
+**To ask the user:** three at once, or first two and then a third onto the result? One slider for all, or one for each join?
 
 ## Taur
 What the hooks can't do yet, and need first:
