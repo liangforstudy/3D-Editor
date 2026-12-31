@@ -101,6 +101,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - **Can't be:** a character who faces the side of another one merging with that side, also not with a merged one. Arms reaching behind one's own back or across one's chest.
 - Brought near somebody, a character turns and snaps to the nearest way in which they can be merged.
 - Standing behind somebody and facing his back can still be merged, half and half.
+- One character can have one, two or three heads, picked from a dropdown.
+- The sliders take up the whole width of the room, and both of them snap half way.
 - Two of the same merged again are one, with one head. Splitting is a button, not a drag.
 - The turntable has four marks: a paw in front and behind, a red dot at each side. A swipe down on it orbits the camera.
 - Out of the drawer he is put beside the others, not into them. No walls in the play area.
@@ -117,6 +119,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] On all fours, the taur and a train of three, picking with a tap, snap lines, no text selected by a double tap (2026-12-31)
 - [x] The list above, everything about him in one panel under the turntable, simpler versions of each character for the speed, only neighbours count in the engine (2026-12-31)
 - [x] Turning and snapping, split and one again, the four marks (2026-12-31)
+- [x] One to three heads for one character, wide sliders (2026-12-31). A thin crease down the chest with three heads is for the skin step
 - [ ] The user chooses where the buttons go ("later"): on the left or under the turntable (`?buttons=left`, `?buttons=under`)
 - [x] The five points above, and only working out and drawing what has changed, with a switch in `?debug` to compare (2026-12-31)
 - [x] All of that (2026-12-31), and: a body goes in and out by its own side, the shadow is there while he is held, the view turns round who you look at
