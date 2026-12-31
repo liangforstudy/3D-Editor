@@ -50,4 +50,4 @@ He is filled with about 3,700 drops. Each has its own warmth: cool ones are carr
 - **The print in her nose** (the user, instead of a nose that comes off): `actor.nose` 0 is a fresh print, 1 is filled. `PAW` in `draw.js` presses it in and shows her purple there. He rubs paint off his pads and pastes it on, round and round
 - **After the first round** he goes straight on with the second, without stopping (the user). "That is not clean at all. Once more." is said on the way
 - **Photos:** open with `?still`, then `app.run(seconds)` and `app.photo(width, height, [camera], [target], angle)`
-- **Tests:** `npm run test:some -- goodeer`
+- **Tests:** `npm run test:some -- goomelt goodog` need no browser (about 3 minutes). `goopage` (buttons), `gooscenes` (cutscenes, the slowest) and `goodraw` (drawing) do. `goodeer` runs all five, and `npm run test:touched` picks the ones for the files you changed
