@@ -3,4 +3,4 @@ import fs from 'fs'; import vm from 'vm'; const at=p=>new URL(p,import.meta.url)
 fs.writeFileSync(new URL('index.html',out),s.replace('/*PARTS*/',()=>['../stage/stage.js','../open/moves.js','parts.js','any.js','drawer.js'].map(read).join('\n'))); for(const w of ['thin','dalmatian','medium']) fs.copyFileSync(at(`../../../out/any/${w}.json`),new URL(`models/${w}.json`,out));
 // The address /debug opens the page with ?debug (the user, 2026-12-31)
 fs.mkdirSync(new URL('debug/',out),{recursive:true}); fs.writeFileSync(new URL('debug/index.html',out),`<!doctype html><meta charset="utf-8"><title>Merge playground, debug</title><meta http-equiv="refresh" content="0;url=../?debug"><script>location.replace('../?debug')</script><a href="../?debug">Merge playground, debug</a>\n`);
-{ const h=fs.readFileSync(new URL('index.html',out),'utf8'), code=h.slice(h.indexOf('<script type="module">')+22,h.lastIndexOf('</script>')); new vm.Script('(async()=>{'+code+'\n})'); }
+{ const h=fs.readFileSync(new URL('index.html',out),'utf8'), code=h.slice(h.indexOf('<script type="module">')+22,h.lastIndexOf('</script>')); new vm.Script('(async()=>{"use strict";'+code+'\n})'); }
