@@ -103,7 +103,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - Standing behind somebody and facing his back can still be merged, half and half.
 - Upside down he stands on his head with his arms stretched out to the floor. The button shows a man on his hands, and one on his feet while he is upside down.
 - The drawer: scrolls and can be pulled further out, for extra characters. It stays where it is let go. It closes by itself when somebody is put out, and opens when somebody is held over its handle.
-- One character can have one, two or three heads, picked from a dropdown.
+- One character can have one, two or three heads, picked from a dropdown, or by dragging his head: it becomes two, dragged again three. Pulled apart by the legs or with the split button.
 - The sliders take up the whole width of the room, and both of them snap half way.
 - Two of the same merged again are one, with one head. Splitting is a button, not a drag.
 - The turntable has four marks: a paw in front and behind, a red dot at each side. A swipe down on it orbits the camera.
