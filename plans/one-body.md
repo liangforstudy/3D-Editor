@@ -99,10 +99,14 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 
 - **Merged is one character** (half and half or further, like the cat-dog): the body moves him, the turntable turns him, the legs pull him apart, a flick of the upper half does it at once. Half way there or back they are still two.
 - **Can't be:** a character who faces the side of another one merging with that side, also not with a merged one. Arms reaching behind one's own back or across one's chest.
-- Out of the drawer he is put beside the others, not into them. Two red dots on the turntable show his sides. No walls in the play area.
+- Brought near somebody, a character turns and snaps to the nearest way in which they can be merged.
+- Standing behind somebody and facing his back can still be merged, half and half.
+- Two of the same merged again are one, with one head. Splitting is a button, not a drag.
+- The turntable has four marks: a paw in front and behind, a red dot at each side. A swipe down on it orbits the camera.
+- Out of the drawer he is put beside the others, not into them. No walls in the play area.
 - The drawer takes several of one kind, they pile up. Closed and opened again there is one of each, and none of whoever is still out in the world.
 - Turntables with clear inscriptions that show they turn.
-- **More than one of the same:** a character is split into two by his legs. All can be split unless a rule says no; then a copy is in the drawer the next time it is opened.
+- **More than one of the same:** a character is split into two (with a button). All can be split unless a rule says no; then a copy is in the drawer the next time it is opened.
 - **Upside down** before he is dropped: two dogs joined at the waist, as on the getting-up page.
 - The drawer has its own gravity, separate from the 3D scene. No pose snaps on the way between them.
 - **Taur:** who merges from behind has to stand on all fours first, or he can't become one. A button puts him there: tap a character, then the button.
@@ -112,6 +116,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 
 - [x] On all fours, the taur and a train of three, picking with a tap, snap lines, no text selected by a double tap (2026-12-31)
 - [x] The list above, everything about him in one panel under the turntable, simpler versions of each character for the speed, only neighbours count in the engine (2026-12-31)
+- [x] Turning and snapping, split and one again, the four marks (2026-12-31)
 - [ ] The user chooses where the buttons go ("later"): on the left or under the turntable (`?buttons=left`, `?buttons=under`)
 - [x] The five points above, and only working out and drawing what has changed, with a switch in `?debug` to compare (2026-12-31)
 - [x] All of that (2026-12-31), and: a body goes in and out by its own side, the shadow is there while he is held, the view turns round who you look at
