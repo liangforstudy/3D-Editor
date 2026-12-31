@@ -66,7 +66,8 @@ void main(){ vec3 p=position,n=normal; anyWork(p,n); p-=aO; uvec3 q=uvec3(clamp(
  const row=j=>{ if(typeof j.a!=='object') return null; const i=joins[j.a.j], dot=i.n.dot(j.n); if(i.above||j.above||i.no||j.no||i.taur||j.taur) return null; const w=sm((Math.abs(dot)-.6)/.3)*sm((.5-Math.abs(i.d))/.3); if(w<=0) return null; const s=Math.sign(dot); return {w,s,i,u:i.n.clone().multiplyScalar(s),outer:s>0?i.a:i.b,middle:s>0?i.b:i.a,third:j.b}; };
  // half and half: how far apart the two then are (side by side closer than front and back: there the inner legs have to be gone, here the feet have to stay whole). From above they are in one place, cut at the waist
  const mid=j=>{ if(j.taur){ const m=j.n.clone().multiplyScalar(j.taur), F=nearest(front(j),m); return F.at.clone().sub(centre(front(j))).dot(m)+rump(F)+.11; } const m=(1-Math.abs(j.n.y))*(.12-.04*(j.live.beside??1)), R=row(j); return R?m+(.045-m)*R.w:m; };
- const dist=j=>{ if(j.taur) return j.d; const m=mid(j), k=(1-Math.abs(j.reveal))*(1-j.one*(j.live.beside??1)); /* front to back they share a head as it is */ return j.d<0?j.d:j.d<=m?j.d*k:j.d-m*(1-k)*sm((1-j.d)/(1-m)); };
+ // fuse: two of the same become one (0 to 1)
+ const dist=j=>{ if(j.taur) return j.d; if(j.fuse) return apart_(j)*(1-sm(j.fuse)); return apart_(j); }, apart_=j=>{ const m=mid(j), k=(1-Math.abs(j.reveal))*(1-j.one*(j.live.beside??1)); /* front to back they share a head as it is */ return j.d<0?j.d:j.d<=m?j.d*k:j.d-m*(1-k)*sm((1-j.d)/(1-m)); };
  const place=j=>{ const d=j.d/2, r=dist(j)/2, at=(k,c)=>c.clone().addScaledVector(j.n,k); put(j.a,at(-d,j.c),at(-r,j.rc)); put(j.b,at(d,j.c),at(r,j.rc)); };
  // where they stand now decides the direction
  const aim=j=>{ const a=centre(j.a), b=centre(j.b), n=b.sub(a), d=n.length(); if(d>1e-3) j.n.copy(n.divideScalar(d)); j.d=d; j.c.copy(a).addScaledVector(j.n,d/2); j.rc.copy(j.c); };
