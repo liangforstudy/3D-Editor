@@ -9,6 +9,7 @@ An empty room and a wooden drawer. Pull the drawer open, drag characters into th
 - **Two of the same:** the third button splits a character in two. Merged again they are one; for two heads press the button with two heads first. Twelve characters at most.
 - **Above somebody:** let go and he falls onto him and merges. Pull him up by his upper half to take him out.
 - **Buttons:** tap somebody who stands alone, then turn him upside down, put him on all fours or split him. They are on the left, or under his turntable together with his sliders: the button in the top left corner goes from one layout to the other.
+- **A phone on its side:** the buttons and heads are in one row along the top, the sliders of both joins beside each other at the bottom, and the camera stands a little further back. With the buttons under the turntable, the picture moves up to make room.
 - **Heads:** the two arrows beside the number: one, two or three heads for the character you tapped, two at most when he is upside down. Or drag his head: it becomes two, drag it again and it is three. Pull the legs, or press the split button, to take him apart.
 - **On all fours:** bring him up behind somebody and they become a taur. One more behind that and it is a train.
 - **Upside down:** also with a second finger while you hold somebody. Drop him like that on another one and they are joined at the waist.
