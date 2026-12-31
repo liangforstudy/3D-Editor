@@ -122,6 +122,23 @@ node tools/catdog/join/look.mjs a.jpg "a:1.2,p:.8,a:.1/.3@60" # moments side by 
 node tools/catdog/join/check.mjs [folder]                     # real drags, jumps, and the work
 ```
 
+## The Merge playground: `any/` (a test, not on the live page)
+The user, 2026-12-31: any direction, three characters, a slider for each join and one for all. Page: liangforstudy.github.io/3D-Editor/experiments/merge-playground/. The rewrite of `join/`, planned in `plans/one-body.md` on `main`, "Rewrite".
+- **One character = one file** (`shape.mjs`, from the turntables' own bake): skin, the bones of `open/moves.js`, his blocks, and the points that stick out furthest. No pairs, so any mix works, and the idles and dizzy can be used as they are. New one: bake him, add him to `WHO` in `page.html`.
+- `any.js`: the engine, knows nothing of the page. All numbers go to the graphics card in one small texture, a row for each character. **Joins are a tree:** each between two sides, a character or an earlier join, with a direction, a distance and a plane. A point asks everybody on the other side of a join he is in.
+- **The slider is the distance**, its middle is half and half (`mid`). **Reveal** brings the two into one place and moves the plane through both, so the line follows how they merged (the user). From above the plane is level, half and half is cut at the waist (the user).
+- **Direction:** comes from where they stand and how they are turned. As they come together each turns to the nearest of his four sides (`face`). Arms are only held out if the other one has an arm there to meet.
+- **The page has no words (the user: "no labels, labels for debugging only"): add `?debug` to the address** for names, sliders and pictures a second.
+- **The drawer (`drawer.js`)** is a real 3D drawer with a room and a camera of its own, drawn over the world, so it stays where it is when the view turns. Characters are in one of three places: `drawer`, `air` (held or gliding, drawn over both) or `world`. On the way out he goes from how he looks in the drawer to how he stands in the world, bit by bit as the finger moves (`held.pose`). The toys slide and swing when it is pulled (`toys`). The room starts empty and the drawer nudges itself until it has been opened.
+- **Who joins whom** (`relink` in `page.html`): nearest two first, then the third onto them. What has closed stays together. Dropped over somebody's head he waits above him.
+```
+ANY=1 node --max-old-space-size=5500 tools/catdog/open/bake.mjs   # -> out/any/raw-*.json. Needs out/page/cat-dog-full.json with the newest heads
+node --max-old-space-size=5000 tools/catdog/any/shape.mjs         # -> out/any/<who>.json
+node tools/catdog/any/page.mjs                                    # -> out/playground/: copy to experiments/merge-playground/ on main
+node tools/catdog/any/look.mjs a.jpg "x0=-.6,x1=.6,s1=50"         # moments side by side; its first lines say how
+node tools/catdog/any/check.mjs [folder]                          # real drags: the drawer, tables, sliders, from above, back again
+```
+
 ## Pictures before and after a change
 `pictures.mjs` takes 75 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, the Room switches, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
 ```

@@ -1,0 +1,4 @@
+// The Merge playground: node tools/catdog/any/page.mjs  -> out/playground/, which goes to experiments/merge-playground/ on main. After shape.mjs.
+import fs from 'fs'; import vm from 'vm'; const at=p=>new URL(p,import.meta.url), read=p=>fs.readFileSync(at(p),'utf8').replace(/^export const /gm,'const '), out=at('../../../out/playground/'); fs.mkdirSync(new URL('models/',out),{recursive:true}); const s=read('page.html'); if(s.split('/*PARTS*/').length!==2) throw Error('no place for the parts');
+fs.writeFileSync(new URL('index.html',out),s.replace('/*PARTS*/',()=>['../stage/stage.js','../open/moves.js','parts.js','any.js','drawer.js'].map(read).join('\n'))); for(const w of ['thin','dalmatian','medium']) fs.copyFileSync(at(`../../../out/any/${w}.json`),new URL(`models/${w}.json`,out));
+{ const h=fs.readFileSync(new URL('index.html',out),'utf8'), code=h.slice(h.indexOf('<script type="module">')+22,h.lastIndexOf('</script>')); new vm.Script('(async()=>{'+code+'\n})'); }
