@@ -103,9 +103,13 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - **More than one of the same:** a character is split into two by his legs. All can be split unless a rule says no; then a copy is in the drawer the next time it is opened.
 - **Upside down** before he is dropped: two dogs joined at the waist, as on the getting-up page.
 - The drawer has its own gravity, separate from the 3D scene. No pose snaps on the way between them.
-- **Taur:** who merges from behind has to stand on all fours first, or he can't become one (not built yet: there is no pose on all fours here).
+- **Taur:** who merges from behind has to stand on all fours first, or he can't become one. A button puts him there: tap a character, then the button.
+- **Snap lines** like in Illustrator while somebody is moved, from his sides, his front and his back.
+- All three characters can be split (for now).
 - **Trains have no limit, and a merged character can later be part of one.** The test page's limits (five characters, three in one) are only of this version.
 
+- [x] On all fours, the taur and a train of three, picking with a tap, snap lines, no text selected by a double tap (2026-12-31)
+- [ ] The user chooses where the buttons go: on the left or under the turntable (`?buttons=left`, `?buttons=under`)
 - [x] The five points above, and only working out and drawing what has changed, with a switch in `?debug` to compare (2026-12-31)
 - [x] All of that (2026-12-31), and: a body goes in and out by its own side, the shadow is there while he is held, the view turns round who you look at
 - [x] One character = one file; any direction; from above; three at once; tables; reveal; the drawer
