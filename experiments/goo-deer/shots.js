@@ -8,8 +8,8 @@ export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=do
   const cut=(key,b,dir,more)=>({key,box:b,dir,way:'cut',rate:8,...more}), him=(key,low,r=.42)=>cut(key,box(x,z,r,low,1.9),[s*.95,.1,c*.95+.35],{eye:false});
   const her=(key,r,low,high)=>{ const a=Math.atan2(x-deer.x,z-deer.z)-1.05, n=deer.noseAt(); return cut(key,box(n[0]-Math.sin(a)*.12,n[2]-Math.cos(a)*.12,r,low,high),[Math.sin(a),.1,Math.cos(a)]); };
   switch(p){
-    // it stays in front of him through the jump and "Oh no! What a mess!", and only cuts back when the handkerchief comes out (the user)
-    case 'feel': case 'notice': case 'jump': case 'ohno': case 'reach': return cut('hm',box(x,z,.3,0,/feel|notice/.test(p)?1.85:2.05),[s,.1,c]);
+    // it stays in front of him through the jump and "Oh no! What a mess!", and cuts back as soon as he is about to reach for the handkerchief (the user: any later is too late)
+    case 'feel': case 'notice': case 'jump': case 'ohno': return cut('hm',box(x,z,.3,0,/feel|notice/.test(p)?1.85:2.05),[s,.1,c]);
     case 'fetch': case 'squat': return {key:'follow',box:box(x,z,.4,0,1.85),dir:[-.3,.3,.95],way:'glide',rate:5};
     case 'wring': return cut('front',[[bx-.14,0,bz-.38],[x+.1,1.35,bz+.38]],[-1,.3,.3]);
     case 'toss': case 'peek': if(p==='toss'||t<LEAN) return cut('front',[[bx-.14,0,bz-.4],[x+.1,1.75,bz+.4]],[-1,.3,.3],{rate:4}); return cut('bucket',box(bx,bz,.12,.14,.32),[.68,.75,.73]);
