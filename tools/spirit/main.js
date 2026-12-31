@@ -9,15 +9,20 @@ const TUNE={light:{name:'Brightness',long:'Brightness, on her and the floor',max
 const V=Object.fromEntries([...LOOKS,'all'].map((l,i)=>[l,Object.fromEntries(Object.entries(TUNE).filter(([,t])=>l==='all'?t.all!==undefined:t.def).map(([k,t])=>{ const s=saved.V?.[l]?.[k], d=l==='all'?t.all:t.def[i]; return [k,Number.isFinite(s)?clamp(s,t.min||0,t.max):d]; }))]));
 if(saved.V&&!Number.isFinite(saved.V.all?.speed)&&Number.isFinite(saved.V[S.look]?.speed)) V.all.speed=clamp(saved.V[S.look].speed,10,400);      // Speed used to be kept once per look
 // Moods sit on top of the looks: each picks a look, then turns its settings up or down.
-// A mood changes the fire, the smoke and her glow, and how paws float. It never changes her gait or actions: `speed` here is only how fast the fire and smoke move.
+// A mood changes the fire, the smoke and her glow, and how paws float. `speed` here is only how fast the fire and smoke move.
+// pace: where the Speed slider starts in each gait while all her paws have that mood (only Furious has it). No mood picks her gait or actions.
 // sink: mist falls. sparks: how many. coal: glowing coals in place of flames. eyes: glint
 const CALM={energy:1,light:1,smoke:1,speed:1,body:1,sink:0,sparks:1,coal:0,eyes:1,wild:0,low:0,bounce:0,shake:0},
  MOODS={calm:{look:'ghost',speed:.75,energy:.95},sad:{look:'ghost',energy:.55,light:.45,smoke:1.8,speed:.6,body:.5,eyes:.45,sink:1,low:1},happy:{look:'gold',energy:1.2,light:1.35,sparks:2.6,speed:1.15,body:1.2,eyes:1.3,bounce:1},
-  annoyed:{look:'fire',energy:.7,light:.4,smoke:1.5,body:.6,eyes:.8,coal:1},furious:{look:'fire',energy:1.5,light:1.3,smoke:1.2,speed:1.2,body:1.6,eyes:2,wild:.35,shake:1}};
+  annoyed:{look:'fire',energy:.7,light:.4,smoke:1.5,body:.6,eyes:.8,coal:1},furious:{look:'fire',energy:1.5,light:1.3,smoke:1.2,speed:1.2,body:1.6,eyes:2,wild:.35,shake:1,pace:{slither:215,run:114,run6:114}}};
+/* Speed while a mood has a `pace` for her gait is kept apart, once per mood and gait (`paces`), so her usual Speed comes back afterwards. V.all.speed reads and sets whichever is in use. */
+let usual=V.all.speed; const paces={}, moodPace=()=>{ const a=PAWS.filter(p=>!p.hide), m=a[0]?.mood; return m&&a.every(p=>p.mood===m)&&MOODS[m]?.pace?.[S.gait]?[m+' '+S.gait,MOODS[m].pace[S.gait]]:null; };
+for(const m in MOODS) for(const g in MOODS[m].pace) { const k=m+' '+g, s=saved.paces?.[k]; if(Number.isFinite(s)) paces[k]=clamp(s,10,400); }
+Object.defineProperty(V.all,'speed',{enumerable:true,get(){ const m=moodPace(); return m?paces[m[0]]??m[1]:usual; },set(v){ const m=moodPace(); if(!m) usual=v; else if(v===m[1]) delete paces[m[0]]; else paces[m[0]]=v; }});
 // A setting as paw l has it now: its own look's slider, blended while it changes, times its mood
 const val=(k,l)=>{ if(TUNE[k].all!==undefined) return V.all[k]/100; const w=l.w, n=w.x+w.y+w.z||1; return (V.ghost[k]*w.x+V.gold[k]*w.y+V.fire[k]*w.z)/n/100*(l.feel[k]??1); };
 let limbs=[]; const avg=k=>limbs.reduce((s,l)=>s+val(k,l),0)/6;
-const keep=()=>{ const {on,tab,asking,repeat,act,...s}=S; try{ localStorage.setItem(KEY,JSON.stringify({S:s,V,paws:PAWS,split:saved.split,tips:saved.tips,cat:saved.cat})); }catch{} };
+const keep=()=>{ const {on,tab,asking,repeat,act,...s}=S; try{ localStorage.setItem(KEY,JSON.stringify({S:s,V:{...V,all:{...V.all,speed:usual}},paces,paws:PAWS,split:saved.split,tips:saved.tips,cat:saved.cat})); }catch{} };
 
 /* ---------- controls ----------
    Two tabs, Main and Settings, each one long scroll. Looks and moods act on the paws picked under Look, or on all six when none is picked. */
@@ -39,7 +44,7 @@ function design(id){ const D=DESIGNS[id], again=S.dz?.id===id, who=mine(), was=P
 const leave=a=>{ if(!S.dz) return; S.dz.who=S.dz.who.filter(i=>!a.includes(i)); if(!S.dz.who.length) S.dz=null; };
 const lamp=()=>S.dz?.id==='traffic'&&!S.dz.rest?LIT[turn_%3]:-1, dim=i=>lamp()>=0&&S.dz.who.includes(i)&&lamp()!==i>>1, quick=i=>S.dz?.who.includes(i)&&!PAWS[i].hide?DESIGNS[S.dz.id].quick||1:1;
 function changes(dt){ const d=S.dz, D=d&&DESIGNS[d.id]; if(!D?.hold||d.rest) return; beat_+=dt; if(beat_<d.hold*(lamp()===1?.6:1)) return; beat_=0; turn_=(turn_+1)%6; paint(); mark(); }      // amber is the short one
-const COATS=[['snow','Leopard'],['panther','Panther']], GAITS=[['float','Stand'],['run','Run on 4'],['run6','Run on 6'],['slither','Slither']], ACTIONS=[['swipe','Swipe'],['punch','Punch'],['clap','Clap'],['slam','Slam'],['jump','Jump']], VIEWS=[['all','All of her'],['hand','A hand'],['paw','A paw']], home=k=>TUNE[k].all!==undefined?'all':S.look, defOf=k=>TUNE[k].all??TUNE[k].def[LOOKS.indexOf(S.look)];
+const COATS=[['snow','Leopard'],['panther','Panther']], GAITS=[['float','Stand'],['run','Run on 4'],['run6','Run on 6'],['slither','Slither']], ACTIONS=[['swipe','Swipe'],['punch','Punch'],['clap','Clap'],['slam','Slam'],['jump','Jump']], VIEWS=[['all','All of her'],['hand','A hand'],['paw','A paw']], home=k=>TUNE[k].all!==undefined?'all':S.look, defOf=k=>k==='speed'?moodPace()?.[1]??TUNE.speed.all:TUNE[k].all??TUNE[k].def[LOOKS.indexOf(S.look)];
 const LIGHTING=['light','body','glow'], EFFECTS=['energy','smoke','shape','prints'];      // the two groups under Fine-tune
 const ONCE=new Set(ACTIONS.map(a=>a[0]));      // played once a tap, then she stands again, or over and over with Loop on (S.loop). S.repeat is for test pictures only
 /* What she is doing. S.gait: stand, run on 4, run on 6 or slither; it stays until another is picked. S.act: the action playing on top, or '' for none; when it ends she goes back to her gait.
@@ -92,7 +97,7 @@ $('pawhide').onclick=()=>{ const off=mine().every(i=>PAWS[i].hide); for(const i 
 $('fog').onclick=()=>{ S.fog=!S.fog; mark(); keep(); api.fog?.(); };
 for(const id in SLIDERS){ const k=SLIDERS[id], r=$(id+'R'); r.oninput=()=>{ V[home(k())][k()]=+r.value; mark(); if(id==='rise') api.rise?.(); }; r.onchange=keep; $(id).querySelector('.rs').onclick=()=>{ if(V[home(k())][k()]===defOf(k())) return; V[home(k())][k()]=defOf(k()); mark(); keep(); if(id==='rise') api.rise?.(); }; }
 $('over').onclick=()=>{ S.asking=true; mark(); $('ask').scrollIntoView({block:'nearest'}); $('no').focus({preventScroll:true}); }; $('no').onclick=()=>{ S.asking=false; mark(); };
-$('yes').onclick=()=>{ Object.assign(S,{look:'fire',move:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,icon:-1,loop:false,dz:null}); drawCat(); for(const p of PAWS) Object.assign(p,{look:'fire',mood:'',hide:false}); LOOKS.forEach((l,i)=>{ for(const k in V[l]) V[l][k]=TUNE[k].def[i]; }); for(const k in V.all) V.all[k]=TUNE[k].all;
+$('yes').onclick=()=>{ Object.assign(S,{look:'fire',move:'float',view:'all',qual:'mid',tune:'light',coat:'snow',fog:false,icon:-1,loop:false,dz:null}); drawCat(); for(const p of PAWS) Object.assign(p,{look:'fire',mood:'',hide:false}); LOOKS.forEach((l,i)=>{ for(const k in V[l]) V[l][k]=TUNE[k].def[i]; }); for(const k in V.all) V.all[k]=TUNE[k].all; for(const k in paces) delete paces[k];
   delete saved.split; $('top').style.height=$('top').style.flex=''; $('app').classList.remove('sized'); picked.clear(); go_('main'); $('body').scrollTop=0; keep(); for(const f of ['coat','fog','quality','move','view']) api[f]?.(); };
 const showTips=on=>{ $('tips').hidden=!on; $('help').setAttribute('aria-expanded',on); if(!on&&!saved.tips){ saved.tips=1; keep(); } };
 if(!matchMedia('(pointer:coarse)').matches) $('zoomtip').textContent='Scroll'; $('help').onclick=()=>showTips($('tips').hidden); $('gotit').onclick=()=>showTips(false);
@@ -394,7 +399,7 @@ function between(K,u,n){ for(let i=1;i<K.length;i++) if(u<=K[i][0]){ const a=K[i
    beat: seconds a stride takes. reach: how far ahead of its middle a paw lands. run, run6: when in the stride each paw lands: hands, front, back (on four the hands don't step).
    gait.g: 0 jog, 1 gallop. since: seconds since the move changed (her body and hands). feet: seconds since she started running, kept from Run on 4 to Run on 6, so her paws never break step. */
 const STEP={jog:{beat:.62,reach:.15,duty:.46,run:[0,0,0,.5,.5,0],run6:[0,.5,.5,0,0,.5]},gallop:{beat:.56,reach:.27,duty:.27,run:[0,0,.50,.62,0,.11],run6:[.68,.79,.35,.46,0,.11]}};
-const gait={fast:true,g:1,beat:.56,speed:0,reach:.27,duty:.27,rail:0,footing:0,since:9,feet:9,was:''}, tempo=()=>V.all.speed/100;
+const gait={fast:true,g:1,beat:.56,speed:0,reach:.27,duty:.27,rail:0,footing:0,since:9,feet:9,was:''}, tempo=()=>tempo_; let tempo_=V.all.speed/100;      // eases to the slider, so a new gait or mood never jerks her
 const running=()=>S.move==='run'||S.move==='run6';
 function plan(dt){ const W=body.want, A=body.act, R=running(), Z=WHOLE[S.move]; if(gait.was!==S.move){ if(!R||!/^run/.test(gait.was)) gait.feet=0; gait.was=S.move; gait.since=0; } gait.since+=dt; gait.feet+=dt; const onto=t=>!R&&!Z?0:body.go?.kind==='surge'?smooth(.1,.75,t):smooth(0,.4,t); gait.rail=onto(gait.since); gait.footing=onto(gait.feet); Object.assign(W,{front:0,hips:0,arch:0,lean:0,fold:0,flex:0,tail:0});
   if(R){ const six=S.move==='run6', {jog,gallop}=STEP; gait.fast=tempo()>=(gait.fast?.55:.65); if(gait.feet<=dt) gait.g=+gait.fast; const g=gait.g=clamp(gait.g+(gait.fast?1:-1)*dt/.3,0,1); for(const k of ['beat','reach','duty']) gait[k]=mix(jog[k],gallop[k],g); body.beat=((body.beat||0)+dt/gait.beat)%1; gait.speed=2*gait.reach/(gait.duty*gait.beat); const c=o=>Math.cos(6.2832*(body.beat-o)), j=Math.cos(12.566*(body.beat-.1));
@@ -575,8 +580,8 @@ function draw(){ glow.value=avg('glow'); const seen_=()=>skins.forEach((m,i)=>m.
 
 /* ---------- the clock ---------- */
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Two clocks. own: her body, gaits and actions, from the Speed slider alone. dt: the fire, smoke and floating, which her moods also slow down or hurry
-function step(real){ let own=real*tempo(); if(stop>0){ stop-=real; own*=.1; } const dt=own*limbs.reduce((s,l)=>s+l.feel.speed,0)/6;
+// Two clocks. own: her body, gaits and actions, from the Speed slider alone (Furious moves that slider). dt: the fire, smoke and floating, which her moods also slow down or hurry
+function step(real){ const to_=V.all.speed/100; tempo_=Math.abs(to_-tempo_)<.002?to_:mix(to_,tempo_,Math.exp(-real*6)); let own=real*tempo(); if(stop>0){ stop-=real; own*=.1; } const dt=own*limbs.reduce((s,l)=>s+l.feel.speed,0)/6;
   changes(real); for(const l of limbs){ const to={...CALM,...MOODS[PAWS[l.i].mood],...(dim(l.i)?DIM:{})}, q=1-Math.exp(-dt*2.4); for(const k in CALM) l.feel[k]+=(to[k]-l.feel[k])*q; changeLook(l,dt*quick(l.i)); }
   // she moves in steps of at most 1/30 s, so a high Speed doesn't skip past a landing or a planted paw
   for(let n=Math.max(1,Math.ceil(own*30-.01)), fire=dt/n, i=0;i<n;i++){ const dt=own/n; clock+=fire; if(!S.act||Math.max(front_.f,hips_.f)<.02) moveT+=dt; /* an action waits until she is up from the slither */ finish(real/n); lives(fire); body.rush=body.go?.kind==='dive'?smooth(.30,.60,body.go.t)*Math.min(1,body.go.v/3.57)*(1-smooth(1.25,3.7,body.go.t)):body.rush*Math.exp(-dt*4); run_+=dt/2.4*mix(.42,1,front_.f)*(1+3.3*body.rush); plan(dt); bend(run_,dt); moveLimbs(dt); stamp(dt); effects(dt); }

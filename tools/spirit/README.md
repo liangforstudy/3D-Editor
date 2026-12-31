@@ -17,7 +17,7 @@ A test page for the snow leopard's magic hands and paws: blue ghost, gold glow a
 - **Slam and Jump** are the `WHOLE` table: her body, front paws, back paws and hands. `thump` makes the waves on the floor.
 - **Gait and action** are two settings: `S.gait` stays until another is picked, `S.act` plays on top and then she goes back to her gait. `S.move` is worked out from them.
 - **Running** is the `STEP` table (jog and gallop), `plan` (her body) and `stride` (one paw's own step). A planted paw moves back exactly as fast as the ground, and takes up a new gait only while it is in the air, so it never slides.
-- **Speed** is one setting for all of her. Moods change the fire and smoke, never her gait or actions.
+- **Speed** is one setting for all of her, eased over about half a second. Moods change the fire and smoke, never which gait or action she is in. Furious on all her shown paws also has its own Speed for each gait (`pace` in `MOODS`: Slither 215%, both runs 114%, the user's numbers, 2026-12-31). Moving the slider then changes only that one (`paces`), and her usual Speed comes back with any other mood.
 - **A hand dragged to the floor** lies flat on its palm (`FLAT`, `PALM`, `l.flat`): fingertips first, then it tips over as far as the floor pushes it, and leaves its print once flat. Hands leave a handprint (`hand` in the prints' shader), drawn life size over her own palm; paws keep the paw print.
 - **The fist** is made in `prep.py` (`fist`). `python3 tools/spirit/fist-check.py` draws it, with anything that passes through the palm in magenta.
 
