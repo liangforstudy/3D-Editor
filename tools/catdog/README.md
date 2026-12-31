@@ -151,6 +151,8 @@ The user, 2026-12-31: any direction, three characters, a slider for each join an
 - **Snap lines (`snapped`, `drawGuides`; the user: "like adobe illustrator"):** while somebody is moved, dashed lines go out from his front, back and sides, and from the others he is nearly in line with. Within 10 cm he snaps, and the line between them lights up; two at once, and he snaps to where they cross. Off once he starts to merge (`lock`).
 - **Double tap (the user: "select invisible text guard"):** nothing on the page can be selected, and the iPhone's own double tap is stopped.
 - **One character with one, two or three heads (`setHeads`; the user, 2026-12-31: "maybe via a html dropdown"):** the fourth button is a `<select>`. A second and a third head are copies of him, merged into him in the same place with one head, which then come out; fewer heads and they become one again (`fuse`). Not upside down or on all fours. Such a character has no sliders (`oneKind`).
+- **A head can also be dragged (the user):** one becomes two, dragged again three; it comes out as far as it is pulled (`hand` of a join), and goes back in if it was only a little. Several heads are pulled apart by the legs, whichever way the finger goes (`alike` in `carry`), or with the split button, into as many characters. One pulled off three leaves two.
+- **Tests in groups (the user: "it's getting longer to run all of them every single time", "separate the ones that need a browser").** `check.mjs` lists them. Run the groups you touched. All but `seen` run the page's own code without a browser (`blind.mjs`: a page without layout, a renderer that draws nothing, a clock of its own): 140 checks in half a minute instead of 17. `seen` needs a browser: layout, shaders, that something is drawn. Add `browser` to run any group there with real touches. Every group starts with a fresh page.
 - **Sliders (the user):** as wide as what can be seen of the room, up to the drawer (`--room`), and both of a row stick at their middle.
 - **Turns and snaps by himself (`fit`; the user):** near somebody, whoever is moved turns to the nearest way in which the two can be merged, tried out with the rules themselves (`clash`), and comes into line with him. Taken away again he stands as before. With the slider too (`face_`). On all fours only from behind.
 - **Standing behind somebody and facing his back** is still a merge, half and half (asked and confirmed by the user, 2026-12-31).
@@ -162,7 +164,7 @@ ANY=1 node --max-old-space-size=5500 tools/catdog/open/bake.mjs   # -> out/any/r
 node --max-old-space-size=5000 tools/catdog/any/shape.mjs         # -> out/any/<who>.json
 node tools/catdog/any/page.mjs                                    # -> out/playground/: copy to experiments/merge-playground/ on main (with debug/, which opens ?debug)
 node tools/catdog/any/look.mjs a.jpg "x0=-.6,x1=.6,s1=50"         # moments side by side; its first lines say how
-node tools/catdog/any/check.mjs [folder]                          # real drags: the drawer, tables, sliders, from above, back again
+node tools/catdog/any/check.mjs                                   # the list of test groups; then: check.mjs heads merge, touched, or all
 ```
 
 ## Pictures before and after a change
