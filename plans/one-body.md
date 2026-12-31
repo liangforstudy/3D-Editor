@@ -88,12 +88,23 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - **A real 3D wooden drawer** on the left that works like a menu: characters are dragged out into the world and back in. The scene starts empty and asks to open the drawer. **No labels, those are for debugging only.** The toys react to the drawer being pulled.
 - They should seem alive and react to how they are merged. All four, **once the system is right**: watching who comes closer; how fast you go; which side touches; after the merge (looking at their new half, dizzy from wild scrubbing).
 
+**The order (the user, 2026-12-31): 1. the merge system, the gestures and how it plays; 2. rewrite what is underneath (the data); 3. the skin; 4. animations, which react to that data. No animations before the skin is seamless.**
+
+**Decided after trying it (the user, 2026-12-31):** "So far, no lag or slowdowns on iPhone".
+- Three in a row: the one in the middle is squashed between the other two, whoever he is. Only his head is left, with part of his upper body as a thin line under it (softer later).
+- Squashed further, the side that is more takes over and they become one body; a roll of the dice if both are equal.
+- Let go above somebody he drops onto him and they merge; dragged by his upper half he comes out again.
+- Buttons for how many heads.
+- The drawer is on the right, without sections (those are for debugging). Everybody lies loose, can be moved about in it, and that is remembered on the device, with a reset button. The hint is two small bounces and a big one.
+
+- [x] All of that (2026-12-31), and: a body goes in and out by its own side, the shadow is there while he is held, the view turns round who you look at
 - [x] One character = one file; any direction; from above; three at once; tables; reveal; the drawer
-- [ ] The user's verdict, and pictures a second on the iPhone and the GTX 1050
-- [ ] Rough: feet can come loose at half and half front to back; the third one cuts the middle one's leg when all three stand in a row; when cut open, a bit of the dog's mouth can show
+- [ ] Still in step 1: how it feels in the hand (the user)
+- [ ] Step 2, the data: who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there
+- [ ] Step 3, the skin. Known: the cats are hollow where they are cut open (the dog is filled), a bit of the dog's mouth can show, smudges at the line, arms cut at the waist from above
 - [ ] The reactions
 - [ ] The hug (face to face)
-- [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. To ask: does any part fit any socket (an arm where a head goes), and do assembled ones come alive?
+- [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. **Decided (the user, 2026-12-31): all parts are alive, and any part fits anywhere (mix and match).** The parts roam freely in the drawer too
 - [ ] More than one of the same, more than three
 - [ ] Into Character Merger
 
