@@ -141,7 +141,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [ ] Into Character Merger
 
 ### Step 2, the data: plan (2027-01-01, not started)
-**Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.**
+**Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when a character can't be separated, for example all three merged: so there has to be another way out before the drawer stops taking them apart.
 
 Everything below is Claude's proposal, from reading `page.html` and `any.js` on `merging-characters` (7e0d057). The user hasn't gone through the details.
 
@@ -158,20 +158,34 @@ Everything below is Claude's proposal, from reading `page.html` and `any.js` on 
 4. **Rules:** one file with a table of what can merge with what. It only answers and never changes anything.
 5. **Actions:** fingers, sliders and buttons all ask for the same few: move, turn, merge, separate, split, flip, all fours, heads, reveal. Only these change the data. Animations and body parts read it.
 
-**What stays:** the skin, the drawer, the look, and every rule decided above. The rewrite keeps what works and fixes what is on the bug list; it doesn't copy the bugs.
+**Between the drawer and the room** (the user, 2027-01-01: "maybe the part where you drag the toys out of the drawer and into the 3D view and back needs a rewrite?")
+- Now: three scenes (drawer, air, room), each with its own light, blended to hide the change. "Air" is also used for falling and jumping aside in the room. One character follows the finger into the drawer; merged ones only go in when let go, past another line, and come apart. Where a toy is, is kept twice (`c.place` and `drawer.toys[i].in`).
+- Each carriage has one place: in the drawer, in the hand or in the room. Falling and jumping are movements in the room.
+- One "pick up" and one "put down", for single and merged ones alike, and one line that decides between drawer and room.
+- The Superliminal effect is one piece that only says how he looks in the hand, never where he is.
+- The drawer's own physics have to learn the shape of a merged one, and what is remembered on the device has to hold who is merged with whom.
+
+**Always a way out, without the drawer**
+- A "separate" button for every merged character, however many are in him: he comes apart completely, everybody beside each other on a free place.
+- The round button that puts everybody back takes all of them apart too, as now.
+
+**What stays:** the skin, the drawer itself (wood, sliding, pushing, scrolling), the look, and every rule decided above. The rewrite keeps what works and fixes what is on the bug list; it doesn't copy the bugs.
 
 **Order**
 - [ ] The user's list of gesture bugs, sorted in two (below)
 - [ ] A failing check in `check.mjs` for each bug that comes from the data
 - [ ] The rules file, with its own checks that need no browser
 - [ ] Characters, carriages and joins, still three at most
-- [ ] The actions: first the sliders and buttons, then the fingers
+- [ ] The actions: first the sliders and buttons, with "separate"
+- [ ] Between the drawer and the room; merged ones stay merged in the drawer, only once "separate" always works
+- [ ] Then the fingers
 - [ ] The old fields and nested joins out, `page.html` split into files
 - [ ] Then, as a separate change: more than three in one, and merged characters in a train
 
 After each step: the groups of `check.mjs` it touches, `play.mjs`, and the speed compared with the live page.
 
-**Gesture bugs** (waiting for the user's list: what you did, what happened, what you expected)
+**Gesture bugs** (waiting for the rest of the user's list: what you did, what happened, what you expected)
+- [ ] Some merged characters can't be separated, for example all three merged; the user puts them in the drawer to get them apart (2027-01-01). Not looked into yet: which gesture, and which merge
 - From the data (wrong state, somebody left behind, the wrong one grabbed): fixed by the rewrite, not patched before it.
 - About feel (how far to drag, how fast a flick is, when it snaps): mostly numbers, can be fixed at any time and carried over.
 
