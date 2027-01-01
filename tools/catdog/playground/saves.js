@@ -12,6 +12,12 @@ const reCurl=d=>{ const k=curler(); if(k?.coil) curl(k,k.seed+d); }; $('curl').o
 const creations=()=>chars.filter(c=>c.place&&lead(c)===c&&packOf(c).length>1&&merged(HAND.unit(c)));
 // The round button: only asks if there is something to lose (the user, 2027-01-01: "pressing this button resets my creations, should have a built in confirm dialog")
 const startOver=async()=>{ const n=creations().length, out=chars.some(c=>c.on); if(n||out){ const k=await ask('Put everybody back?',n?`${n===1?'Your creation':`All ${n} of your creations`} will be taken apart.`:'Everybody goes back into the drawer.',[['Cancel'],n?['Take apart','danger']:['Put back','main']]); if(k!==1) return; } reset(); sliders(); };
+// What the fingers do (the user, 2027-01-01: "There should be a hint text somewhere that explains"). The button says so in words until it was pressed once
+const HOW=[['A character'],['Body','Drag to move him. Let go above somebody to merge them.'],['Head','Drag it to give him another one, up to three.'],['Turntable','Drag sideways to turn him.'],['Tap','Shows his buttons.'],
+ ['The view'],['1 finger','Drag beside them to look around.'],['2 fingers','Drag to pan, pinch to zoom.'],
+ ['Merged'],['Body','Drag sideways to move them, up or down to show more of one.'],['Legs','Pull to take one out.'],['Quick flick','They jump apart.'],
+ ['The drawer'],['Knob','Pull or tap to open. Drag somebody out, or back in.']];
+const showHelp=()=>{ const p=ask('What can I do?',' ',[['Got it','main']]), dl=document.createElement('dl'); for(const [a,b] of HOW) if(b){ const t=document.createElement('dt'), d=document.createElement('dd'); t.textContent=a; d.textContent=b; dl.append(t,d); } else { const h=document.createElement('h3'); h.textContent=a; dl.append(h); } $('ask').firstChild.classList.add('how'); $('ask').querySelector('p').replaceWith(dl); $('help').classList.remove('new'); try{ localStorage.setItem('merge-playground-help','1'); }catch{} return p; };
 // A file of them (the user, 2027-01-01: "a way to export your creations as json"). The same form as what is remembered of the drawer (`packed`), with the characters by name, and where they stood if they were out
 const exported=()=>({app:'merge-playground',version:2,creations:creations().map(c=>{ const p=packed(c); return {...p,who:p.who.map(w=>({...w,kind:WHO[w.kind][0]})),...(c.on?{room:[c.at.x,c.at.z].map(round_)}:{})}; })});
 // opened again they are put into the drawer, beside what is there already. Gives back how many there were and how many fitted in
