@@ -200,7 +200,7 @@ Rules added to the old code on 2027-01-01, to be kept by the rewrite (each has a
 - A button for how the hands meet, palms or fingertips (the user), one choice for everybody.
 - No room beside somebody: at the edge of the screen his side is meant, not in front of him, and the camera moves over and back until both fit. Put down, it comes in again.
 
-**To be talked about first (the user, 2027-01-01, "discuss first"):** it isn't clear who the buttons belong to (with a merged pair and the Thin cat in the room they were the Thin cat's), nor who the split button splits. The user also drew the names DOG and CAT at the two ends of the sliders, above the merge slider so that they don't cover it.
+**Done in the old code (the user, 2027-01-01: "It is not clear who the icons belong to"), to be kept by the rewrite:** a simple face on a plate by the buttons (all faces of those who are one), a ring of gold round the turntable of whoever is picked and the others darker, two pictures for the split button (a copy, or taking apart), faces above the ends of the merge sliders. **Open:** the ends of a slider keep the order in which they were joined, so the faces can be the other way round than they stand on the screen.
 
 **Still open:** the speed with the Medium cat on the iPhone (step 1).
 
