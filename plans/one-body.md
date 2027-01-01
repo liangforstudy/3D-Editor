@@ -196,7 +196,11 @@ The list so far:
 Rules added to the old code on 2027-01-01, to be kept by the rewrite (each has a check in `check.mjs`):
 - Two who are only part way in each other and a third one pushed into one of them: he takes them along until they are one, as the sliders do. Before, he slid past the one in the middle ("the cat phased through").
 - The mark on the side by which somebody is about to merge lights up, on both turntables.
+- Of several who are one, only he reaches out whose arm can be seen on that side; when somebody else is revealed, his arm takes over. Before, it was whoever's shoulder was nearest in height, also from inside another one (the user: "Dog is not putting his arms out"). In the rewrite the carriage should know who shows on each of its sides.
+- A button for how the hands meet, palms or fingertips (the user), one choice for everybody.
 - No room beside somebody: at the edge of the screen his side is meant, not in front of him, and the camera moves over and back until both fit. Put down, it comes in again.
+
+**To be talked about first (the user, 2027-01-01, "discuss first"):** it isn't clear who the buttons belong to (with a merged pair and the Thin cat in the room they were the Thin cat's), nor who the split button splits. The user also drew the names DOG and CAT at the two ends of the sliders, above the merge slider so that they don't cover it.
 
 **Still open:** the speed with the Medium cat on the iPhone (step 1).
 

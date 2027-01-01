@@ -16,6 +16,7 @@ An empty room and a wooden drawer. Pull the drawer open, drag characters into th
 - **Taking them apart:** the split button (two figures with arrows outwards) shows as soon as some are merged or you drag them; tap it and everybody stands on his own again. If it isn't there, tap them first.
 - **Merged, they are one character:** drag the body to move him, the legs to pull him apart, flick the upper half and they jump apart, drag slowly up or down to reveal one side.
 - **A turntable** (the arrows): drag sideways to turn him, up or down to move the camera. The paws are his front and back, the red dots his sides.
+- **Palms or fingertips:** the button with the hands, beside the one in the top left corner (below it with the phone on its side), for everybody. Its picture shows what they do now.
 - **Lights on the turntables:** the paw or red dot on the side by which somebody is about to merge lights up, on both turntables, until they are one.
 - **Two who are only part way in each other:** push a third one into one of them and he takes them along, until they are one.
 - **No room beside somebody:** hold whoever you bring at the edge of the screen. He goes to that side, and the camera moves over and back until both fit. Once he is put down it comes in again.
