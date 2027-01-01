@@ -164,7 +164,6 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] One on top of the other: he can go upside down and on all fours as one (picture). Not yet with two side by side below, or with several heads
 - [x] Dropped above somebody with two or three heads: the heads become one first, then he comes down; lifted off again the lower one grows them back (the user)
 - [x] Dropped onto a taur: his upper half takes the place of the front one's, the back stays; not when the taur is on all fours (the user, two drawings)
-- [ ] Merged characters can't be dropped on top of somebody: a drag up or down on them reveals. How to tell lifting from revealing is being discussed (the user, 2027-01-01)
 - [x] Dragging merged ones lifts them, also onto somebody or onto a taur; press and hold, then drag, wipes (the user). Whoever is completely inside is remembered. Up to four in one
 - [ ] A taur behind a stack: it joins as it is (the stack stands on the legs of its lower one). The user's picture shows four in a row, with the stack unfolded; to be decided (2027-01-01)
 - [x] From all fours he gets up on twos first, then he and his neighbour reach out their hands (was: the hand shot out while he was still bent over)
