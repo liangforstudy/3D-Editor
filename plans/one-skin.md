@@ -43,7 +43,7 @@ Claude's suggestion, not confirmed: a switch on an address of its own (as `?debu
 
 ## Left open in v2 (not about the skin)
 - Can't be done yet: two taurs upside down; front and back on all fours; towers of more than two on all fours or upside down; anybody behind or in front of two beside each other on all fours.
-- **Speed:** a merged one at rest was drawn 4 times a second on the iPhone. Fixed on 2027-01-02, but the user's new numbers are not in yet (wanted: at least 20, better 30 or 60). A new skin must not undo that: see "Breathing costs next to nothing" in the README.
+- **Speed:** a merged one at rest was drawn 4 times a second on the iPhone. Fixed on 2027-01-02; the user's iPhone now shows 60 fps, 60 drawn, with the three-headed cat alone. A new skin must not undo that: see "Breathing costs next to nothing" in the README.
 
 ## How to work on it
 - Code: branch `merging-characters`, `tools/catdog/playground/`. Notes: `tools/catdog/README.md`, "The Merge playground, version 2". Live page: `experiments/merge-playground-v2/` on `main`.
