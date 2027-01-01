@@ -63,7 +63,7 @@ void main(){ vec3 p=position,n=normal; anyWork(p,n); p-=aO; uvec3 q=uvec3(clamp(
   return c.dress(ci<models.length?ci:0); });
 
  /* ---------- joins. a, b: its two sides, each the number of a character or a join that is made already, n: from a to b, c: the middle, d: how far apart, reveal: -1 all of a ... 1 all of b} ---------- */
- const joins=[], members=x=>typeof x==='number'?[x]:[...members(x.a),...members(x.b)], centre=(x,out=V())=>typeof x==='number'?out.copy(chars[x].at):x.above?out.copy(x.c).setY(HC):out.copy(x.c); /* of two above each other: of the lower one, who stands on the floor */
+ const joins=[], members=x=>typeof x==='number'?[x]:[...members(x.a),...members(x.b)], centre=(x,out=V())=>typeof x==='number'?out.copy(chars[x].at):(out.copy(x.c),x.above&&(out.y-=Math.max(0,x.d)/2),out); /* of two above each other: of the lower one */
  // p: where he belongs, r: where he is drawn. They differ with one head and while one side is revealed: then they are drawn in one place
  const put=(x,p,r)=>{ if(typeof x==='number'){ chars[x].at.copy(p); chars[x].pos.copy(r); return; } const j=x, up=j.above?Math.max(0,j.d)/2:0; j.c.copy(p); j.rc.copy(r); if(j.above){ j.c.y+=up; j.rc.y+=up; } place(j); };
  // three in one line: the one in the middle is squashed between the other two (the user, 2026-12-31): only his head is left. u: the line, from the outer one of the first two to the third

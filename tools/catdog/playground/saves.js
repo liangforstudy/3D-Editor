@@ -15,7 +15,7 @@ const startOver=async()=>{ const n=creations().length, out=chars.some(c=>c.on); 
 // What the fingers do (the user, 2027-01-01: "There should be a hint text somewhere that explains"). The button says so in words until it was pressed once
 const HOW=[['A character'],['Body','Drag to move him. Let go above somebody to merge them.'],['Head','Drag it to give him another one, up to three.'],['Turntable','Drag sideways to turn him.'],['Tap','Shows his buttons.'],
  ['The view'],['1 finger','Drag beside them to look around.'],['2 fingers','Drag to pan, pinch to zoom.'],
- ['Merged'],['Body','Drag sideways to move them, up or down to show more of one.'],['Legs','Pull to take one out.'],['Quick flick','They jump apart.'],
+ ['Merged'],['Body','Drag to lift and move them, also onto somebody.'],['Press and hold','Then drag up or down to show more of one.'],['Legs','Pull to take one out.'],['Quick flick','They jump apart.'],
  ['The drawer'],['Knob','Pull or tap to open. Drag somebody out, or back in.']];
 const showHelp=()=>{ const p=ask('What can I do?',' ',[['Got it','main']]), dl=document.createElement('dl'); for(const [a,b] of HOW) if(b){ const t=document.createElement('dt'), d=document.createElement('dd'); t.textContent=a; d.textContent=b; dl.append(t,d); } else { const h=document.createElement('h3'); h.textContent=a; dl.append(h); } $('ask').firstChild.classList.add('how'); $('ask').querySelector('p').replaceWith(dl); $('help').classList.remove('new'); try{ localStorage.setItem('merge-playground-help','1'); }catch{} return p; };
 // A file of them (the user, 2027-01-01: "a way to export your creations as json"). The same form as what is remembered of the drawer (`packed`), with the characters by name, and where they stood if they were out

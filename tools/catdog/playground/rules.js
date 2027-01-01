@@ -2,7 +2,7 @@
 // A character as the rules see him: {yaw, turned, fours, kind, at:{x,y,z}}. A join: {no, s, d, above, taur, part, live:{sum}}. Who decided what, and when: ../README.md, "The Merge playground".
 export const RULES=(()=>{
  // MOST: this many characters can be one. SKINS: this many skins, since every further head is a hidden copy of him that doesn't count as a character (the user, 2027-01-01: three heads for whoever lies on top of two others)
- const MOST=3, SKINS=5, MERGED=47;
+ const MOST=3, TOWER=4 /* with somebody above somebody: two who are one on two who are one (the user, 2027-01-01) */, SKINS=5, MERGED=47;
  const along=(c,n)=>c.at.x*n.x+c.at.y*n.y+c.at.z*n.z, flip=n=>({x:-n.x,y:-n.y,z:-n.z});
  // whoever of them is nearest to the other side
  const nearest=(l,n)=>[...l].sort((a,b)=>along(b,n)-along(a,n))[0];
@@ -23,7 +23,7 @@ export const RULES=(()=>{
  // the state of a join. Everything asks here; nobody else knows the numbers
  const merged=j=>!!j&&!j.no&&j.s>=MERGED, closed=j=>!!j&&(merged(j)||j.above?j.s>0:j.s>0&&j.d<=(j.live.sum??0)+.02), state=j=>j.part?'separating':j.no||j.s<=0?'apart':merged(j)?'merged':closed(j)?'merging':'touching';
  // may two groups come together? Of each: how many characters and how many skins
- const fits=(a,b,above)=>above?a.characters+b.characters<=MOST&&a.skins+b.skins<=SKINS:a.skins+b.skins<=MOST;
+ const fits=(a,b,above)=>above?a.characters+b.characters<=TOWER&&a.skins+b.skins<=SKINS:a.skins+b.skins<=MOST;
  // upside down two heads at most (the user, 2026-12-31)
  const mostHeads=c=>c.fours?1:c.turned?2:3;
  // two of the same, the same way round, become one again
