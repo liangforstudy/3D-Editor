@@ -13,6 +13,7 @@ An empty room and a wooden drawer. Pull the drawer open, drag characters into th
 - **Heads:** the two arrows beside the number: one, two or three heads for the character you tapped, two at most when he is upside down. Or drag his head: it becomes two, drag it again and it is three. Pull the legs, or press the split button, to take him apart.
 - **On all fours:** bring him up behind somebody and they become a taur. One more behind that and it is a train.
 - **Upside down:** also with a second finger while you hold somebody. Drop him like that on another one and they are joined at the waist.
+- **Taking them apart:** the split button (two figures with arrows outwards) shows as soon as some are merged or you drag them; tap it and everybody stands on his own again. If it isn't there, tap them first.
 - **Merged, they are one character:** drag the body to move him, the legs to pull him apart, flick the upper half and they jump apart, drag slowly up or down to reveal one side.
 - **A turntable** (the arrows): drag sideways to turn him, up or down to move the camera. The paws are his front and back, the red dots his sides.
 - **Lights on the turntables:** the paw or red dot on the side by which somebody is about to merge lights up, on both turntables, until they are one.
