@@ -8,6 +8,7 @@ https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v3/ . v2 
 - `heads.js` **two whole heads** (the user, 2027-01-02), cheek to cheek as on the cat and dog page: eyes, noses, glasses and ears all there, only bodies and necks are cut. `INNER`: where the inner ears go. `HOW.apart`: how far apart.
 - `mix.js` **the second slider turns one into the other**, as Mix does there: a line over head and body, down the arm and down the leg. On the first 70% of each half he becomes the other one (two dogs or two cats, two heads), on the rest the two become one. A hidden stand-in does it, see the top of the file.
 - `twins.mjs` which place on the one is which on the other, worked out before: run it again after every change of a model (40 s). Files `<who>-to-<other>.json`, 3.8 MB together. Without them the second slider is as in v2.
+- `one.js` **one head, and as many tails as heads** (the user, 2027-01-02). One head: both heads, necks and tails are held in one pose, both faces go halfway to each other, and the line follows the middle of the face instead of a flat wall. Two or three heads: as many whole tails, `SPREAD` degrees apart. Not yet: somebody merged front to back shows one tail, and a head shared with the Medium cat (no `twins.mjs` files) still has an open edge.
 - `soften.js` **Divide**, hard to soft (`../soft.mjs`), on every line between a Thin cat and a Dalmatian.
 - The Medium cat has none of these but the third leg yet: `plans/fix-arms-and-medium-cat.md` on `main`.
 - `look.js` the fur off, a colour for each body part, plain clay.
