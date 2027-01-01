@@ -153,7 +153,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] The round button asks before it takes creations apart; creations can be saved as JSON and opened again
 - [x] The drawer always has more, also of whoever is out
 - [x] Half of a stack vanished while the drawer was scrolled (pictures)
-- [ ] **A curled-up pose for trains, to fit a round turntable** (the user's idea): curled up like a snake, some legs tucked in under themselves to keep warm, other legs striking cool poses. To be talked through before building. What it needs: joins that bend (today everybody in a train stands in one straight line), and best after trains can be longer, because three hardly go round once
+- [x] **A curled-up pose for trains, to fit a round turntable** (the user's idea): a button once all are on all fours, other poses each time, with a seed to get one back (the user's answers, 2027-01-01)
+- [x] The same wound up like ice cream, in two versions; the user likes the first one and wants both. Tears in the skin don't count against a pose: the models are unfinished (the user)
 
 **Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when he doesn't get a character apart, for example all three merged side by side: so there has to be a clear way out before the drawer stops taking them apart.
 
@@ -194,7 +195,7 @@ Everything below is Claude's proposal, from reading `page.html` and `any.js` on 
 - [x] Between the drawer and the room; merged ones stay merged in the drawer, only once "separate" always works
 - [x] Then the fingers
 - [x] The old fields and nested joins out, `page.html` split into files
-- [ ] Then, as a separate change: more than three in one, and merged characters in a train
+- [x] Then, as a separate change: more than three in one, and merged characters in a train (up to twelve, 2027-01-01)
 
 After each step: the groups of `check.mjs` it touches, `play.mjs`, and the speed compared with the live page.
 
