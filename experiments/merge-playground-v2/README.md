@@ -5,7 +5,7 @@ https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v2/
 Plays like [version 1](../merge-playground/README.md), whose README explains everything on the page. What is underneath was written anew. Different from version 1:
 
 - **Merged characters stay merged in the drawer.** They can be put in, moved about, found again after closing the page, and taken out as one. To take them apart use the button for that, or the round button, which puts everybody back.
-- **The drawer always has one loose one of each** when it is opened, also of whoever is out in the room or merged. Twelve at most are out or merged.
+- **The drawer always has one loose one of each** when it is opened, also of whoever is out in the room or merged. 24 at most are out or merged.
 - **The round button asks first** if creations would be taken apart.
 - **Your creations as a file:** the button below it saves all merged characters as JSON, and opens such a file again, into the drawer.
 - **Nose to nose:** two on all fours who face each other become one body with legs at both ends.
