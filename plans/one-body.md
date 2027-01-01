@@ -175,6 +175,15 @@ After each step: the groups of `check.mjs` it touches, `play.mjs`, and the speed
 - From the data (wrong state, somebody left behind, the wrong one grabbed): fixed by the rewrite, not patched before it.
 - About feel (how far to drag, how fast a flick is, when it snaps): mostly numbers, can be fixed at any time and carried over.
 
+The list so far:
+- [ ] **A (data): whoever hangs in the air is swallowed too** (found by `play.mjs`, 2027-01-01; happens every time). Drop the Thin cat onto the dog, drag the top merge slider all the way to the left so that he hangs above him, then push the Medium cat into the dog and a little past him. Wrong: the Medium cat merges with a pair that isn't merged, and if he wins both others are gone. **Decided by the user (2027-01-01): he drops first**, then all three merge.
+- [ ] **B (data): the legs of the lower one don't pull him out** (found by `play.mjs`, 2027-01-01; happens every time). One on top of the dog, one merged into their side; drag the dog's legs. Wrong: nothing comes out, and near a fourth one who stands a quarter turned only his legs twist. Proposed by Claude: he comes out, the one on top drops to the floor and stays merged with the one at the side.
+
+Rules added to the old code on 2027-01-01, to be kept by the rewrite (each has a check in `check.mjs`):
+- Two who are only part way in each other and a third one pushed into one of them: he takes them along until they are one, as the sliders do. Before, he slid past the one in the middle ("the cat phased through").
+- The mark on the side by which somebody is about to merge lights up, on both turntables.
+- No room beside somebody: at the edge of the screen his side is meant, not in front of him, and the camera moves over and back until both fit. Put down, it comes in again.
+
 **Still open:** the speed with the Medium cat on the iPhone (step 1).
 
 ## Taur
