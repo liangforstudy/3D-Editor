@@ -137,6 +137,10 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [ ] The reactions
 - [ ] The hug (face to face)
 - [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. **Decided (the user, 2026-12-31): all parts are alive, and any part fits anywhere (mix and match).** The parts roam freely in the drawer too
+  - **Being discussed, not started (the user, 2027-01-01).** It is called **V3**, at an address of its own; v2 stays.
+  - **Heads only attach to other heads and to the tail, at its base or its tip** (this replaces "any part fits anywhere" for heads). Open: whether a neck that has lost its head counts too.
+  - **Characters can handle parts:** hold one with their front hands, a limb in the mouth, or hug a pile of them like a pile of toys.
+  - Claude's proposal, not confirmed: start with heads only, as a small test. No rewrite needed, except that the code assumes everybody has a whole skeleton.
 - [ ] More than three in one (with step 2)
 - [ ] Into Character Merger
 
