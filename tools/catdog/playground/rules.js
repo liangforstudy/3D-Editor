@@ -12,12 +12,12 @@ export const RULES=(()=>{
     | side with side    | yes, if both face the same way (one of each is enough if several are one) |
     | front, back       | with a front or a back, every way round |
     | side with front or back | no; of several who are one every one counts |
-    | on all fours      | only from behind: his front to somebody's back, a taur |
+    | on all fours      | from behind: his front to somebody's back, a taur; or nose to nose, both on all fours (the user, 2027-01-01, with a picture): heads and arms go into each other, and hips with legs are left at both ends |
     | one upside down   | only from above; both upside down as if both were upright |
     | above each other  | always | */
  const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
   if(b.fours&&!a.turned&&sideOf(b,m)==='front'&&sideOf(a,n)==='back') return {no:false,taur:1}; if(a.fours&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='back') return {no:false,taur:-1};
-  const no={no:true,taur:0}; if([...A,...B].some(c=>c.fours)) return no; if(A.some(c=>c.turned)!==B.some(c=>c.turned)) return no;
+  const no={no:true,taur:0}; if(a.fours&&b.fours&&!a.turned&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='front') return {no:false,taur:0,nose:true}; if([...A,...B].some(c=>c.fours)) return no; if(A.some(c=>c.turned)!==B.some(c=>c.turned)) return no;
   const X=A.filter(c=>sideOf(c,n)==='side'), Y=B.filter(c=>sideOf(c,m)==='side'); if(!X.length&&!Y.length) return {no:false,taur:0};
   return X.length===A.length&&Y.length===B.length&&X.some(x=>Y.some(y=>Math.cos(x.yaw-y.yaw)>0))?{no:false,taur:0}:no; };
  // the state of a join. Everything asks here; nobody else knows the numbers
@@ -28,4 +28,6 @@ export const RULES=(()=>{
  const mostHeads=c=>c.fours?1:c.turned?2:3;
  // two of the same, the same way round, become one again
  const alike=(a,b)=>a.kind===b.kind&&a.turned===b.turned&&!a.fours&&!b.fours;
- return {MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
+ // two on all fours, nose to nose
+ const noses=j=>!j.no&&!j.above&&!j.taur&&!!j.nose;
+ return {noses,MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
