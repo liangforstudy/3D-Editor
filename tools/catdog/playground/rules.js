@@ -15,7 +15,7 @@ export const RULES=(()=>{
     | on all fours      | from behind: his front to somebody's back, a taur; or nose to nose, both on all fours (the user, 2027-01-01, with a picture): heads and arms go into each other, and hips with legs are left at both ends |
     | one upside down   | only from above; both upside down as if both were upright |
     | above each other  | always | */
- const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; /* made of two, one above the other, and on all fours: he keeps to himself for now */ if([...A,...B].some(c=>c.fours&&c.over!=null)) return {no:true,taur:0}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
+ const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; /* whoever is carried by the front one of a taur has no say in whether it is one */ if([...A,...B].some(c=>c.fours&&c.over==null)){ const low=l=>{ const f=l.filter(c=>c.over==null); return f.length?f:l; }; A=low(A); B=low(B); } /* made of two, one above the other, and on all fours: he keeps to himself for now */ if([...A,...B].some(c=>c.fours&&c.over!=null)) return {no:true,taur:0}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
   if(b.fours&&!a.turned&&sideOf(b,m)==='front'&&sideOf(a,n)==='back') return {no:false,taur:1}; if(a.fours&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='back') return {no:false,taur:-1};
   const no={no:true,taur:0}; if(a.fours&&b.fours&&!a.turned&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='front') return {no:false,taur:0,nose:true}; if([...A,...B].some(c=>c.fours)) return no; if(A.some(c=>c.turned)!==B.some(c=>c.turned)) return no;
   const X=A.filter(c=>sideOf(c,n)==='side'), Y=B.filter(c=>sideOf(c,m)==='side'); if(!X.length&&!Y.length) return {no:false,taur:0};
