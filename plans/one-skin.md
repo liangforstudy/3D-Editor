@@ -1,8 +1,17 @@
-# PLAN: one skin (next up)
+# PLAN: one skin
+
+**First version live, 2027-01-02: [Merge playground v3](https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v3/)** (the user chose the name; the Mr. Potato Head version, which was to be V3, needs another number). Waiting for the user's verdict, also on the iPhone. Code and notes: `tools/catdog/v3/` on `merging-characters`.
+- **Decided by the user (2027-01-02): the two meet halfway.** Close to the line both trunks go to the same shape, further out each keeps his own. Thin cat and Dalmatian only so far; side by side, one on top of the other, front and back.
+- **Asked for by the user (2027-01-02): the third leg rule of the cat and dog page.** The inner legs join into one leg, half of each, which becomes a third tail and sinks in; backwards when pulled apart.
+- Fur on or off, real colours, a colour for each part, or clay, and the old body to compare: the **Look** button.
+- Found with the fur off: the Thin cat is jagged at the shoulders and torn between the legs; a tiny hole in the Dalmatian's back.
+- Next (Claude's proposal): the Medium cat, heads and arms that morph when one side is revealed, then the slider from a clean line to a gradual change.
+
+What follows was written before that.
 
 For whoever goes on from here. The user, 2027-01-02: "the next agent will do the skin, as well as the remove the fur and recolour the model idea."
 
-**Status: not started, no code yet.** It builds on [Merge playground v2](https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v2/). What was decided before: [one-body.md](one-body.md).
+It builds on [Merge playground v2](https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v2/). What was decided before: [one-body.md](one-body.md).
 
 ## What the user means (2027-01-01)
 - **"One body" is one skin and acting as one**, with shared memories from the conjoined.
@@ -12,7 +21,7 @@ For whoever goes on from here. The user, 2027-01-02: "the next agent will do the
 - From before: like plasticine, no strings, no drawn-out neck, a bulge as in the live merge. No animations before the skin is seamless.
 
 ## The order (the user's plan)
-- [ ] **1. Fur off, and the model recoloured**, to check for dents and impossible arm positions. Show it to the user.
+- [x] **1. Fur off, and the model recoloured**, to check for dents and impossible arm positions. Show it to the user.
 - [ ] **2. Only then fuse the skin cleanly.**
 
 ## Step 1: fur off and recoloured
