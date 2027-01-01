@@ -143,6 +143,12 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 ### Step 2, the data: plan (2027-01-01, not started)
 **Built 2027-01-01 (the user: "Do the rewrite with the end goal to publish it as v2"): [Merge playground v2](https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v2/).** Code: `tools/catdog/playground/` on `merging-characters`, notes in `tools/catdog/README.md`. Decided by the user the same day: v2 has an address of its own and version 1 stays where it is; longer trains come after it; with merged ones in the drawer there is always one loose one of each as well. New bugs of version 1 that are fixed in `any/` have to be looked at in `playground/` too. Waiting for the user's verdict, also on the iPhone.
 
+**After the user tried v2 on the iPhone (2027-01-01):**
+- [x] Turntables long enough for taurs and trains: an oval with straight sides, as long as their feet need
+- [x] An all fours button for taurs and trains: the one in front goes down too; pressed again, the same in reverse
+- [x] 9 to 25 pictures a second with merged ones in the drawer: at rest they are not worked out any more. Waiting for the user's numbers
+- [ ] **A curled-up pose for trains, to fit a round turntable** (the user's idea): curled up like a snake, some legs tucked in under themselves to keep warm, other legs striking cool poses. To be talked through before building. What it needs: joins that bend (today everybody in a train stands in one straight line), and best after trains can be longer, because three hardly go round once
+
 **Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when he doesn't get a character apart, for example all three merged side by side: so there has to be a clear way out before the drawer stops taking them apart.
 
 Everything below is Claude's proposal, from reading `page.html` and `any.js` on `merging-characters` (7e0d057). The user hasn't gone through the details.

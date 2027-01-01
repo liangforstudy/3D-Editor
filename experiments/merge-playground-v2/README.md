@@ -7,6 +7,8 @@ Plays like [version 1](../merge-playground/README.md), whose README explains eve
 - **Merged characters stay merged in the drawer.** They can be put in, moved about, found again after closing the page, and taken out as one. To take them apart use the button for that, or the round button, which puts everybody back.
 - **The drawer always has one loose one of each** the next time it is opened, also of those who lie in it merged with somebody. As before, not of whoever is out in the room.
 - **Heads:** with somebody on top of others, the head buttons are for him.
+- **Long turntables** for taurs, trains and whoever is on all fours.
+- **The all fours button works for a taur or a train:** the one in front goes down as well, and up again when it is pressed once more.
 - Somebody who hangs in the air drops first when a third one is pushed in. The lower one of a stack can be pulled out by his legs.
 
 Add `?debug` or `/debug`, `?fps` or `/fps` as on version 1. It uses the characters in `../merge-playground/models/`, so that folder has to stay.
