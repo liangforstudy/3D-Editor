@@ -9,6 +9,7 @@ The user's directions for the [experiment](https://liangforstudy.github.io/3D-Ed
 - [x] When she is all paint, the camera moves back to show the whole artwork before anyone comes
 - [x] The button Dalmatian is now **Cleaner**, with a woman and her broom, so the dog is a surprise. "Call the cleaner?" is only asked while it is off
 - [x] **Dev** menu with **Paint**, **Light**, **Scenes** (jump to any of 19 parts of the story) and **Freecam** (fly round while it plays, and see where all its cameras stand; the mint one is filming)
+- [x] Freecam shows the **frustum** of the filming camera: lines round all that it sees, as far as the deer (asked by the user). The dashed line is thinner, and **Dashed line** hides it (2027-01-01)
 - [x] New lines: "It's a hot summer's day...", "Nothing left but paint. Call the cleaner?", "Good thing he has a handkerchief.", "Do dogs even have side pockets?" (when he starts to mop) and "Not again!" said the dog
 - [x] After the first round of mopping he turns to the streaks. He used to look at the grass (found by the user)
 
