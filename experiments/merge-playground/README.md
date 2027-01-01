@@ -21,7 +21,7 @@ An empty room and a wooden drawer. Pull the drawer open, drag characters into th
 - **Lights on the turntables:** the paw or red dot on the side by which somebody is about to merge lights up, on both turntables, until they are one.
 - **Two who are only part way in each other:** push a third one into one of them and he takes them along, until they are one.
 - **No room beside somebody:** hold whoever you bring at the edge of the screen. He goes to that side, and the camera moves over and back until both fit. Once he is put down it comes in again.
-- **Sliders:** two for each join, in portrait one under the other, on a phone on its side next to each other: first merge (the middle is half and half, further on whoever has more takes over), then reveal. The thick ones move all of them.
+- **Sliders:** two for each join, in portrait one under the other, on a phone on its side next to each other: first merge (the middle is half and half, further on whoever has more takes over), then reveal. The thick one with all the faces merges everybody at once.
 - **Buttons with heads:** how many heads they have together.
 - **Debug** (`/debug`): `doExpnsiveClac` works everything out for every picture, to compare the speed; a button for each character says whether he can split. Who can't has a copy in the drawer the next time it is opened.
 
