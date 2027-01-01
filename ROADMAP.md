@@ -98,6 +98,8 @@ For [Mixmo](https://github.com/liangforstudy/mixmo) and the [realistic horse](ht
 - [ ] Reuse the animation timeline
 
 ## 12. Merging characters
+
+**Next up: one skin, starting with the fur off and the model recoloured.** Plan: [plans/one-skin.md](plans/one-skin.md).
 The code is on the branch `merging-characters`. Notes: [merging characters](plans/merging-characters-notes.md), [reverse catdog](plans/reverse-catdog.md), [leg brains](plans/leg-brains.md).
 
 **Character Merger**, before: Merge any two (the user's plan, 2026-12-26: [plan](plans/merge-any-two.md); the full body merge of the Thin cat and the Dalmatian, and the move between the two sitting poses, are built, 2026-12-28; the rest isn't started). Grows out of the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/).

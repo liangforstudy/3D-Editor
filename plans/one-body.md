@@ -1,5 +1,7 @@
 # PLAN: one body for everything
 
+**Next up: the skin, starting with the fur off and the model recoloured: [one-skin.md](one-skin.md).**
+
 The user, 2026-12-30: "the model still fade from one model to the next tho", "Can one system does the models instead?", and "it will add taur support as well maybe an api system that can hook into it when we add stuff on it?"
 
 **Status: test page built (2026-12-30). The user: Mix and Puff run at 60 pictures a second, merging and separating feel like 60 and very smooth; for a moment the models sometimes don't connect. Now talking about how the bodies should melt and share, before more is built:** [One body](https://liangforstudy.github.io/3D-Editor/experiments/one-body/). Code: branch `merging-characters`, `tools/catdog/one/`, notes in `tools/catdog/README.md`, "One body".
@@ -133,7 +135,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] Seamless out of the drawer and back; the Dalmatian smooth and his spots sharp close up; faster (the iPhone dropped pictures with the Medium cat and the dog) (2026-12-31)
 - [ ] Still in step 1: how it feels in the hand, and pictures a second with the Medium cat on the iPhone (the user)
 - [ ] Step 2, the data ([the plan](#step-2-the-data-plan-2027-01-01-not-started), not started): who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there. **For trains (the user, 2026-12-31):** whoever is merged counts as one carriage, whatever he is made of, and has places in front and behind for the next one. Each only asks his own neighbours, not everybody as now, so a train can be as long as the phone can draw
-- [ ] Step 3, the skin. Known: the cats' stripes smear close up, as the dog's spots did; the cats are hollow where they are cut open (the dog is filled), a bit of the dog's mouth can show, smudges at the line, arms cut at the waist from above
+- [ ] Step 3, the skin ([the plan](one-skin.md)). Known: the cats' stripes smear close up, as the dog's spots did; the cats are hollow where they are cut open (the dog is filled), a bit of the dog's mouth can show, smudges at the line, arms cut at the waist from above
 - [ ] The reactions
 - [ ] The hug (face to face)
 - [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. **Decided (the user, 2026-12-31): all parts are alive, and any part fits anywhere (mix and match).** The parts roam freely in the drawer too
