@@ -1,9 +1,15 @@
-# Merge playground v3: the shared body and the third leg
+# Merge playground v3: the shared body, the third leg, whole heads, the mixer and Divide
 
-https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v3/ . v2 with four things added; v2 and its address stay as they are. Plan: `plans/one-skin.md` on `main`.
+https://liangforstudy.github.io/3D-Editor/experiments/merge-playground-v3/ . v2 with these things added; v2 and its address stay as they are. Plan: `plans/one-skin.md` on `main`.
 
 - `shared.js` **the shared body** (the user, 2027-01-02: "Meet halfway"). When the page loads each character gets a map of his trunk: how far round and how high up, and how far out his skin is there. So no files for pairs. Two who merge go halfway to each other close to the line (20 cm), after the bones, with the bones of both; the outer sides stay their own. `WITH`: who has it (Thin cat and Dalmatian). Only for pairs who stand or are upside down; on all fours it fades out.
 - `legs.js` **the third leg** (the user, 2027-01-02), as on the cat and dog page: the inner legs meet and stand as one, swing out behind as a third tail without the paw, which shrinks and sinks in. Backwards when pulled apart. `PACE`: seconds for all of it. For any two single characters side by side who stand.
+  `TAPER` in it: as wide as one at the hips and legs, flowing out to two at the shoulders, the app's own rule (`TAPER` in `tools/examples/merge.mjs`; the user, 2027-01-02). It comes as the inner legs go.
+- `heads.js` **two whole heads** (the user, 2027-01-02), cheek to cheek as on the cat and dog page: eyes, noses, glasses and ears all there, only bodies and necks are cut. `INNER`: where the inner ears go. `HOW.apart`: how far apart.
+- `mix.js` **the second slider turns one into the other**, as Mix does there: a line over head and body, down the arm and down the leg. On the first 70% of each half he becomes the other one (two dogs or two cats, two heads), on the rest the two become one. A hidden stand-in does it, see the top of the file.
+- `twins.mjs` which place on the one is which on the other, worked out before: run it again after every change of a model (40 s). Files `<who>-to-<other>.json`, 3.8 MB together. Without them the second slider is as in v2.
+- `soften.js` **Divide**, hard to soft (`../soft.mjs`), on every line between a Thin cat and a Dalmatian.
+- The Medium cat has none of these but the third leg yet: `plans/fix-arms-and-medium-cat.md` on `main`.
 - `look.js` the fur off, a colour for each body part, plain clay.
 - `switches.js`, `switches.html`, `style.css` the Look panel. Remembered on the device under names of its own.
 - `../playground/engine.js` has hooks for these (`shared`, `look`). Without them it is v2 as before: same pictures, same checks.
