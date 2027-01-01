@@ -171,6 +171,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] Somebody new put down: the camera makes room for everybody, above the sliders (the user, picture)
 - [x] The bar at the edge of the drawer can be pulled with a finger
 - [x] A merged character that only stands there is no longer worked out all at once: every picture moves him, the seam is redone bit by bit
+- [x] Merged side by side he can go on all fours and do a headstand; two on all fours, or two taurs, combine sideways when they face the same way
 - [x] From all fours he gets up on twos first, then he and his neighbour reach out their hands (was: the hand shot out while he was still bent over)
 - [x] **A curled-up pose for trains, to fit a round turntable** (the user's idea): a button once all are on all fours, other poses each time, with a seed to get one back (the user's answers, 2027-01-01)
 - [x] The same wound up like ice cream, in two versions; the user likes the first one and wants both. Tears in the skin don't count against a pose: the models are unfinished (the user)
