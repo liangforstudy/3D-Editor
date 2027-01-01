@@ -13,9 +13,14 @@ export const RULES=(()=>{
     | front, back       | with a front or a back, every way round |
     | side with front or back | no; of several who are one every one counts |
     | on all fours      | from behind: his front to somebody's back, a taur; or nose to nose, both on all fours (the user, 2027-01-01, with a picture): heads and arms go into each other, and hips with legs are left at both ends |
+    |                   | or beside each other, facing the same way (the user, 2027-01-02, with two pictures): one and one, or two taurs, if on all fours is beside on all fours |
     | one upside down   | only from above; both upside down as if both were upright |
     | above each other  | always | */
- const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; /* whoever is carried by the front one of a taur has no say in whether it is one */ if([...A,...B].some(c=>c.fours&&c.over==null)){ const low=l=>{ const f=l.filter(c=>c.over==null); return f.length?f:l; }; A=low(A); B=low(B); } /* made of two, one above the other, and on all fours: he keeps to himself for now */ if([...A,...B].some(c=>c.fours&&c.over!=null)) return {no:true,taur:0}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
+ // one or several as they stand from front to back: who lies in the same place counts once
+ const row=l=>{ const f={x:Math.sin(l[0].yaw),y:0,z:Math.cos(l[0].yaw)}, out=[]; for(const c of [...l].sort((a,b)=>along(b,f)-along(a,f))){ const p=along(c,f), o=out.at(-1); if(!o||o.p-p>.08/* merged the back half of a taur is only 17 cm behind the front one */||o.fours!==c.fours) out.push({p,fours:c.fours}); } return out; };
+ const pairs=(A,B,n)=>{ const l=[...A,...B], m=flip(n); if(l.some(c=>c.turned||c.over!=null||Math.cos(c.yaw-l[0].yaw)<.9)||A.some(c=>sideOf(c,n)!=='side')||B.some(c=>sideOf(c,m)!=='side')) return false; const a=row(A), b=row(B); return a.length===b.length&&l.length<=(a.length>1?4:MOST)&&a.every((x,i)=>x.fours===b[i].fours&&(a.length<2||Math.abs(x.p-b[i].p)<.4)); };
+ const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; const ridden=[...A,...B].some(c=>c.over!=null); /* whoever is carried by the front one of a taur has no say in whether it is one */ if([...A,...B].some(c=>c.fours&&c.over==null)){ const low=l=>{ const f=l.filter(c=>c.over==null); return f.length?f:l; }; A=low(A); B=low(B); } /* made of two, one above the other, and on all fours: he keeps to himself for now */ if([...A,...B].some(c=>c.fours&&c.over!=null)) return {no:true,taur:0}; if(!ridden&&[...A,...B].some(c=>c.fours)&&pairs(A,B,n)) return {no:false,taur:0,beside:true}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
+  /* two on all fours beside each other: nobody goes on behind or in front of them */ if([[A,a],[B,b]].some(([l,c])=>l.filter(k=>k.fours&&Math.abs(along(k,n)-along(c,n))<.08).length>1)) return {no:true,taur:0};
   if(b.fours&&!a.turned&&sideOf(b,m)==='front'&&sideOf(a,n)==='back') return {no:false,taur:1}; if(a.fours&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='back') return {no:false,taur:-1};
   const no={no:true,taur:0}; if(a.fours&&b.fours&&!a.turned&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='front') return {no:false,taur:0,nose:true}; if([...A,...B].some(c=>c.fours)) return no; if(A.some(c=>c.turned)!==B.some(c=>c.turned)) return no;
   const X=A.filter(c=>sideOf(c,n)==='side'), Y=B.filter(c=>sideOf(c,m)==='side'); if(!X.length&&!Y.length) return {no:false,taur:0};
@@ -30,5 +35,5 @@ export const RULES=(()=>{
  const alike=(a,b)=>a.kind===b.kind&&a.turned===b.turned&&!a.fours&&!b.fours;
  // two on all fours, nose to nose
  const noses=j=>!j.no&&!j.above&&!j.taur&&!!j.nose;
- /* A train has no limit but the room (the user, 2026-12-31): a and b go one behind the other, or nose to nose. TRAIN: the most there is place for */ const TRAIN=12, trains=(A,B,n)=>{ if(A.length+B.length>TRAIN) return false; const m=meet(A,B,n); return !!(m.taur||m.nose); };
+ /* A train has no limit but the room (the user, 2026-12-31): a and b go one behind the other, or nose to nose, or two taurs beside each other. TRAIN: the most there is place for */ const TRAIN=12, trains=(A,B,n)=>{ if(A.length+B.length>TRAIN) return false; const m=meet(A,B,n); return !!(m.taur||m.nose||m.beside); };
  return {TRAIN,trains,noses,MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
