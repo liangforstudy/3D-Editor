@@ -161,6 +161,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] The round button asks before it takes creations apart; creations can be saved as JSON and opened again
 - [x] The drawer always has more, also of whoever is out
 - [x] Half of a stack vanished while the drawer was scrolled (pictures)
+- [x] From all fours he gets up on twos first, then he and his neighbour reach out their hands (was: the hand shot out while he was still bent over)
 - [x] **A curled-up pose for trains, to fit a round turntable** (the user's idea): a button once all are on all fours, other poses each time, with a seed to get one back (the user's answers, 2027-01-01)
 - [x] The same wound up like ice cream, in two versions; the user likes the first one and wants both. Tears in the skin don't count against a pose: the models are unfinished (the user)
 
