@@ -173,6 +173,25 @@ node tools/catdog/any/look.mjs a.jpg "x0=-.6,x1=.6,s1=50"         # moments side
 node tools/catdog/any/check.mjs                                   # the list of test groups; then: check.mjs heads merge, touched, or all
 ```
 
+## The Merge playground, version 2: `playground/`
+The data rewrite planned in `plans/one-body.md` on `main` ("Step 2, the data"), built 2027-01-01. Page: liangforstudy.github.io/3D-Editor/experiments/merge-playground-v2/. **Version 1 (`any/`) stays at its own address (the user).** Everything the user decided about version 1, in the section above, holds here too; only what is different is written here. It looks the same to the pixel and is as fast.
+- **Many files, one page.** `page.mjs` puts them together. Modules that know nothing of the page: `rules.js`, `engine.js` (was `any.js`), `drawer.js`, `fours.js`, `faces.js`, `parts.js`. Pieces of the page, sharing one scope: `scene`, `place` (who is where, what is remembered), `joins`, `heads`, `sliders`, `view`, `time` (what goes on by itself), `panel`, `guides`, `draw`, `hand` (carrying), `room` (the camera gives way), `fingers`, `start`. The characters' files are version 1's, also on the site.
+- **Rules (`rules.js`)** only answer and never change anything: `meet` (what can be one with what, and whether it is a taur), `fits` (how many), `state` of a join (apart, touching, merging, merged, separating), `mostHeads`. `rules.test.mjs` checks them without a page.
+- **A join's side is a character's number or another join itself**, no longer a place in a list, so nothing has to be renumbered. `inner`, `outer`, `outermost`.
+- **Each character has one `place`.** `on` and the drawer's `in` follow from it. Those who are one (`packOf`) are always in the same place.
+- **One way of carrying (`carry`, `grab`, `letGo`)** for one and for several (`held.ids`, `held.u`).
+- **Skins are worked out as they stand in the room and then shown somewhere else as a whole** (`show` in `engine.js`, `packFrame`): in the drawer, in the hand, jumping. That is why those who are one can stay one there, and why the Superliminal effect only says how he looks.
+- **Merged ones stay merged in the drawer (the user).** They lie there as wide as they are (`packDiscs`), and are remembered on the device with who is one with whom (`written`, `unpack`, key `merge-playground-2-drawer`). A taur lies on his side. **Opened again there is one loose of each as well (the user: "Yes, always one loose of each")**, but as before not of whoever is out in the room. The round button takes everybody apart. Twelve can be there; three more slots are for the loose ones.
+- **Heads belong to a character:** his copies count as skins (five at most), not as characters (`headsJoin`, `bodyOf`, `size`). With somebody on top, half and half or further, the head buttons are for whoever's upper half shows (`topOf`; the user, bug C).
+- **Somebody hangs in the air and a third one is pushed in: he drops first** (`waits`; the user, bug A). **The legs of the lower one pull him out;** whoever stood on him drops and stays one with the one beside them, or stays on whoever else is below (`pull`; bug B, Claude's proposal).
+- Not in it yet: more than three in one, and merged ones in a train. That is the next, separate change (the user).
+```
+node tools/catdog/playground/page.mjs           # -> out/playground-v2/, which goes to experiments/merge-playground-v2/ on main. Needs out/any/<who>.json, or copy them from experiments/merge-playground/models/
+node tools/catdog/playground/rules.test.mjs     # the rules
+node tools/catdog/playground/check.mjs          # the list of groups; `two` is what is new in version 2
+node tools/catdog/playground/play.mjs 1 500     # at random
+```
+
 ## Pictures before and after a change
 `pictures.mjs` takes 75 pictures of the whole page at fixed moments: choosing, dizzy, every merge, the party, Mix at five places, the three poses, half a fold, both absorbs, Tune, the Room switches, pulling apart. About 5 minutes. Made for the move to one room (`plans/one-room.md` on `main`), useful for any change.
 ```

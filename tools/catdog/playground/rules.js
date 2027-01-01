@@ -1,0 +1,31 @@
+// The rules of the Merge playground, version 2: what can be one with what. Nothing in here changes anything, it only answers, so it can be checked without a page (rules.test.mjs).
+// A character as the rules see him: {yaw, turned, fours, kind, at:{x,y,z}}. A join: {no, s, d, above, taur, part, live:{sum}}. Who decided what, and when: ../README.md, "The Merge playground".
+export const RULES=(()=>{
+ // MOST: this many characters can be one. SKINS: this many skins, since every further head is a hidden copy of him that doesn't count as a character (the user, 2027-01-01: three heads for whoever lies on top of two others)
+ const MOST=3, SKINS=5, MERGED=47;
+ const along=(c,n)=>c.at.x*n.x+c.at.y*n.y+c.at.z*n.z, flip=n=>({x:-n.x,y:-n.y,z:-n.z});
+ // whoever of them is nearest to the other side
+ const nearest=(l,n)=>[...l].sort((a,b)=>along(b,n)-along(a,n))[0];
+ // which of his four sides he has in the direction n
+ const sideOf=(c,n)=>{ const s=Math.sin(-c.yaw), k=Math.cos(-c.yaw), X=n.x*k+n.z*s, Z=-n.x*s+n.z*k; return Math.abs(X)>Math.abs(Z)?'side':Z>0?'front':'back'; };
+ /* Can A and B be one, if B is in the direction n of A? no: it can't be. taur: 1 B is the back half of a taur, -1 A is, 0 none.
+    | side with side    | yes, if both face the same way (one of each is enough if several are one) |
+    | front, back       | with a front or a back, every way round |
+    | side with front or back | no; of several who are one every one counts |
+    | on all fours      | only from behind: his front to somebody's back, a taur |
+    | one upside down   | only from above; both upside down as if both were upright |
+    | above each other  | always | */
+ const meet=(A,B,n)=>{ if(Math.abs(n.y)>.5) return {no:false,taur:0}; const m=flip(n), a=nearest(A,n), b=nearest(B,m);
+  if(b.fours&&!a.turned&&sideOf(b,m)==='front'&&sideOf(a,n)==='back') return {no:false,taur:1}; if(a.fours&&!b.turned&&sideOf(a,n)==='front'&&sideOf(b,m)==='back') return {no:false,taur:-1};
+  const no={no:true,taur:0}; if([...A,...B].some(c=>c.fours)) return no; if(A.some(c=>c.turned)!==B.some(c=>c.turned)) return no;
+  const X=A.filter(c=>sideOf(c,n)==='side'), Y=B.filter(c=>sideOf(c,m)==='side'); if(!X.length&&!Y.length) return {no:false,taur:0};
+  return X.length===A.length&&Y.length===B.length&&X.some(x=>Y.some(y=>Math.cos(x.yaw-y.yaw)>0))?{no:false,taur:0}:no; };
+ // the state of a join. Everything asks here; nobody else knows the numbers
+ const merged=j=>!!j&&!j.no&&j.s>=MERGED, closed=j=>!!j&&(j.above?j.s>0:j.s>0&&j.d<=(j.live.sum??0)+.02), state=j=>j.part?'separating':j.no||j.s<=0?'apart':merged(j)?'merged':closed(j)?'merging':'touching';
+ // may two groups come together? Of each: how many characters and how many skins
+ const fits=(a,b,above)=>above?a.characters+b.characters<=MOST&&a.skins+b.skins<=SKINS:a.skins+b.skins<=MOST;
+ // upside down two heads at most (the user, 2026-12-31)
+ const mostHeads=c=>c.fours?1:c.turned?2:3;
+ // two of the same, the same way round, become one again
+ const alike=(a,b)=>a.kind===b.kind&&a.turned===b.turned&&!a.fours&&!b.fours;
+ return {MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
