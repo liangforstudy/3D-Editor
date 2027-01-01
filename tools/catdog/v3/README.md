@@ -14,4 +14,14 @@ node tools/catdog/v3/look.mjs out.jpg "over=0,body=1;..."  # pictures; its first
 PLAYGROUND=playground-v3 node tools/catdog/playground/check.mjs merge above   # v2's checks on v3, play.mjs too. In `seen`, "starts without words" fails on purpose: v3 has the Look button
 ```
 
-Known: the Medium cat keeps his own body (his edge is ragged at the waist); three in a row, taurs and all fours too. Revealing one side still leaves slivers of the other's head and arm. Seen with the fur off: the Thin cat's skin is jagged at the shoulders and torn between the legs, and the Dalmatian has a tiny hole between the shoulder blades (both in v2 as well).
+**Models of its own** (the user, 2027-01-02: "there's an update to these models already"). `bake.mjs` takes the Thin cat (`thin-cat-open`, pose Standing straight, 30 December) and the Dalmatian (`dalmatian-face`, 29 December) straight from Examples on `main`. v1 and v2 have them by way of the old merges, which make both bodies anew: that gave the jagged shoulders, the tear between the cat's legs and the hole in the dog's back. Again after a change in Examples:
+```
+MAIN=../repo node --max-old-space-size=5500 tools/catdog/v3/bake.mjs     # MAIN: a checkout of main, with node_modules
+ANYDIR=any3 ONLY=thin,dalmatian node --max-old-space-size=5500 tools/catdog/any/shape.mjs
+node tools/catdog/v3/page.mjs
+```
+The Medium cat's recipe hasn't changed since 25 December; v3 uses the same file as v1 and v2.
+
+Four checks fail on v3: "starts without words" on purpose; "cat behind dog" by 1 cm (.09, allowed .08); "three heads at rest" only because it samples fewer points of the bigger model; "fingertips" because the new dog's palms and fingertips reach about as far.
+
+Known: the Medium cat keeps his own body (his edge is ragged at the waist); three in a row, taurs and all fours too. Revealing one side still leaves slivers of the other's head and arm. A few small creases at the Dalmatian's armpit.
