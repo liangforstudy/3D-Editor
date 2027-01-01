@@ -1,6 +1,6 @@
 /* ---------- who is where ----------
    Each character has one place, `place`: 'drawer', 'air' (on the way between the two, or jumping), 'world', or null (not there). Everything else follows from it. Those who are one (`packOf`) are always in the same place, and are moved, lifted and put down as one; the first of them stands for all (`lead`) */
-const FAR=1.6, HIGH=2.15, TOUCH=.95, CROWD=12; // CROWD: as many as can be out or merged. The slots above it are for the one loose of each that the drawer always has
+const FAR=1.6, HIGH=2.15, TOUCH=.95, CROWD=24; // CROWD: as many as can be out or merged (12 until the user ran into it, 2027-01-01: one train used them all up; a train itself stays at 12, a longer one doesn't fit the drawer curled up). The slots above it are for the one loose of each that the drawer always has
 chars.forEach((c,i)=>{ c.place=null; Object.assign(c,{go:null,grow:0,over:null}); Object.defineProperty(c,'on',{get:()=>c.place==='world',set(){}}); Object.defineProperty(drawer.toys[i],'in',{get:()=>c.place==='drawer'&&lead(c)===c,set(){}}); });
 const packOf=c=>any.members(HAND.unit(c)).map(i=>chars[i]), lead=c=>globalThis.HAND?packOf(c)[0]:c;
 const put=(c,place)=>{ if(place&&c.place&&place!==c.place) for(const k of chars) if(k===c||k.on) any.soften(k); c.place=place; c.asleep=false; if(!place){ c.mesh.removeFromParent(); return; } (place==='drawer'?drawer.sc:place==='air'?air:world).add(c.mesh); }, putAll=(l,place)=>{ for(const c of l) put(c,place); };
