@@ -15,8 +15,9 @@ Plays like [version 1](../merge-playground/README.md), whose README explains eve
 - **The all fours button works for a taur or a train:** the one in front goes down as well, and up again when it is pressed once more.
 - **Trains of up to twelve**, and merged ones can join a train.
 - **Curled up:** with a whole train of three or more on all fours, a button rolls it up like a sleeping snake. Every pose has a number; type it in to get the same one back. The ice cream button next to it winds the train up in layers, in two ways (from four and from six characters).
+- **In the drawer** trains on all fours curl up by themselves, and taurs lie along it.
 - Somebody who hangs in the air drops first when a third one is pushed in. The lower one of a stack can be pulled out by his legs.
 
-Add `?debug` or `/debug`, `?fps` or `/fps` as on version 1. It uses the characters in `../merge-playground/models/`, so that folder has to stay.
+Add `?test` or `/test` for a one-minute test of how fast your device draws it, with a result to copy. Add `?debug` or `/debug`, `?fps` or `/fps` as on version 1. It uses the characters in `../merge-playground/models/`, so that folder has to stay.
 
 Made on the branch `merging-characters`, `tools/catdog/playground/`; notes in `tools/catdog/README.md`, "The Merge playground, version 2". Don't edit `index.html` here: change the source, run `node tools/catdog/playground/page.mjs`, and copy `out/playground-v2/`.
