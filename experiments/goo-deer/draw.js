@@ -3,7 +3,7 @@
 // 2. Where it is goo, "how far away" and the colour are smoothed, so balls become one skin that flows into the crisp deer.
 //    Paint that lies on the ground is not drops any more but a picture on the ground (ground.js), drawn with them.
 // 3. Light, reflections, shadow, the pavement and the sky are worked out for each pixel at the end.
-import * as THREE from 'three'; import {TONES} from './goo.js'; import {createGround,LOOKUP,AREA,LOWEST} from './ground.js'; import {createPrints,createDogArt} from './draw-dog.js';
+import {createLines} from './lines.js'; import * as THREE from 'three'; import {TONES} from './goo.js'; import {createGround,LOOKUP,AREA,LOWEST} from './ground.js'; import {createPrints,createDogArt} from './draw-dog.js';
 const REST=.17, OUT=1.1, IN=.3;   // radians: the way each eye points by itself (outwards), and how far it can turn outwards and inwards
 const FAR=14, PACK=`vec3 pack(float d){ float k=floor(clamp(d/${FAR}.,0.,1.)*16777215.+.5), a=floor(k/65536.), b=floor((k-a*65536.)/256.); return vec3(a,b,k-a*65536.-b*256.)/255.; } float unpack3(vec3 e){ vec3 k=floor(e*255.+.5); return (k.x*65536.+k.y*256.+k.z)*(${FAR}./16777215.); }`;
 const glTones=`const vec3 TONE[5]=vec3[5](${TONES.map(t=>`vec3(${t.map(x=>(x/255).toFixed(4)).join()})`).join()});`;
@@ -120,4 +120,5 @@ export function createDrawing(canvas,D,goo,sk,{still=false}={}){
   // How his colours meet. blend: 0 a clean line, 1 they fade into each other. width: how far the fade reaches, 0 to 1.
   // spot: 0 speckled, 1 calm. On the ground these are real sizes; on the deer itself they are close to it.
   const edges=(blend,width,spot=.7)=>{ LIGHT.uniforms.blend.value=blend; LIGHT.uniforms.edge.value=9-8*Math.sqrt(width); const k=11-10*Math.sqrt(spot); softMat.uniforms.crisp.value=blend>0?Math.max(.7,k-2.3*width*Math.min(1,blend*3)):k; if(ground){ ground.set(spot,blend,width); flatMat.uniforms.blend.value=blend; } }; edges(0,.3);
-  return {R,cam,hold,dog(D2,h){ helper=h; pal=createDogArt(raw,D2,h,{eye:U.eye,lens:U.lens,SU,her:D}); world.add(pal.group); return pal; },edges,light(sun,glow,glare){ LIGHT.uniforms.glare.value=glare*glare; LIGHT.uniforms.bright.value=sun; LIGHT.uniforms.through.value=glow; },ground,size,load,render,LIGHT,get pixels(){ return [W,H]; },get balls(){ return ball.array.subarray(0,balls.drawRange.count*4); }}; }
+  const strips=createLines(R,raw,cam);   // right after render, which leaves the depth of all it drew in A. lines.js knows paint by the .07 and .09 in o1
+  return {R,cam,hold,lines(list,sharp){ strips(list,sharp,A,W,H); },dog(D2,h){ helper=h; pal=createDogArt(raw,D2,h,{eye:U.eye,lens:U.lens,SU,her:D}); world.add(pal.group); return pal; },edges,light(sun,glow,glare){ LIGHT.uniforms.glare.value=glare*glare; LIGHT.uniforms.bright.value=sun; LIGHT.uniforms.through.value=glow; },ground,size,load,render,LIGHT,get pixels(){ return [W,H]; },get balls(){ return ball.array.subarray(0,balls.drawRange.count*4); }}; }
