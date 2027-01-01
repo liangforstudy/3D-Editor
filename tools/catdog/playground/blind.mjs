@@ -3,7 +3,7 @@
 import fs from 'fs'; import path from 'path'; import {JSDOM} from 'jsdom'; import * as THREE from 'three'; import {ROOT} from '../../lib.mjs';
 const W=393, H=760, DIR=path.join(ROOT,'out/playground-v2'), none=()=>{}, files=new Map(), store=new Map(); let clock=1000, dom=null; const errors=[];
 // a renderer that only brings the matrices up to date
-class Blind{ constructor({canvas}){ this.domElement=canvas; this.shadowMap={}; this.autoClear=true; this.info={render:{},programs:[]}; } render(sc,cam){ sc.updateMatrixWorld(); if(!cam.parent) cam.updateMatrixWorld(); } async compileAsync(){} setRenderTarget(){} setPixelRatio(){} setSize(){} setViewport(){} setScissor(){} setScissorTest(){} clearDepth(){} clear(){} getContext(){ return {readPixels:none}; } }
+class Blind{ constructor({canvas}){ this.domElement=canvas; this.shadowMap={}; this.autoClear=true; this.info={render:{},programs:[]}; } render(sc,cam){ sc.updateMatrixWorld(); if(!cam.parent) cam.updateMatrixWorld(); } async compileAsync(){} setRenderTarget(){} readRenderTargetPixels(){} setPixelRatio(){} setSize(){} setViewport(){} setScissor(){} setScissorTest(){} clearDepth(){} clear(){} getContext(){ return {readPixels:none}; } }
 const T={...THREE,WebGLRenderer:Blind}, pen=new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop:none}):none,set:()=>true});
 // buttons have no place here, so each gets one far outside the picture, and a touch there is a touch on it
 const spots=[], spotOf=e=>{ let i=spots.indexOf(e); if(i<0) i=spots.push(e)-1; return -1000-i*100; };

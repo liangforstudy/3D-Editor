@@ -1,6 +1,6 @@
 // The hint: one big jump, then two smaller ones, like a real drawer that wants to be opened (the user, 2026-12-31)
 const hop=(t,a,d)=>t<a||t>a+d?0:4*(t-a)/d*(1-(t-a)/d), nudge=t=>.62*hop(t,.7,.6)+.17*hop(t,1.3,.32)+.07*hop(t,1.62,.22);
-const SHARP=2.25; let sharp=SHARP, slow=0;
+const SHARP=2.25; let sharp=SHARP, slow=0, plain=0, mean=1/60; /* plain: so many steps simpler are the models of a device that stays slow */ /* mean: how long a picture takes */
 // Nothing is drawn twice for nothing (the user, 2026-12-31): a skin is only worked out again when somebody has moved so far that it can be seen (`work` in any.js), shadows only when who throws them or the light has moved, and if nothing at all has changed the last picture stays. The switch in ?debug does it all every time, to compare
 let wasOpen=false, clock=0, doExpnsiveClac=false, last=[], lastSun=[], lastBox=[], drawn=0; const other=(a,b)=>a.length!==b.length||a.some((x,i)=>Math.abs(x-b[i])>1e-4); for(const l of [room.sun,drawer.sun,airSun]) l.shadow.autoUpdate=false;
 // coming apart by a flick, or going the rest of the way when let go nearly there
