@@ -4,7 +4,7 @@
 - **Decided by the user (2027-01-02): the two meet halfway.** Close to the line both trunks go to the same shape, further out each keeps his own. Thin cat and Dalmatian only so far; side by side, one on top of the other, front and back.
 - **Asked for by the user (2027-01-02): the third leg rule of the cat and dog page.** The inner legs join into one leg, half of each, which becomes a third tail and sinks in; backwards when pulled apart.
 - Fur on or off, real colours, a colour for each part, or clay, and the old body to compare: the **Look** button.
-- Found with the fur off: the Thin cat is jagged at the shoulders and torn between the legs; a tiny hole in the Dalmatian's back.
+- **The newest Thin cat (30 December) and Dalmatian (29 December) are in v3 since 2027-01-02 (the user's hint).** The jagged shoulders, the tear and the hole seen with the fur off came from the old merge files, not from the characters; v1 and v2 still have them. The Medium cat has no newer version.
 - Next (Claude's proposal): the Medium cat, heads and arms that morph when one side is revealed, then the slider from a clean line to a gradual change.
 
 What follows was written before that.
