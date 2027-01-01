@@ -4,7 +4,7 @@
 //   node tools/catdog/playground/play.mjs 1 120 8 119      only game 119, every move of it
 // What it says isn't always a mistake: "gone after drag" can be two of the same who became one.
 import {blind} from './blind.mjs';
-const b=await blind(), p=b.page; await p.goto(b.url+'out/playground-v2/index.html'); PLAY.hush(true); PLAY.hint(-1);
+const b=await blind(), p=b.page; await p.goto(b.url+'out/'+(process.env.PLAYGROUND||'playground-v2')+'/index.html'); PLAY.hush(true); PLAY.hint(-1);
 const cdp=await p.context().newCDPSession(), T=l=>cdp.send('',{type:'',touchPoints:l.map(([x,y])=>({x,y}))});
 let seed=+process.argv[2]||1; const N=+process.argv[3]||200, LEN=+process.argv[4]||8, only=process.argv[5], HASTE=!!process.env.HASTE; let R=seed; const rnd=()=>{ R=(R*1664525+1013904223)>>>0; let t=R^(R>>>15); t=Math.imul(t,t|1); return ((t^(t>>>14))>>>0)/4294967296; }; Math.random=rnd;
 const pick=l=>l[Math.floor(rnd()*l.length)], run=n=>{ if(HASTE&&n>=30) n=Math.floor(rnd()*7); for(let i=0;i<n;i++){ b.pass(66); PLAY.draw(1/15);} };

@@ -1,7 +1,7 @@
 // The Merge playground without a browser, for check.mjs (the user, 2026-12-31: "separate the ones that need a browser for rendering and the ones that don't"). It runs the page's own code (out/playground-v2/index.html) in Node, with a page that has no layout and a renderer that draws nothing. So everything about rules, gestures, poses and the drawer can be checked in seconds; what must be seen or laid out can't.
 // It gives the few things of a Playwright page that check.mjs uses. Time goes by only when the test says so, also for the quickness of a flick.
 import fs from 'fs'; import path from 'path'; import {JSDOM} from 'jsdom'; import * as THREE from 'three'; import {ROOT} from '../../lib.mjs';
-const W=393, H=760, DIR=path.join(ROOT,'out/playground-v2'), none=()=>{}, files=new Map(), store=new Map(); let clock=1000, dom=null; const errors=[];
+const W=393, H=760, DIR=path.join(ROOT,'out/'+(process.env.PLAYGROUND||'playground-v2')), none=()=>{}, files=new Map(), store=new Map(); let clock=1000, dom=null; const errors=[];
 // a renderer that only brings the matrices up to date
 class Blind{ constructor({canvas}){ this.domElement=canvas; this.shadowMap={}; this.autoClear=true; this.info={render:{},programs:[]}; } render(sc,cam){ sc.updateMatrixWorld(); if(!cam.parent) cam.updateMatrixWorld(); } async compileAsync(){} setRenderTarget(){} readRenderTargetPixels(){} setPixelRatio(){} setSize(){} setViewport(){} setScissor(){} setScissorTest(){} clearDepth(){} clear(){} getContext(){ return {readPixels:none}; } }
 const T={...THREE,WebGLRenderer:Blind}, pen=new Proxy({},{get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop:none}):none,set:()=>true});
