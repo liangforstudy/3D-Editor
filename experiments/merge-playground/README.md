@@ -15,6 +15,8 @@ An empty room and a wooden drawer. Pull the drawer open, drag characters into th
 - **Upside down:** also with a second finger while you hold somebody. Drop him like that on another one and they are joined at the waist.
 - **Merged, they are one character:** drag the body to move him, the legs to pull him apart, flick the upper half and they jump apart, drag slowly up or down to reveal one side.
 - **A turntable** (the arrows): drag sideways to turn him, up or down to move the camera. The paws are his front and back, the red dots his sides.
+- **Lights on the turntables:** the paw or red dot on the side by which somebody is about to merge lights up, on both turntables, until they are one.
+- **Two who are only part way in each other:** push a third one into one of them and he takes them along, until they are one.
 - **Sliders:** a row for each join, left merge (the middle is half and half, further on whoever has more takes over), right reveal. The thick row moves all of them.
 - **Buttons with heads:** how many heads they have together.
 - **Debug** (`/debug`): `doExpnsiveClac` works everything out for every picture, to compare the speed; a button for each character says whether he can split. Who can't has a copy in the drawer the next time it is opened.
