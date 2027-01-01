@@ -147,6 +147,12 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] Turntables long enough for taurs and trains: an oval with straight sides, as long as their feet need
 - [x] An all fours button for taurs and trains: the one in front goes down too; pressed again, the same in reverse
 - [x] 9 to 25 pictures a second with merged ones in the drawer: at rest they are not worked out any more. Waiting for the user's numbers
+- [x] Nose to nose on all fours is a merge (picture): heads and arms go into each other, legs at both ends
+- [x] The back half of a taur sinks into the front one's body when that one is down (picture)
+- [x] A turntable didn't turn when taken by its front rim; tapping one picks whoever stands on it
+- [x] The round button asks before it takes creations apart; creations can be saved as JSON and opened again
+- [x] The drawer always has more, also of whoever is out
+- [x] Half of a stack vanished while the drawer was scrolled (pictures)
 - [ ] **A curled-up pose for trains, to fit a round turntable** (the user's idea): curled up like a snake, some legs tucked in under themselves to keep warm, other legs striking cool poses. To be talked through before building. What it needs: joins that bend (today everybody in a train stands in one straight line), and best after trains can be longer, because three hardly go round once
 
 **Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when he doesn't get a character apart, for example all three merged side by side: so there has to be a clear way out before the drawer stops taking them apart.
