@@ -5,7 +5,9 @@
 - **Asked for by the user (2027-01-02): the third leg rule of the cat and dog page.** The inner legs join into one leg, half of each, which becomes a third tail and sinks in; backwards when pulled apart.
 - Fur on or off, real colours, a colour for each part, or clay, and the old body to compare: the **Look** button.
 - **The newest Thin cat (30 December) and Dalmatian (29 December) are in v3 since 2027-01-02 (the user's hint).** The jagged shoulders, the tear and the hole seen with the fur off came from the old merge files, not from the characters; v1 and v2 still have them. The Medium cat has no newer version.
-- Next (Claude's proposal): the Medium cat, heads and arms that morph when one side is revealed, then the slider from a clean line to a gradual change.
+- **Asked for by the user (2027-01-02), live since then, as on the cat and dog page:** two whole heads; the second slider turns one into the other (Mix); hard to soft (Divide, under Look); hips as wide as one and shoulders as wide as two ("a narrower crotch than near his shoulders, like in the app").
+- Claude's choice, not confirmed: at about 70% of the second slider there are two dogs or two cats with two heads, and the last part makes one single character of them, as in v2.
+- Next: the Medium cat, once his model is repaired: [handover](fix-arms-and-medium-cat.md).
 
 What follows was written before that.
 

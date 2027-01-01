@@ -6,6 +6,10 @@ Plays like [version 2](../merge-playground-v2/README.md). New:
 
 - **A shared body.** When the Thin cat and the Dalmatian merge, their chests, bellies and hips meet halfway, so there is no step where one turns into the other.
 - **The third leg.** Side by side, the two inner legs join into one leg, which swings back as a third tail and sinks in. Pulled apart, the same backwards.
+- **As wide as one at the hips, as two at the shoulders,** as in the app.
+- **Two whole heads,** cheek to cheek as on the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), with both their ears, eyes and noses, and the glasses.
+- **The second slider turns one into the other,** as Mix does there: first two dogs or two cats, at the very end just one.
+- **Divide,** under Look: from a clean line to a soft one with little spots and tufts of fur.
 - **The newest Thin cat and Dalmatian** from Examples, in `models/`.
 - **The Look button:** the old bodies to compare, fur on or off, real colours, a colour for each body part or plain clay, and two merges ready made.
 

@@ -110,6 +110,7 @@ The code is on the branch `merging-characters`. Notes: [merging characters](plan
 - [ ] Two of the same cat, each with his own acting: Thin meets a mirror or an impostor (random, or chosen in the settings), Medium shoves his twin ([steps 4a to 4e](plans/merge-any-two.md))
 - [ ] 1 head or 2 heads, chosen before Merge: with 1 head, a random tug of war decides who absorbs the other. If the cat wins, he took the glasses ([plan](plans/merge-any-two.md))
 - [ ] More merge patterns, besides hard, soft and the slider between them
+- [ ] Armpits, wrists, the Medium cat's jaw and everything else on him: [handover for another agent](plans/fix-arms-and-medium-cat.md) (the user, 2027-01-02)
 - [ ] Shoulders, next: Medium still creases where the arm crosses his chest (Ready to fight, a little in Wave hello and Claws), hidden by his fur. Then the hands, which twist over in one frame at the end of Big stretch and Claws. Then the same shoulders for the models in the app's Examples, so posing them there doesn't pinch either
 - [ ] An **Animations** tab of its own on the Character Merger. For now dizzy and the idles are in Tune, On their own (the user, 2026-12-29)
 

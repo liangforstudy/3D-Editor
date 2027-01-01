@@ -1,0 +1,180 @@
+[
+ {
+  "say": "armpit, arms out 60",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Shoulder L": [
+    0,
+    0,
+    60
+   ],
+   "Shoulder R": [
+    0,
+    0,
+    -60
+   ]
+  },
+  "di": 1.3,
+  "at": [
+   0.2,
+   1.1,
+   0
+  ],
+  "az": 0.3
+ },
+ {
+  "say": "armpit, arms up 120",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Shoulder L": [
+    0,
+    0,
+    120
+   ],
+   "Shoulder R": [
+    0,
+    0,
+    -120
+   ]
+  },
+  "di": 1.5,
+  "at": [
+   0.2,
+   1.1,
+   0
+  ],
+  "az": 0.3
+ },
+ {
+  "say": "arms up, real colours + fur",
+  "turn": {
+   "Shoulder L": [
+    0,
+    0,
+    120
+   ],
+   "Shoulder R": [
+    0,
+    0,
+    -120
+   ]
+  },
+  "di": 2.2,
+  "at": [
+   0.2,
+   1.1,
+   0
+  ],
+  "az": 0.3
+ },
+ {
+  "say": "arm across the chest",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Shoulder L": [
+    -60,
+    -45,
+    0
+   ],
+   "Shoulder R": [
+    -60,
+    45,
+    0
+   ]
+  },
+  "di": 2.2,
+  "at": [
+   0,
+   1.1,
+   0
+  ],
+  "az": 0.3
+ },
+ {
+  "say": "wrist as it is",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "di": 1,
+  "at": [
+   0.33,
+   0.62,
+   0.1
+  ],
+  "az": 0.5
+ },
+ {
+  "say": "wrist bent 60",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Wrist L": [
+    60,
+    0,
+    0
+   ],
+   "Wrist R": [
+    60,
+    0,
+    0
+   ]
+  },
+  "di": 1,
+  "at": [
+   0.33,
+   0.62,
+   0.1
+  ],
+  "az": 1.2
+ },
+ {
+  "say": "wrist bent -60",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Wrist L": [
+    -60,
+    0,
+    0
+   ],
+   "Wrist R": [
+    -60,
+    0,
+    0
+   ]
+  },
+  "di": 1,
+  "at": [
+   0.33,
+   0.62,
+   0.1
+  ],
+  "az": 1.2
+ },
+ {
+  "say": "wrist twisted 90",
+  "hide": "fur|mane|twigs|whiskers|ear tufts|crest|glasses",
+  "clay": 1,
+  "turn": {
+   "Wrist L": [
+    0,
+    90,
+    0
+   ],
+   "Wrist R": [
+    0,
+    -90,
+    0
+   ]
+  },
+  "di": 1,
+  "at": [
+   0.33,
+   0.62,
+   0.1
+  ],
+  "az": 0.5
+ }
+]
