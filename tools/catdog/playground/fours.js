@@ -2,8 +2,9 @@
 // w: how far he is on the way down, 0 to 1. level: 1 the back is level and as high as his legs allow, for a taur, whose back half has no arms to stand on; 0 he stands on his hands
 // meet: {y, k} his shoulders have to be at the height y, k how much that counts; down: how far the one in front of him is on all fours, so that he bends his legs as well (the user, 2027-01-01, with a picture: "the body should be positioned inside the body")
 export const LOW=C=>Math.min(C.J.hips[1]-.08,C.arm.L.L*.955+.175), HIPS=(C,w,level=0,down=0)=>{ const t=C.J.hips[1], low=LOW(C); return t+(low+(t-.035-low)*level*(1-down)-t)*w; };
-export const FOURS=(C,p,w,level=0,meet=null,down=0)=>{ if(w<=0) return p; const J=C.J, RAD=Math.PI/180, L=C.arm.L.L, back=C.arm.L.S[1]-J.hips[1], tall=J.hips[1], mix=(a,b,k)=>a+(b-a)*k;
- const sho=L*.955+.075, hipY=HIPS(C,1,level,down), shoY=mix(mix(sho,hipY+.015,level),meet?.y??0,meet?.k??0), dip=Math.asin(Math.max(-.6,Math.min(.6,(hipY-shoY)/back)))/RAD, all=90+dip, hip=all-8, spine=3, chest=5, P=all*RAD, Z=-.3;
+// as: {hip, L, S, up} measures to go by instead of his own: two who are one, the legs of one and the arms of the other, bend down as one body
+export const FOURS=(C,p,w,level=0,meet=null,down=0,as=null)=>{ if(w<=0) return p; const J=C.J, RAD=Math.PI/180, {hip:top,L,S,up=0}=as||{hip:J.hips[1],L:C.arm.L.L,S:C.arm.L.S[1]}, back=S-top, tall=J.hips[1], mix=(a,b,k)=>a+(b-a)*k;
+ const sho=L*.955+.075, hipY=as?Math.min(top-.08,L*.955+.175):HIPS(C,1,level,down), shoY=mix(mix(sho,hipY+.015,level),meet?.y??0,meet?.k??0)+up, dip=Math.asin(Math.max(-.6,Math.min(.6,(hipY-shoY)/back)))/RAD, all=90+dip, hip=all-8, spine=3, chest=5, P=all*RAD, Z=-.3;
  // a direction in the room, as seen from his chest
  const at=([x,y,z])=>[x,y*Math.cos(P)+z*Math.sin(P),-y*Math.sin(P)+z*Math.cos(P)], q=new Float64Array(p.all), n=p.all, set=(slot,v)=>{ const i=(slot.byteOffset-n.byteOffset)/8; v.forEach((x,k)=>{ q[i+k]=x; }); };
  set(p.hip,[p.hip[0]*.5,hipY-tall+p.hip[1]*.3,Z-J.hips[2],hip,0,p.hip[5]*.5]); set(p.spine,[spine,0,p.spine[2]*.5]); set(p.chest,[chest+p.chest[0]*.5,p.chest[1]*.4,0]); set(p.neck,[-34+p.neck[0]*.5,p.neck[1]*.7,0]); set(p.head,[-(all-34-12)+p.head[0],p.head[1]*.8,p.head[2]]);

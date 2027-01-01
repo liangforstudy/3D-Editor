@@ -33,7 +33,7 @@
  let g=null, x=0, y=0, gap=0, mouse=false; const two=()=>{ const [a,b]=[...down.values()]; return [(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]; };
  const first=()=>{ const [p]=down.values(); x=p.x; y=p.y; const d=mouse?null:drawer.at(x,y); if(d==='knob') return g={drawer:true,x,open:drawer.open,moved:0}; if(typeof d==='number') return g={take:chars[d],x,y}; if(d){ drawer.flow=0; return g={wood:true,x,y,way:'',trail:[]}; } g=mouse?null:hit(x,y); if(g){ g.u=unit(g.k); g.x=x; g.y=y; g.way=''; g.trail=[]; g.head=g.head&&g.body; focus=any.members(g.u)[0]; sliders(); } else g={view:true,p:looked()}; };
  // whoever is held turns upside down when another finger taps, anywhere or on the button. One who stands: tap him, then the button
- const turn_=()=>{ if(!held?.u) turnOver(held?.c); }; for(const [id,f] of [['flip',turnOver],['four',allFours],['split',split]]){ $(id).onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); f(target_()); toolsAt(0); }; $(id).onclick=e=>{ if(!e.detail&&e.isTrusted) f(target_()); }; }
+ const turn_=()=>{ if(held&&!held.u) turnOver(held.c); }; for(const [id,f] of [['flip',turnOver],['four',allFours],['split',split]]){ $(id).onpointerdown=e=>{ e.preventDefault(); e.stopPropagation(); f(target_()); toolsAt(0); }; $(id).onclick=e=>{ if(!e.detail&&e.isTrusted) f(target_()); }; }
  // somebody held over its front: it opens by itself (the user)
  const knocks=(x,y)=>drawer.to<.6&&(drawer.at(x,y)==='knob'||x>drawer.edge()-6);
  cv.onpointerdown=e=>{ if(held){ turn_(); return; } if(down.size>1) return; down.set(e.pointerId,{x:e.clientX,y:e.clientY}); mouse=e.pointerType==='mouse'&&(e.button||e.shiftKey); cv.setPointerCapture(e.pointerId); if(down.size===1) first(); else { g={p:looked()}; [x,y,gap]=two(); } };
