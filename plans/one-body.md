@@ -168,6 +168,8 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] A taur behind a stack: the stack stays as it is and stands on the legs of its lower one, the taur joins behind him (the user, 2027-01-01: "Your A is correct"; unfolding the stack into four in a row was considered and taken back)
 - [x] The help card is called Manual; what it says about body, head and turntable is in the user's words
 - [x] Manual: the part about a character has no words on the left any more, only sentences
+- [x] Somebody new put down: the camera makes room for everybody, above the sliders (the user, picture)
+- [x] The bar at the edge of the drawer can be pulled with a finger
 - [x] From all fours he gets up on twos first, then he and his neighbour reach out their hands (was: the hand shot out while he was still bent over)
 - [x] **A curled-up pose for trains, to fit a round turntable** (the user's idea): a button once all are on all fours, other poses each time, with a seed to get one back (the user's answers, 2027-01-01)
 - [x] The same wound up like ice cream, in two versions; the user likes the first one and wants both. Tears in the skin don't count against a pose: the models are unfinished (the user)
