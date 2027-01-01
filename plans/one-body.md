@@ -141,7 +141,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
   - **Heads only attach to other heads and to the tail, at its base or its tip** (this replaces "any part fits anywhere" for heads). A head that is off doesn't grow back, but there is a way to get it back (read by Claude as: put a head on the empty neck again; to be confirmed). Later: **dragons with the hydra tag can grow heads.**
   - **Head on a head: beside it, up to three. Never a totem pole.**
   - **The body left behind** keeps standing and breathing. It can idle and choose a pose: feeling around for its head, or sitting down cross-legged like in the cat and dog merge experiment (`cat-dog/`).
-  - He doesn't do much: at best he wanders about aimlessly (the user), so no holding things without a head.
+  - He doesn't do much: at best he wanders about aimlessly (the user), so no holding things without a head. He bumps into things, and can walk right past his own head without noticing (the user: "that's a fun idea").
   - **Four arms** are possible (the user: "I think they can be 4armed"): by attaching a loose pair of arms, just below the first pair.
   - **Characters can handle parts:** hold one with their front hands, a limb in the mouth, or hug a pile of them like a pile of toys.
   - Claude's proposal, not confirmed: start with heads only, as a small test. No rewrite needed, except that the code assumes everybody has a whole skeleton.

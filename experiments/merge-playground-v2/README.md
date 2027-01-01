@@ -16,6 +16,8 @@ Plays like [version 1](../merge-playground/README.md), whose README explains eve
 - **Trains of up to twelve**, and merged ones can join a train.
 - **Curled up:** with a whole train of three or more on all fours, a button rolls it up like a sleeping snake. Every pose has a number; type it in to get the same one back. The ice cream button next to it winds the train up in layers, in two ways (from four and from six characters).
 - **In the drawer** taurs and trains lie along it, or stay curled up if they were.
+- **The ? button** explains what dragging a body, head, legs or turntable does, and how to move the view.
+- **Buttons keep their places:** one that can't be used right now is pale instead of gone.
 - Somebody who hangs in the air drops first when a third one is pushed in. The lower one of a stack can be pulled out by his legs.
 
 Add `?test` or `/test` for a one-minute test of how fast your device draws it, with a result to copy. Add `?debug` or `/debug`, `?fps` or `/fps` as on version 1. It uses the characters in `../merge-playground/models/`, so that folder has to stay.
