@@ -26,9 +26,6 @@ export function shotOf(dog,deer){ if(!dog?.on) return null; const {phase:p,t}=do
     case 'tidy': case 'putback': case 'fold': case 'proud': case 'palm': case 'leave': return {key:'hot',box:box(deer.x,deer.z,.5,0,1.8),dir:[.1,.25,1],way:'glide',rate:1.6}; }
   return null; }
 
-// While he mops the camera walks round him to stay in front (the user: it ended up behind his back). It follows where he faces on the whole, not every turn, and never faster than PAN. Gives the side it looks from, as an angle
-const PAN=.3, SLACK=.8; export function createFront(){ let s=0,c=0,a=null; return {reset(){ a=null; },step(dog,from,dt){ if(a===null){ a=from; s=Math.sin(dog.yaw); c=Math.cos(dog.yaw); } const k=1-Math.exp(-dt/1.2); s+=(Math.sin(dog.yaw)-s)*k; c+=(Math.cos(dog.yaw)-c)*k; const d=Math.atan2(Math.sin(Math.atan2(s,c)-a),Math.cos(Math.atan2(s,c)-a)), off=Math.sign(d)*Math.max(0,Math.abs(d)-SLACK); a+=Math.max(-PAN*dt,Math.min(PAN*dt,off*dt)); return a; }}; }
-
 // The calm camera, for when it goes along with him (mopping, and to the bucket). It used to chase every stroke of the towel, and that made the user feel sick.
 // room: the space it shows. It grows soon when he walks out of it, and shrinks slowly, so strokes back and forth inside it don't move the camera at all.
 // move: starts and stops softly, and never jerks. Where it looks, how far away it is and from which side each move by themselves, so it doesn't bob nearer and further on the way round
