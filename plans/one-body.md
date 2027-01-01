@@ -132,13 +132,50 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [x] One character = one file; any direction; from above; three at once; tables; reveal; the drawer
 - [x] Seamless out of the drawer and back; the Dalmatian smooth and his spots sharp close up; faster (the iPhone dropped pictures with the Medium cat and the dog) (2026-12-31)
 - [ ] Still in step 1: how it feels in the hand, and pictures a second with the Medium cat on the iPhone (the user)
-- [ ] Step 2, the data: who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there. **For trains (the user, 2026-12-31):** whoever is merged counts as one carriage, whatever he is made of, and has places in front and behind for the next one. Each only asks his own neighbours, not everybody as now, so a train can be as long as the phone can draw
+- [ ] Step 2, the data ([the plan](#step-2-the-data-plan-2027-01-01-not-started), not started): who is where, the joins, how much of everybody is left, what is being done to them now. Animations and parts read it from there. **For trains (the user, 2026-12-31):** whoever is merged counts as one carriage, whatever he is made of, and has places in front and behind for the next one. Each only asks his own neighbours, not everybody as now, so a train can be as long as the phone can draw
 - [ ] Step 3, the skin. Known: the cats' stripes smear close up, as the dog's spots did; the cats are hollow where they are cut open (the dog is filled), a bit of the dog's mouth can show, smudges at the line, arms cut at the waist from above
 - [ ] The reactions
 - [ ] The hug (face to face)
 - [ ] **The second drawer: body parts** (the user, 2026-12-31, inspired by Mr. Potato Head): "body parts are stored into the drawer instead of whole figures, so that you can assemble them or merge them as is": limbs, torsos (upper and lower half) and heads. What it needs: each character cut into parts that are closed where they were cut, sockets (neck, shoulders, waist, hips, tail) that a part snaps to, and the join from the playground to make the skins one there. The engine already knows every part and its shape. **Decided (the user, 2026-12-31): all parts are alive, and any part fits anywhere (mix and match).** The parts roam freely in the drawer too
 - [ ] More than three in one (with step 2)
 - [ ] Into Character Merger
+
+### Step 2, the data: plan (2027-01-01, not started)
+**Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.**
+
+Everything below is Claude's proposal, from reading `page.html` and `any.js` on `merging-characters` (7e0d057). The user hasn't gone through the details.
+
+**Why**
+- Merges are nested pairs: three together is a join with a join in it (`j.a={j:i}`), and the code asks for that in many places. So three is the practical limit, and a train has no row of carriages to be stored in.
+- A join has about 30 loose fields (`s`, `snap`, `part`, `fuse`, `goal`, `wins` and more) and no named state. "Merged" means "slider at 47 or more".
+- The rules are in two files: who can merge in `any.js` (`clash`), bumping, taking over, heads and becoming one again in `page.html`. `clash` also changes the join while it is asked (it sets `taur`).
+- `page.html` is about 100 KB in 289 lines: rules, gestures, buttons, camera and drawing in one.
+
+**The new data**
+1. **Characters:** who he is, where he stands, which way he faces, upright, upside down or on all fours, in the drawer or in the world.
+2. **Carriages:** who is merged into one, how much of each is left, how many heads, and a free place in front and behind. A lone character is a carriage of one. Each only asks his own neighbours.
+3. **Joins:** which side meets which (side, front, back, above), how far in, what is revealed, and one named state: apart, touching, merging, merged, separating.
+4. **Rules:** one file with a table of what can merge with what. It only answers and never changes anything.
+5. **Actions:** fingers, sliders and buttons all ask for the same few: move, turn, merge, separate, split, flip, all fours, heads, reveal. Only these change the data. Animations and body parts read it.
+
+**What stays:** the skin, the drawer, the look, and every rule decided above. The rewrite keeps what works and fixes what is on the bug list; it doesn't copy the bugs.
+
+**Order**
+- [ ] The user's list of gesture bugs, sorted in two (below)
+- [ ] A failing check in `check.mjs` for each bug that comes from the data
+- [ ] The rules file, with its own checks that need no browser
+- [ ] Characters, carriages and joins, still three at most
+- [ ] The actions: first the sliders and buttons, then the fingers
+- [ ] The old fields and nested joins out, `page.html` split into files
+- [ ] Then, as a separate change: more than three in one, and merged characters in a train
+
+After each step: the groups of `check.mjs` it touches, `play.mjs`, and the speed compared with the live page.
+
+**Gesture bugs** (waiting for the user's list: what you did, what happened, what you expected)
+- From the data (wrong state, somebody left behind, the wrong one grabbed): fixed by the rewrite, not patched before it.
+- About feel (how far to drag, how fast a flick is, when it snaps): mostly numbers, can be fixed at any time and carried over.
+
+**Still open:** the speed with the Medium cat on the iPhone (step 1).
 
 ## Taur
 What the hooks can't do yet, and need first:
