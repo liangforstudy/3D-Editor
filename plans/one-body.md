@@ -141,7 +141,7 @@ Mix's skin is the body: his right and left half together are all of him. Every p
 - [ ] Into Character Merger
 
 ### Step 2, the data: plan (2027-01-01, not started)
-**Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when a character can't be separated, for example all three merged: so there has to be another way out before the drawer stops taking them apart.
+**Decided by the user (2027-01-01):** a rewrite is better in the long run. There are quite a few gesture bugs to iron out. **Don't start yet: wait for the user's go.** Merged characters can be stored in the drawer and stay merged (that was the user's idea from the beginning). The user now also uses the drawer as an emergency exit, when he doesn't get a character apart, for example all three merged side by side: so there has to be a clear way out before the drawer stops taking them apart.
 
 Everything below is Claude's proposal, from reading `page.html` and `any.js` on `merging-characters` (7e0d057). The user hasn't gone through the details.
 
@@ -185,7 +185,7 @@ Everything below is Claude's proposal, from reading `page.html` and `any.js` on 
 After each step: the groups of `check.mjs` it touches, `play.mjs`, and the speed compared with the live page.
 
 **Gesture bugs** (waiting for the rest of the user's list: what you did, what happened, what you expected)
-- [ ] Some merged characters can't be separated, for example all three merged; the user puts them in the drawer to get them apart (2027-01-01). Not looked into yet: which gesture, and which merge
+- [ ] **How to separate isn't clear, not a broken rule** (the user, 2027-01-01). Three merged side by side: the user's instinct is to drag their sides to split them, but that is the gesture that moves them, so he put them in the drawer instead. He hadn't tried the legs yet and never touches the sliders. Played without a browser on the live version, all three at half and half: the legs of an outer one pull him out, and a flick of an outer one's body sends all three apart. Proposed by Claude, not decided: two fingers on a merged character, pulled away from each other, take him apart (elsewhere two fingers still zoom), and the "separate" button
 - From the data (wrong state, somebody left behind, the wrong one grabbed): fixed by the rewrite, not patched before it.
 - About feel (how far to drag, how fast a flick is, when it snaps): mostly numbers, can be fixed at any time and carried over.
 
