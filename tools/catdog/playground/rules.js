@@ -21,7 +21,7 @@ export const RULES=(()=>{
   const X=A.filter(c=>sideOf(c,n)==='side'), Y=B.filter(c=>sideOf(c,m)==='side'); if(!X.length&&!Y.length) return {no:false,taur:0};
   return X.length===A.length&&Y.length===B.length&&X.some(x=>Y.some(y=>Math.cos(x.yaw-y.yaw)>0))?{no:false,taur:0}:no; };
  // the state of a join. Everything asks here; nobody else knows the numbers
- const merged=j=>!!j&&!j.no&&j.s>=MERGED, closed=j=>!!j&&(j.above?j.s>0:j.s>0&&j.d<=(j.live.sum??0)+.02), state=j=>j.part?'separating':j.no||j.s<=0?'apart':merged(j)?'merged':closed(j)?'merging':'touching';
+ const merged=j=>!!j&&!j.no&&j.s>=MERGED, closed=j=>!!j&&(merged(j)||j.above?j.s>0:j.s>0&&j.d<=(j.live.sum??0)+.02), state=j=>j.part?'separating':j.no||j.s<=0?'apart':merged(j)?'merged':closed(j)?'merging':'touching';
  // may two groups come together? Of each: how many characters and how many skins
  const fits=(a,b,above)=>above?a.characters+b.characters<=MOST&&a.skins+b.skins<=SKINS:a.skins+b.skins<=MOST;
  // upside down two heads at most (the user, 2026-12-31)
@@ -30,4 +30,5 @@ export const RULES=(()=>{
  const alike=(a,b)=>a.kind===b.kind&&a.turned===b.turned&&!a.fours&&!b.fours;
  // two on all fours, nose to nose
  const noses=j=>!j.no&&!j.above&&!j.taur&&!!j.nose;
- return {noses,MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
+ /* A train has no limit but the room (the user, 2026-12-31): a and b go one behind the other, or nose to nose. TRAIN: the most there is place for */ const TRAIN=12, trains=(A,B,n)=>{ if(A.length+B.length>TRAIN) return false; const m=meet(A,B,n); return !!(m.taur||m.nose); };
+ return {TRAIN,trains,noses,MOST,SKINS,MERGED,sideOf,nearest,meet,merged,closed,state,fits,mostHeads,alike}; })();
