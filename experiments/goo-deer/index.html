@@ -49,6 +49,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;heigh
 html.sized #view{flex:0 0 var(--sp);transition:flex-basis .25s cubic-bezier(.32,.72,0,1)}html.sized.mini #view{flex-basis:calc(var(--sp) + 16px);transition:flex-basis .42s cubic-bezier(.1,.9,.2,1)}html.sized #panel{flex:1 1 0;min-height:0;overflow-y:auto}html.splitDrag #view,html.splitDrag #split{transition:none!important}}
 @media (max-width:360px){#panel>.two{column-gap:10px}.sl{column-gap:2px}.sl label,.sl .val{font-size:12.5px;letter-spacing:-.01em}}
 @media (min-width:761px),(max-height:480px){#app{flex-direction:row}#split{flex-basis:10px;cursor:col-resize}#split::before{width:4px;height:36px}#split::after{content:"";position:absolute;inset:0 -8px}#panel{container-type:inline-size;width:var(--pw,clamp(290px,26vw,380px));min-width:260px;max-width:85%;padding-top:12px;padding-left:14px;overflow-y:auto}
+/* what Dev opens goes under the button, not above it: the controls scroll here, and above was out of sight */
+#panel>#devs{order:1}#panel>#scenes,#panel>#look,#panel>#light{order:2}#panel>#spread{order:3}#panel>#views{order:4}
 @container (max-width:300px){#panel>.two{grid-template-columns:1fr}.four button{font-size:13px}.who svg{display:none}
 /* a phone on its side: nothing may stick out of its button */
 #panel>#devs{grid-auto-flow:row;grid-template-columns:1fr 1fr}#devs button{font-size:15px}.big button{padding:4px 2px;font-size:15px}#panel>#scenes{grid-template-columns:1fr 1fr}#scene{grid-column:1/-1;order:-1}#panel>#spread{grid-template-columns:1fr;justify-items:center}#spread>div{width:100%}}}
