@@ -1,8 +1,8 @@
-// bucket: a small blue bucket that stands on the grass. Her colours run into it, her eyes look out of it, and it gets kicked. No drawing in here.
+// bucket: a small blue bucket. He brings it along, sets it down on the grass and takes it home again (here: whether it is in the world). Her colours run into it, her eyes look out of it, and it gets kicked. No drawing in here.
 export const TALL=.24, LOW=.098, WIDE=.138, SPOT=[2.86,.35], FULL=.185;   // height, radius at the bottom and at the top, where it stands (x, z), how high the paint gets
 const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]], turn=(q,v)=>{ const [x,y,z,w]=q, a=2*(y*v[2]-z*v[1]), b=2*(z*v[0]-x*v[2]), c=2*(x*v[1]-y*v[0]); return [v[0]+w*a+y*c-z*b,v[1]+w*b+z*a-x*c,v[2]+w*c+x*b-y*a]; };
-export function createBucket(){ const B={x:0,y:0,z:0,q:[0,0,0,1],level:0,has:[0,0,0,0,0],eyes:0,lids:.5,grab:0,time:0,kicked:null,streams:[],heard:[]};
-  B.reset=()=>{ Object.assign(B,{x:SPOT[0],y:0,z:SPOT[1],q:[0,0,0,1],level:0,eyes:0,lids:.5,grab:0,kicked:null}); B.has.fill(0); B.streams.length=0; };
+export function createBucket(){ const B={x:0,y:0,z:0,q:[0,0,0,1],level:0,has:[0,0,0,0,0],eyes:0,lids:.5,grab:0,here:false,time:0,kicked:null,streams:[],heard:[]};
+  B.reset=()=>{ Object.assign(B,{x:SPOT[0],y:0,z:SPOT[1],q:[0,0,0,1],level:0,eyes:0,lids:.5,grab:0,here:false,kicked:null}); B.has.fill(0); B.streams.length=0; };
   // Kicked high on its side: it tips over with its mouth away from him, stays like that while she shoots out and jerks back from it, then drops on its side and rolls aside
   const TIP=57*Math.PI/180;
   B.kick=(dx,dz)=>{ const l=Math.hypot(dx,dz); B.kicked={t:0,x:B.x,z:B.z,dx:dx/l,dz:dz/l}; B.level=0; B.eyes=0; B.has.fill(0); B.streams.length=0; };
