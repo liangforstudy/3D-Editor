@@ -10,6 +10,8 @@ Plays like [version 2](../merge-playground-v2/README.md). New:
 - **Two whole heads,** cheek to cheek as on the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), with both their ears, eyes and noses, and the glasses.
 - **The second slider turns one into the other,** as Mix does there: first two dogs or two cats, at the very end just one.
 - **As many tails as heads.** And one shared head is one whole head, half cat and half dog, also while the second slider moves.
+- **Dividers,** the shelves button beside the open drawer: a section for each toy, as long as he is. Off at first.
+- **Grid,** the # button: everybody to the nearest free crossing, turned straight, and whoever is put down ends up on one. Merging goes first. Off at first.
 - **Head size,** under Look: a slider. The Thin cat's and the Dalmatian's heads are always as wide as each other, from the cat's size to the dog's. On one shared head the eyes are at one height.
 - **Mouth,** under Look: a slider that opens their mouths, with teeth and a tongue, also on a shared head. Not the Medium cat yet.
 - **Front to back, back to back and front to front** are closed bodies too, no longer two cut halves. Back to back the tails come out at the sides.
