@@ -1,5 +1,11 @@
 # Done
 
+## The Medium cat in Merge playground, version 3 (2027-01-02)
+- [x] The new one from Examples. His mouth opens with the **Mouth** slider and his head follows **Head size**, like the other two
+- [x] He merges as they do: one shared body without a ragged waist, one head with the faces lined up, front to back, on top, three in a row, taurs, the second slider and **Divide**
+- [x] Three who are one with one head had a hole in the throat, the Thin cats too
+
+
 ## The Medium sized cat's mouth, face and arms (2027-01-02)
 - [x] His mouth opens: a jaw, tongue and teeth. Two new Examples, **Medium sized cat, open mouth**, furry and bald. His shut face looks as before
 - [x] His lower lip is dark and smooth all the way round, with lighter gum inside (the user's paint-over)

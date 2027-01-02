@@ -14,7 +14,7 @@ In `tools/examples/medium-sized-cat.mjs` ("how he bends"), `medium-sized-cat-mou
 - Poses Standing straight and Straight T-pose, a handle on every fingertip
 - Hair now follows softened skin (`rooted` in `js/maths.js`). The Thin cat had the same fault: his hair stood off his shoulders with his arms up
 
-**Not done:** the Thin cat's and the Dalmatian's armpits and wrists; fur that looks like clumps (ask the user first); three bones in each finger; his thin fur under a raised arm; putting him into Merge playground v3 (last section). When `shoulders.mjs` is used on him, his weights are already softened: look at the pictures, it may want gentler settings.
+**Not done:** the Thin cat's and the Dalmatian's armpits and wrists; fur that looks like clumps (ask the user first); three bones in each finger; his thin fur under a raised arm. He is in Merge playground v3 since the same day.
 
 ## What is wrong, as seen on 2027-01-02
 Pictures made with `tools/bends.mjs` from the recipes in `examples/`.
@@ -48,7 +48,7 @@ Ideas: blend the hands into the arm as one skin (or let the two overlap with the
 - [x] **No straight standing pose and no T-pose.** He has Standing and two tail poses. The Thin cat's Standing straight is what the merges use
 - [ ] **Fingers have two bones**, the Thin cat's have three (`Index`, `Index mid`, `Index tip`); his little finger is called `Little`, theirs `Pinky`. Use their names if you can, or the pages need a translation
 - [ ] **His body is coarser than the others'**: `detail` .0105, the Thin cat .0055. That shows at the waist
-- [ ] **Not in the shared body, the mixer or Divide of Merge playground v3.** His belly fur and waist give a ragged edge there. See the last section
+- [x] **Not in the shared body, the mixer or Divide of Merge playground v3.** Done on 2027-01-02, straight from Examples in the pose Standing straight: His belly fur and waist give a ragged edge there. See the last section
 - His recipe has not changed since 2025-12-25, so the pages show his newest version
 
 ## The jaw
