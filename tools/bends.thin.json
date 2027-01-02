@@ -1,0 +1,14 @@
+[
+ {"say": "hanging", "pose": "Standing straight", "clay": 1, "az": 0.3, "di": 1.7, "at": [0.12, 1.3, 0.05]},
+ {"say": "out 60", "pose": "Standing straight", "clay": 1, "az": 0.3, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [0, 0, 60], "Shoulder R": [0, 0, -60]}},
+ {"say": "out 90", "pose": "Standing straight", "clay": 1, "az": 0.3, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [0, 0, 90], "Shoulder R": [0, 0, -90]}},
+ {"say": "up 120", "pose": "Standing straight", "clay": 1, "az": 0.3, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [0, 0, 120], "Shoulder R": [0, 0, -120]}},
+ {"say": "up 120, back", "pose": "Standing straight", "clay": 1, "az": 2.8, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [0, 0, 120], "Shoulder R": [0, 0, -120]}},
+ {"say": "forward 90", "pose": "Standing straight", "clay": 1, "az": 1.1, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [-90, 0, 0], "Shoulder R": [-90, 0, 0]}},
+ {"say": "across the chest", "pose": "Standing straight", "clay": 1, "az": 0.3, "di": 1.7, "at": [0.12, 1.3, 0.05], "turn": {"Shoulder L": [-75, -50, 0], "Shoulder R": [-75, 50, 0]}},
+ {"say": "T-pose, back", "pose": "Straight T-pose", "clay": 1, "az": 2.8, "di": 1.7, "at": [0.12, 1.3, 0.05]},
+ {"say": "wrist at rest", "pose": "Standing", "clay": 1, "az": 0.5, "di": 0.7, "at": [0.3, 0.8, 0.27]},
+ {"say": "bent 60", "pose": "Standing", "clay": 1, "az": 1.2, "di": 0.7, "at": [0.3, 0.8, 0.27], "turn": {"Wrist L": [60, 0, 0]}},
+ {"say": "bent -60", "pose": "Standing", "clay": 1, "az": 1.2, "di": 0.7, "at": [0.3, 0.8, 0.27], "turn": {"Wrist L": [-60, 0, 0]}},
+ {"say": "twisted 90", "pose": "Standing", "clay": 1, "az": 0.5, "di": 0.7, "at": [0.3, 0.8, 0.27], "turn": {"Wrist L": [0, 90, 0]}}
+]

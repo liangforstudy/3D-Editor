@@ -1,0 +1,14 @@
+[
+ {"say": "hanging", "pose": "Standing", "clay": 1, "az": 0.3, "di": 1.5, "at": [0.12, 1.2, 0]},
+ {"say": "out 45", "pose": "Standing", "clay": 1, "az": 0.3, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, 0, -45], "Shoulder R": [0, 0, 45], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "T-pose", "pose": "Standing", "clay": 1, "az": 0.3, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, 0, 0], "Shoulder R": [0, 0, 0], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "up 60", "pose": "Standing", "clay": 1, "az": 0.3, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, 0, 60], "Shoulder R": [0, 0, -60], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "up 60, back", "pose": "Standing", "clay": 1, "az": 2.8, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, 0, 60], "Shoulder R": [0, 0, -60], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "hanging, back", "pose": "Standing", "clay": 1, "az": 2.8, "di": 1.5, "at": [0.12, 1.2, 0]},
+ {"say": "forward 90", "pose": "Standing", "clay": 1, "az": 0.6, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, -90, 0], "Shoulder R": [0, 90, 0], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "across the chest", "pose": "Standing", "clay": 1, "az": 0.3, "di": 1.5, "at": [0.12, 1.2, 0], "turn": {"Shoulder L": [0, -125, -15], "Shoulder R": [0, 125, 15], "Elbow L": [0, 0, 0], "Elbow R": [0, 0, 0], "Wrist L": [0, 0, 0], "Wrist R": [0, 0, 0]}},
+ {"say": "wrist at rest", "pose": "Standing", "clay": 1, "az": 0.3, "di": 0.8, "at": [0.6, 1.24, 0], "turn": {"Shoulder L": [0, 0, 0], "Elbow L": [0, 0, 0], "Wrist L": [0, 0, 0]}},
+ {"say": "bent down 60", "pose": "Standing", "clay": 1, "az": 0.3, "di": 0.8, "at": [0.6, 1.24, 0], "turn": {"Shoulder L": [0, 0, 0], "Elbow L": [0, 0, 0], "Wrist L": [0, 0, -60]}},
+ {"say": "bent up 60", "pose": "Standing", "clay": 1, "az": 0.3, "di": 0.8, "at": [0.6, 1.24, 0], "turn": {"Shoulder L": [0, 0, 0], "Elbow L": [0, 0, 0], "Wrist L": [0, 0, 60]}},
+ {"say": "twisted 90", "pose": "Standing", "clay": 1, "az": 0.3, "di": 0.8, "at": [0.6, 1.24, 0], "turn": {"Shoulder L": [0, 0, 0], "Elbow L": [0, 0, 0], "Wrist L": [90, 0, 0]}}
+]

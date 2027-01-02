@@ -1,5 +1,7 @@
 # Handover: armpits, wrists, and the Medium cat
 
+**The Medium cat is done. For the Thin cat and the Dalmatian read [wrists-and-armpits.md](wrists-and-armpits.md) instead:** it is newer, and parts of the tables below are out of date. Still open here: his clumpy fur, three bones in each finger.
+
 For the agent who takes this on. Asked for by the user, 2027-01-02: "let another agent fix the armpits, the wrist and everything wrong with the medium size cat (for the jaws, he can take inspiration from the current models)". Another session works on Merge playground v3 at the same time.
 
 **Read first:** `AGENTS.md`, `tools/README.md`, `plans/merging-characters-notes.md`. Talk a change of his looks through with the user before building; repairs that leave his looks alone can go ahead.
