@@ -10,6 +10,8 @@ Plays like [version 2](../merge-playground-v2/README.md). New:
 - **Two whole heads,** cheek to cheek as on the [cat and dog page](https://liangforstudy.github.io/3D-Editor/cat-dog/), with both their ears, eyes and noses, and the glasses.
 - **The second slider turns one into the other,** as Mix does there: first two dogs or two cats, at the very end just one.
 - **As many tails as heads.** And one shared head is one whole head, half cat and half dog, also while the second slider moves.
+- **Front to back, back to back and front to front** are closed bodies too, no longer two cut halves. Back to back the tails come out at the sides.
+- **Inside,** under Look, Colours: blue outside and red inside, to find holes.
 - **Divide,** under Look: from a clean line to a soft one with little spots and tufts of fur.
 - **The newest Thin cat and Dalmatian** from Examples, in `models/`.
 - **The Look button:** the old bodies to compare, fur on or off, real colours, a colour for each body part or plain clay, and two merges ready made.
