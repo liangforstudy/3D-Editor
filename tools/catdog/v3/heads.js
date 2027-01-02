@@ -1,7 +1,7 @@
 // Two heads beside each other, as on the cat and dog page (the user, 2027-01-02: "I saw the ears disappear into the dog. Same for how the eyes, nose and specs and ears while they are being 2 headed"). In v2 both heads are cut flat at the line, so the inner ears, an eye and half the glasses were gone.
 // Here both heads stay whole, cheek to cheek; only the bodies and necks are cut at the line. With one head, or while one side is revealed, the line goes through the face as before.
 // The inner ears get out of the way: the Dalmatian's lies over the other head, a cat's is laid back.
-export const HEADS=({BONES,PARTS})=>{ const HOW={apart:1.35}, sm=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, h=['head','eyeL','eyeR','earL','earR','tipL','tipR'].map(b=>BONES.indexOf(b)), HEAD=PARTS.indexOf('head');
+export const HEADS=({BONES,PARTS})=>{ const HOW={apart:1.35}, sm=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, h=['head','eyeL','eyeR','earL','earR','tipL','tipR','jaw'].map(b=>BONES.indexOf(b)), HEAD=PARTS.indexOf('head');
  // [back, down] in degrees for his inner ear, next to a cat or next to a dog; out: how much further apart than half his head
  const INNER={dalmatian:{cat:[0,-62],dog:[24,-20]},thin:{cat:[26,-34],dog:[34,-30]},medium:{cat:[26,-34],dog:[34,-30]}};
  const GLSL=`uniform float aWhole,aNecks; /* aNecks: the neck as well, for the one in the middle of three */ float headed(){ float w=0.; for(int t=0;t<4;t++){ int b=int(skinIndex[t]+.5); if(b==${h.join('||b==')}) w+=skinWeight[t]; else if(b==${BONES.indexOf('neck')}) w+=skinWeight[t]*aNecks; } return w*aWhole; }

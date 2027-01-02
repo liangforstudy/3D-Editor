@@ -2,7 +2,7 @@
 // No three.js in here. A character is his joints J (from bake.mjs), a pose is a list of numbers (SLOT), and `solve` turns it into one matrix per bone. The pose `rest` gives matrices that change nothing: he stands exactly as in the first moment of the merge.
 // x: his left, y: up, z: forwards. Angles in degrees: [pitch: bends forwards, yaw: turns to his left, roll: leans to his right].
 // A NEW ANIMATION: one more entry in CLIPS. `f` gets the breathing pose p and changes it; easing in and out is done outside. The buttons in the Tune tab follow by themselves.
-export const BONES=['hips','spine','chest','neck','head','eyeL','eyeR','earL','earR','tipL','tipR','armL','armR','foreL','foreR','handL','handR','curlL','curlR','legL','legR','shinL','shinR','hockL','hockR','toesL','toesR','tail1','tail2','tail3','tail4','tail5','tail6','capL','capR','delL','delR','uppL','uppR'];
+export const BONES=['hips','spine','chest','neck','head','eyeL','eyeR','earL','earR','tipL','tipR','armL','armR','foreL','foreR','handL','handR','curlL','curlR','legL','legR','shinL','shinR','hockL','hockR','toesL','toesR','tail1','tail2','tail3','tail4','tail5','tail6','capL','capR','delL','delR','uppL','uppR','jaw'];
 export const MOVES=(()=>{
 const AT=Object.fromEntries(BONES.map((b,i)=>[b,i])), RAD=Math.PI/180, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), sm=x=>{ x=clamp(x); return x*x*(3-2*x); }, mix=(a,b,t)=>a+(b-a)*t;
 // a value over time: [second, value], eased between them
@@ -24,7 +24,7 @@ const elbow=(d,pole)=>{ const p=add(pole,d,-dot(pole,d)), k=1-sm(len(p)/.6); ret
 /* ---------- a pose ----------
    hip: moved x y z (metres), then turned. arm: where the wrist is from the shoulder in arm lengths [outwards, up, forwards], where the elbow points, where the fingers point, where the palm faces, how curled the fingers are.
    foot: moved x y z, heel up (degrees), turned outwards. ear: back, down, left then right. eye: how open, left and right. tail: lift, curl, to his left, and a wave (its sine and cosine, so that two poses can be mixed). */
-const SLOT={hip:6,spine:3,chest:3,neck:3,head:3,ear:4,eye:2,tail:5,breath:1,armL:13,armR:13,footL:5,footR:5}, SIZE=Object.values(SLOT).reduce((a,b)=>a+b), SIDES=[['L',1],['R',-1]];
+const SLOT={hip:6,spine:3,chest:3,neck:3,head:3,ear:4,eye:2,tail:5,breath:1,armL:13,armR:13,footL:5,footR:5,jaw:1}, SIZE=Object.values(SLOT).reduce((a,b)=>a+b), SIDES=[['L',1],['R',-1]];
 const pose=()=>{ const all=new Float64Array(SIZE), p={all}; let i=0; for(const k in SLOT){ p[k]=all.subarray(i,i+SLOT[k]); i+=SLOT[k]; } return p; }, blend=(p,q,w)=>{ if(w>0) for(let i=0;i<SIZE;i++) p.all[i]+=(q.all[i]-p.all[i])*w; return p; };
 // everything about one character that never changes
 const character=J=>{ const C={J,arm:{},leg:{},rest:pose(),tails:BONES.filter(b=>/^tail/.test(b)&&J[b])}; C.rest.eye.fill(1);
@@ -34,7 +34,7 @@ const character=J=>{ const C={J,arm:{},leg:{},rest:pose(),tails:BONES.filter(b=>
  C.to=(q,p)=>{ const s=q==='L'?1:-1, a=C.arm[q]; return [(p[0]-a.S[0])*s/a.L,(p[1]-a.S[1])/a.L,(p[2]-a.S[2])/a.L]; }; C.top=Math.max(J.earL[1],J.tipL[1]); return C; };
 const still={r:ID,t:[0,0,0]};
 const solve=(C,p,out)=>{ const J=C.J, D={}, turn=(k,parent,r)=>D[k]=then(D[parent]||still,about(J[k],r)), e=a=>euler(a[0],a[1],a[2]);
- D.hips=then({r:ID,t:[p.hip[0],p.hip[1],p.hip[2]]},about(J.hips,euler(p.hip[3],p.hip[4],p.hip[5]))); turn('spine','hips',e(p.spine)); turn('chest','spine',e(p.chest)); turn('neck','chest',e(p.neck)); turn('head','neck',e(p.head));
+ D.hips=then({r:ID,t:[p.hip[0],p.hip[1],p.hip[2]]},about(J.hips,euler(p.hip[3],p.hip[4],p.hip[5]))); turn('spine','hips',e(p.spine)); turn('chest','spine',e(p.chest)); turn('neck','chest',e(p.neck)); turn('head','neck',e(p.head)); if(J.jaw) turn('jaw','head',euler(p.jaw[0],0,0)); /* how far his mouth is open, in degrees: only v3's models have a jaw */
  SIDES.forEach(([q,s],i)=>{ const o=p.eye[i], c=J['eye'+q]; D['eye'+q]=then(D.head,{r:[1,0,0,0,o,0,0,0,1],t:[0,c[1]*(1-o),0]}); const back=p.ear[i*2], down=p.ear[i*2+1]; turn('ear'+q,'head',euler(-back,0,-s*down)); D['tip'+q]=then(D['ear'+q],about(J['tip'+q],euler(-back*.6,0,-s*down*.6)));
   // the arm, inside the chest
   const a=C.arm[q], P=p['arm'+q], m=k=>[P[k]*s,P[k+1],P[k+2]], aim=unit(m(0)), pole=elbow(aim,m(3)), high=sm((aim[1]+.15)/1.05), S=add(a.S,[-s*.03*high,.1*high,0],a.L), /* a raised arm takes the shoulder up and in with it */ [E,W]=reach(S,add(S,m(0),a.L),a.l1,a.l2,pole), hinge=cross(aim,pole), up=swing(sub(a.E,a.S),a.hinge,sub(E,S),hinge); let low=swing(sub(a.W,a.E),a.hinge,sub(W,E),hinge); const hand=swing(a.d,a.n,m(6),m(9));
