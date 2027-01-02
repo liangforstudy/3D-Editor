@@ -36,6 +36,6 @@ node tools/catdog/v3/page.mjs
 ```
 v1 and v2 keep their old Medium cat.
 
-Five checks fail on v3: "852 x 283", a slider over the grid button, in v2 as well since the grid came; "starts without words" on purpose; "cat behind dog" by 1 cm (.09, allowed .08); "three heads at rest" only because it samples fewer points of the bigger model; "fingertips" because the new dog's palms and fingertips reach about as far.
+Four checks fail on v3: "starts without words" on purpose; "cat behind dog" by 1 cm (.09, allowed .08); "three heads at rest" only because it samples fewer points of the bigger model; "fingertips" because the new dog's palms and fingertips reach about as far.
 
 Known: between the Medium cat and the Dalmatian with one head, from the side, a bit of the dog's throat shows its inside under the chin. Revealing one side still leaves slivers of the other's head and arm. A few small creases at the Dalmatian's armpit.
