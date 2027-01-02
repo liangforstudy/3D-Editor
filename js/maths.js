@@ -398,7 +398,9 @@ export const isRecipe=o=>o&&o.format==='3d-editor-maths';
 export function build(recipe,{maxCells=6e6,onPart}={}){
   if(!isRecipe(recipe)) throw Error('That JSON is not a maths recipe (it needs "format": "3d-editor-maths").');
   if(!Array.isArray(recipe.parts)||!recipe.parts.length) throw Error('The recipe has no parts.');
-  const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
+  const detail=num(recipe.detail,'detail',.01), out=[], solids=new Map(), sk=recipe.joints?skeleton(recipe.joints):null, skins=new Map(), worn=new Map(); if(sk) out.joints=sk.joints.map(({bend,...j})=>j);
+  // Hair goes with the skin as it bends in the end: after `soften` and `softenNear`, or a raised arm pulls it off the skin.
+  const rooted=n=>{ const q=recipe.parts.find(p=>p.name===n), o=out.find(p=>p.name===n); if(!(q?.soften||q?.softenNear)||!o?.skin) return skins.get(n); if(!worn.has(n)){ const near=wornBy(o); worn.set(n,p=>near(p,sk.joints.length)); } return worn.get(n); };
   recipe.parts.forEach((part,pi)=>{ onPart?.(pi+1,recipe.parts.length); const where=`Part ${pi+1} (${part.name||'unnamed'})`, base=colour(part.color); let P=[],F=[], own=null; const rigid=sk&&!(part.shapes||[]).some(s=>s.joint!==undefined)&&!(part.feathers||[]).some(f=>(f.row||f).joint!==undefined)?sk.single(part.joint):undefined; const J=[], WT=[], put=W=>{ const [j,w]=top4(W,part.fadeBones); J.push(...j); WT.push(...w); };
     if(part.shapes){ const sh=shapeList(part.shapes,where), blend=num(part.blend,where+' blend',.03); let f=field(sh,blend); const split=part.split&&splitBody(recipe,part,where);
       const add=sh.filter(s=>!s.cut), pad=blend+detail*3, lo=[0,1,2].map(i=>Math.min(...add.map(s=>s.lo[i]))-pad), hi=[0,1,2].map(i=>Math.max(...add.map(s=>s.hi[i]))+pad);
@@ -424,7 +426,7 @@ export function build(recipe,{maxCells=6e6,onPart}={}){
         if(part.name) skins.set(part.name,own); let ws=[]; for(let v=0;v<P.length;v+=3) ws.push(own([P[v],P[v+1],P[v+2]])); ws=softer(ws,F,num(part.soften,where+' soften',0)); if(part.softenNear) ws=softer(ws,F,num(part.softenNear.times,where+' softenNear times',30),region(P,part.softenNear,where+' softenNear')); ws.forEach((w,v)=>put(shared([P[v*3],P[v*3+1],P[v*3+2]],w))); } }
     if(part.feathers) for(const fe of featherList(part.feathers,where)){ const from=P.length/3; feather(fe,P,F); if(!sk) continue;
       // Stiff: the whole feather moves with its joint, or with the skin of `attach` at its root.
-      let W=null; const jn=fe.joint??part.joint; if(jn!==undefined){ W=new Float64Array(sk.joints.length); sk.add(W,sk.chain(jn,fe.side,where),fe.from,1); } else if(part.attach!==undefined){ const f=skins.get(part.attach); if(!f) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); W=f(fe.from); }
+      let W=null; const jn=fe.joint??part.joint; if(jn!==undefined){ W=new Float64Array(sk.joints.length); sk.add(W,sk.chain(jn,fe.side,where),fe.from,1); } else if(part.attach!==undefined){ const f=rooted(part.attach); if(!f) throw Error(`${where}: attach "${part.attach}" must name an earlier part whose shapes have joints`); W=f(fe.from); }
       if(W) for(let v=from;v<P.length/3;v++) put(W); }
     sheetList(part.sheets,where).forEach((s,i)=>sheet(s,P,F,`${where}, sheet ${i+1}`));
     // Worn on an earlier part: clothes, and what is sewn on them.

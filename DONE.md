@@ -1,5 +1,13 @@
 # Done
 
+## The Medium sized cat's mouth, face and arms (2027-01-02)
+- [x] His mouth opens: a jaw, tongue and teeth. Two new Examples, **Medium sized cat, open mouth**, furry and bald. His shut face looks as before
+- [x] His lower lip is dark and smooth all the way round, with lighter gum inside (the user's paint-over)
+- [x] 9 expressions and 12 face sliders, in **Rig > Model poses**. He can shut his eyes for the first time
+- [x] No more ring round his wrists, also with the hand bent or twisted, and no ridges in his armpits. In all four of his Examples
+- [x] Poses **Standing straight** and **Straight T-pose**, and a handle on every fingertip
+- [x] Hair stays on the shoulders when the arms go up, on him and on the Thin cat, whose hair stood off his shoulders
+
 ## The goo deer: a camera script (2026-12-30)
 The user's directions for the [experiment](https://liangforstudy.github.io/3D-Editor/experiments/goo-deer/).
 - [x] Hard cuts, close-ups and a camera that follows him, from "Hm?" to the paint under his foot. At the end it stays on the deer: "Not again!" comes from outside the picture, and you turn round to see who said it

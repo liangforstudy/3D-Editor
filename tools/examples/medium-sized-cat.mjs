@@ -1,12 +1,12 @@
 // Medium sized cat, measured from a front / side / back sheet.
-//   node tools/examples/medium-sized-cat.mjs out.json [bald]      bald: the body under the fur, with no hair
+//   node tools/examples/medium-sized-cat.mjs out.json [bald] [open]      bald: the body under the fur, with no hair. open: a mouth that opens
 // The body is the drawn outline trimmed by the depth of its fur (about .04 down the back, .01
 // elsewhere). The hair goes on top as its own parts, so any of it can be hidden or removed.
 // Hands and feet come from their own close-up sheets, where 1 px is .00068 (hands) and .00077 (feet).
 // The views disagree about which side the tail swings to, so it hangs straight back; its bones swing it.
 import {ell,ball,cap,tube,curve,loft,lookup,solid,steps,save} from '../kit.mjs';
-import {field,shapeList,build} from '../../js/maths.js';
-const BALD=process.argv[3]==='bald';
+import {field,shapeList,build} from '../../js/maths.js'; import {aim} from './aim.mjs';
+const BALD=process.argv.includes('bald'), OPEN=process.argv.includes('open');   // open: with a mouth that opens (medium-sized-cat-mouth.mjs)
 const M={mirror:true}, add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k), norm=v=>{ const l=Math.hypot(...v); return v.map(x=>x/l); }, mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const C={gold:'#cf9a35',goldHi:'#dcae48',goldDk:'#a87a30',belly:'#c9ad78',cream:'#e2cda0',taupe:'#7d6a50',grey:'#8d7a60',dark:'#41342a',ink:'#241a14',paw:'#594b3e', pawLt:'#75634f', pawDk:'#40352d',pad:'#51463f', palm:'#80604f',pink:'#b46f5e',earPink:'#c08d7c',lime:'#e2f04a',silver:'#b9b7a4',iris:'#d8d0aa',claw:'#37312e'};
@@ -258,4 +258,19 @@ if(!BALD){
 // Saved poses, in Rig > Model poses. The tail turns round the upright axis, to match either drawn side.
 const tailTo=s=>({'Tail 2':[0,-14*s,0],'Tail 3':[0,-38*s,0],'Tail 4':[0,-26*s,0]});
 const poses=[{name:'Standing',joints:{}},{name:'Tail to his left',joints:tailTo(1)},{name:'Tail to his right',joints:tailTo(-1)}];
-save(process.argv[2]||'medium-sized-cat.json',{name:'Medium sized cat'+(BALD?', bald':''),detail:.0052,joints,parts,poses});
+// Out of his hunch: arms hanging, and straight out to the sides. Like the Thin cat's.
+{ const both=joints.flatMap(j=>j.mirror?[[' L',1],[' R',-1]].map(([q,k])=>({name:j.name+q,at:[j.at[0]*k,j.at[1],j.at[2]],parent:joints.find(p=>p.name===j.parent).mirror?j.parent+q:j.parent})):[j]);
+  const straight=arms=>aim(both,{Spine:{to:[0,1,.02]},Chest:{to:[0,1,.1]},Neck:{to:[0,1,.55]},Head:{turn:[0,0,0]},...Object.fromEntries([[' L',1],[' R',-1]].flatMap(([q,k])=>arms(k).map(([n,v])=>[n+q,v])))}).joints;
+  poses.splice(1,0,{name:'Standing straight',joints:straight(()=>[['Shoulder',{turn:[0,0,0]}]])},{name:'Straight T-pose',joints:straight(k=>AR.map(n=>[n,{to:[k,0,0]}]))}); }
+/* ---- how he bends ---- written after the hair, so the coat stays the one he had */
+{ const body=parts.find(p=>p.name==='Body'), cuff=body.shapes.find(q=>q.type==='tube'&&q.blend===.035&&q.points.length>12);
+  // Armpits and shoulders: the change from chest to arm is spread over the skin, in place of a few centimetres.
+  body.softenNear={times:BALD?120:66,soft:.08,within:[ell([.255,1.27,-.005],[.13,.2,.16],M)]};
+  // Wrists: the arm runs on into the hand and thins out under its skin. It used to end on top of it, as a sleeve.
+  const P=[[.402,.815,.0895,.0505],[.399,.79,.106,.0478],[.3975,.77,.118,.0449],[...WR,.041],[...hb(.03,0),.031]]; cuff.points.splice(-4,4); cuff.r.splice(-4,4); cuff.points.push(...P.map(p=>p.slice(0,3).map(v=>+v.toFixed(4)))); cuff.r.push(...P.map(p=>p[3]));
+  joints.find(j=>j.name==='Wrist').bend=.11;
+  // a handle at the end of every finger, as on the Thin cat
+  for(const [n,e] of [...FING.map(f=>[f.name,f.e]),['Thumb',TH[3]]]) joints.splice(joints.findIndex(j=>j.name===n+' mid')+1,0,J(n+' tip',e.map(v=>+v.toFixed(4)),n+' mid',0,1)); }
+const recipe={name:'Medium sized cat'+(BALD?', bald':''),detail:.0052,joints,parts,poses};
+if(OPEN){ const m=(await import('./medium-sized-cat-mouth.mjs')).openMouth(recipe,{C,on,neck,head,mouth}); (await import('./medium-sized-cat-face.mjs')).rigFace(recipe,{S,RIM,EC,ER,EN,...m}); }
+save(process.argv[2]||'medium-sized-cat.json',recipe);

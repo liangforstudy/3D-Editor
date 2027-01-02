@@ -117,7 +117,7 @@ Then say what follows what, with `joint` on a part or on single shapes and feath
 - `"joint": ["Shoulder", "Elbow", "Wrist"]` on a shape: a chain. Each next joint takes over where it sits.
 - If one shape in a part names a joint, every shape in it must (cut shapes don't). `reach` on the part is how far neighbouring shapes share (default 0.05). `soften` (try 12) evens the bend out over the skin, for spots that pleat.
 - `"except": [shapes]` on a shape: skin inside these never follows that shape's joints, however close it is. For lips that touch when shut: the skull's shapes leave out everything below the mouth line, the jaw's everything above it. `tools/examples/deer.mjs` does this.
-- `"attach": "Body"` on a feather part: each feather moves with the skin at its root.
+- `"attach": "Body"` on a feather part: each feather moves with the skin at its root, also where `soften` or `softenNear` changed how that skin bends.
 - Parts without a `joint` use the nearest bones.
 - Keep seams between parts away from where things bend. Better still, have no seam: two parts that only overlap always show a line. The dalmatian's head, neck and body are one part, with `fine` round the face.
 

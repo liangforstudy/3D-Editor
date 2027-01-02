@@ -110,7 +110,7 @@ The code is on the branch `merging-characters`. Notes: [merging characters](plan
 - [ ] Two of the same cat, each with his own acting: Thin meets a mirror or an impostor (random, or chosen in the settings), Medium shoves his twin ([steps 4a to 4e](plans/merge-any-two.md))
 - [ ] 1 head or 2 heads, chosen before Merge: with 1 head, a random tug of war decides who absorbs the other. If the cat wins, he took the glasses ([plan](plans/merge-any-two.md))
 - [ ] More merge patterns, besides hard, soft and the slider between them
-- [ ] Armpits, wrists, the Medium cat's jaw and everything else on him: [handover for another agent](plans/fix-arms-and-medium-cat.md) (the user, 2027-01-02)
+- [ ] The Thin cat's and the Dalmatian's armpits and wrists, the way the Medium cat's were done; then the new Medium cat into Merge playground v3: [what is left](plans/fix-arms-and-medium-cat.md) (the user, 2027-01-02)
 - [ ] Shoulders, next: Medium still creases where the arm crosses his chest (Ready to fight, a little in Wave hello and Claws), hidden by his fur. Then the hands, which twist over in one frame at the end of Big stretch and Claws. Then the same shoulders for the models in the app's Examples, so posing them there doesn't pinch either
 - [ ] An **Animations** tab of its own on the Character Merger. For now dizzy and the idles are in Tune, On their own (the user, 2026-12-29)
 
@@ -141,7 +141,7 @@ The user's idea, 2026-12-26. Not started: talk it through with the user before b
 
 Other agents do these (the user, 2026-12-26):
 - **Music:** the howls and meows
-- **Faces and expressions**, for sections 14 to 16. The Dalmatian on his own has his (2026-12-29, `tools/examples/dalmatian-face.mjs`). Still needed: the same sliders on the cats and the merged pairs, and a mouth that opens on the Medium sized cat, who has none yet
+- **Faces and expressions**, for sections 14 to 16. The Dalmatian on his own has his (2026-12-29, `tools/examples/dalmatian-face.mjs`). Still needed: the same sliders on the merged pairs. The Thin cat and the Medium sized cat (2027-01-02) have theirs
 - **Fingers and feet paws**
 
 ## 15. A paw in the mouth

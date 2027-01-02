@@ -67,6 +67,10 @@ node dalmatian-dog.mjs ../../examples/dalmatian-open.json ../../examples/dalmati
 
 `thin-cat.mjs` is a character in his own hunched pose: markings taken from the sheet by colour (`thin-cat.marks.json`), bands wrapped round limbs with `ring`, and hands and feet from close-ups with bones in every finger. `--open` adds a mouth (`thin-cat-mouth.mjs`): the jaw is written shut and turned open about its hinge, so turning it back lands on the closed face. `--open` also gives him a rigged face (`thin-cat-face.mjs`): sliders for lids, gaze, pupils, brows, lips and tears made with `pins`, and a pose for each expression on his sheets. His coat is `thin-cat-fur.mjs` (`--bald` leaves it out): locks only where the sheet draws tufts, and brushed strokes painted on the skin between them, which keeps it light.
 
+`medium-sized-cat.mjs open` gives the Medium sized cat the same: a jaw, teeth and tongue (`medium-sized-cat-mouth.mjs`), and lids, gaze, brows, lips and expressions (`medium-sized-cat-face.mjs`). His lips are coloured by where the skin lands with the mouth shut: the script builds him once to find out. So the shut face looks as it always did.
+
+`node tools/bends.mjs out.jpg recipe.json cases.json` makes pictures of any pose, slider or expression, in clay or in colour.
+
 ## Mistakes to avoid
 - A `blend` wider than a finger melts the hand into a mitten. For fingers and toes use about a third of their radius.
 - Ribs on a lofted torso: use a bigger `thick` and `blend`, not more smoothing.

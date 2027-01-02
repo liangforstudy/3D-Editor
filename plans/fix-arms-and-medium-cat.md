@@ -6,6 +6,16 @@ For the agent who takes this on. Asked for by the user, 2027-01-02: "let another
 
 ![Row 1 and 2: Medium cat. Row 3 and 4: his armpits and wrists. Row 5: the Dalmatian's wrist. Row 6: the Thin cat's](fix-arms-and-medium-cat.jpg)
 
+## Done on 2027-01-02, for the Medium cat only
+In `tools/examples/medium-sized-cat.mjs` ("how he bends"), `medium-sized-cat-mouth.mjs` and `medium-sized-cat-face.mjs`:
+- Armpits and shoulders: `softenNear` on his Body. No ridges, and the lump beside the neck is gone. With the arms straight up the armpit is still a fairly sharp corner
+- Wrists: the arm now runs on into the hand and thins out under its skin, so there is no ring, also when bent or twisted. The Thin cat's still has to be done: the same few lines would do it
+- Jaw, tongue, teeth, 12 face sliders, 9 expressions: new Examples "Medium sized cat, open mouth", furry and bald. The lower lip follows the user's paint-over: dark, with lighter gum inside it
+- Poses Standing straight and Straight T-pose, a handle on every fingertip
+- Hair now follows softened skin (`rooted` in `js/maths.js`). The Thin cat had the same fault: his hair stood off his shoulders with his arms up
+
+**Not done:** the Thin cat's and the Dalmatian's armpits and wrists; fur that looks like clumps (ask the user first); three bones in each finger; his thin fur under a raised arm; putting him into Merge playground v3 (last section). When `shoulders.mjs` is used on him, his weights are already softened: look at the pictures, it may want gentler settings.
+
 ## What is wrong, as seen on 2027-01-02
 Pictures made with `tools/bends.mjs` from the recipes in `examples/`.
 
@@ -32,10 +42,10 @@ Pictures made with `tools/bends.mjs` from the recipes in `examples/`.
 Ideas: blend the hands into the arm as one skin (or let the two overlap with the same weights and the same colour), and share the twist between elbow and wrist, a third of it halfway down the forearm.
 
 ### Medium cat, the rest
-- [ ] **His mouth can't open.** No `Jaw` joint, no hollow, tongue or teeth. See below
-- [ ] **No faces.** The Thin cat has sliders for lids, gaze, pupils, brows and lips, and 8 expressions; the Dalmatian has 25. Medium has no sliders at all. Nobody's eyes shut fully yet, and he already has a part Eyelids of his own to build on
+- [x] **His mouth can't open.** No `Jaw` joint, no hollow, tongue or teeth. See below
+- [x] **No faces.** The Thin cat has sliders for lids, gaze, pupils, brows and lips, and 8 expressions; the Dalmatian has 25. Medium has no sliders at all. Nobody's eyes shut fully yet, and he already has a part Eyelids of his own to build on
 - [ ] **His fur looks like clumps** (`ROADMAP.md`, section 18, also for the Thin cat). Ask the user what it should look like first
-- [ ] **No straight standing pose and no T-pose.** He has Standing and two tail poses. The Thin cat's Standing straight is what the merges use
+- [x] **No straight standing pose and no T-pose.** He has Standing and two tail poses. The Thin cat's Standing straight is what the merges use
 - [ ] **Fingers have two bones**, the Thin cat's have three (`Index`, `Index mid`, `Index tip`); his little finger is called `Little`, theirs `Pinky`. Use their names if you can, or the pages need a translation
 - [ ] **His body is coarser than the others'**: `detail` .0105, the Thin cat .0055. That shows at the waist
 - [ ] **Not in the shared body, the mixer or Divide of Merge playground v3.** His belly fur and waist give a ragged edge there. See the last section
