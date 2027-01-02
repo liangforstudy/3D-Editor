@@ -4,3 +4,4 @@
 #v3 p{margin:0;font-size:15px;color:#f6e6d2}#v3 div{display:flex;gap:6px}#v3 button{flex:1;min-width:58px;min-height:44px;padding:0 10px;border:0;border-radius:14px;background:#0004;color:#f6e6d2;font:600 15px/1 -apple-system,system-ui,sans-serif;white-space:nowrap}#v3 button[aria-pressed=true]{background:#f3cf7f;color:#3c2110}
 /* a phone on its side: the heads have the top right corner */ .short #v3-open{right:auto;left:calc(var(--l) + 56px);top:62px}.short #v3{top:62px}
 #v3 input{flex:1;min-width:0;height:44px;margin:0;accent-color:#e8bd62;touch-action:none}#v3 output{align-self:center;min-width:46px;text-align:right;color:#f6e6d2;font-size:15px}
+#v3 [data-k="colour"]{min-width:0;flex:1 1 0;padding-inline:2px;font-size:14px}
