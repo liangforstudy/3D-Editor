@@ -393,7 +393,9 @@ async function addBuilt(r,raw,name){ const fit=IO.fitOf(raw), parts=IO.normalise
   const s=new THREE.Box3(); for(const p of parts) for(let i=0;i<p.P.length;i+=3) s.expandByPoint(new THREE.Vector3().fromArray(p.P,i)); const sp=s.getBoundingSphere(new THREE.Sphere()); target.copy(sp.center); sph.radius=sp.radius/Math.sin(camera.fov*Math.PI/360)/Math.min(1,camera.aspect)*1.12; placeCam();
   // The objects go in first, so the pop-in can blend into them. Rig mode draws its own copy of a model, so it waits.
   const back=mode; let n; try{ if(back==='rig'||back==='animate') setMode('settings'); n=O.insert(parts,name,{json:JSON.stringify(r),c:fit.c.toArray(),k:fit.k,start:'belly'}); toast(name+': tap to skip'); skipFrom=Infinity; const end=Play.start({pieces:Maths.pieces(r),marks:Maths.growing(r),fit,ch:O.current.ch,name,auto:true,from:'belly',keep:[grid]}); requestAnimationFrame(()=>requestAnimationFrame(()=>{ skipFrom=performance.now(); })); await end; }
-  finally{ popping=false; if(mode!==back) setMode(back); } fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
+  finally{ popping=false; if(mode!==back) setMode(back); } if(!openIn(r.opens)) fitAll(); toast(`Built ${name}: ${n} object${n===1?'':'s'}. To see it pop in again: Settings, Pop-in.`); }
+// An example can open in one of its poses ("pose" in examples/index.json). Poses only show in Rig, so that is where it opens.
+function openIn(pose){ if(!O.poses().some(p=>p.name===pose)) return false; setMode('rig'); R.setTool('pose'); O.usePose(pose); ui(true); fitSkin($('dock').offsetHeight+60,1.08,0,true); Proj.changed(); return true; }
 // A build the last page had to leave when iOS closed it: start it again.
 async function resumeBuild(){ if(!await claim()) return; const n=unfinished(); if(!n) return letGo(); if(n.gaveUp){ letGo(); return toast(`Building ${n.name} closed the app more than once, so it was stopped. Try it again from File.`); } await runBuild(n.recipe,n.name,n); }
 // Play a character's pop-in again: the one asked for, else the one being edited, else the first that has one.
@@ -402,7 +404,7 @@ function replay(c){ c||=O.popOf(O.character)?O.character:O.characters.find(c=>O.
   let pieces, marks; try{ const r=JSON.parse(p.json); if(!Maths.isRecipe(r)) throw 0; pieces=Maths.pieces(r); marks=Maths.growing(r); if(!pieces.length) throw 0; }catch(e){ console.warn('pop-in',e); return toast("This model's saved pop-in can't be read."); }
   endOp(true); shut(''); sheet(false); $('toast').style.display='none'; before={mode,t:target.clone(),s:sph.clone(),orbit:orbitLock}; setMode('settings'); Play.start({pieces,marks,fit:{c:new THREE.Vector3(...p.c),k:p.k},ch:c.id,name:c.name,keep:[grid],from:p.start||'belly',onFrom(v){ O.setPopStart(c,v); Proj.changed(); }}); }
 // As big as fits above controls h pixels high, seen from the angle he is seen from now.
-function fitSkin(h,room=1.03,low=0){ const b=new THREE.Box3(), v=new THREE.Vector3(); for(const {mesh:m} of R.skin.parts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i+=7) b.expandByPoint(v.fromBufferAttribute(a,i)); }
+function fitSkin(h,room=1.03,low=0,posed=false){ const b=new THREE.Box3(), v=new THREE.Vector3(); if(posed){ R.skin.root.updateMatrixWorld(true); R.skin.skeleton.update(); } for(const {mesh:m} of R.skin.parts){ const a=m.geometry.attributes.position; for(let i=0;i<a.count;i+=7) b.expandByPoint(posed?m.getVertexPosition(i,v):v.fromBufferAttribute(a,i)); }
   if(low) b.min.z-=low*(b.max.z-b.min.z); const free=(innerHeight-h)/innerHeight, half=Math.tan(camera.fov*Math.PI/360), seen=new THREE.Vector3(); b.getCenter(target); let need=0; placeCam(); camera.updateMatrixWorld();
   for(let i=0;i<8;i++){ v.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z); seen.copy(v).applyMatrix4(camera.matrixWorldInverse); need=Math.max(need,seen.z+sph.radius+Math.max(Math.abs(seen.x)/(half*camera.aspect),Math.abs(seen.y)/(half*free))); }
   sph.radius=need*room; placeCam(); if(h) pan(0,-h/2); }
@@ -438,7 +440,7 @@ function exVersions(c,v){ const box=$('examples'), h=document.createElement('div
 let fetching=false;
 async function openExample(x){ if(popping||fetching) return; if(job) throw Error(stillBuilding()); fetching=true; try{ toast(`Getting ${x.name}...`);
     if(solid3D(x)){ const f=new File([await (await getFile(asset('examples/'+x.file))).blob()],x.file), parts=await IO.importFile(f,E.BASE); if(await Proj.create({scene:{active:0,objects:[]}},x.name)){ const n=O.insert(parts,x.name); fitAll(); toast(`Opened ${x.name}: ${n} objects.`); } return; }
-    const f=new File([await getText(asset('examples/'+x.file))],x.file);
+    let t=await getText(asset('examples/'+x.file)); if(x.pose) t=JSON.stringify({...JSON.parse(t),name:x.name,opens:x.pose}); const f=new File([t],x.file);
     if(await Proj.create({scene:{active:0,objects:[]}},x.name)){ fetching=false; await buildMaths(f); } } finally{ fetching=false; } }
 $('fMaths').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) tryDo(()=>buildMaths(f)); };
 $('fImport').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f&&/\.json$/i.test(f.name)) return tryDo(()=>buildMaths(f)); if(f) tryDo(async()=>{ toast('Importing...'); const here=Proj.current.id, parts=await IO.importFile(f,E.BASE); if(here!==Proj.current.id&&here) throw Error('Import stopped, because you opened another project.'); const n=O.insert(parts,f.name.replace(/\.[^.]+$/,'')); fitAll(); toast(n===1?`Imported ${O.current.name}.`:`Imported ${n} objects.`); }); };

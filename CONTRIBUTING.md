@@ -36,7 +36,7 @@ If a test fails, fix the app, not the test, unless the behaviour is meant to cha
 ## Adding an example character
 
 1. Put the recipe in `examples/` (the format is in [MATHS.md](MATHS.md)).
-2. Add a line to `examples/index.json` (character, name, recipe, picture). No code needed. `character` is the folder it goes in; put a new version **above** that character's older ones, as the first is shown as the latest.
+2. Add a line to `examples/index.json` (character, name, recipe, picture). No code needed. `character` is the folder it goes in; put a new version **above** that character's older ones, as the first is shown as the latest. Add `"pose": "Dancer"` to open it in one of its saved poses, in Rig. Two lines may use the same recipe.
 3. Make its picture in the real app: give it a camera in `tools/thumb.mjs`, then `node tools/thumb.mjs <name>`.
 4. A finished 3D file works too: a `.glb` in place of the recipe opens as it is, without a pop-in. The soda cup is one.
 5. For a picture on the front page, `node tools/thumb.mjs <name> docs/images/<name>.jpg 720 front`. `front` shows everyone at the same scale.

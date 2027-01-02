@@ -14,6 +14,7 @@ const CAMS={dolphin:{theta:.59483,phi:1.27748,radius:5.26001,target:[-.02585,.24
   'medium-sized-cat':{theta:.55,phi:1.36,radius:5.2,target:[-.02,0,0],fov:23.5,shift:0,even:true},
   'snow-leopard':{theta:.8,phi:1.33,radius:5.2,target:[0,.02,-.02],fov:23.5,shift:0,even:true}};
 CAMS.frog={lit:true,theta:.45,phi:1.4,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS['macaw-v2']={lit:true,theta:.45,phi:1.4,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS.dalmatian={lit:true,theta:.6,phi:1.38,radius:5.2,target:[0,0,0],fov:24,shift:0}; CAMS['dalmatian-dog']={lit:true,pose:'Real dog',centre:true,theta:1.0,phi:1.3,radius:2.6,target:[0,0,0],fov:21,shift:0};
+CAMS['frog-dancer']={file:'frog.json',lit:true,pose:'Dancer',centre:true,theta:.62,phi:1.42,radius:5.2,target:[0,0,0],fov:25.5,shift:0};
 CAMS['dalmatian-face']={lit:true,pose:'Happy',theta:.42,phi:1.46,radius:3,target:[0,.74,.08],fov:16.5,shift:0};
 CAMS['dalmatian-explorer']={lit:true,pose:'Standing',theta:.5,phi:1.4,radius:4.2,target:[0,.36,.02],fov:21,shift:0};
 CAMS['medium-sized-cat-open']=CAMS['medium-sized-cat-open-bald']={lit:true,pose:'Hissing',theta:.5,phi:1.44,radius:3,target:[0,.56,.12],fov:20,shift:0};
@@ -35,7 +36,7 @@ const [,,name,out,size,front]=process.argv, cam=CAMS[name]&&{...CAMS[name]}; if(
 if(front){ const k=BIG[name]||1; Object.assign(cam,{centre:true,stand:true,radius:5.26,fov:2*Math.atan(Math.tan(22.4887*Math.PI/360)/k)*180/Math.PI,shift:0,tall:2.09/k,up:UP[name]}); }
 const W=+size||320, a=await open({width:W,height:W}), p=a.page;
 try{ await p.goto(a.url); await p.waitForFunction(()=>window.__app); await p.evaluate(()=>{ __app.Lively.on=__app.Swing.on=false; __app.O.clear(); });
-  await p.setInputFiles(name.endsWith('-cup')?'#fImport':'#fMaths',path.join(ROOT,'examples',name+(name.endsWith('-cup')?'.glb':'.json'))); await p.waitForFunction(()=>__app.O.list.length>1&&!__app.Play.on,null,{timeout:200000});
+  await p.setInputFiles(name.endsWith('-cup')?'#fImport':'#fMaths',path.join(ROOT,'examples',cam.file||name+(name.endsWith('-cup')?'.glb':'.json'))); await p.waitForFunction(()=>__app.O.list.length>1&&!__app.Play.on,null,{timeout:200000});
   if(cam.even){ await p.evaluate(()=>__app.setMode('rig')); await p.locator('button',{hasText:/^Pose$/}).first().click(); await p.locator('button',{hasText:/Hide joints/}).first().click(); }
   if(cam.pose) await p.evaluate(n=>{ __app.setMode('rig'); __app.R.setTool('pose'); __app.O.usePose(n); __app.R.st.hide=true; },cam.pose);
   if(front&&!cam.pose) await p.evaluate(()=>{ __app.setMode('rig'); __app.R.setTool('pose'); __app.R.st.hide=true; });

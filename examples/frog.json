@@ -757,6 +757,21 @@
      "blend": 0.004,
      "cut": true,
      "mirror": true
+    },
+    {
+     "type": "ellipsoid",
+     "at": [0.1, 0.85, 0.02],
+     "size": [0.04, 0.07, 0.04],
+     "blend": 0,
+     "mirror": true,
+     "joint": [
+      "Hips",
+      "Spine",
+      "Chest",
+      "Neck",
+      "Head"
+     ],
+     "note": "holds the hip"
     }
    ],
    "paint": [
@@ -1417,7 +1432,36 @@
      ]
     }
    ],
-   "reach": 0.03
+   "reach": 0.03,
+   "fadeBones": true,
+   "softenNear": {
+    "times": 250,
+    "soft": 0.08,
+    "within": [
+     {
+      "type": "ellipsoid",
+      "at": [0, 0.9, -0.02],
+      "size": [0.2, 0.2, 0.18]
+     },
+     {
+      "type": "ellipsoid",
+      "at": [0.14, 1.33, -0.018],
+      "size": [0.11, 0.13, 0.12],
+      "mirror": true
+     },
+     {
+      "type": "ellipsoid",
+      "at": [0, 1.47, 0],
+      "size": [0.16, 0.1, 0.16]
+     },
+     {
+      "type": "ellipsoid",
+      "at": [0.081, 0.5, 0.008],
+      "size": [0.09, 0.17, 0.1],
+      "mirror": true
+     }
+    ]
+   }
   },
   {
    "name": "Eyes",
@@ -1884,25 +1928,25 @@
    "name": "Spine",
    "at": [0, 1.08, 0],
    "parent": "Hips",
-   "bend": 0.16
+   "bend": 0.2
   },
   {
    "name": "Chest",
    "at": [0, 1.23, 0],
    "parent": "Spine",
-   "bend": 0.16
+   "bend": 0.2
   },
   {
    "name": "Neck",
    "at": [0, 1.42, -0.012],
    "parent": "Chest",
-   "bend": 0.1
+   "bend": 0.18
   },
   {
    "name": "Head",
    "at": [0, 1.52, 0],
    "parent": "Neck",
-   "bend": 0.08
+   "bend": 0.14
   },
   {
    "name": "Head top",
@@ -1914,21 +1958,21 @@
    "at": [0.145, 1.345, -0.018],
    "parent": "Chest",
    "mirror": true,
-   "bend": 0.08
+   "bend": 0.12
   },
   {
    "name": "Elbow",
    "at": [0.213, 1.085, -0.024],
    "parent": "Shoulder",
    "mirror": true,
-   "bend": 0.08
+   "bend": 0.1
   },
   {
    "name": "Wrist",
    "at": [0.243, 0.835, 0.011],
    "parent": "Elbow",
    "mirror": true,
-   "bend": 0.05
+   "bend": 0.07
   },
   {
    "name": "Fingers",
@@ -1941,27 +1985,125 @@
    "at": [0.084, 0.89, -0.014],
    "parent": "Hips",
    "mirror": true,
-   "bend": 0.12
+   "bend": 0.2
   },
   {
    "name": "Knee",
    "at": [0.081, 0.5, 0.008],
    "parent": "Hip",
    "mirror": true,
-   "bend": 0.09
+   "bend": 0.24
   },
   {
    "name": "Ankle",
    "at": [0.055, 0.075, -0.036],
    "parent": "Knee",
    "mirror": true,
-   "bend": 0.06
+   "bend": 0.08
   },
   {
    "name": "Toes",
    "at": [0.19, 0.017, 0.15],
    "parent": "Ankle",
    "mirror": true
+  }
+ ],
+ "poses": [
+  {
+   "name": "Dancer",
+   "joints": {
+    "Hips": [
+     0.4623,
+     -0.0815,
+     0.1533,
+     0.8695
+    ],
+    "Spine": [
+     -0.1474,
+     -0.0103,
+     -0.069,
+     0.9866
+    ],
+    "Chest": [
+     -0.1561,
+     -0.0109,
+     -0.0689,
+     0.9853
+    ],
+    "Neck": [
+     -0.1132,
+     -0.002,
+     -0.0173,
+     0.9934
+    ],
+    "Head": [
+     -0.0697,
+     -0.0012,
+     -0.0174,
+     0.9974
+    ],
+    "Hip R": [
+     -0.4643,
+     0.0694,
+     -0.176,
+     0.8652
+    ],
+    "Knee R": [
+     0.0262,
+     0.0007,
+     0.0262,
+     0.9993
+    ],
+    "Ankle R": [
+     -0.0261,
+     -0.0871,
+     0.0023,
+     0.9959
+    ],
+    "Hip L": [
+     0.7696,
+     -0.1082,
+     -0.1308,
+     0.6156
+    ],
+    "Knee L": [
+     0.309,
+     0.0054,
+     0.0498,
+     0.9498
+    ],
+    "Ankle L": [
+     0.3745,
+     -0.0065,
+     -0.0162,
+     0.927
+    ],
+    "Shoulder L": [
+     0.0006,
+     0.4078,
+     0.8572,
+     0.3145
+    ],
+    "Elbow L": [
+     0.206,
+     0.0931,
+     0.4887,
+     0.8427
+    ],
+    "Shoulder R": [
+     -0.3649,
+     0.4388,
+     -0.6625,
+     0.4852
+    ],
+    "Elbow R": [
+     0.0598,
+     -0.0251,
+     -0.1281,
+     0.9896
+    ]
+   },
+   "move": [0, -0.019, 0]
   }
  ]
 }

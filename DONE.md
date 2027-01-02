@@ -1,5 +1,10 @@
 # Done
 
+## The Tree frog bends without breaking (2027-01-02)
+- [x] His hips, knees, shoulders and neck bend in a smooth curve. A leg swung up behind him sagged into a square corner, and the skin there tore into a stretch (the user's red circles)
+- [x] New pose **Dancer**, in **Rig > Model poses**: on one leg, the other foot held over his head. **File > Examples > Tree frog > Tree frog, dancer** opens him in it
+- Left: an arm turned straight forward past his head still has a step at the shoulder. Raised out to the side first, it is smooth
+
 ## The Medium cat in Merge playground, version 3 (2027-01-02)
 - [x] The new one from Examples. His mouth opens with the **Mouth** slider and his head follows **Head size**, like the other two
 - [x] He merges as they do: one shared body without a ragged waist, one head with the faces lined up, front to back, on top, three in a row, taurs, the second slider and **Divide**
